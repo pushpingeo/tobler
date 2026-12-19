@@ -97,13 +97,13 @@ isn't built.
   need has no such function, add one to `ws/map.js` rather than reaching for the map. What still reaches the engine
   directly is listed in `docs/decisions.md` ("Step 5", under work package R); keep that list current. A map library only draws what
   code has already transformed (invariant 1).
-- **The tabs beside the map** (the shell, step 1; 18 Dec): Map | Report | Briefing | Data | Answers, each shown once it
+- **The tabs beside the map** (the shell, step 1; 18 Dec): Map | Report | Briefing | Data | Figures | Answers, each shown once it
   has something. Which tabs a run has, and which run they show (the one on the map, and only while its site is the one
   in focus: a new site leaves only Map; choosing a screen's card brings its site and tabs back; Rob, 18 Dec ~16:13), is `js/tabrules.js`; `ws/tabs.js`
   draws them; the Data tab is `ws/datatab.js`, from the data pack's own rows (`checkTableRows`, `sourceTableRows`). The
   Report tab is `report.html?embed=1`, which asks the workspace for the whole record (`window.__toblerRunFor`); a run's
   pages are found by its place (`?place=`, `js/runsource.js`: the workspace, this browser's projects, then the account
-  once `/auth/me` says signed in), older `?p=` links still work. The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
+  once `/auth/me` says signed in), older `?p=` links still work. Figures is `series.html?embed=1` the same way (19 Dec, U8), and Share beside the strip copies the open tab's link (U9). The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
   tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
   the voice inside it gets threads (Safari ignores it: one thread, as always there). Signed in, the page
   opens the account in one request, slim-first (`GET /places?open=1&slim=1`, 18 Dec ~21:30): full records only for the

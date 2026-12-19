@@ -1,6 +1,7 @@
 // The run bar (Rob, 4 Dec: "the buttons jump around"): the same bar on the report and the briefing, in the same order,
 // so nothing moves when you switch. Map · Report · Briefing (js/runnav.js), then Map series, Copy link and Download
-// data; the report adds Save as PDF at the end. The markup is in each page (report.html, video.html, the same lines);
+// data; the report adds Save as PDF at the end. Inside the workspace's tabs, Map series and Copy link aren't shown
+// (U8, U9: Figures is a tab and Share is on the strip). The markup is in each page (report.html, video.html, the same lines);
 // the data pack's dialog is made here, so both pages have the one copy.
 import { paintViews } from "./runnav.js";
 import { seriesLink } from "./share.js";
@@ -27,6 +28,14 @@ const DIALOG = `<form method="dialog">
 export function wireActions({ asset, page = {}, current }) {
   // The views first, before the run is read, so the bar has its final shape from the start.
   paintViews($("views"), { current, briefing: "pending", note: $("views-note") });
+  // Inside the workspace's tabs (U8, U9; Rob, 19 Dec): Figures is a tab and Share is on the tab strip, so Map series
+  // and Copy link leave the bar; the Figures tab keeps only Save as PDF (the Data tab downloads the data). The
+  // brand goes, as on the report and the briefing (their CSS does it there; the series page has its own CSS).
+  if (pageRef().embedded) {
+    for (const id of ["series", "copy", ...(current === "series" ? ["data"] : [])]) $(id)?.setAttribute("hidden", "");
+    document.querySelector(".bar .brand")?.setAttribute("hidden", "");
+    document.documentElement.classList.add("embed");
+  }
   if (!$("pack")) {
     const d = Object.assign(document.createElement("dialog"), { id: "pack", className: "pack screen-only", innerHTML: DIALOG });
     d.setAttribute("aria-labelledby", "pack-title");
@@ -113,6 +122,7 @@ export function paintRunBar({ current, record, briefing }) {
   paintViews($("views"), { current, briefing: briefing ?? (tr ? canBrief(record) : false), note: $("views-note") });
   const series = $("series");
   series.classList.remove("pending");
+  if (pageRef().embedded) { series.hidden = true; return; } // Figures is the workspace's tab (U8)
   if (current === "series") { series.hidden = false; series.setAttribute("aria-current", "page"); series.disabled = true; return; } // the page you're on
   if (tr?.presentation_crs?.code && tr.kind !== "budget") {
     if (!series.dataset.wired) { series.dataset.wired = "1"; series.addEventListener("click", () => { if (pageRef().embedded) window.open(seriesLink(location.href), "_blank"); else location.href = seriesLink(location.href); }); }

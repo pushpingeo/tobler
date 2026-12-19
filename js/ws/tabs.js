@@ -8,6 +8,11 @@
 //     threads only where the workspace is cross-origin isolated (see web/_headers); otherwise one thread, as Safari
 //     always does. Leaving the tab pauses it.
 //   - Data: what the run read, drawn here (js/ws/datatab.js), with the data pack's download.
+//   - Figures: the run's map sheets inside the workspace (series.html?embed=1; U8, Rob 19 Dec: was the Map series
+//     button on the report's bar), read from the workspace like the report.
+// Share (U9, Rob 19 Dec, mock-up B): one action, a pill of its own beside the strip (a round button on a phone), for the
+// screen on show: today's Copy link (a short link where the run can be stored), then the system share sheet where the
+// browser has one. It shares the page of the tab that's open (the report from Map and Data).
 //   - Answers: pinned answers. None can be pinned until ad-hoc questions exist, so it isn't shown (Rob, 18 Dec).
 // On a phone the tabs sit across the top of the screen; a view fills the screen above the chat, which drops to its
 // lowest height (the text box still showing) and can be raised over the view as over the map.
@@ -23,10 +28,14 @@ import { setSheet } from "./sheet.js";
 import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
 import { openHeld } from "./runcard.js";
+import { copyRunLink } from "../copylink.js";
 
 const phone = () => innerWidth <= 720;
-const T = { current: "map", shown: null, frameKey: "", briefKey: "", dataKey: "", headKey: "" };
-let strip, view, head, frame, briefFrame, dataBox;
+const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {} };
+let strip, list, shareBtn, view, head, dataBox;
+// The tabs that show a page of the run in a frame: which page, and the frame (made in initTabs).
+const FRAMES = { report: { page: "report", title: "The screen's report", cls: "tv-report" }, briefing: { page: "video", title: "The screen's briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The screen's map figures", cls: "tv-figures" } };
+const pageOf = (tab) => FRAMES[tab]?.page || "report";
 
 // The run's pages, by place (js/runnav.js): embed for the Report and Briefing tabs, without it for a page of its own.
 async function pageUrl(entry, { embed = false, page = "report" } = {}) {
@@ -54,6 +63,8 @@ export function paintTabs() {
   const has = tabsFor(entry?.record);
   const visible = TABS.filter((t) => has[t.id]);
   strip.hidden = visible.length < 2;
+  shareBtn.hidden = !entry;
+  if (entry) shareBtn.title = `Share this screen (${entry.record.tobler_run.id} · ${entry.record.tobler_run.site?.name || "site"}): copies its link`;
   document.body.classList.toggle("has-tabs", !strip.hidden);
   for (const b of strip.querySelectorAll("[data-tab]")) {
     b.hidden = !has[b.dataset.tab];
@@ -92,14 +103,14 @@ function paintHead(entry) {
     pick.addEventListener("change", () => showRunFor(pick.value));
     row.append(pick);
   } else row.append(el("p", `${r.id} · ${r.site?.name || "site"}`, "tv-title"));
-  if (T.current === "report" || T.current === "briefing") {
-    const kind = T.current === "briefing" ? "video" : "report";
+  if (FRAMES[T.current]) {
+    const kind = pageOf(T.current);
     const open = el("a", "Open as a page", "tv-open");
     open.target = "_blank"; open.rel = "noopener"; open.href = "#";
     open.addEventListener("click", async (ev) => {
       ev.preventDefault();
       const w = window.open("about:blank", "_blank"); // opened inside the click, so it isn't blocked
-      try { const u = await pageUrl(entry, { page: kind }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${kind === "video" ? "briefing" : "report"} couldn't be opened: ${e.message}`); }
+      try { const u = await pageUrl(entry, { page: kind }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${T.current} couldn't be opened: ${e.message}`); }
     });
     row.append(open);
   }
@@ -126,23 +137,21 @@ function paintHead(entry) {
 async function paintView(entry) {
   view.dataset.view = T.current;
   paintHead(entry);
-  frame.hidden = T.current !== "report";
-  briefFrame.hidden = T.current !== "briefing";
+  for (const [id, F] of Object.entries(FRAMES)) F.el.hidden = T.current !== id;
   dataBox.hidden = T.current !== "data";
-  if (T.current === "report" || T.current === "briefing") {
-    const brief = T.current === "briefing";
-    const f = brief ? briefFrame : frame, slot = brief ? "briefKey" : "frameKey";
+  if (FRAMES[T.current]) {
+    const tab = T.current, f = FRAMES[tab].el;
     const key = `${viewKey(entry)}|${U.getUnits()}`;
-    if (key === T[slot]) return;
-    T[slot] = key;
+    if (key === T.keys[tab]) return;
+    T.keys[tab] = key;
     try {
-      const url = await pageUrl(entry, { embed: true, page: brief ? "video" : "report" });
+      const url = await pageUrl(entry, { embed: true, page: FRAMES[tab].page });
       const was = f.getAttribute("src") || "";
       f.src = url;
       // Only the # part changed (the same run, re-assessed or now out of date): that alone doesn't reload a page.
       if (was && was.split("#")[0] === url.split("#")[0]) f.contentWindow?.location.reload();
     }
-    catch (e) { T[slot] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${brief ? "briefing" : "report"} couldn't be made: ${e.message}`, "tv-error")); }
+    catch (e) { T.keys[tab] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${tab} couldn't be made: ${e.message}`, "tv-error")); }
   } else {
     const key = `${viewKey(entry)}|${U.getUnits()}`;
     if (key === T.dataKey) return;
@@ -165,7 +174,7 @@ function showRunFor(id) {
 function choose(id) {
   const from = T.current;
   // A briefing left playing behind another view would go on talking: leaving its tab pauses it.
-  if (from === "briefing" && id !== "briefing") { try { briefFrame.contentWindow?.__video?.pause?.(); } catch { /* not loaded */ } }
+  if (from === "briefing" && id !== "briefing") { try { FRAMES.briefing.el.contentWindow?.__video?.pause?.(); } catch { /* not loaded */ } }
   T.current = id;
   document.body.classList.toggle("tab-open", id !== "map");
   view.hidden = id === "map";
@@ -179,6 +188,30 @@ function choose(id) {
   paintTabs();
 }
 
+// Share (U9): the screen on show, as the page of the open tab (the report from Map and Data). Copy link's own way
+// (js/copylink.js, called straight from the click so the clipboard isn't refused), then the system share sheet where
+// the browser has one; closing the sheet is fine, the link is already copied. The result is said on the button.
+async function share() {
+  const entry = entryNow();
+  if (!entry) return;
+  const label = shareBtn.querySelector(".label");
+  const say = (t, ms = 2500) => { label.textContent = t; shareBtn.classList.add("said"); clearTimeout(share.t); share.t = setTimeout(() => { label.textContent = "Share"; shareBtn.classList.remove("said"); }, ms); };
+  try {
+    const s = entry.shareReady || await entry.share;
+    const u = new URL(await pageUrl(entry, { page: FRAMES[T.current] ? pageOf(T.current) : "report" }));
+    for (const k of ["p", "place", "embed"]) u.searchParams.delete(k);
+    const r = await copyRunLink(u.href, s.code, { record: entry.record });
+    T.shared = r;
+    const run = entry.record.tobler_run;
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title: `Tobler: ${run.site?.name || "site"} (${run.id})`, url: r.link }); T.shared = { ...r, sheet: "shared" }; }
+      catch (e) { T.shared = { ...r, sheet: e?.name || "refused" }; } // closed, or no activation left after storing
+    }
+    if (r.how === "copied") say(r.why === "secured" ? "Long link copied" : "Link copied");
+    else { say("Link in the chat", 4000); note(`Copy this link to share the screen: ${r.link}`); }
+  } catch (e) { say("Couldn't share"); note(`The screen's link couldn't be made: ${e.message || e}`); }
+}
+
 /** Open a tab, optionally on a run (the run card's Report button). */
 export async function openTab(id, runId = null) {
   if (runId && runs.has(runId)) chooseRun(runs.get(runId).record);
@@ -189,8 +222,21 @@ export const tabNow = () => T.current;
 
 export function initTabs() {
   strip = $("tabs"); view = $("tabview");
-  head = view.querySelector(".tv-head"); frame = view.querySelector(".tv-report"); briefFrame = view.querySelector(".tv-briefing"); dataBox = view.querySelector(".tv-data");
-  strip.replaceChildren(...TABS.map((t) => {
+  head = view.querySelector(".tv-head"); dataBox = view.querySelector(".tv-data");
+  for (const F of Object.values(FRAMES)) {
+    F.el = view.querySelector(`.${F.cls}`);
+    if (!F.el) { F.el = Object.assign(document.createElement("iframe"), { className: F.cls, title: F.title, hidden: true }); dataBox.before(F.el); }
+  }
+  // The strip holds the tab list (the pill) and Share beside it (mock-up B): the list is the tablist.
+  list = el("div", null, "tabs-list");
+  list.setAttribute("role", "tablist"); list.setAttribute("aria-label", strip.getAttribute("aria-label") || "Views of the screen");
+  strip.removeAttribute("role"); strip.removeAttribute("aria-label");
+  shareBtn = el("button", null, "share-pill"); shareBtn.type = "button"; shareBtn.dataset.op = "share"; shareBtn.hidden = true;
+  shareBtn.append(el("span", null, "ic ic-share"), el("span", "Share", "label"));
+  shareBtn.setAttribute("aria-label", "Share this screen");
+  shareBtn.addEventListener("click", share);
+  strip.replaceChildren(list, shareBtn);
+  list.replaceChildren(...TABS.map((t) => {
     const b = el("button", null, `tab${t.page ? " page" : ""}`);
     b.type = "button"; b.dataset.tab = t.id; b.setAttribute("role", "tab"); b.hidden = t.id !== "map";
     b.setAttribute("aria-controls", "tabview");
@@ -210,6 +256,6 @@ export function initTabs() {
   // The embedded report asks for the run's whole record by the link's run (js/runsource.js fromWorkspace).
   // A held screen (slim-first) isn't offered: its record here is slim, so the page reads the full one from the account.
   window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && sameRun(e.record, linked)) return e.record; return null; };
-  window.__toblerTabs = { state: () => ({ ...T, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab };
+  window.__toblerTabs = { state: () => ({ ...T, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab };
   paintTabs();
 }

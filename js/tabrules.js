@@ -1,4 +1,4 @@
-// The tabs beside the map (the shell, step 1; Rob, 18 Dec): Map | Report | Briefing | Data | Answers, each shown once it
+// The tabs beside the map (the shell, step 1; Rob, 18 Dec): Map | Report | Briefing | Data | Figures | Answers, each shown once it
 // has something (claude/place-model-design-2026-12-17.md, section 6). Which tabs a run has, and which run the tabs
 // show, decided here and nowhere else. No DOM; js/ws/tabs.js draws them.
 import { canBrief } from "./briefable.js";
@@ -8,6 +8,7 @@ export const TABS = [
   { id: "report", label: "Report", short: "Report" },
   { id: "briefing", label: "Briefing", short: "Briefing" }, // U11 (19 Dec): "Briefing" on a phone too. video.html?embed=1 in the tab (Rob, 18 Dec ~16:13: was a new browser tab)
   { id: "data", label: "Data", short: "Data" },
+  { id: "figures", label: "Figures", short: "Figures" }, // series.html?embed=1: the map sheets (U8, Rob 19 Dec; was the Map series button)
   { id: "answers", label: "Answers", short: "Answers" },
 ];
 
@@ -21,6 +22,7 @@ export const finished = (record) => { const r = record?.tobler_run; return !!r &
  *   report: a finished run;
  *   briefing: a finished run that has one (a constraints screen ordered by relevance; not an area budget);
  *   data: a finished run that read at least one layer;
+ *   figures: a finished run that recorded its presentation CRS, not an area budget (as the Map series button was);
  *   answers: a pinned answer. None can be pinned yet (ad-hoc questions aren't built), so it's never shown (Rob, 18 Dec).
  */
 export function tabsFor(record, { pinned = 0 } = {}) {
@@ -31,6 +33,7 @@ export function tabsFor(record, { pinned = 0 } = {}) {
     report: done,
     briefing: done && canBrief(record),
     data: done && (r.checked || []).length > 0,
+    figures: done && !!r.presentation_crs?.code && r.kind !== "budget",
     answers: pinned > 0,
   };
 }

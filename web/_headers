@@ -32,6 +32,16 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
+# The map figures (series.html), shown in the workspace's Figures tab (U8, 19 Dec): an isolated page can only frame
+# pages that opt in, so these send COEP too. "credentialless", as the workspace: the page needs no threads, and its
+# basemap tiles and fonts load as before.
+/series
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/series.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
 # The voice's worker scripts, inside an isolated page (Firefox wants COEP on the worker too).
 /js/voiceworker.js
   Cross-Origin-Embedder-Policy: require-corp

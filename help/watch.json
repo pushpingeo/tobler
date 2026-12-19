@@ -201,8 +201,8 @@
         "skills/video-briefing/SKILL.md#version": "cc7af3f82854",
         "skills/cartography/SKILL.md#version": "3223af4efb01",
         "js/units.js#unitsFor": "d9ac70862f38",
-        "js/tabrules.js#tabsFor": "0ff7a8e20530",
-        "js/tabrules.js#TABS": "c86483b67c92"
+        "js/tabrules.js#tabsFor": "bc726a292ab2",
+        "js/tabrules.js#TABS": "6ea5779ff128"
       },
       "reviewed": "2026-12-19"
     },
@@ -215,7 +215,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "ed5f266f5b1a",
+        "CLAUDE.md": "d04e5b249817",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",

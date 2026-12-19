@@ -62,7 +62,7 @@ export function paintViews(nav, { current, briefing = true, note } = {}) {
   });
   const items = [map, tab("report", "Report", "Report", "ic-report", L.report)];
   // "pending": the run isn't read yet, so the tab holds its place unseen and nothing moves when it's settled.
-  if (briefing || current === "briefing") { const b = tab("briefing", "Briefing", "Brief", "ic-play", L.briefing); if (briefing === "pending" && current !== "briefing") b.classList.add("pending"); items.push(b); }
+  if (briefing || current === "briefing") { const b = tab("briefing", "Briefing", "Briefing", "ic-play", L.briefing); if (briefing === "pending" && current !== "briefing") b.classList.add("pending"); items.push(b); }
   nav.replaceChildren(...items);
   nav.hidden = false;
 }

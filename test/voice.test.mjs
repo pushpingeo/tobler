@@ -138,13 +138,14 @@ test("the workspace prefetches the voice only on a desktop, with the voice on an
   assert.equal(VC.prefetchPlan({ ...base, supported: false }), "unsupported");
 });
 
-test("isolation is tobler-web's headers: the report and briefing pages, the workspace (credentialless) and the voice's own workers, nothing else", () => {
+test("isolation is tobler-web's headers: the report and briefing pages, the workspace and the figures (credentialless) and the voice's own workers, nothing else", () => {
   // Since 5 Dec (B2's leftover) web/_headers isolates them; the local checks read the same file (scripts/web-headers.mjs).
   const iso = (p) => WH.headersFor(p)["Cross-Origin-Embedder-Policy"] === "require-corp" && WH.headersFor(p)["Cross-Origin-Opener-Policy"] === "same-origin";
   for (const p of ["/report", "/report.html", "/video", "/video.html"]) assert.ok(iso(p), p);
   // The workspace since 18 Dec (the briefing in a tab): credentialless, so outside files need no header of their own.
-  for (const p of ["/", "/index.html"]) assert.ok(WH.headersFor(p)["Cross-Origin-Embedder-Policy"] === "credentialless" && WH.headersFor(p)["Cross-Origin-Opener-Policy"] === "same-origin", p);
-  for (const p of ["/sheet.html", "/series.html", "/series", "/oauth.html", "/reporting"]) assert.ok(!WH.headersFor(p)["Cross-Origin-Embedder-Policy"], p);
+  // The map figures since 19 Dec (U8, the Figures tab): an isolated workspace can only frame pages that opt in.
+  for (const p of ["/", "/index.html", "/series", "/series.html"]) assert.ok(WH.headersFor(p)["Cross-Origin-Embedder-Policy"] === "credentialless" && WH.headersFor(p)["Cross-Origin-Opener-Policy"] === "same-origin", p);
+  for (const p of ["/sheet.html", "/oauth.html", "/reporting"]) assert.ok(!WH.headersFor(p)["Cross-Origin-Embedder-Policy"], p);
   for (const p of ["/js/voiceworker.js", "/js/vendor/ort-1.31.1/ort-wasm-simd-threaded.mjs"]) assert.equal(WH.headersFor(p)["Cross-Origin-Embedder-Policy"], "require-corp", p);
   for (const p of ["/js/vendor/duckdb/duckdb-browser-eh.worker.js", "/js/vendor/maplibre-gl.js", "/js/vendor/ort-1.31.1/x/ort-wasm-simd-threaded.mjs"]) assert.ok(!WH.headersFor(p)["Cross-Origin-Embedder-Policy"], p);
   assert.match(WH.headersFor("/anything")["X-Robots-Tag"], /noindex/);

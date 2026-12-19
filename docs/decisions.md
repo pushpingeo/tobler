@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: Figures as a tab and one Share action (U8, U9; Rob picked mock-up B)
+
+- **Figures** (`js/tabrules.js`, `js/ws/tabs.js`): Map | Report | Briefing | Data | Figures. `series.html?embed=1` in a
+  frame, read from the workspace like the report; shown for a finished screen that recorded its presentation CRS and
+  isn't an area budget (the Map series button's own rule). Its bar keeps only Save as PDF; "Open as a page" in the head.
+  The frames are one table now (`FRAMES`), so a fourth framed tab is a line.
+- **Share** (U9, mock-up B): a pill of its own beside the strip, a round icon on a phone, for the screen on show. It
+  copies the open tab's page link (the report from Map and Data) the way Copy link does (`copyRunLink`: short where the
+  run can be stored, long for a secured run), then opens the system share sheet where the browser has one (a refused or
+  closed sheet is fine: the link is already copied). The result is said on the button (desktop) or in a bubble under
+  it (phone); if the clipboard refuses, the link goes in the chat. **Not changed:** the run card's own link button, and
+  the standalone pages' Copy link and Map series (a page on its own has no strip).
+- **Inside the tabs the bar loses Map series and Copy link** (`js/runbar.js`): the Report tab keeps Download data and
+  Save as PDF. Standalone pages unchanged.
+- **Headers** (`web/_headers`): `/series` and `/series.html` now send COOP same-origin and COEP credentialless. Without
+  them the isolated workspace can't frame the page (it stayed blank). credentialless, as the workspace, so tiles and
+  fonts load as before; `test/voice.test.mjs` updated. Deploys with tobler-web on the preview.
+- **Icon:** Tabler's "share" vendored as `js/vendor/icons/share.svg` (same MIT set and licence file as the others; not a
+  new dependency). **"Briefing" on a phone** on the standalone pages too (`js/runnav.js`, a small edit outside this
+  stream; `browser-video` updated).
+- **Tested:** `npm test` 131 of 131, web tests; `browser-tabs` 76 of 76, desktop and phone (new: Figures in its tab with
+  every sheet drawn from the whole run, its bar only Save as PDF; the Report tab's bar without Map series or Copy link;
+  Share beside the strip, round on a phone, copying the figures' link without place or embed, the share sheet given the
+  same link (stubbed), the words visible); `browser-video` 149 of 149, `browser-sheet`, `browser-run-card`.
+  **Not tested:** a real share sheet (iOS, Android, macOS Safari), Safari's user-activation limit after storing the run
+  (if the sheet is refused the link is still copied), the short link on tobler-web (`browser-web` not run: wrangler
+  dev), a real phone. No answer changes.
 ## 19 Dec 2026: the shell, step 2, part 2: later screens and studies read the place's layers (gate passed; merged on Rob's yes, ~07:50)
 
 - **What changed:** `carried()` in `js/run/session.js` now reads the place's own layers (`layersForRun` in

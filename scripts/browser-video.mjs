@@ -61,7 +61,7 @@ for (const run of runs) {
       check(/area budget has no briefing/.test(msg.error || "") && msg.shown === msg.error && msg.frame, `${tag}: opened directly, the page says why there's no briefing (${msg.shown})`);
       await ctx.close(); continue;
     }
-    check(btn.views === "map report* briefing" && btn.words === (label === "phone" ? "Brief" : "Briefing") && btn.inside && btn.rows === 1, `${tag}: the report shows Map, Report and Briefing on its one row (${btn.views}; ${btn.words}; rows ${btn.rows}; inside ${btn.inside})`);
+    check(btn.views === "map report* briefing" && btn.words === "Briefing" && btn.inside && btn.rows === 1, `${tag}: the report shows Map, Report and Briefing on its one row (${btn.views}; ${btn.words}; rows ${btn.rows}; inside ${btn.inside})`);
     // The run bar (Rob, 4 Dec: "the buttons jump around"): where each shared control sits, to compare on the briefing.
     const where = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#views .view, #series, #copy, #data")].filter((x) => x.getClientRects().length).map((x) => [x.dataset.view || x.id, Math.round(x.getBoundingClientRect().left)])));
     const onReport = await where();

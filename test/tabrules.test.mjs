@@ -36,3 +36,13 @@ test("a re-run still being judged keeps its site's newest finished screen", () =
   assert.equal(runForTabs([...all, R4], "R4", "b"), null);
   assert.equal(runForTabs([run("R5", "z", { interim: true })], "R5", "z"), null);
 });
+
+test("Figures (U8, 19 Dec): a finished screen with a presentation CRS; not an area budget, not one without a CRS", async () => {
+  const { tabsFor } = await import("../js/tabrules.js");
+  const rec = (extra) => ({ tobler_run: { id: "R1", flags: [], checked: [], ...extra } });
+  assert.equal(tabsFor(rec({ presentation_crs: { code: 27700 } })).figures, true);
+  assert.equal(tabsFor(rec({ presentation_crs: { code: 27700 }, kind: "budget" })).figures, false);
+  assert.equal(tabsFor(rec({})).figures, false);
+  assert.equal(tabsFor({ tobler_run: { id: "R1", interim: true, presentation_crs: { code: 27700 } } }).figures, false);
+  assert.equal(tabsFor(null).figures, false);
+});

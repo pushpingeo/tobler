@@ -16,6 +16,10 @@
 //      tab (no Map series, Copy link or Download data).
 //   6. Out of date: after the site is edited the Report and Data tabs say so at the top, with the card's words and a
 //      re-run; the report inside says so too (for print).
+//  5b. Figures (U8, 19 Dec): series.html?embed=1 in its tab, the whole run from the workspace, only Save as PDF in its
+//      bar; the Report tab's bar loses Map series and Copy link.
+//  5c. Share (U9, mock-up B): its own pill beside the strip (round on a phone); copies the open tab's link and opens the
+//      share sheet where there is one; the result said on the button.
 //   7. Two screens of one site: a picker; choosing R1 puts R1 on the map and in the tab.
 //   8. Map goes back to the map. On a phone the tabs run across the top and the chat drops to its handle while a view is
 //      open (U11); "Briefing" in full; the credits' (i) clear of the strip.
@@ -69,7 +73,7 @@ const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-san
 const results = [];
 const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
 for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
-  const ctx = await browser.newContext({ viewport, acceptDownloads: true, ...(label === "phone" ? { isMobile: true, hasTouch: true } : {}) });
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"], ...(label === "phone" ? { isMobile: true, hasTouch: true } : {}) });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -113,18 +117,21 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // 2. The tabs a finished screen has.
   t = await tabs();
-  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data", `${label}: after a screen: Map, Report, Briefing and Data; no Answers (${t.visible.join()})`);
+  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && t.share, `${label}: after a screen: Map, Report, Briefing, Data and Figures, and Share; no Answers (${t.visible.join()})`);
   const box = await page.locator("#tabs").boundingBox();
   check(label === "phone" ? box.y < 20 && box.width > 300 : box.x >= 430 && box.y < 30, `${label}: the tabs sit ${label === "phone" ? "across the top of the screen" : "across the top of the map, right of the panel"} (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)} wide)`);
   const strip = await page.evaluate(() => {
     const box = (e) => { const r = e?.getBoundingClientRect(); return r && r.width ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; };
     const words = [...document.querySelectorAll("#tabs [data-tab]:not([hidden])")].map((b) => [...b.children].find((c) => c.offsetWidth)?.textContent || "");
     const s = box(document.getElementById("tabs")), i = box(document.querySelector(".maplibregl-ctrl-attrib-button"));
+    const L = box(document.querySelector("#tabs .tabs-list")), sh = box(document.querySelector("#tabs .share-pill"));
+    const shareRight = !!(L && sh && sh.l >= L.r && Math.abs((sh.t + sh.b) / 2 - (L.t + L.b) / 2) < 3);
+    const shareRound = !!sh && Math.round(sh.r - sh.l) === Math.round(sh.b - sh.t);
     const k = box(document.getElementById("key"));
     const meet = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-    return { words: words.join(","), clash: meet(s, i), keyClash: meet(k, i), i: !!i };
+    return { words: words.join(","), clash: meet(s, i), keyClash: meet(k, i), i: !!i, shareRight, shareRound };
   });
-  check(strip.words === "Map,Report,Briefing,Data" && !strip.clash && !strip.keyClash, `${label}: the strip says ${strip.words}, and the credits' (i) is clear of it and of the key (i shown ${strip.i})`);
+  check(strip.words === "Map,Report,Briefing,Data,Figures" && strip.shareRight && strip.shareRound === (label === "phone") && !strip.clash && !strip.keyClash, `${label}: the strip says ${strip.words}, with Share as its own pill beside it${label === "phone" ? " (a round button)" : ""}, and the credits' (i) is clear of the strip and the key (i shown ${strip.i})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-1-strip.png` });
 
   // 3. Test 6: the Report tab draws while the map is still loading tiles.
@@ -140,7 +147,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const mapState = await page.evaluate(() => ({ tilesLoaded: window.__ws.map.areTilesLoaded(), loaded: window.__ws.map.loaded() }));
   await frame.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
   const rep = await frame.evaluate(() => ({ ready: !!window.__report?.ready, full: window.__report?.full, embedded: window.__report?.embedded, error: window.__report?.error || "",
-    h1: document.querySelector("h1")?.textContent || "", views: !!document.querySelector("#views .view"), brand: getComputedStyle(document.querySelector(".bar .brand")).display, search: location.search }));
+    h1: document.querySelector("h1")?.textContent || "", views: !!document.querySelector("#views .view"), brand: getComputedStyle(document.querySelector(".bar .brand")).display, search: location.search,
+    acts: ["series", "copy", "data", "print"].filter((id) => document.getElementById(id)?.getClientRects().length).join() }));
   check(drawnMs < 30000 && !rep.error && /Area 1/.test(rep.h1) && hung.length > 0 && !mapState.tilesLoaded && rep.ready,
     `${label}: test 6: the Report tab draws while the map is still loading tiles (drawn in ${drawnMs} ms; ${hung.length} of the map's tile requests unanswered; tiles loaded ${mapState.tilesLoaded}; ${rep.error || rep.h1})`);
   check(rep.full === true && rep.embedded && !rep.views && rep.brand === "none" && /^\?embed=1&u=metric&place=[\w-]+$/.test(rep.search),
@@ -153,6 +161,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const blank = backMatter.attrib.filter((t) => /\[\s*(insert\s+)?year\s*\]|\(\s*year\s*\)/i.test(t));
   check(backMatter.facts.includes("Data queried") && !backMatter.facts.includes("Data as of") && backMatter.queried === 0 && !blank.length && backMatter.attrib.length > 0 && backMatter.by > 0,
     `${label}: the report's back matter: one Data queried line, no date per source, no "[insert year]" (${blank.length} left of ${backMatter.attrib.length} statements; ${backMatter.by} publishers by name; ${backMatter.folded} themes' clean checks folded)`);
+  check(rep.acts === (label === "phone" ? "data" : "data,print"), `${label}: U8, U9: the Report tab's bar has no Map series or Copy link (Figures is a tab, Share is on the strip) (${rep.acts})`);
   const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
   check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
   if (label === "phone") {
@@ -259,6 +268,34 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const t2 = await bf.evaluate(() => window.__video.time?.() ?? -1);
   check(t1 >= 0 && t2 === t1, `${label}: leaving the Briefing tab pauses it (at ${t1.toFixed?.(2)} s, then ${t2.toFixed?.(2)} s)`);
 
+  // 5b. Figures (U8): the run's map sheets inside their tab, read from the workspace; only Save as PDF in its bar.
+  await page.click('#tabs [data-tab="figures"]');
+  const fgEl = await page.waitForSelector("#tabview .tv-figures:not([hidden])", { timeout: 10000 });
+  await page.waitForFunction(() => /series\.html\?embed=1/.test(document.querySelector("#tabview .tv-figures").getAttribute("src") || ""), null, { timeout: 20000 });
+  const fg = await fgEl.contentFrame();
+  await fg.waitForFunction(() => window.__series?.ready, null, { timeout: 60000 }).catch(() => {});
+  const fig = await fg.evaluate(() => ({ error: window.__series?.error || "", full: window.__series?.full, sheets: window.__series?.sheets?.length || 0, search: location.search, svg: document.querySelectorAll("#sheets svg").length,
+    brand: !!document.querySelector(".bar .brand")?.getClientRects().length, views: !!document.querySelector("#views .view"),
+    acts: ["series", "copy", "data", "print"].filter((id) => document.getElementById(id)?.getClientRects().length).join() }));
+  const figHead = await page.evaluate(() => ({ open: !!document.querySelector("#tabview .tv-open"), others: [...document.querySelectorAll("#tabview iframe")].filter((f) => !f.hidden).length }));
+  check(!fig.error && fig.full === true && fig.sheets > 0 && fig.svg === fig.sheets && /^\?embed=1&u=metric&place=[\w-]+$/.test(fig.search) && figHead.others === 1,
+    `${label}: Figures shows the run's map sheets inside its tab, from the whole run in the workspace (${fig.error || `${fig.sheets} sheets`}; ${fig.search})`);
+  check(!fig.brand && !fig.views && fig.acts === "print" && figHead.open, `${label}: the Figures tab's bar has only Save as PDF, and the head offers Open as a page (${fig.acts}; brand ${fig.brand}; views ${fig.views})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-3c-figures.png` });
+
+  // 5c. Share (U9): from the Figures tab, the figures' link (long here: this isn't tobler-web), copied, then the share
+  // sheet where there is one (stubbed: headless Chrome has none).
+  await page.evaluate(() => { window.__sheet = null; Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { window.__sheet = d; } }); });
+  await page.click("#tabs .share-pill");
+  await page.waitForFunction(() => window.__toblerTabs.state().shared, null, { timeout: 10000 }).catch(() => {});
+  const sh = await page.evaluate(async () => ({ r: window.__toblerTabs.state().shared, label: document.querySelector("#tabs .share-pill .label").textContent, sheet: window.__sheet,
+    clip: await navigator.clipboard.readText().catch((e) => `unread: ${e.message}`), shown: ((l) => { const r = l.getBoundingClientRect(); return r.width > 10 && l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })(document.querySelector("#tabs .share-pill .label")) }));
+  check(sh.r?.how === "copied" && /\/series\.html\?u=metric#/.test(sh.r.link) && !/place=|embed=/.test(sh.r.link) && sh.clip === sh.r.link && sh.label === "Link copied" && sh.shown,
+    `${label}: Share copies the open tab's link (the figures', without the place or embed) and says so on the button (${sh.label}; ${String(sh.r?.link).replace(/#.*/, "#…")})`);
+  check(sh.sheet?.url === sh.r?.link && /^Tobler: Area 1 \(R1\)$/.test(sh.sheet?.title || ""), `${label}: where the browser has a share sheet, Share opens it with the same link (${sh.sheet?.title})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-3d-shared.png` });
+  await page.evaluate(() => { delete navigator.share; });
+
   // 6. Out of date.
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(300);
@@ -322,7 +359,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(400);
   t = await tabs();
   const focus = await page.evaluate(() => [...window.__ws.places?.values?.() || []].length ? document.querySelector(".active h2 .name")?.textContent || "" : document.querySelector(".active h2 .name")?.textContent || "");
-  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data" && /^R\d$/.test(t.shown || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shown}; ${focus})`);
+  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && /^R\d$/.test(t.shown || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shown}; ${focus})`);
   await page.evaluate(() => document.getElementById("key-clear")?.click());
   await page.waitForTimeout(300);
   t = await tabs();
