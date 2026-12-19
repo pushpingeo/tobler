@@ -27,7 +27,7 @@ import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { mapCredits } from "../attribution.js";
-import { startViewFor, browserTimeZone } from "../startview.js";
+import { startViewFor, browserTimeZone, startZoom } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
 import { BASEMAPS, workspaceBasemap } from "../basemap.js";
@@ -141,6 +141,12 @@ export function initMap() {
       container: "map", bounds: (startView = startViewFor(browserTimeZone())).bounds, fitBoundsOptions: { padding: fitPadding() }, attributionControl: false,
       boxZoom: false, // Shift-drag rotates a selected shape instead
     });
+    // A phone opens the UK and the Netherlands a level closer (js/startview.js), about the box's centre, before any
+    // tile is asked for.
+    if (phone && startView.phoneCloser) {
+      const [[w, s], [e, n]] = startView.bounds;
+      map.zoomTo(startZoom(map.getZoom(), true, startView), { duration: 0, around: [(w + e) / 2, (s + n) / 2] });
+    }
     base = workspaceBasemap(location.search, store.get("basemap"));
     map.setStyle(...basemapStyle());
   } catch (e) { map = null; return noMap(`couldn't start here (${String(e?.message || e).slice(0, 80)})`); }

@@ -1,7 +1,7 @@
 // Where the workspace map opens (js/startview.js): the browser's time zone picks one of Tobler's markets, anything
 // else opens on the UK.
 import assert from "node:assert/strict";
-import { startViewFor, START_VIEWS, DEFAULT_START } from "../js/startview.js";
+import { startViewFor, START_VIEWS, DEFAULT_START, startZoom, PHONE_ZOOM_IN } from "../js/startview.js";
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("ok", name); };
@@ -41,6 +41,14 @@ test("every box is west<east, south<north, in range, and holds a known point", (
     assert.ok(x > w && x < e && y > s && y < n, `${k} holds its test point`);
     assert.ok(v.name, k);
   }
+});
+
+test("a phone opens the UK and the Netherlands one zoom closer, not the US or Australia (Rob, 19 Dec)", () => {
+  assert.equal(startZoom(3.4, true, startViewFor("Europe/London")), 4.4);
+  assert.equal(startZoom(5.6, true, startViewFor("Europe/Amsterdam")), 6.6);
+  assert.equal(startZoom(3.4, false, startViewFor("Europe/London")), 3.4, "desktop unchanged");
+  for (const tz of ["America/Chicago", "Australia/Sydney", "America/Anchorage", "Pacific/Honolulu"]) assert.equal(startZoom(2, true, startViewFor(tz)), 2, tz);
+  assert.equal(PHONE_ZOOM_IN, 1);
 });
 
 console.log(`${passed} startview tests passed`);

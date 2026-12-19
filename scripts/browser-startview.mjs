@@ -30,6 +30,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["la
   const inView = Object.entries(seen.at).filter(([, [x, y]]) => x >= 0 && x <= seen.w && y >= 0 && y <= seen.h).map(([k]) => k);
   check(inView.length === 4, `${label}: opens on the UK, ${inView.join(", ")} in view (zoom ${seen.zoom.toFixed(2)})`);
   check(seen.zoom > 3, `${label}: zoomed to the UK, not the world (zoom ${seen.zoom.toFixed(2)})`);
+  // A phone opens a level closer (Rob, 19 Dec): zoom-4 tiles, about 0.9 MB, not zoom 3's 2.3 MB.
+  if (label === "phone") check(seen.zoom >= 4, `${label}: one level closer than the fit, so zoom-4 tiles (zoom ${seen.zoom.toFixed(2)})`);
   if (label !== "phone") {
     // Belfast and Penzance are the west edge; on desktop the chat panel covers the left 520-odd pixels.
     check(seen.at.Belfast[0] > 520 && seen.at.Penzance[0] > 520, `${label}: the west of the UK is clear of the chat panel (Belfast x ${Math.round(seen.at.Belfast[0])})`);

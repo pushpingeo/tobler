@@ -58,6 +58,12 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   found doing it: with a `transformStyle`, setStyle waits for the previous style to load, and a failed one never does,
   so the failed style is removed first (`setStyle(null)`). `scripts/browser-basemap.mjs` (new) checks the switch,
   Settings, the credits and both fallbacks with faked styles. Not yet the default: Rob tries it in Safari first.
+- **The phone opens a level closer** (Rob, 19 Dec ~08:20): the UK fitted to a 390-px phone was zoom 3.4 (four
+  zoom-3 tiles, 2.3 MB on OpenFreeMap); now 4.4 (`PHONE_ZOOM_IN`, `startZoom` in `js/startview.js`, applied in
+  `initMap` about the box's centre before any tile is asked for). Desktop unchanged. **Judgement call: the UK and the
+  Netherlands only** (`phoneCloser`): a level closer on the US or Australia cuts off a coast (San Francisco, Perth
+  fell off screen in browser-startview), so those keep their fit. On a first visit the welcome sheet covers England
+  at the new zoom; Scotland and the north show. The report, Figures, sheet and briefing stay on OpenFreeMap (Rob).
 
 ## 19 Dec 2026: the shell, step 2, part 1: a place keeps its brought-in layers (Rob's answers, cards)
 
