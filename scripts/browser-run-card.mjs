@@ -310,6 +310,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   const saved = await page.evaluate(async () => { const S = await import("/js/projectstore.js"); const id = localStorage.getItem("tobler.project"); const pr = await S.loadProject(id); return (pr?.places || []).flatMap((x) => (x.layers || []).map((l) => l.dataset)); });
   check(saved.includes("Worldwide wreck locations (UK Hydrographic Office)"), `${label}: the browser project keeps the site's layers (${saved.join(", ") || "none"})`);
+  // Part 2 (19 Dec): the next screen or study of the site reads it, and its plan says so in the card's words.
+  const plan = await page.evaluate(async () => {
+    const pid = window.__ws.host.screening.runs.get("R1").tobler_run.place_id, p = window.__ws.places.get(pid);
+    const will = await window.__ws.host.screening.preview({ asset_type: "oil-gas-field", assumed: true }, p);
+    const { planLines } = await import("/js/runreply.js");
+    return { brought: (will.brought_in || []).map((l) => l.dataset), words: planLines({ tool: "screen_site", place: p.name, made: "drawn on the map", will }).lines.at(-1)[1] };
+  });
+  check(plan.brought.join("|") === "Worldwide wreck locations (UK Hydrographic Office)" && /, and 1 layer you brought in: Worldwide wreck locations \(UK Hydrographic Office\)\. Each/.test(plan.words),
+    `${label}: the next run's plan lists the site's layer (${plan.words.slice(0, 160)})`);
   await page.screenshot({ path: `/tmp/ux-${label}-bring-in.png` });
   check(/^Next step: Agree crossing/.test(s.next), `${label}: a flag shows its next step (${s.next.slice(0, 40)})`);
   // Feedback (Rob, 22 Nov): thumbs and a "Something's wrong?" box on the run card and on the reply, each sent to the

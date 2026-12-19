@@ -366,6 +366,33 @@ await test("screen_site from the conversation: needs a place, runs sealed, retur
   assert.ok(g.flags[0].where && g.flags[0].source && g.flags[0].severity === undefined);
 });
 
+await test("a place's own layers are read by every later screen and study (step 2 part 2, Rob 19 Dec), and the plan says so", async () => {
+  const { planLines } = await import("../js/runreply.js");
+  const { WORKFLOWS } = await import("../js/workflows/index.js");
+  // A place saved with its layers (as after a reload: no run of it in the session). The removed one isn't read.
+  const p1 = { id: "p1", ...site, layers: [{ ...BROUGHT[0], from_run: "R9", brought_at: "2026-12-18T10:00:00Z" }, { ...BROUGHT[1], from_run: "R9", brought_at: "2026-12-18T10:00:00Z", removed_at: "2026-12-19T08:00:00Z" }] };
+  const svc = createScreening({ host: host(), table, skill, callClaude: standardScript(), onRun: () => {} });
+  const will = await svc.preview({ asset_type: "oil-gas-field", assumed: true }, p1);
+  assert.deepEqual(will.brought_in, [{ dataset: BROUGHT[0].dataset, publisher: BROUGHT[0].publisher }], "the plan lists the place's live layers");
+  await svc.screen({ asset_type: "oil-gas-field", assumed: true }, p1);
+  const r1 = [...svc.runs.values()].at(-1).tobler_run;
+  assert.deepEqual((r1.brought_in || []).map((b) => b.atlas_id), ["pipe"], "the screen read the place's layer, not the removed one");
+  // A layer brought in after a different kind of run (a study) is read by the next screen: was same-kind only.
+  const p2 = { id: "p2", ...site };
+  const svc2 = createScreening({ host: host(), table, skill, callClaude: standardScript(), onRun: () => {} });
+  svc2.restore({ type: "FeatureCollection", features: [], tobler_run: { id: "R4", kind: "contamination-desk-study", place_id: "p2", started_at: "2026-12-18T09:00:00Z", finished_at: "2026-12-18T09:05:00Z", added: [{ ...BROUGHT[1], checked_at: "2026-12-18T09:10:00Z", count: 2 }] } });
+  await svc2.screen({ asset_type: "oil-gas-field", assumed: true }, p2);
+  const r2 = [...svc2.runs.values()].at(-1).tobler_run;
+  assert.deepEqual((r2.brought_in || []).map((b) => b.atlas_id), ["wreck"]);
+  assert.equal(p2.layers, undefined, "the session reads the place's layers, it doesn't write them (the page does)");
+  // Area budgets never read them.
+  assert.equal(WORKFLOWS.budget.broughtIn, false);
+  // The plan card's words.
+  const words = planLines({ tool: "screen_site", place: "Area 1", made: "drawn on the map", will: { ...will, brought_in: [{ dataset: "Pipelines" }, { dataset: "Wrecks" }] } });
+  assert.match(words.lines.at(-1)[1], /checks against public data, and 2 layers you brought in: Pipelines and Wrecks\. Each/);
+  assert.doesNotMatch(planLines({ tool: "screen_site", place: "Area 1", made: "drawn", will: { ...will, brought_in: undefined } }).lines.at(-1)[1], /brought in/);
+});
+
 await test("outside the profile (housing): screened at once as a general screen; the caveat is in the run, the analyst's brief and a re-run", async () => {
   const h = host();
   const p = { id: "p1", name: "Area 1", feature: square, origin: site.origin, status: "accepted", edits: [] };

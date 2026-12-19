@@ -117,6 +117,7 @@ export function planText(plan) {
     ...(listed ? planList(w.list)
       : [w.no_data ? `${plural(w.no_data, "check")} ${w.no_data === 1 ? "has" : "have"} no data source for this place, so ${w.no_data === 1 ? "it" : "they"} will come back "not checked".` : "Every check has a data source for this place."]),
     ...(listed && !w.no_data ? ["Every check has a data source for this place."] : []),
+    ...(w.brought_in?.length ? [`Also read: ${plural(w.brought_in.length, "layer")} brought in for this site earlier (${w.brought_in.map((l) => `${l.dataset}${l.publisher ? `, ${l.publisher}` : ""}`).join("; ")}), each out to the run's reach and listed apart from the checks.`] : []),
     ...(w.footprint_note ? [w.footprint_note] : []),
     `Show this plan to the person, with what will be checked and what has no data, and ask before running screen_place, with plan_id ${plan.plan_id}. If anything changes first (the site, what's planned, the distances), make a new plan and show it: screen_place won't run a plan the person hasn't seen.`,
   ].join("\n");

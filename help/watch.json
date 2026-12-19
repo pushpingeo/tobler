@@ -100,9 +100,10 @@
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
-        "catalogue/readable-crs.json": "1fb45a606dc5"
+        "catalogue/readable-crs.json": "1fb45a606dc5",
+        "js/placelayers.js#layersForRun": "df944ee27d6d"
       },
-      "reviewed": "2026-12-14"
+      "reviewed": "2026-12-19"
     },
     "places.html": {
       "sources": {

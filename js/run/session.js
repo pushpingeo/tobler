@@ -14,6 +14,7 @@ import { gapWords } from "../gaps.js";
 import { headlineText, isRelevanceRun, relevanceLine, riskLine, sourceNote } from "../relevance.js";
 import { nearestOfEach } from "../nearestofeach.js";
 import { offerFor } from "../bringin.js";
+import { layersForRun } from "../placelayers.js";
 import { placeRole } from "../siterole.js";
 import { presentationLine } from "../presentation.js";
 import { runDiff } from "../rundiff.js";
@@ -36,15 +37,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   const tableNow = () => assetTableOf(config());
   // Every new run of a skill on a place is linked to the last one, edited or not, and compared with it in code, so
   // the card and the reply can say what changed and why (plan item 1, 25 Nov: reruns changed with no explanation).
-  // What the person brought in after the latest run of this kind on this place, and what that run carried over: a
-  // re-run takes it all (deduplicated by layer).
-  const carried = (place, kind) => {
-    const old = [...runs.values()].reverse().find((o) => (o.tobler_run.kind || "ntr-screen") === kind && place.id != null && o.tobler_run.place_id === place.id);
-    if (!old) return [];
-    const r = old.tobler_run, seen = new Set();
-    return [...(r.brought_in || []), ...(r.added || []).filter((a) => !a.not_checked)].filter((a) => a.atlas_id && !seen.has(a.atlas_id) && seen.add(a.atlas_id))
-      .map((a) => ({ atlas_id: a.atlas_id, dataset: a.dataset, publisher: a.publisher, licence: a.licence, licence_full: a.licence_full, topic: a.topic, for: a.for, ...(a.kept ? { kept: a.kept } : {}) }));
-  };
+  // The layers a later screen or study reads as brought in: the place's own (js/placelayers.js; step 2 part 2, Rob 19
+  // Dec), whatever kind of run brought them in, with any the place hasn't picked up yet from the runs held here. Was
+  // only the latest run of the same kind (before 19 Dec). Area budgets never read them (their workflow's broughtIn).
+  const carried = (place) => layersForRun(place, [...runs.values()].filter((o) => place.id != null && o.tobler_run.place_id === place.id));
   const linkPrevious = (record, place, i, kind) => {
     const old = (i.replaces ? runs.get(String(i.replaces).trim().toUpperCase()) : null)
       || [...runs.values()].reverse().find((o) => (o.tobler_run.kind || "ntr-screen") === kind && place.id != null && o.tobler_run.place_id === place.id && !o.tobler_run.replaced_by);
@@ -159,6 +155,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
             ...((p.must ?? !!p.check.must) ? { must: true } : {}), ...(u ? { no_data: u.why } : {}) };
         });
         const changes = (run.reachRec.changes || []).map((c) => c.line).filter(Boolean);
+        // The layers this run will read as brought in, by name, so the plan card can say "and 2 layers you brought in"
+        // (part 2, Rob 19 Dec). Not for a budget, which never reads them.
+        const brought = run.workflow.broughtIn ? carried(place).map((l) => ({ dataset: l.dataset, publisher: l.publisher || null })) : [];
+        if (brought.length) extra = { ...extra, brought_in: brought };
         return { checks: run.plans.length, no_data: noData, range: run.reachRec.range, furthest_km: run.reachRec.furthest_km, inside: !!run.inside, offshore: !!run.offshore,
           ...(run.fp.note ? { footprint_note: run.fp.note } : {}), ...extra, list, ...(changes.length ? { changes } : {}) };
       } catch (e) {
@@ -172,7 +172,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     // A run saved in this browser (js/projectstore.js), put back on reload: the analyst can read it again, and new
     // runs carry on numbering after it (R3 after R1 and R2), so ids never repeat in a project.
     // A run the page holds only in slim form (slim-first, 18 Dec): its id is taken, so a new run never reuses it, but
-    // the session doesn't hold it, so nothing (carried layers, the comparison with the last run) reads a slim record.
+    // the session doesn't hold it, so nothing (the comparison with the last run) reads a slim record. Brought-in layers come
+    // from the place itself (js/placelayers.js), so a slim screen's layers still reach the next run.
     reserve(id) {
       const k = +String(id || "").replace(/^R/, "");
       if (Number.isFinite(k) && k > n) n = k;
@@ -195,7 +196,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said, null, { practice: config().practice, countries: d0.countries || [] }) });
       const atlas = rememberingAtlas();
       const record = await runScreening({
-        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent: searchEarly(atlas), ...(now ? { now } : {}), broughtIn: carried(place, "ntr-screen"),
+        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent: searchEarly(atlas), ...(now ? { now } : {}), broughtIn: carried(place),
         inputs: { asset_type: assetId || "other", asset_label: assetId ? tb.assets[assetId].label : planned || "site of unknown type", asset_assumed: assetId ? !!i.assumed : !planned,
           ...(planned ? { outside_profile: host.profile?.()?.wording?.outside || OUTSIDE_PROFILE } : {}),
           stage: i.stage || "", capacity_mw: site.capacity_mw, tip_height_m: site.tip_height_m, focus: i.focus || "", extent: i.extent === "inside" ? "inside" : "around",
@@ -232,7 +233,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const id = `R${++n}`;
       onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(catalogue(), asset, said, entry, { practice: config().practice, countries: d0.countries || [] }), study: entry.id });
       const record = await runScreening({
-        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place, entry.id),
+        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place),
         inputs: { asset_type: "other", asset_label: entry.label.toLowerCase(), asset_assumed: false, stage: i.stage || "", focus: i.focus || "", extent: "around" },
       });
       record.tobler_run.place_id = place.id ?? null;

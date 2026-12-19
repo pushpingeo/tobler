@@ -152,13 +152,18 @@ export function planLines(o) {
     : `${an(pl.label)}${pl.words ? ` (your words: “${pl.words}”)` : pl.earlier_run ? ", as before" : ""}.`;
   const w = o.will || {};
   const far = w.inside ? "inside the area only" : U.localise ? U.localise(w.range || "") : w.range;
+  // The place's own layers this run reads too (part 2, Rob 19 Dec: "and 2 layers you brought in"), named up to three.
+  const bi = w.brought_in || [];
+  const names = bi.slice(0, 3).map((l) => l.dataset).filter(Boolean);
+  const more = bi.length - names.length;
+  const brought = bi.length ? `, and ${bi.length} layer${bi.length === 1 ? "" : "s"} you brought in${names.length ? `: ${listed(more ? [...names, `${more} more`] : names)}` : ""}` : "";
   const gaps = w.no_data ? ` ${w.no_data} of them ${w.no_data === 1 ? "has" : "have"} no data for this place yet and will be listed as not checked.` : "";
   const what = !o.will ? String(o.queued || `${an(label)}`)
     : study && o.study_kind === "budget"
     ? budgetPlan(w)
-    : study ? `${an(label)}: ${w.checks} checks of open records, each looking out its own distance from the site's edge (${far}).${gaps}`
-    : w.inside ? `a constraints screen: ${w.checks} checks against public data, inside the area only.${gaps}`
-    : `a constraints screen: ${w.checks} checks against public data. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
+    : study ? `${an(label)}: ${w.checks} checks of open records${brought}, each looking out its own distance from the site's edge (${far}).${gaps}`
+    : w.inside ? `a constraints screen: ${w.checks} checks against public data${brought}, inside the area only.${gaps}`
+    : `a constraints screen: ${w.checks} checks against public data${brought}. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
   const general = !study && pl?.ask && pl.ask !== "guess";
   return {
     title: study ? `Ready to run the ${label} on ${o.place}` : `Ready to screen ${o.place}`,

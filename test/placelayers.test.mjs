@@ -1,7 +1,7 @@
 // Step 2 (Rob, 19 Dec): a place keeps the layers brought in for it, filled once from older runs, marked with the run;
 // a removed layer stays removed; readings are values (a capped one is never "none"); MCP's view is add-only.
 import assert from "node:assert/strict";
-import { layersFromRun, mergeLayers, removeLayer, liveLayers, layerRows, layersForMcp } from "../js/placelayers.js";
+import { layersFromRun, mergeLayers, removeLayer, liveLayers, layerRows, layersForMcp, layersForRun } from "../js/placelayers.js";
 import { placeSnapshot } from "../js/projectstore.js";
 import { placeBody } from "../web/accounts/places.mjs";
 
@@ -43,4 +43,16 @@ assert.deepEqual(placeSnapshot({ ...p, card: {} }).layers, JSON.parse(JSON.strin
 assert.deepEqual(placeBody(p).layers, p.layers);
 // MCP: live layers only, add-only fields.
 assert.deepEqual(layersForMcp(p), [{ dataset: "Layer c", publisher: "Natural England", licence: "OGL v3", for: "ancient woodland", from_run: "R2", brought_at: "2026-12-18T10:01:00Z" }]);
+
+// Part 2: what a later run reads. The place's live layers, plus any its runs hold that the list hasn't picked up yet;
+// a removed one stays out; the place itself isn't changed; in the run's broughtIn shape.
+const before = JSON.stringify(p);
+const forRun = layersForRun(p, [r1, r2, run("R5", "p1", { added: [lay("d")] }), run("R6", "other", { added: [lay("e")] })]);
+assert.deepEqual(forRun.map((l) => l.atlas_id), ["c", "d"], "live layers plus R5's new one; not the removed a, not another place's e");
+assert.equal(JSON.stringify(p), before, "the place isn't changed");
+assert.deepEqual(Object.keys(forRun[0]).sort(), ["atlas_id", "dataset", "for", "kept", "licence", "licence_full", "publisher", "topic"]);
+assert.deepEqual(layersForRun({ id: null, layers: [lay("x")] }), [], "an unsaved place has no layers to carry");
+// A layer carried in that this run couldn't read stays the place's (the next run asks again); a failed bring-in doesn't.
+const r7 = run("R7", "p3", { brought_in: [lay("f", { not_checked: "HTTP 503" })], added: [lay("g", { not_checked: "timed out" })] });
+assert.deepEqual(layersFromRun(r7).map((l) => l.atlas_id), ["f"]);
 console.log("placelayers: ok");
