@@ -45,7 +45,10 @@ export async function listProjects(idb) {
 }
 
 // What of a place is kept: everything needed to put it back as it was (its id too, so runs still point at it).
-const PLACE_KEYS = ["id", "name", "alias", "given", "former", "kind", "feature", "status", "origin", "edits", "scale", "scaleFrom", "extraParts", "layers"];
+// tags, archived_at and runs_archived (the working set, 19 Dec): a place's project, and what's put away, kept through a
+// save (signed in, a moved place lost its project at its first save before these were carried).
+const PLACE_KEYS = ["id", "name", "alias", "given", "former", "kind", "feature", "status", "origin", "edits", "scale", "scaleFrom", "extraParts", "layers",
+  "tags", "archived_at", "runs_archived"];
 export function placeSnapshot(p) {
   const out = {};
   for (const k of PLACE_KEYS) if (p[k] !== undefined) out[k] = p[k];

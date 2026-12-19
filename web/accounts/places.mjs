@@ -260,9 +260,12 @@ export async function getRun({ db, bucket }, subject, id, hash) {
  * is; raw line breaks (in valid JSON only ever whitespace between tokens) become spaces so each record stays on its
  * line. `ahead` places, and `ahead` runs of a place, are read at once.
  */
-export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 4, slim = false, full = null } = {}) {
+export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 4, slim = false, full = null, ids = null } = {}) {
   const list = await listPlaces(db, subject);
-  const rows = list.slice(0, limit);
+  // The working set (19 Dec): with `ids`, only those places (any the subject can't see are skipped), each one's newest
+  // screen full and the rest slim, so every open site shows its last screen and nothing else is loaded.
+  const want = Array.isArray(ids) ? new Set(ids.map(String)) : null;
+  const rows = want ? list.filter((r) => want.has(String(r.id))).slice(0, limit) : list.slice(0, limit);
   yield JSON.stringify({ total: list.length, shown: rows.length });
   // Slim-first (Rob, 18 Dec ~21:30): full records only for the screens the page puts on the map: the newest place
   // that has screens (the page shows its last one), and the place asked for by `full` (?place=). The rest go slim,
@@ -274,10 +277,13 @@ export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 
       if (!g) continue;
       yield JSON.stringify({ place: { id: g.id, version: g.version, updated_at: g.updated_at, body: g.body } });
       const hashes = [...new Set((Array.isArray(g.body?.runs) ? g.body.runs : []).filter((h) => RUN_HASH.test(String(h))))];
-      const whole = !slim || g.id === full || (!fullDone && hashes.length > 0);
+      const whole = !slim || g.id === full || (!want && !fullDone && hashes.length > 0);
       if (whole && hashes.length) fullDone = true;
+      const away = new Set(Array.isArray(g.body?.runs_archived) ? g.body.runs_archived : []);
+      const newest = want ? [...hashes].reverse().find((h) => !away.has(h)) : null;
+      const fullFor = (h) => whole || h === newest;
       for (let j = 0; j < hashes.length; j += ahead) {
-        const texts = await Promise.all(hashes.slice(j, j + ahead).map((h) => (whole ? readFull(bucket, g.id, h) : readSlim(bucket, g.id, h))));
+        const texts = await Promise.all(hashes.slice(j, j + ahead).map((h) => (fullFor(h) ? readFull(bucket, g.id, h) : readSlim(bucket, g.id, h))));
         for (let k = 0; k < texts.length; k++) {
           const t = texts[k];
           if (t == null) continue;
@@ -354,6 +360,7 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 //   GET  /places                       the account's places: [{ id, name, version, updated_at, relation }]
 //   GET  /places?open=1                the newest 50 places with their full runs, as lines of JSON (openLines)
 //        &slim=1[&full=<id>]           the same, slim-first: full only for the map's screens, the rest slim and marked
+//        &ids=<id>,<id>…               only these places (the working set): each one's newest screen full
 //   GET  /places/<id>                  { id, name, version, updated_at, body }
 //   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
 //   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
@@ -375,7 +382,8 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
   const m = request.method;
   if (parts.length === 1 && m === "GET" && new URL(request.url).searchParams.get("open") === "1") {
     const q = new URL(request.url).searchParams;
-    const it = openLines(deps, user.subject, { slim: q.get("slim") === "1", full: PLACE_ID.test(String(q.get("full") || "")) ? q.get("full") : null });
+    const ids = q.has("ids") ? q.get("ids").split(",").filter((x) => PLACE_ID.test(x)).slice(0, 50) : null;
+    const it = openLines(deps, user.subject, { slim: q.get("slim") === "1", full: PLACE_ID.test(String(q.get("full") || "")) ? q.get("full") : null, ids });
     const enc = new TextEncoder();
     const stream = new ReadableStream({
       async pull(c) {

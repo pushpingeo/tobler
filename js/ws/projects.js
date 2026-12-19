@@ -181,7 +181,8 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
       const bad = addShape(snap.id, main, mode);
       if (bad) { notShown.push(`${snap.name || snap.alias || "a site"} (${bad.reason})`); continue; }
       const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });
-      Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom, ...(snap.layers ? { layers: snap.layers } : {}) });
+      Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom, ...(snap.layers ? { layers: snap.layers } : {}),
+        ...(snap.tags ? { tags: snap.tags } : {}), ...(snap.archived_at ? { archived_at: snap.archived_at } : {}), ...(snap.runs_archived ? { runs_archived: snap.runs_archived } : {}) });
       paintStatus(p);
       refreshCard(p);
     }

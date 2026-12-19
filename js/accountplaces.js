@@ -18,8 +18,8 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     list: () => go("/places"),
     /** The newest 50 places and their runs in one request (tobler-web's openLines): yields each line, parsed. With
      * `slim`, only the map's screens come full (the newest place with screens, and `full`); the rest are marked slim. */
-    async *open({ slim = false, full = null } = {}) {
-      const q = `${slim ? "&slim=1" : ""}${full ? `&full=${encodeURIComponent(full)}` : ""}`;
+    async *open({ slim = false, full = null, ids = null } = {}) {
+      const q = `${slim ? "&slim=1" : ""}${full ? `&full=${encodeURIComponent(full)}` : ""}${Array.isArray(ids) ? `&ids=${ids.map(encodeURIComponent).join(",")}` : ""}`;
       const r = await fetchFn(`/places?open=1${q}`, { credentials: "same-origin", cache: "no-store" });
       if (r.status !== 200) {
         const body = await r.json().catch(() => null);
@@ -28,6 +28,12 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
       yield* readLines(r.body);
     },
     get: (id) => go(`/places/${encodeURIComponent(id)}`),
+    // The working set and projects (19 Dec; web/accounts/projects.mjs).
+    workingSet: () => go("/working-set"),
+    putWorkingSet: (ids) => go("/working-set", { method: "PUT", headers: J, body: JSON.stringify({ places: ids }) }),
+    projects: () => go("/projects"),
+    makeProject: (name, id) => go("/projects", { method: "POST", headers: J, body: JSON.stringify({ name, ...(id ? { id } : {}) }) }),
+    changeProject: (id, change) => go(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: J, body: JSON.stringify(change) }),
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
     remove: (id) => go(`/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),

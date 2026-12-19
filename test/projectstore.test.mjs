@@ -114,4 +114,28 @@ await test("/projects and /working-set: signed out 401, cross-origin 403, signed
   assert.deepEqual((await (await handleProjects(req("/working-set"), S)).json()).places, [id]);
 });
 
+await test("openLines with ids: only the working set, each one's newest screen full (an archived screen skipped)", async () => {
+  const { openLines, putRun } = await import("../web/accounts/places.mjs");
+  const fx = JSON.parse(readFileSync(new URL("./fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8"));
+  const base = fx.record || fx;
+  const [a, b, c] = [newPlaceId(), newPlaceId(), newPlaceId()];
+  const hashes = {};
+  for (const id of [a, b, c]) {
+    await putPlace(S, ROB, id, { version: 0, body: place(id) });
+    hashes[id] = [];
+    for (const k of [1, 2, 3]) hashes[id].push((await putRun(S, ROB, id, JSON.stringify((() => { const r = structuredClone(base); r.tobler_run.id = `R${k}`; r.tobler_run.place_id = id; return r; })()))).hash);
+  }
+  await putPlace(S, ROB, a, { version: 1, body: place(a, { runs: hashes[a] }) });
+  await putPlace(S, ROB, b, { version: 1, body: place(b, { runs: hashes[b], runs_archived: [hashes[b][2]] }) });
+  await putPlace(S, ROB, c, { version: 1, body: place(c, { runs: hashes[c] }) });
+  const lines = []; for await (const l of openLines(S, ROB, { slim: true, ids: [a, b] })) lines.push(JSON.parse(l));
+  const placesSent = lines.filter((l) => l.place).map((l) => l.place.id);
+  assert.deepEqual(placesSent.sort(), [a, b].sort(), "only the working set");
+  const full = lines.filter((l) => l.run && !l.run.slim).map((l) => l.run.hash);
+  assert.deepEqual(full.sort(), [hashes[a][2], hashes[b][1]].sort(), "each one's newest live screen full, the rest slim");
+  const none = []; for await (const l of openLines(S, ROB, { slim: true, ids: [] })) none.push(JSON.parse(l));
+  assert.equal(none.filter((l) => l.place).length, 0, "an empty working set opens nothing");
+  assert.ok(none[0].total >= 3, "the total still says how many are kept");
+});
+
 console.log(`${n} project store tests passed`);

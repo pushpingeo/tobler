@@ -66,3 +66,10 @@ console.log("placelayers: ok");
   assert.equal(restoreLayer(s, "y"), false);
   assert.equal(restoreLayer(s, "none"), false);
 }
+
+// A place's project and what's put away survive a save (the working set, 19 Dec: signed in, a moved place lost its
+// project tag at its first save because placeSnapshot didn't carry it).
+{
+  const snap = placeSnapshot({ id: "p7", name: "Kept", tags: ["t_farms01"], archived_at: "2026-12-19T10:00:00Z", runs_archived: ["a".repeat(22)], card: {} });
+  assert.deepEqual([snap.tags, snap.archived_at, snap.runs_archived], [["t_farms01"], "2026-12-19T10:00:00Z", ["a".repeat(22)]]);
+}
