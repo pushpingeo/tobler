@@ -17,8 +17,8 @@ export const CHANNEL = "tobler-views";
 // serves them). The run's code (#), units and project (?p) travel with Report and Briefing.
 export function viewLinks(href) {
   const u = new URL(href);
-  const at = (name) => { const v = new URL(u.href); v.pathname = v.pathname.replace(/(report|video|series|sheet)(\.html)?$/, name); for (const k of ["kind", "topic", "voice", "embed"]) v.searchParams.delete(k); return v.href; };
-  const map = new URL(u.href); map.pathname = map.pathname.replace(/(report|video|series|sheet)(\.html)?$/, ""); map.search = ""; map.hash = "";
+  const at = (name) => { const v = new URL(u.href); v.pathname = v.pathname.replace(/(report|video|series|sheet|data)(\.html)?$/, name); for (const k of ["kind", "topic", "voice", "embed"]) v.searchParams.delete(k); return v.href; };
+  const map = new URL(u.href); map.pathname = map.pathname.replace(/(report|video|series|sheet|data)(\.html)?$/, ""); map.search = ""; map.hash = "";
   return { map: map.href, report: at("report.html"), briefing: at("video.html"), place: u.searchParams.get("place") || null, project: u.searchParams.get("p") || null };
 }
 

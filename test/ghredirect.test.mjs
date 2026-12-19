@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const PAGES = ["index.html", "report.html", "series.html", "sheet.html", "video.html", "workspace.html"];
+const PAGES = ["index.html", "report.html", "series.html", "sheet.html", "video.html", "workspace.html", "data.html"];
 const go = (page, href) => {
   const src = readFileSync(ROOT + page, "utf8").match(/<script>(\/\* github\.io moves[\s\S]*?)<\/script>/)?.[1];
   assert.ok(src, `${page} has the redirect`);

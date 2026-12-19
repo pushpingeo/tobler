@@ -161,18 +161,26 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const blank = backMatter.attrib.filter((t) => /\[\s*(insert\s+)?year\s*\]|\(\s*year\s*\)/i.test(t));
   check(backMatter.facts.includes("Data queried") && !backMatter.facts.includes("Data as of") && backMatter.queried === 0 && !blank.length && backMatter.attrib.length > 0 && backMatter.by > 0,
     `${label}: the report's back matter: one Data queried line, no date per source, no "[insert year]" (${blank.length} left of ${backMatter.attrib.length} statements; ${backMatter.by} publishers by name; ${backMatter.folded} themes' clean checks folded)`);
-  check(rep.acts === "data", `${label}: U8, U9: the Report tab's own bar keeps only Download data: no Map series, Copy link or Save as PDF (Figures is a tab, Share is on the strip, Save as PDF in the tab's head) (${rep.acts})`);
+  const repBar = await frame.evaluate(() => getComputedStyle(document.querySelector(".bar")).display);
+  check(rep.acts === "" && repBar === "none", `${label}: the report's own bar inside the tab is gone: its actions are in the tab's head (Figures is a tab, Share is on the strip) (${rep.acts || "none left"}; bar ${repBar})`);
   // Save as PDF in the head (Rob, 19 Dec ~08:54): presses the report's own print, which waits for its maps; a phone
   // prints from Open as a page instead (printing inside a frame isn't reliable there).
-  const headRep = await page.evaluate(() => { const h = document.querySelector("#tabview .tv-head"); const pdf = h.querySelector('[data-op="tab-pdf"]'); const open = h.querySelector(".tv-open");
-    return { pdf: !!pdf?.getClientRects().length, open: !!open?.getClientRects().length, order: pdf && open ? !!(pdf.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING) : null }; });
+  // The head's actions (Rob, 19 Dec ~09:05): Download data, Save as PDF, then open in new tab, last; on a phone the two
+  // buttons as icons with their names as aria-labels, 44 px, and no new-tab link. Save as PDF presses the report's own print.
+  const headOf = () => page.evaluate(() => { const h = document.querySelector("#tabview .tv-head"); const acts = [...h.querySelectorAll(".tv-acts > *")];
+    return { ops: acts.filter((a) => a.getClientRects().length).map((a) => a.dataset.op || (a.classList.contains("tv-open") ? "open" : "?")).join(","), height: Math.round(h.querySelector(".tv-row").getBoundingClientRect().height),
+      words: acts.filter((a) => a.dataset.op && a.getClientRects().length).map((a) => `${a.getAttribute("aria-label")}|${a.querySelector(".tv-words")?.offsetWidth > 2 ? "text" : "icon"}|${Math.round(a.getBoundingClientRect().width)}x${Math.round(a.getBoundingClientRect().height)}`),
+      openLabel: h.querySelector(".tv-open")?.getAttribute("aria-label") || "", openTitle: h.querySelector(".tv-open")?.title || "", openTarget: h.querySelector(".tv-open")?.target || "", sr: h.querySelector(".tv-open .sr")?.textContent || "" }; });
+  const headRep = await headOf();
   if (label === "desktop") {
     await frame.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
     await page.click('#tabview [data-op="tab-pdf"]');
     await frame.waitForFunction(() => window.__printed > 0, null, { timeout: 10000 }).catch(() => {});
   }
   const repPrinted = label === "desktop" ? await frame.evaluate(() => window.__printed) : null;
-  check(headRep.open && (label === "phone" ? !headRep.pdf : headRep.pdf && headRep.order && repPrinted === 1), `${label}: the Report tab's head holds its actions: ${label === "phone" ? "Open as a page (Save as PDF from there on a phone)" : `Save as PDF, which prints the report inside (${repPrinted}), then Open as a page`}`);
+  check(label === "phone" ? headRep.ops === "tab-download,tab-pdf" && headRep.words.every((w) => /\|icon\|(4[4-9]|[5-9]\d)x(4[4-9]|[5-9]\d)$/.test(w))
+    : headRep.ops === "tab-download,tab-pdf,open" && headRep.words.every((w) => /\|text\|/.test(w)) && repPrinted === 1 && headRep.openLabel === "Open the report in a new tab" && headRep.openTitle === "Open in new tab" && headRep.openTarget === "_blank" && headRep.sr === "(opens in new tab)",
+    `${label}: the Report tab's head: ${headRep.ops}; ${headRep.words.join("; ")}${label === "desktop" ? `; Save as PDF prints the report inside (${repPrinted}); ${headRep.openLabel}` : ""}`);
   const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
   check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
   if (label === "phone") {
@@ -201,8 +209,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(data.rows === data.checks && data.rows > 0 && data.layers > 0 && /^Checks: \d+/.test(data.intro) && /Was the answer everything\?/.test(data.head),
     `${label}: the Data tab lists every check (${data.rows} of ${data.checks}), whether each answer was everything (${data.complete} said), and every layer read (${data.layers}) (${data.intro.slice(0, 80)})`);
   if (label === "desktop") {
-    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="data-download"]')]);
-    const st = await page.evaluate(() => document.querySelector("#tabview .dt-status")?.textContent || "");
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="tab-download"]')]);
+    const st = await page.evaluate(() => document.querySelector("#tabview .tv-status")?.textContent || "");
     check(!!dl && /^tobler-R1-.*-data\.zip$/.test(dl.suggestedFilename()), `${label}: the Data tab's Download data saves the run's pack (${dl?.suggestedFilename() || "no download"}; ${st.slice(0, 100)})`);
   }
   // U10: the swatch, distance order, sorting by heading, Save as PDF.
@@ -250,8 +258,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => document.body.classList.remove("print-data"));
   check(pr.printed === 1 && pr.cls && pr.tables && pr.headShown && /^R1 · Area 1 · screened /.test(pr.head) && !pr.panel && !pr.map && !pr.tabs && !pr.acts && !pr.tvhead,
     `${label}: Save as PDF prints the two tables alone, headed with the run and site (${pr.head}; ${JSON.stringify({ panel: pr.panel, map: pr.map, tabs: pr.tabs, buttons: pr.acts })})`);
-  const noOpen = await page.evaluate(() => !document.querySelector("#tabview .tv-open"));
-  check(noOpen, `${label}: no "Open as a page" on the Data tab`);
+  const headData = await headOf();
+  check(headData.ops === (label === "phone" ? "tab-download,tab-pdf" : "tab-download,tab-pdf,open") && headData.height === headRep.height && (label === "phone" || headData.openLabel === "Open the data in a new tab"),
+    `${label}: the Data tab's head is the Report's: ${headData.ops}, ${headData.height} px high as the Report's ${headRep.height}`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3-data.png` });
 
   // 5. Briefing: inside its tab, isolated, paused when the tab is left.
@@ -269,6 +278,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: Briefing plays inside its tab, from the whole run in the workspace, without its own brand or views, and no new browser tab (${vid.error || vid.search}; stage ${Math.round(vid.stage)} px; ${ctx.pages().length} page)`);
   check(vid.bar === "none" && vid.acts === "", `${label}: U7: the Briefing tab has no bar: no Map series, Copy link or Download data (bar ${vid.bar}; shown: ${vid.acts || "none"})`);
   check(iso && vid.iso, `${label}: the workspace and the briefing inside it are cross-origin isolated, so the voice can use threads (workspace ${iso}, briefing ${vid.iso})`);
+  const headBrief = await headOf();
+  check(headBrief.ops === (label === "phone" ? "" : "open") && headBrief.height === headRep.height && (label === "phone" || headBrief.openLabel === "Open the briefing in a new tab"),
+    `${label}: the Briefing tab's head is the same, with only ${label === "phone" ? "nothing (no new tab on a phone)" : "open in new tab"} on the right (${headBrief.height} px)`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3b-briefing.png` });
   await bf.evaluate(() => window.__video.play?.());
   await page.waitForTimeout(400);
@@ -292,7 +304,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!fig.error && fig.full === true && fig.sheets > 0 && fig.svg === fig.sheets && /^\?embed=1&u=metric&place=[\w-]+$/.test(fig.search) && figHead.others === 1,
     `${label}: Figures shows the run's map sheets inside its tab, from the whole run in the workspace (${fig.error || `${fig.sheets} sheets`}; ${fig.search})`);
   const figBar = await fg.evaluate(() => getComputedStyle(document.querySelector(".bar")).display);
-  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && figHead.open && figHead.pdf === (label === "desktop"), `${label}: the Figures tab's own bar is gone (nothing left in it); its head has ${label === "desktop" ? "Save as PDF and " : ""}Open as a page (${fig.acts || "no actions"}; bar ${figBar})`);
+  const headFig = await headOf();
+  const figSaid = await page.evaluate(() => { const s = document.querySelector("#tabview .tv-status"); return { text: s?.textContent || "", shown: !!s && !s.hidden, role: s?.getAttribute("role") }; });
+  const figOwn = await fg.evaluate(() => getComputedStyle(document.getElementById("status")).display);
+  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-pdf,open") && headFig.height === headRep.height,
+    `${label}: the Figures tab's own bar is gone; its head has ${headFig.ops}, the same height as the others (${headFig.height} px)`);
+  check(figSaid.shown && figSaid.role === "status" && /sheets/.test(figSaid.text) && figOwn === "none", `${label}: the figures' progress is said in a status line under the head, not in the page (${figSaid.text.slice(0, 60)})`);
   if (label === "desktop") {
     await fg.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
     await page.click('#tabview [data-op="tab-pdf"]');
@@ -307,9 +324,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click("#tabs .share-pill");
   await page.waitForFunction(() => window.__toblerTabs.state().shared, null, { timeout: 10000 }).catch(() => {});
   const sh = await page.evaluate(async () => ({ r: window.__toblerTabs.state().shared, label: document.querySelector("#tabs .share-pill .label").textContent, sheet: window.__sheet,
-    clip: await navigator.clipboard.readText().catch((e) => `unread: ${e.message}`), shown: ((l) => { const r = l.getBoundingClientRect(); return r.width > 10 && l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })(document.querySelector("#tabs .share-pill .label")) }));
-  check(sh.r?.how === "copied" && /\/series\.html\?u=metric#/.test(sh.r.link) && !/place=|embed=/.test(sh.r.link) && sh.clip === sh.r.link && sh.label === "Link copied" && sh.shown,
-    `${label}: Share copies the open tab's link (the figures', without the place or embed) and says so on the button (${sh.label}; ${String(sh.r?.link).replace(/#.*/, "#…")})`);
+    clip: await navigator.clipboard.readText().catch((e) => `unread: ${e.message}`), shown: ((l) => { const r = l.getBoundingClientRect(); return r.width > 10 && l.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })(document.querySelector("#tabs .share-pill .label")),
+    tick: getComputedStyle(document.querySelector("#tabs .share-pill"), "::before").content, pill: (({ width, height }) => `${Math.round(width)}x${Math.round(height)}`)(document.querySelector("#tabs .share-pill").getBoundingClientRect()), live: document.querySelector("#tabs .share-pill .label").getAttribute("aria-live") }));
+  check(sh.r?.how === "copied" && /\/series\.html\?u=metric#/.test(sh.r.link) && !/place=|embed=/.test(sh.r.link) && sh.clip === sh.r.link && sh.label === "Link copied" && sh.live === "polite" && (label === "phone" ? !sh.shown && /✓/.test(sh.tick) && sh.pill === "44x44" : sh.shown),
+    `${label}: Share copies the open tab's link (the figures', without the place or embed) and says so on the button${label === "phone" ? " (a tick; the words read out, no bubble over the view)" : ""} (${sh.label}; ${String(sh.r?.link).replace(/#.*/, "#…")})`);
   check(sh.sheet?.url === sh.r?.link && /^Tobler: Area 1 \(R1\)$/.test(sh.sheet?.title || ""), `${label}: where the browser has a share sheet, Share opens it with the same link (${sh.sheet?.title})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3d-shared.png` });
   await page.evaluate(() => { delete navigator.share; });
@@ -351,15 +369,30 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const back = await page.evaluate(() => ({ view: document.getElementById("tabview").hidden, open: document.body.classList.contains("tab-open") }));
   check(back.view && !back.open, `${label}: Map closes the view and shows the map`);
 
-  // 9. "Open as a page": on its own, by place; its Map finds this workspace and closes.
+  // 9. Open in new tab (desktop; a phone has none): each tab's own page, by place; the report's Map finds this
+  // workspace and closes.
+  if (label === "desktop") {
   await page.waitForTimeout(1000); // the browser project is saved 0.7 s after a change
+  for (const [tab, path, ready] of [["briefing", "video.html", "__video"], ["data", "data.html", "__data"], ["figures", "series.html", "__series"]]) {
+    await page.click(`#tabs [data-tab="${tab}"]`);
+    await page.waitForFunction(() => document.querySelector("#tabview .tv-open")?.dataset.ready, null, { timeout: 10000 }).catch(() => {});
+    const h = await headOf();
+    const [p2] = await Promise.all([ctx.waitForEvent("page", { timeout: 15000 }), page.click("#tabview .tv-open")]);
+    await p2.waitForFunction((k) => window[k]?.ready, ready, { timeout: 60000 }).catch(() => {});
+    const got = await p2.evaluate((k) => ({ path: location.pathname, search: location.search, full: window[k]?.full, rows: window.__data?.rows ?? null, error: window[k]?.error || "" }), ready);
+    if (tab === "data") await p2.screenshot({ path: `${SHOTS}/tabs-${label}-data-page.png`, fullPage: false });
+    await p2.close();
+    check(got.path.endsWith(`/${path}`) && /^\?u=metric&place=[\w-]+$/.test(got.search) && got.full === true && !got.error && (tab !== "data" || got.rows > 0) && h.openLabel === `Open the ${tab} in a new tab` && h.height === headRep.height,
+      `${label}: the ${tab} tab's open-in-new-tab opens ${path} with the whole run, found by place (${got.search}${tab === "data" ? `; ${got.rows} checks` : ""}${got.error ? `; ${got.error}` : ""}); head ${h.ops}, ${h.height} px`);
+  }
   await page.click('#tabs [data-tab="report"]');
   const [own] = await Promise.all([ctx.waitForEvent("page", { timeout: 15000 }), page.click("#tabview .tv-open")]);
   await own.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
   const o = await own.evaluate(() => ({ search: location.search, full: window.__report?.full, views: [...document.querySelectorAll("#views .view")].map((a) => a.dataset.view).join() }));
-  check(/^\?u=metric&place=[\w-]+$/.test(o.search) && o.full === true && o.views === "map,report,briefing", `${label}: "Open as a page" shows the report on its own with the whole run, found by place in this browser (${o.search}; full ${o.full}; ${o.views})`);
+  check(/^\?u=metric&place=[\w-]+$/.test(o.search) && o.full === true && o.views === "map,report,briefing", `${label}: open in new tab shows the report on its own with the whole run, found by place in this browser (${o.search}; full ${o.full}; ${o.views})`);
   await Promise.all([own.waitForEvent("close", { timeout: 5000 }).catch(() => {}), own.click('#views [data-view="map"]')]);
   check(own.isClosed(), `${label}: its Map tab finds this workspace by place and closes, rather than opening a second one`);
+  }
 
   // 11. A second site leaves only Map; the first site's screen card brings its tabs back; Clear leaves Map.
   await page.click('#tabs [data-tab="report"]');

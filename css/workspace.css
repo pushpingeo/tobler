@@ -755,6 +755,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .ic-map { --ic: url("../js/vendor/icons/map-2.svg"); }
 .ic-print { --ic: url("../js/vendor/icons/printer.svg"); }
 .ic-share { --ic: url("../js/vendor/icons/share.svg"); }
+.ic-external { --ic: url("../js/vendor/icons/external-link.svg"); }
 button > .ic { margin-right: 6px; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; color: var(--ink-2); cursor: pointer; }
 .icon-btn:hover, .icon-btn:focus-visible { color: var(--ink); border-color: var(--ink-2); }
@@ -1015,64 +1016,42 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .tv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tv-title { margin: 0; font-weight: 600; font-size: 14px; }
 .tv-pick { font: inherit; font-size: 13.5px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--panel); max-width: 100%; }
-/* The tab's actions (Rob, 19 Dec ~08:54): Save as PDF, then Open as a page, at the right of the head. */
-.tv-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
-.tv-acts .tv-pdf { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; min-height: 30px; }
-.tv-acts .tv-pdf > .ic { margin: 0; }
-.tv-open { font-size: 13.5px; display: inline-block; padding: 3px 0; }
+/* The view's head, the same in all four tabs (Rob, 19 Dec ~09:05): the run on the left; on the right Download data,
+   Save as PDF (quiet buttons) and the 32 px open-in-new-tab link, always last. One height for every head. */
+.tv-row { min-height: 34px; }
+.tv-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.tv-acts .tv-act { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-height: 32px; padding: 4px 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); }
+.tv-acts .tv-act:hover { border-color: var(--ink-2); }
+.tv-acts .tv-act > .ic { margin: 0; }
+.tv-acts .tv-act:focus-visible, .tv-open:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+.tv-open { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); flex: none; }
+.tv-open:hover { color: var(--ink); background: var(--paper); }
+.tv-open .ic { width: 18px; height: 18px; }
+.tv-status { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--rule); background: #f1f1ee; font-size: 13.5px; }
+.tv-status.error { border-left-color: var(--alert); }
 .tv-outdated { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--ink); background: #f1f1ee; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tv-outdated .chip { font-weight: 600; }
 .tv-report, .tv-briefing, .tv-figures { flex: 1; width: 100%; border: 0; background: var(--paper); }
 .tv-data { flex: 1; overflow: auto; padding: 14px 20px 24px; background: var(--panel); }
-.tv-data h2 { margin: 0 0 4px; font-size: 17px; }
-.tv-data h3 { margin: 18px 0 6px; font-size: 14.5px; }
-.tv-data .dt-intro p { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; }
-.tv-data .dt-download { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
-.tv-data .dt-status { min-height: 1em; }
-.tv-data .table-wrap { max-width: 100%; overflow-x: auto; }
-.tv-data table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.35; }
-.tv-data th, .tv-data td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); }
-.tv-data th { font-weight: 600; color: var(--ink-2); white-space: nowrap; position: sticky; top: 0; background: var(--panel); }
-.tv-data tr.found td:nth-child(3) { font-weight: 600; }
-.tv-data .dt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.tv-data .dt-pdf { display: inline-flex; align-items: center; gap: 4px; }
-.tv-data .dt-print-head { display: none; }
-/* The topic's swatch (U10): the map key's and the popups' 12 px square, leading the Topic cell. */
-.tv-data td:has(> .swatch) { position: relative; padding-left: 18px; }
-.tv-data td .swatch { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; border-radius: 3px; }
-/* Sortable headings (U10): the heading is a button; the arrow says the order, aria-sort says it to a screen reader. */
-.tv-data th { padding: 0; }
-.tv-data .dt-sort { all: unset; box-sizing: border-box; display: inline-flex; gap: 4px; align-items: baseline; width: 100%; padding: 5px 10px 5px 0; cursor: pointer; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.tv-data .dt-sort:hover { color: var(--ink); }
-.tv-data .dt-sort:focus-visible { outline: 2px solid var(--sea); outline-offset: -2px; border-radius: 3px; }
-.tv-data th[aria-sort] .dt-sort { color: var(--ink); }
-.tv-data .dt-arrow { font-size: 11px; min-width: .8em; }
 .tv-error { color: var(--alert); padding: 16px; }
-/* Save as PDF from the Data tab (U10): only the two tables print. Set by js/ws/datatab.js around print(). */
+/* Save as PDF from the Data tab (U10): only the tables print (their own print rules: css/datatables.css). Set by
+   js/ws/tabs.js around print(). */
 @media print {
   body.print-data > :not(#tabview) { display: none !important; }
   body.print-data .tabview { position: static; display: block; box-shadow: none; border-radius: 0; overflow: visible; background: #fff; }
-  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .tv-figures, body.print-data .dt-actions, body.print-data .dt-status { display: none !important; }
+  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .tv-figures { display: none !important; }
   body.print-data .tv-data { display: block !important; overflow: visible; padding: 0; background: #fff; font-size: 10pt; }
-  body.print-data .tv-data .dt-print-head { display: block; font-weight: 600; color: var(--ink); }
-  body.print-data .tv-data .table-wrap { overflow: visible; }
-  body.print-data .tv-data table { font-size: 9pt; }
-  body.print-data .tv-data th { position: static; }
-  body.print-data .tv-data .dt-arrow { display: none; }
-  body.print-data .tv-data tr { break-inside: avoid; }
-  body.print-data .tv-data td .swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   @page { margin: 14mm; }
 }
 @media (max-width: 720px) {
   .tabs { top: 8px; left: 8px; right: 8px; gap: 6px; font-size: 13px; z-index: 4; } /* above the view, for Share's words under it */
   .tabs .tabs-list { flex: 1; min-width: 0; justify-content: space-between; }
   /* Share on a phone: a round button at the end of the row; the result still shows in words (.said). */
-  .tabs .share-pill { flex: none; width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .tabs .share-pill { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
   .tabs .share-pill .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* The result shows in words under the button, so the tabs don't squeeze while it's said. */
-  .tabs .share-pill { position: relative; }
-  .tabs .share-pill.said .label { top: 48px; right: 0; width: auto; height: auto; overflow: visible; clip: auto; padding: 4px 10px;
-    background: var(--ink); color: #fff; border-radius: 8px; font-size: 12.5px; box-shadow: var(--shadow); }
+  /* The result: a tick in the button, the words read out (aria-live), nothing laid over the view or the key (19 Dec). */
+  .tabs .share-pill.said .ic { display: none; }
+  .tabs .share-pill.said::before { content: "✓"; font-weight: 700; font-size: 18px; color: var(--sea); }
   .tabs .tab { padding: 6px 4px; flex: 1; justify-content: center; min-height: 36px; }
   .tabs .tab .long { display: none; }
   .tabs .tab .short { display: inline; }
@@ -1080,21 +1059,12 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   body.has-tabs .key, body.has-tabs .hint { top: 56px; }
   body.has-tabs .hint:not([hidden]) ~ .key { top: 132px; }
   .tv-head { padding: 8px 12px 6px; }
-  /* Printing a page inside a frame isn't reliable on a phone: Open as a page is the way to print there. */
-  .tv-acts .tv-pdf.framed { display: none; }
+  /* The head on a phone: the two buttons as icons (their names are their aria-labels), 44 px targets; no new tab. */
+  .tv-row { min-height: 44px; }
+  .tv-acts .tv-act { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .tv-acts .tv-act .tv-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tv-open { display: none; }
   .tv-data { padding: 12px 12px 72px; }
-  /* Data rows stacked on a phone (U11): each row a block, each cell named; the headings stay, as sort buttons. */
-  .tv-data table, .tv-data thead, .tv-data tbody, .tv-data tr, .tv-data td { display: block; }
-  .tv-data thead tr { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
-  .tv-data thead th { border: 0; position: static; }
-  .tv-data .dt-sort { width: auto; padding: 5px 9px; min-height: 24px; border: 1px solid var(--rule); border-radius: 999px; font-size: 12px; }
-  .tv-data th[aria-sort] .dt-sort { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .tv-data tbody tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
-  .tv-data td { border: 0; padding: 1px 0; }
-  .tv-data td:empty { display: none; }
-  .tv-data td:not(:first-child)::before { content: attr(data-label); color: var(--ink-2); }
-  .tv-data td .swatch { top: 4px; }
-  .tv-data td:first-child { font-weight: 600; }
   /* The credits' (i) moves under the strip, so the strip has the screen's width (U11); the key and the hint keep clear of it. */
   body.has-tabs .maplibregl-ctrl-top-right { top: 48px; }
   body.has-tabs .key { right: 48px; }

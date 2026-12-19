@@ -16,7 +16,13 @@ import { BASEMAP } from "./basemap.js";
 const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
 const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
-const status = (t, error = false) => { const s = $("status"); s.textContent = t; s.className = error ? "error" : ""; };
+// Inside the workspace's Figures tab the progress line is said under the tab's head (js/ws/tabs.js), not here.
+const EMBEDDED = pageRef().embedded;
+if (EMBEDDED) $("status").style.display = "none";
+const status = (t, error = false) => {
+  const s = $("status"); s.textContent = t; s.className = error ? "error" : "";
+  if (EMBEDDED) try { window.parent.__toblerTabs?.status?.("figures", t, error); } catch { /* another origin: nothing */ }
+};
 window.__series = { ready: false, sheets: [] };
 
 $("print").addEventListener("click", () => window.print());

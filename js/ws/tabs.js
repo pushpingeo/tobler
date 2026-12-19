@@ -33,9 +33,14 @@ import { copyRunLink } from "../copylink.js";
 const phone = () => innerWidth <= 720;
 const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {} };
 let strip, list, shareBtn, view, head, dataBox;
+// A line under the head for what a tab's action or page is doing (a download, the figures' basemaps), styled like the
+// out-of-date line; role=status, so it's read out. Kept across repaints of the head; cleared when the tab changes.
+const statusLine = Object.assign(document.createElement("p"), { className: "tv-status", hidden: true });
+statusLine.setAttribute("role", "status");
+function say(text, error = false) { statusLine.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
 // The tabs that show a page of the run in a frame: which page, and the frame (made in initTabs).
 const FRAMES = { report: { page: "report", title: "The screen's report", cls: "tv-report" }, briefing: { page: "video", title: "The screen's briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The screen's map figures", cls: "tv-figures" } };
-const pageOf = (tab) => FRAMES[tab]?.page || "report";
+const pageOf = (tab) => FRAMES[tab]?.page || (tab === "data" ? "data" : "report");
 
 // The run's pages, by place (js/runnav.js): embed for the Report and Briefing tabs, without it for a page of its own.
 async function pageUrl(entry, { embed = false, page = "report" } = {}) {
@@ -103,39 +108,56 @@ function paintHead(entry) {
     pick.addEventListener("change", () => showRunFor(pick.value));
     row.append(pick);
   } else row.append(el("p", `${r.id} · ${r.site?.name || "site"}`, "tv-title"));
-  // The tab's actions, in one place (Rob, 19 Dec ~08:54): Save as PDF, then Open as a page (its final shape waits on a
-  // UX review, Rob 08:55). The pages inside keep their own Save as PDF only when opened on their own.
+  // The view's head, the same in all four tabs (Rob, 19 Dec ~09:05): left the run and site (or the picker); right, in
+  // this order, [Download data] (Report, Data) [Save as PDF] (Report, Data, Figures) [open in new tab] (all four). A tab
+  // without an action has nothing in its slot, so the last never moves. The pages inside keep their own buttons only
+  // when opened on their own. On a phone the two buttons are icons and the new-tab link isn't shown (css).
+  const tab = T.current;
   const acts = el("span", null, "tv-acts");
-  if (FRAMES[T.current] || T.current === "data") {
-    const tab = T.current;
-    const pdf = el("button", null, `chip tv-pdf${FRAMES[tab] ? " framed" : ""}`); pdf.type = "button"; pdf.dataset.op = "tab-pdf";
-    pdf.append(el("span", null, "ic ic-print"), document.createTextNode(" Save as PDF"));
-    pdf.title = tab === "data" ? "Print the tables, or save them as a PDF" : `Print the ${tab === "figures" ? "figures" : "report"}, or save it as a PDF`;
-    pdf.addEventListener("click", async () => {
+  const button = (op, icon, words, title, act) => {
+    const b = el("button", null, "chip tv-act"); b.type = "button"; b.dataset.op = op; b.title = title; b.setAttribute("aria-label", words);
+    b.append(el("span", null, `ic ${icon}`), el("span", words, "tv-words"));
+    b.addEventListener("click", act);
+    return b;
+  };
+  if (tab === "report" || tab === "data") {
+    // The data pack, built here from the whole record, as the Data tab always has (the report's own dialog, with its
+    // licence option, stays on the report opened on its own).
+    acts.append(button("tab-download", "ic-download", "Download data", "A zip for your own GIS: a GeoPackage, the tables as CSVs and a QGIS project", async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try { const got = await (await import("./datatab.js")).downloadData(entry.record, (t) => say(t)); dataBox.dataset.pack = got.name; }
+      catch (e) { say(`The pack couldn't be made: ${e.message || e}`, true); }
+      finally { b.disabled = false; }
+    }));
+  }
+  if (tab === "report" || tab === "data" || tab === "figures") {
+    acts.append(button("tab-pdf", "ic-print", "Save as PDF", tab === "data" ? "Print the tables, or save them as a PDF" : `Print the ${tab}, or save ${tab === "figures" ? "them" : "it"} as a PDF`, () => {
       // Data: the browser's print with only the tables on the page (css/workspace.css body.print-data), set in the click.
       if (tab === "data") { document.body.classList.add("print-data"); addEventListener("afterprint", () => document.body.classList.remove("print-data"), { once: true }); print(); return; }
       // The page's own print (the report waits for its maps first), its button hidden inside the tab.
       try {
         const own = FRAMES[tab].el.contentDocument?.getElementById("print");
         if (!own) throw new Error("the page isn't ready yet");
-        if (own.disabled) { note(`The ${tab} ${tab === "figures" ? "are" : "is"} still being drawn: Save as PDF in a moment.`); return; }
+        if (own.disabled) { say(`The ${tab} ${tab === "figures" ? "are" : "is"} still being drawn: Save as PDF in a moment.`); return; }
         own.click();
-      } catch (e) { note(`The ${tab} couldn't be printed here: ${e.message}. Open it in a new tab to print it.`); }
-    });
-    acts.append(pdf);
+      } catch (e) { say(`The ${tab} couldn't be printed here: ${e.message}. Open it in a new tab to print it.`, true); }
+    }));
   }
-  if (FRAMES[T.current]) {
-    const kind = pageOf(T.current);
-    const open = el("a", "Open as a page", "tv-open");
-    open.target = "_blank"; open.rel = "noopener"; open.href = "#";
-    open.addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      const w = window.open("about:blank", "_blank"); // opened inside the click, so it isn't blocked
-      try { const u = await pageUrl(entry, { page: kind }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${T.current} couldn't be opened: ${e.message}`); }
-    });
-    acts.append(open);
-  }
-  if (acts.childNodes.length) row.append(acts);
+  // Open in new tab: a real link, its address filled in once the run's code is ready (a click before then opens it).
+  const open = el("a", null, "tv-open");
+  open.target = "_blank"; open.rel = "noopener"; open.href = "#"; open.title = "Open in new tab";
+  open.setAttribute("aria-label", `Open the ${tab === "data" ? "data" : tab} in a new tab`);
+  open.append(el("span", null, "ic ic-external"), el("span", "(opens in new tab)", "sr"));
+  const page = pageOf(tab);
+  pageUrl(entry, { page }).then((u) => { open.href = u; open.dataset.ready = "1"; }).catch(() => {});
+  open.addEventListener("click", async (ev) => {
+    if (open.dataset.ready) return; // the browser opens it
+    ev.preventDefault();
+    const w = window.open("about:blank", "_blank"); // opened inside the click, so it isn't blocked
+    try { const u = await pageUrl(entry, { page }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${tab} couldn't be opened: ${e.message}`); }
+  });
+  acts.append(open);
+  row.append(acts);
   const parts = [row];
   // Out of date: the card's own words and its re-run (the card's button does the work, so there's one re-run).
   if (entry.change || r.replaced_by) {
@@ -153,7 +175,7 @@ function paintHead(entry) {
     }
     parts.push(od);
   }
-  head.replaceChildren(...parts);
+  head.replaceChildren(...parts, statusLine);
 }
 
 async function paintView(entry) {
@@ -198,6 +220,7 @@ function choose(id) {
   // A briefing left playing behind another view would go on talking: leaving its tab pauses it.
   if (from === "briefing" && id !== "briefing") { try { FRAMES.briefing.el.contentWindow?.__video?.pause?.(); } catch { /* not loaded */ } }
   T.current = id;
+  if (from !== id) say("");
   document.body.classList.toggle("tab-open", id !== "map");
   view.hidden = id === "map";
   // On a phone the chat drops to its lowest while a view is open (the box still shows), and comes back to the height
@@ -245,6 +268,7 @@ export const tabNow = () => T.current;
 export function initTabs() {
   strip = $("tabs"); view = $("tabview");
   head = view.querySelector(".tv-head"); dataBox = view.querySelector(".tv-data");
+  dataBox.classList.add("dt-view"); // the tables' own rules (css/datatables.css), shared with the Data page
   for (const F of Object.values(FRAMES)) {
     F.el = view.querySelector(`.${F.cls}`);
     if (!F.el) { F.el = Object.assign(document.createElement("iframe"), { className: F.cls, title: F.title, hidden: true }); dataBox.before(F.el); }
@@ -255,6 +279,7 @@ export function initTabs() {
   strip.removeAttribute("role"); strip.removeAttribute("aria-label");
   shareBtn = el("button", null, "share-pill"); shareBtn.type = "button"; shareBtn.dataset.op = "share"; shareBtn.hidden = true;
   shareBtn.append(el("span", null, "ic ic-share"), el("span", "Share", "label"));
+  shareBtn.querySelector(".label").setAttribute("aria-live", "polite"); // "Link copied" is read out (on a phone it's shown as a tick)
   shareBtn.setAttribute("aria-label", "Share this screen");
   shareBtn.addEventListener("click", share);
   strip.replaceChildren(list, shareBtn);
@@ -278,6 +303,8 @@ export function initTabs() {
   // The embedded report asks for the run's whole record by the link's run (js/runsource.js fromWorkspace).
   // A held screen (slim-first) isn't offered: its record here is slim, so the page reads the full one from the account.
   window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && sameRun(e.record, linked)) return e.record; return null; };
-  window.__toblerTabs = { state: () => ({ ...T, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab };
+  window.__toblerTabs = { state: () => ({ ...T, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab,
+    // The figures page inside its tab says how its drawing is going here, under the head (js/seriespage.js).
+    status: (from, text, error = false) => { if (T.current === from) say(text, error); } };
   paintTabs();
 }

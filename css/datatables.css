@@ -1,0 +1,49 @@
+/* What a run read, as tables (js/datatables.js): the workspace's Data tab and the Data page (data.html), one set of
+   rules so the two look the same. Scoped to .dt-view. Owned by the Tabs stream (19 Dec). */
+.dt-view h2 { margin: 0 0 4px; font-size: 17px; }
+.dt-view h3 { margin: 18px 0 6px; font-size: 14.5px; }
+.dt-view .dt-intro p { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; }
+.dt-view .dt-print-head { display: none; }
+.dt-view .table-wrap { max-width: 100%; overflow-x: auto; }
+.dt-view table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.35; }
+.dt-view th, .dt-view td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); }
+.dt-view th { font-weight: 600; color: var(--ink-2); white-space: nowrap; position: sticky; top: 0; background: var(--panel, #fff); padding: 0; }
+.dt-view tr.found td:nth-child(3) { font-weight: 600; }
+/* The topic's swatch (U10): the map key's and the popups' 12 px square, leading the Topic cell. */
+.dt-view td:has(> .swatch) { position: relative; padding-left: 18px; }
+.dt-view td .swatch { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; border-radius: 3px; }
+/* Sortable headings (U10): the heading is a button; the arrow says the order, aria-sort says it to a screen reader. */
+.dt-view .dt-sort { all: unset; box-sizing: border-box; display: inline-flex; gap: 4px; align-items: baseline; width: 100%; padding: 5px 10px 5px 0; cursor: pointer; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.dt-view .dt-sort:hover { color: var(--ink); }
+.dt-view .dt-sort:focus-visible { outline: 2px solid var(--sea); outline-offset: -2px; border-radius: 3px; }
+.dt-view th[aria-sort] .dt-sort { color: var(--ink); }
+.dt-view .dt-arrow { font-size: 11px; min-width: .8em; }
+@media print {
+  .dt-view .dt-print-head { display: block; font-weight: 600; color: var(--ink); }
+  .dt-view .table-wrap { overflow: visible; }
+  .dt-view table { font-size: 9pt; }
+  .dt-view th { position: static; }
+  .dt-view .dt-arrow { display: none; }
+  .dt-view tr { break-inside: avoid; }
+  .dt-view td .swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+/* Stacked on a phone (U11): each row a block, each cell named; the headings stay, as sort buttons. */
+@media screen and (max-width: 720px) {
+  .dt-view table, .dt-view thead, .dt-view tbody, .dt-view tr, .dt-view td { display: block; }
+  .dt-view thead tr { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
+  .dt-view thead th { border: 0; position: static; }
+  .dt-view .dt-sort { width: auto; padding: 5px 9px; min-height: 24px; border: 1px solid var(--rule); border-radius: 999px; font-size: 12px; }
+  .dt-view th[aria-sort] .dt-sort { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .dt-view tbody tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .dt-view td { border: 0; padding: 1px 0; }
+  .dt-view td:empty { display: none; }
+  .dt-view td:not(:first-child)::before { content: attr(data-label); color: var(--ink-2); }
+  .dt-view td .swatch { top: 4px; }
+  .dt-view td:first-child { font-weight: 600; }
+}
+/* The Data page (data.html): the tables on a white sheet under the run bar, as the report is. */
+body.data-page main.dt-view { max-width: 1180px; margin: 16px auto 40px; padding: 20px 24px 28px; background: #fff; border-radius: 14px; }
+body.data-page #status { max-width: 1180px; margin: 12px auto 0; padding: 0 24px; color: var(--ink-2); font-size: 14px; }
+body.data-page #status.error { color: var(--alert); }
+@media screen and (max-width: 720px) { body.data-page main.dt-view { margin: 8px 0 24px; padding: 14px 12px 20px; border-radius: 0; } }
+@media print { body.data-page main.dt-view { max-width: none; margin: 0; padding: 0; } body.data-page #status { display: none; } @page { margin: 14mm; } }

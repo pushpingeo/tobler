@@ -32,8 +32,9 @@ export function wireActions({ asset, page = {}, current }) {
   // and Copy link leave the bar; the Figures tab keeps only Save as PDF (the Data tab downloads the data). The
   // brand goes, as on the report and the briefing (their CSS does it there; the series page has its own CSS).
   if (pageRef().embedded) {
-    // Save as PDF moved to the tab's head too (Rob, 19 Dec ~08:54); the head presses this page's own, hidden, button.
-    for (const id of ["series", "copy", "print", ...(current === "series" ? ["data"] : [])]) $(id)?.setAttribute("hidden", "");
+    // Save as PDF and Download data are in the tab's head too (Rob, 19 Dec); the head presses this page's own, hidden,
+    // print button. So the bar inside a tab is always left empty, and goes.
+    for (const id of ["series", "copy", "print", "data"]) $(id)?.setAttribute("hidden", ""); // all in the tab's head now (Rob, 19 Dec ~09:05)
     document.querySelector(".bar .brand")?.setAttribute("hidden", "");
     // A bar left with nothing in it goes (the figures' inside the tab).
     const bar = document.querySelector(".bar");

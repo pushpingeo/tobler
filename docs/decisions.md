@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~10:00): one view head for all four tabs, and a Data page (Rob's yes ~09:05)
+
+- **The head** (`js/ws/tabs.js`): left the run and site, or the picker; right, in this order, Download data (Report,
+  Data), Save as PDF (Report, Data, Figures) and the open-in-new-tab link (all four), always last: a real
+  `<a target="_blank">` titled "Open in new tab", labelled "Open the report in a new tab" (the tab's own name), with a
+  hidden "(opens in new tab)". Quiet buttons, a visible focus ring, tab order as seen. A slot without an action is left
+  out, so the new-tab link never moves; every head is the same height (checked). Tabler's `external-link.svg` vendored
+  from the set already used (MIT; not a new dependency). A status line under the head (role=status, styled like the
+  out-of-date line) carries what an action or page is doing: the download's progress, and the figures' "Drawing the
+  basemaps…" (the series page, inside the tab, hides its own line and sends it up). Briefing keeps its player's Full
+  screen.
+- **The bars inside the tabs go:** the report's and figures' own bars hide every action when embedded (Download data
+  too) and so are dropped; the briefing's already was. Pages opened on their own keep their bars.
+- **Judgement call: Download data in the Report tab** now saves the pack straight away as the Data tab always did
+  (openly licensed layers copied), not through the report's dialog with its "also copy layers whose licence isn't
+  confirmed" box. That box stays on the report opened as a page. No licence handling changes.
+- **Phone:** the two buttons are 44 px icons with their names as aria-labels; no new-tab link. Save as PDF on the
+  Report and Figures tabs presses the page's print inside the frame, as on desktop (it was hidden on phones earlier
+  today because printing a frame may not work there; not tried on a real phone). Share's "Link copied" is now a tick in
+  the button with the words read out, so nothing lays over the head or the key; the button is 44 px.
+- **Data page** (`data.html`, `js/datapage.js`): the tab's tables on a page of their own, found like the report
+  (`js/runsource.js`: the workspace, this browser's projects or the account by `?place=`, else the link alone, said
+  as partial). One renderer for both (`js/datatables.js`, moved out of `js/ws/datatab.js`, which now only draws it and
+  downloads); the tables' rules moved to `css/datatables.css` (scoped `.dt-view`), loaded by the workspace and the
+  page, so sort, swatches, stacked phone rows and print are the same. Its bar: Map · Report · Briefing, Download data,
+  Save as PDF. **Headers: none** in `web/_headers`: it plays no voice and isn't framed. `js/runnav.js` knows
+  `data.html` (a regex, small edit); `scripts/pages.mjs` and `test/ghredirect.test.mjs` list it; `help/outputs.html`
+  watches `js/datapage.js`.
+- **Tested:** `npm test`, web tests; `browser-tabs` 88 of 88, desktop and phone (new: the head's actions and height in
+  all four tabs; each new-tab link opens its own page by place with the whole run, Data's with its rows; the phone's
+  icons at 44 px and no new-tab link; the figures' progress under the head; Share's tick on a phone); `browser-video`,
+  `browser-sheet`, `browser-run-card`. Looked at desktop and phone screenshots and the Data page. **Not tested:**
+  a real phone (printing a frame there), Safari, `browser-web` (wrangler dev).
+
 ## 19 Dec 2026 (~09:00): Save as PDF in the view's head (Rob, ~08:54; step one of the head)
 
 - Report, Figures and Data have Save as PDF in the view's head, before "Open as a page" (left as it is until the head's
