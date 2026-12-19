@@ -4,6 +4,36 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the Tabs stream: U7, U10, U11 (Rob, 18–19 Dec; `claude/parallel-streams-2026-12-19.md`)
+
+- **U7, the Briefing tab's bar:** inside the tab (`video.html?embed=1`) the bar goes: no Map series, Copy link or
+  Download data (the Report and Data tabs have them). The briefing opened as a page keeps its whole bar. One CSS rule in
+  `css/video.css` (Polish's file, a small edit).
+- **U10, the Data tab** (`js/ws/datatab.js`): each check's row leads with its topic's swatch, the same 12 px square as
+  the map key and the popups (`topicInfo(topic).colour`), hidden from screen readers since the topic is in words.
+  Headings are buttons that sort (again to reverse; `aria-sort`; keyboard works as buttons do). **Distance order by
+  default, judgement call:** there's no distance column (a second figure beside the statement's own "within about 6 m"
+  could round differently), so the default order sits on Result: found, nearest first (the row's `nearest_m`, from the
+  statement's cells), then found with no distance, then none found, then not checked; ties keep the pack's order.
+  Result sorts by that order; the layers table starts in its own order. **Save as PDF** prints the two tables alone
+  (a `body.print-data` print stylesheet in the tab rules, headed with run, site and date). No "Open as a page" there.
+- **U11, phone:** "Briefing" in full on the strip; the strip takes the screen's width and the credits' (i) moves under
+  it at the right, with the key and the hint kept 48 px clear of it (only while there are tabs). While a view is open
+  the sheet drops to its handle alone (the brand, Sites and screens and the composer hidden while collapsed with a view
+  open; the handle bigger), and the handle raises it as before: no change to the sheet's own logic. Data rows stacked
+  on a phone (each cell named), with the headings as sort buttons above them.
+- **Also:** `scripts/browser-tabs.mjs` takes `SHOTS=<folder>` for its screenshots: another stream's run overwrote mine
+  in `/tmp` while I looked at them. `help/outputs.html` (watch-raised by `TABS`) corrected for the above and recorded read.
+- **Tested:** `npm test` 130 of 130; `browser-tabs` 66 of 66, desktop and phone (new: no bar in the Briefing tab; the
+  strip's words and the (i) clear of strip and key; the sheet at its handle and raised again; swatch colour and size per
+  row against the map key's colour; distance order and `aria-sort`; sort by click and by Enter, reversed, and back; the
+  stacked rows with no sideways scroll; Save as PDF's print view showing the tables alone); `browser-video` 149 of 149
+  (failed once under load on the shared machine, passed alone), `browser-sheet`, `browser-run-card`, `browser-signin`
+  116 of 116. Looked at desktop and phone screenshots and the printed PDF.
+  **Not tested:** a real phone, Safari, Firefox, a real print dialog (`print()` is stubbed in the check; the print view
+  is checked by emulating print media). No answer changes.
+- **Not done here:** the report page's and briefing page's own views still say "Brief" on a phone (`js/runnav.js`,
+  not this stream's). U8 (Figures) and U9 (Share) wait for Rob's look at the mock-up.
 ## 19 Dec 2026: the basemap: counting its tiles, one address, VersaTiles on trial (Basemap stream, U16–U18)
 
 - **U16, measuring:** `scripts/measure-load.mjs` counted requests on the page's CDP session, which never sees

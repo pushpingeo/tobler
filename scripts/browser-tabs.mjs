@@ -6,20 +6,25 @@
 //   3. Test 6: the card's Open report draws the report in the Report tab while the map is still loading tiles; the page
 //      inside reads the whole run from the workspace (not the link's slimmed copy), and the map is still loaded under it.
 //   4. The Data tab: one row per check, the same rows as the data pack's checks.csv, and every layer read; its Download
-//      data saves the pack.
+//      data saves the pack. U10 (19 Dec): each check's row leads with its topic's swatch (the map key's colour); the
+//      rows start in distance order (found nearest first, then none found, then not checked; aria-sort on Result); a
+//      heading sorts by click and by keyboard, again to reverse; Save as PDF prints the two tables alone. On a phone
+//      the rows are stacked and the headings are sort buttons.
 //   5. Briefing plays inside its tab (video.html?embed=1; Rob, 18 Dec ~16:13), reading the whole run from the workspace,
 //      without its own brand or views; leaving the tab pauses it. The workspace is cross-origin isolated (web/_headers:
-//      credentialless), so the briefing inside it is too, and its voice can use threads.
+//      credentialless), so the briefing inside it is too, and its voice can use threads. U7 (19 Dec): no bar inside the
+//      tab (no Map series, Copy link or Download data).
 //   6. Out of date: after the site is edited the Report and Data tabs say so at the top, with the card's words and a
 //      re-run; the report inside says so too (for print).
 //   7. Two screens of one site: a picker; choosing R1 puts R1 on the map and in the tab.
-//   8. Map goes back to the map. On a phone the tabs run across the top and the chat drops while a view is open.
+//   8. Map goes back to the map. On a phone the tabs run across the top and the chat drops to its handle while a view is
+//      open (U11); "Briefing" in full; the credits' (i) clear of the strip.
 //   9. "Open as a page": the report on its own, the whole run found by place in this browser; its Map tab finds this
 //      workspace by place over the BroadcastChannel and closes.
 //  10. Signed out, nothing in all this goes to /places or the account; no page errors.
 //  11. A second site (Rob, 18 Dec ~16:13): drawing it leaves only Map (no "newest screen of any site"), and an open view
 //      goes back to the map saying why; choosing the first site's screen card brings its tabs back; Clear leaves Map.
-// Screenshots in /tmp/tabs-*.png.
+// Screenshots in /tmp/tabs-*.png (or $SHOTS/tabs-*.png).
 // Run: node --import ./scripts/route-local.mjs scripts/browser-tabs.mjs [chrome path]
 import { chromium } from "playwright-core";
 import { cite } from "./scripted-refs.mjs";
@@ -27,6 +32,8 @@ import * as turf from "@turf/turf";
 import { goPlan } from "./plan-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
+// Where screenshots go (SHOTS=<folder> keeps them apart from other checks run on the same machine).
+const SHOTS = process.env.SHOTS || "/tmp";
 const CENTRE = [-3.6, 55.98];
 const r7 = (v) => Math.round(v * 1e7) / 1e7;
 const sq = turf.bboxPolygon(turf.bbox(turf.buffer(turf.point(CENTRE), 0.5, { units: "kilometers" })));
@@ -109,7 +116,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!t.stripHidden && t.visible.join() === "map,report,briefing,data", `${label}: after a screen: Map, Report, Briefing and Data; no Answers (${t.visible.join()})`);
   const box = await page.locator("#tabs").boundingBox();
   check(label === "phone" ? box.y < 20 && box.width > 300 : box.x >= 430 && box.y < 30, `${label}: the tabs sit ${label === "phone" ? "across the top of the screen" : "across the top of the map, right of the panel"} (${Math.round(box.x)}, ${Math.round(box.y)}, ${Math.round(box.width)} wide)`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-1-strip.png` });
+  const strip = await page.evaluate(() => {
+    const box = (e) => { const r = e?.getBoundingClientRect(); return r && r.width ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; };
+    const words = [...document.querySelectorAll("#tabs [data-tab]:not([hidden])")].map((b) => [...b.children].find((c) => c.offsetWidth)?.textContent || "");
+    const s = box(document.getElementById("tabs")), i = box(document.querySelector(".maplibregl-ctrl-attrib-button"));
+    const k = box(document.getElementById("key"));
+    const meet = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    return { words: words.join(","), clash: meet(s, i), keyClash: meet(k, i), i: !!i };
+  });
+  check(strip.words === "Map,Report,Briefing,Data" && !strip.clash && !strip.keyClash, `${label}: the strip says ${strip.words}, and the credits' (i) is clear of it and of the key (i shown ${strip.i})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-1-strip.png` });
 
   // 3. Test 6: the Report tab draws while the map is still loading tiles.
   const placesBefore = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length;
@@ -131,7 +147,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: the page inside reads the whole run from the workspace, without its own Map · Report · Briefing or brand (full ${rep.full}; ${rep.search})`);
   const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
   check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-2-report.png` });
+  if (label === "phone") {
+    const sh = await page.evaluate(() => { const p = document.getElementById("panel"); const shown = (sel) => !!p.querySelector(sel)?.offsetHeight; return { h: Math.round(p.getBoundingClientRect().height), ask: shown("#ask"), brand: shown(".brand"), handle: shown("#handle") }; });
+    check(sh.h < 60 && !sh.ask && !sh.brand && sh.handle, `${label}: with a view open the chat drops to its handle (${JSON.stringify(sh)})`);
+    await page.click("#handle");
+    const up = await page.evaluate(() => ({ ask: !!document.querySelector("#panel #ask").offsetHeight, collapsed: document.getElementById("panel").classList.contains("collapsed") }));
+    check(up.ask && !up.collapsed, `${label}: the handle raises the chat over the view (${JSON.stringify(up)})`);
+    await page.evaluate(() => window.__ws && document.getElementById("panel").classList.add("collapsed"));
+  }
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-2-report.png` });
 
   // 4. The Data tab.
   await page.click('#tabs [data-tab="data"]');
@@ -139,7 +163,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const data = await page.evaluate(() => {
     const e = [...window.__ws.runs.values()].at(-1).record.tobler_run;
     return { rows: document.querySelectorAll("#tabview .dt-checks tbody tr").length, checks: (e.checks || []).length,
-      layers: document.querySelectorAll("#tabview .dt-sources tbody tr").length, intro: document.querySelector("#tabview .dt-intro p")?.textContent || "",
+      layers: document.querySelectorAll("#tabview .dt-sources tbody tr").length, intro: document.querySelector("#tabview .dt-intro p:not(.dt-print-head)")?.textContent || "",
       head: [...document.querySelectorAll("#tabview .dt-checks th")].map((th) => th.textContent).join("|"),
       complete: [...document.querySelectorAll("#tabview .dt-checks tbody td:nth-child(4)")].map((td) => td.textContent).filter(Boolean).length };
   });
@@ -150,7 +174,54 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     const st = await page.evaluate(() => document.querySelector("#tabview .dt-status")?.textContent || "");
     check(!!dl && /^tobler-R1-.*-data\.zip$/.test(dl.suggestedFilename()), `${label}: the Data tab's Download data saves the run's pack (${dl?.suggestedFilename() || "no download"}; ${st.slice(0, 100)})`);
   }
-  await page.screenshot({ path: `/tmp/tabs-${label}-3-data.png` });
+  // U10: the swatch, distance order, sorting by heading, Save as PDF.
+  const dt = await page.evaluate(async () => {
+    const { topicInfo } = await import("./js/findings.js");
+    const run = [...window.__ws.runs.values()].at(-1).record.tobler_run;
+    const rgb = (c) => { const d = document.createElement("span"); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+    const want = new Map(run.checks.map((c) => [c.label, rgb(topicInfo(c.topic)?.colour || "")]));
+    const trs = [...document.querySelectorAll("#tabview .dt-checks tbody tr")];
+    const sw = trs.map((tr) => tr.querySelector("td:first-child .swatch"));
+    const swOk = trs.every((tr, i) => { const s = sw[i]; if (!s) return false; const r = s.getBoundingClientRect(); const name = tr.children[1].textContent.replace(/ \(must\)$/, ""); return Math.round(r.width) === 12 && Math.round(r.height) === 12 && getComputedStyle(s).backgroundColor === want.get(name) && s.getAttribute("aria-hidden") === "true"; });
+    const rank = (tr) => (tr.classList.contains("found") ? 0 : tr.classList.contains("nc") ? 2 : 1);
+    const ranks = trs.map(rank);
+    const sortedByRank = ranks.every((v, i) => i === 0 || ranks[i - 1] <= v);
+    const ths = [...document.querySelectorAll("#tabview .dt-checks th")];
+    const sortOf = () => ths.map((th) => th.getAttribute("aria-sort") || "").join("|");
+    return { swOk, n: sw.filter(Boolean).length, rows: trs.length, sortedByRank, ranks: ranks.join(""), sort: sortOf(), buttons: ths.every((th) => th.querySelector("button.dt-sort")) };
+  });
+  check(dt.swOk && dt.n === dt.rows, `${label}: each check's row leads with its topic's swatch, the map key's 12 px square in the topic's colour, hidden from screen readers (${dt.n} of ${dt.rows})`);
+  check(dt.sortedByRank && dt.sort === "||ascending|||" && dt.buttons, `${label}: the checks start in distance order, found first (${dt.ranks.slice(0, 40)}…), aria-sort on Result, every heading a button (${dt.sort})`);
+  const topics = () => page.evaluate(() => ({ t: [...document.querySelectorAll("#tabview .dt-checks tbody td:first-child")].map((td) => td.textContent), s: document.querySelector('#tabview .dt-checks th[data-key="topic"]').getAttribute("aria-sort") }));
+  await page.click('#tabview .dt-checks th[data-key="topic"] button');
+  const up1 = await topics();
+  await page.focus('#tabview .dt-checks th[data-key="topic"] button');
+  await page.keyboard.press("Enter");
+  const down1 = await topics();
+  const asc = (a) => a.every((v, i) => i === 0 || a[i - 1].localeCompare(v) <= 0);
+  check(up1.s === "ascending" && asc(up1.t) && down1.s === "descending" && asc([...down1.t].reverse()), `${label}: tapping Topic sorts by it (${up1.s}), and Enter on it again reverses (${down1.s})`);
+  await page.click('#tabview .dt-checks th[data-key="result"] button');
+  const back1 = await page.evaluate(() => document.querySelector('#tabview .dt-checks th[data-key="result"]').getAttribute("aria-sort"));
+  check(back1 === "ascending", `${label}: Result puts the distance order back (${back1})`);
+  if (label === "phone") {
+    const st = await page.evaluate(() => { const tr = document.querySelector("#tabview .dt-checks tbody tr"); const td = tr.children[2]; return { tr: getComputedStyle(tr).display, td: getComputedStyle(td).display, before: getComputedStyle(td, "::before").content, wide: document.querySelector("#tabview .dt-checks").scrollWidth <= document.querySelector("#tabview .tv-data").clientWidth }; });
+    check(st.tr === "block" && st.td === "block" && /Result: /.test(st.before) && st.wide, `${label}: the Data rows are stacked, each cell named, with no sideways scroll (${JSON.stringify(st)})`);
+  }
+  // Save as PDF: the browser's print, with only the two tables on the page.
+  await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  await page.click('#tabview [data-op="data-pdf"]');
+  await page.emulateMedia({ media: "print" });
+  const pr = await page.evaluate(() => { const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none" && !!e.getClientRects().length; };
+    return { printed: window.__printed, cls: document.body.classList.contains("print-data"), tables: vis("#tabview .dt-checks") && vis("#tabview .dt-sources"), head: document.querySelector("#tabview .dt-print-head")?.textContent || "", headShown: vis("#tabview .dt-print-head"),
+      panel: vis("#panel"), map: vis("#map"), tabs: vis("#tabs"), acts: vis("#tabview .dt-actions"), tvhead: vis("#tabview .tv-head") }; });
+  await page.pdf?.({ path: `${SHOTS}/tabs-${label}-data.pdf`, format: "A4" }).catch(() => {});
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => document.body.classList.remove("print-data"));
+  check(pr.printed === 1 && pr.cls && pr.tables && pr.headShown && /^R1 · Area 1 · screened /.test(pr.head) && !pr.panel && !pr.map && !pr.tabs && !pr.acts && !pr.tvhead,
+    `${label}: Save as PDF prints the two tables alone, headed with the run and site (${pr.head}; ${JSON.stringify({ panel: pr.panel, map: pr.map, tabs: pr.tabs, buttons: pr.acts })})`);
+  const noOpen = await page.evaluate(() => !document.querySelector("#tabview .tv-open"));
+  check(noOpen, `${label}: no "Open as a page" on the Data tab`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-3-data.png` });
 
   // 5. Briefing: inside its tab, isolated, paused when the tab is left.
   const iso = await page.evaluate(() => crossOriginIsolated);
@@ -161,11 +232,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await bf.waitForFunction(() => window.__video?.ready && window.__video.briefing, null, { timeout: 45000 }).catch(() => {});
   const vid = await bf.evaluate(() => ({ error: window.__video?.error || "", full: window.__video?.full, embedded: window.__video?.embedded, iso: crossOriginIsolated,
     brand: getComputedStyle(document.querySelector(".bar .brand")).display, views: getComputedStyle(document.getElementById("views")).display, search: location.search,
-    stage: document.getElementById("stage")?.getBoundingClientRect().width || 0 }));
+    stage: document.getElementById("stage")?.getBoundingClientRect().width || 0,
+    bar: getComputedStyle(document.querySelector(".bar")).display, acts: ["series", "copy", "data"].filter((id) => document.getElementById(id)?.getClientRects().length).join() }));
   check(!vid.error && vid.full === true && vid.embedded && vid.brand === "none" && vid.views === "none" && /^\?embed=1&u=metric&place=[\w-]+$/.test(vid.search) && vid.stage > 200 && ctx.pages().length === 1,
     `${label}: Briefing plays inside its tab, from the whole run in the workspace, without its own brand or views, and no new browser tab (${vid.error || vid.search}; stage ${Math.round(vid.stage)} px; ${ctx.pages().length} page)`);
+  check(vid.bar === "none" && vid.acts === "", `${label}: U7: the Briefing tab has no bar: no Map series, Copy link or Download data (bar ${vid.bar}; shown: ${vid.acts || "none"})`);
   check(iso && vid.iso, `${label}: the workspace and the briefing inside it are cross-origin isolated, so the voice can use threads (workspace ${iso}, briefing ${vid.iso})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-3b-briefing.png` });
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-3b-briefing.png` });
   await bf.evaluate(() => window.__video.play?.());
   await page.waitForTimeout(400);
   await page.click('#tabs [data-tab="data"]');
@@ -187,7 +260,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const inner = await f2.evaluate(() => { const n = document.querySelector(".outdated-note"); return { text: n?.textContent || "", shown: n ? getComputedStyle(n).display !== "none" : null }; });
   check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(inner.text) && inner.shown === false,
     `${label}: the report inside says so too (kept for print, not shown twice on screen) (${inner.text.slice(0, 60)}; shown ${inner.shown})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-4-outdated.png` });
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-4-outdated.png` });
 
   // 7. Re-run from the tab: R2 beside R1; the picker lists both and picks R1.
   await page.click('#tabview [data-op="tab-rerun"]');
@@ -205,7 +278,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shown, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
   const r1in = await f3.evaluate(() => document.querySelector(".meta")?.textContent || "");
   check(r1.onMap === "R1" && /run R1/.test(r1in) && /^Replaced by R2/.test(r1.replaced), `${label}: choosing R1 puts it on the map and in the tab, which says it was replaced (${r1in.slice(-30)}; ${r1.replaced.slice(0, 40)})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-5-picker.png` });
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-5-picker.png` });
 
   // 8. Back to the map.
   await page.click('#tabs [data-tab="map"]');
@@ -232,7 +305,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const said = await page.evaluate(() => [...document.querySelectorAll("#conversation .note")].map((n) => n.textContent).filter((x) => /closed:/.test(x)).at(-1) || "");
   check(t.stripHidden && t.visible.join() === "map" && t.current === "map" && /Report closed: Area 2 hasn't been screened yet/.test(said),
     `${label}: drawing a second site leaves only Map, and the open report goes back to the map saying why (${t.visible.join()}; ${said.slice(0, 60)})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-6-second-site.png` });
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-6-second-site.png` });
   await raise();
   await page.evaluate(() => [...document.querySelectorAll('.run [data-op="show"]')].at(-1).click());
   await page.waitForTimeout(400);
@@ -243,7 +316,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(300);
   t = await tabs();
   check(t.stripHidden && t.visible.join() === "map", `${label}: Clear on the key leaves only Map (${t.visible.join()})`);
-  await page.screenshot({ path: `/tmp/tabs-${label}-7-back.png` });
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-7-back.png` });
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;

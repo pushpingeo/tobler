@@ -6,7 +6,7 @@ import { canBrief } from "./briefable.js";
 export const TABS = [
   { id: "map", label: "Map", short: "Map" },
   { id: "report", label: "Report", short: "Report" },
-  { id: "briefing", label: "Briefing", short: "Brief" }, // video.html?embed=1 in the tab (Rob, 18 Dec ~16:13: was a new browser tab)
+  { id: "briefing", label: "Briefing", short: "Briefing" }, // U11 (19 Dec): "Briefing" on a phone too. video.html?embed=1 in the tab (Rob, 18 Dec ~16:13: was a new browser tab)
   { id: "data", label: "Data", short: "Data" },
   { id: "answers", label: "Answers", short: "Answers" },
 ];

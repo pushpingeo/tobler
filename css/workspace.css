@@ -1004,9 +1004,37 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
 .tv-data th { font-weight: 600; color: var(--ink-2); white-space: nowrap; position: sticky; top: 0; background: var(--panel); }
 .tv-data tr.found td:nth-child(3) { font-weight: 600; }
 .tv-data tr.nc td:nth-child(3) { color: var(--alert); }
+.tv-data .dt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tv-data .dt-pdf { display: inline-flex; align-items: center; gap: 4px; }
+.tv-data .dt-print-head { display: none; }
+/* The topic's swatch (U10): the map key's and the popups' 12 px square, leading the Topic cell. */
+.tv-data td:has(> .swatch) { position: relative; padding-left: 18px; }
+.tv-data td .swatch { position: absolute; left: 0; top: 8px; width: 12px; height: 12px; border-radius: 3px; }
+/* Sortable headings (U10): the heading is a button; the arrow says the order, aria-sort says it to a screen reader. */
+.tv-data th { padding: 0; }
+.tv-data .dt-sort { all: unset; box-sizing: border-box; display: inline-flex; gap: 4px; align-items: baseline; width: 100%; padding: 5px 10px 5px 0; cursor: pointer; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.tv-data .dt-sort:hover { color: var(--ink); }
+.tv-data .dt-sort:focus-visible { outline: 2px solid var(--sea); outline-offset: -2px; border-radius: 3px; }
+.tv-data th[aria-sort] .dt-sort { color: var(--ink); }
+.tv-data .dt-arrow { font-size: 11px; min-width: .8em; }
 .tv-error { color: var(--alert); padding: 16px; }
+/* Save as PDF from the Data tab (U10): only the two tables print. Set by js/ws/datatab.js around print(). */
+@media print {
+  body.print-data > :not(#tabview) { display: none !important; }
+  body.print-data .tabview { position: static; display: block; box-shadow: none; border-radius: 0; overflow: visible; background: #fff; }
+  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .dt-actions, body.print-data .dt-status { display: none !important; }
+  body.print-data .tv-data { display: block !important; overflow: visible; padding: 0; background: #fff; font-size: 10pt; }
+  body.print-data .tv-data .dt-print-head { display: block; font-weight: 600; color: var(--ink); }
+  body.print-data .tv-data .table-wrap { overflow: visible; }
+  body.print-data .tv-data table { font-size: 9pt; }
+  body.print-data .tv-data th { position: static; }
+  body.print-data .tv-data .dt-arrow { display: none; }
+  body.print-data .tv-data tr { break-inside: avoid; }
+  body.print-data .tv-data td .swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  @page { margin: 14mm; }
+}
 @media (max-width: 720px) {
-  .tabs { top: 8px; left: 8px; right: 52px; justify-content: space-between; font-size: 13px; }
+  .tabs { top: 8px; left: 8px; right: 8px; justify-content: space-between; font-size: 13px; }
   .tabs .tab { padding: 6px 8px; flex: 1; justify-content: center; min-height: 36px; }
   .tabs .tab .long { display: none; }
   .tabs .tab .short { display: inline; }
@@ -1014,5 +1042,25 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
   body.has-tabs .key, body.has-tabs .hint { top: 56px; }
   body.has-tabs .hint:not([hidden]) ~ .key { top: 132px; }
   .tv-head { padding: 8px 12px 6px; }
-  .tv-data { padding: 12px 12px 160px; }
+  .tv-data { padding: 12px 12px 72px; }
+  /* Data rows stacked on a phone (U11): each row a block, each cell named; the headings stay, as sort buttons. */
+  .tv-data table, .tv-data thead, .tv-data tbody, .tv-data tr, .tv-data td { display: block; }
+  .tv-data thead tr { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
+  .tv-data thead th { border: 0; position: static; }
+  .tv-data .dt-sort { width: auto; padding: 5px 9px; min-height: 24px; border: 1px solid var(--rule); border-radius: 999px; font-size: 12px; }
+  .tv-data th[aria-sort] .dt-sort { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tv-data tbody tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .tv-data td { border: 0; padding: 1px 0; }
+  .tv-data td:empty { display: none; }
+  .tv-data td:not(:first-child)::before { content: attr(data-label); color: var(--ink-2); }
+  .tv-data td .swatch { top: 4px; }
+  .tv-data td:first-child { font-weight: 600; }
+  /* The credits' (i) moves under the strip, so the strip has the screen's width (U11); the key and the hint keep clear of it. */
+  body.has-tabs .maplibregl-ctrl-top-right { top: 48px; }
+  body.has-tabs .key { right: 48px; }
+  body.has-tabs .hint { right: 48px; }
+  /* While a view is open the chat drops to its handle (U11): the view gets the screen; the handle raises the chat. */
+  body.tab-open .panel.collapsed .brand, body.tab-open .panel.collapsed .composer, body.tab-open .panel.collapsed .tree-slot { display: none; }
+  body.tab-open .panel.collapsed .handle { width: 120px; height: 30px; }
+  body.tab-open .panel.collapsed .handle::after { left: 30px; right: 30px; top: 12px; }
 }

@@ -1,5 +1,6 @@
 // The Data tab (the shell's tabs, 18 Dec): what a run read, as two tables a consultant would otherwise build by hand,
-// and the data pack's download. The rows are the data pack's own (js/datapack.js checkTableRows, sourceTableRows), so
+// and the data pack's download. Each check's row leads with its topic's swatch; the headings sort; Save as PDF prints
+// the two tables alone (U10, 19 Dec). The rows are the data pack's own (js/datapack.js checkTableRows, sourceTableRows), so
 // the tab, checks.csv and sources.csv can't say different things; the words in them are the statement's
 // (js/statement.js) as the report and the pack give them. Read from the full record the page holds.
 import { el } from "./chat.js";
@@ -8,24 +9,72 @@ import { checkTableRows, sourceTableRows } from "../datapack.js";
 import { checksView } from "../checks.js";
 import { savePack } from "../runbar.js";
 import * as U from "../units.js";
+import { topicInfo } from "../findings.js";
 
 const COMPLETE = { complete: "Complete", capped: "Capped: a sample", partial: "Partial", failed: "Failed" };
 const STATE = { found: "found", none: "none found", "not checked": "not checked" };
 const metres = (m) => (m == null ? "" : U.dist(m / 1000));
+const words = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-function table(cols, rows, cls) {
+// The checks' default order (U10, Rob 19 Dec: "distance order by default"): what was found, nearest first; then what
+// was found with no distance to it; then none found; then not checked. Ties keep the data pack's order, so a sort can
+// always be undone. The Result heading sorts by this, since it's the order of the results; the distance is the one
+// the statement gives (nearest_m), never measured here.
+const RANK = { found: 0, none: 2, "not checked": 3 };
+const distanceKey = (c) => [c.state === "found" && c.nearest_m == null ? 1 : RANK[c.state] ?? 4, c.nearest_m ?? Infinity];
+
+function compare(a, b) {
+  if (Array.isArray(a)) { for (let i = 0; i < a.length; i++) { const d = compare(a[i], b[i]); if (d) return d; } return 0; }
+  if (typeof a === "number" || typeof b === "number") return (a ?? Infinity) - (b ?? Infinity);
+  // Empty cells last either way round would need two rules; last when ascending is enough.
+  if (!a !== !b) return a ? -1 : 1;
+  return words.compare(String(a), String(b));
+}
+
+// A table whose headings sort it (U10): tap or press a heading to sort by it, again to reverse. Each column is
+// [key, label, sortKey?]; sortKey(row) gives what's compared (the cell's text by default). sorted: the column it starts
+// sorted by, ascending, or null for the rows' own order. The swatch (row._swatch) leads the first cell: the topic's
+// colour, the same square as the map key and the popups; hidden from screen readers, as the topic is said in words.
+function table(cols, rows, cls, sorted = null) {
   const wrap = el("div", null, "table-wrap");
   const t = el("table", null, cls);
   const hr = el("tr");
-  for (const [, label] of cols) hr.append(el("th", label));
+  const S = { key: sorted, dir: 1 };
+  const ths = cols.map(([key, label]) => {
+    const th = el("th"); th.scope = "col"; th.dataset.key = key;
+    const b = el("button", null, "dt-sort"); b.type = "button";
+    b.append(el("span", label), el("span", null, "dt-arrow"));
+    b.addEventListener("click", () => { S.dir = S.key === key ? -S.dir : 1; S.key = key; paint(); });
+    th.append(b);
+    hr.append(th);
+    return th;
+  });
   t.append(el("thead"), el("tbody"));
   t.tHead.append(hr);
-  for (const row of rows) {
+  const trs = rows.map((row, i) => {
     const tr = el("tr");
     if (row._cls) tr.className = row._cls;
-    for (const [k] of cols) tr.append(el("td", row[k] ?? ""));
-    t.tBodies[0].append(tr);
+    cols.forEach(([k, label], j) => {
+      const td = el("td");
+      td.dataset.label = /\?$/.test(label) ? `${label} ` : `${label}: `; // the phone's stacked rows name each cell
+      if (j === 0 && row._swatch) { const sw = el("span", null, "swatch"); sw.style.background = row._swatch; sw.setAttribute("aria-hidden", "true"); td.append(sw); }
+      td.append(document.createTextNode(row[k] ?? ""));
+      tr.append(td);
+    });
+    return { tr, row, i };
+  });
+  function paint() {
+    const col = cols.find(([k]) => k === S.key);
+    const key = col ? col[2] || ((r) => r[col[0]] ?? "") : null;
+    const order = key ? [...trs].sort((a, b) => S.dir * compare(key(a.row), key(b.row)) || a.i - b.i) : trs;
+    t.tBodies[0].replaceChildren(...order.map((x) => x.tr));
+    for (const th of ths) {
+      const on = th.dataset.key === S.key;
+      if (on) th.setAttribute("aria-sort", S.dir > 0 ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+      th.querySelector(".dt-arrow").textContent = on ? (S.dir > 0 ? "↑" : "↓") : "";
+    }
   }
+  paint();
   wrap.append(t);
   return wrap;
 }
@@ -37,6 +86,9 @@ export function paintData(box, entry) {
   const out = [];
   const cv = checksView(r);
   const intro = el("div", null, "dt-intro");
+  // Printed (Save as PDF), the tables need saying whose they are; on screen the view's head says it.
+  const when = r.finished_at ? new Date(r.finished_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "";
+  intro.append(el("p", [r.id, r.site?.name, when && `screened ${when}`].filter(Boolean).join(" · "), "dt-print-head"));
   intro.append(el("h2", "What this screen read"));
   const checks = checkTableRows(record);
   const sources = sourceTableRows(record);
@@ -45,6 +97,15 @@ export function paintData(box, entry) {
   const dl = el("button", null, "chip primary dt-download"); dl.type = "button"; dl.dataset.op = "data-download";
   dl.append(el("span", null, "ic ic-download"), document.createTextNode(" Download data"));
   dl.title = "A zip for your own GIS: a GeoPackage, the tables as CSVs and a QGIS project";
+  // Save as PDF (U10): the browser's print, with only the two tables on the page (css/workspace.css, body.print-data).
+  const pdf = el("button", null, "chip dt-pdf"); pdf.type = "button"; pdf.dataset.op = "data-pdf";
+  pdf.append(el("span", null, "ic ic-print"), document.createTextNode(" Save as PDF"));
+  pdf.title = "Print the two tables, or save them as a PDF";
+  pdf.addEventListener("click", () => {
+    document.body.classList.add("print-data");
+    addEventListener("afterprint", () => document.body.classList.remove("print-data"), { once: true });
+    print();
+  });
   const status = el("p", null, "dt-status"); status.setAttribute("role", "status");
   dl.addEventListener("click", async () => {
     dl.disabled = true;
@@ -54,18 +115,22 @@ export function paintData(box, entry) {
     } catch (e) { status.textContent = `The pack couldn't be made: ${e.message || e}`; }
     finally { dl.disabled = false; }
   });
-  intro.append(dl, status);
+  const acts = el("div", null, "dt-actions");
+  acts.append(dl, pdf);
+  intro.append(acts, status);
   out.push(intro);
 
   if (checks.length) {
     out.push(el("h3", "Checks"));
-    const rows = checks.map((c) => ({
+    // checkTableRows keeps the run's own order of checks, so the n-th row is the n-th check (its topic's colour).
+    const rows = checks.map((c, i) => ({
       topic: c.topic, check: c.must ? `${c.check} (must)` : c.check, result: c.result || STATE[c.state] || c.state,
       complete: c.query_completeness ? `${COMPLETE[c.query_completeness] || c.query_completeness}${c.query_reason ? `: ${c.query_reason}` : ""}` : "",
       reach: metres(c.looked_out_to_m), source: c.source,
       _cls: c.state === "not checked" ? "nc" : c.state === "found" ? "found" : "",
+      _swatch: topicInfo(r.checks?.[i]?.topic)?.colour || "", _distance: distanceKey(c), _reach: c.looked_out_to_m,
     }));
-    out.push(table([["topic", "Topic"], ["check", "Check"], ["result", "Result"], ["complete", "Was the answer everything?"], ["reach", "Looked out to"], ["source", "Layer"]], rows, "dt-checks"));
+    out.push(table([["topic", "Topic"], ["check", "Check"], ["result", "Result", (x) => x._distance], ["complete", "Was the answer everything?"], ["reach", "Looked out to", (x) => x._reach], ["source", "Layer"]], rows, "dt-checks", "result"));
   }
   if (sources.length) {
     out.push(el("h3", "Layers and licences"));

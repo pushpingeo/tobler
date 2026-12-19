@@ -148,6 +148,9 @@ main { margin: 0 auto; padding: 18px 18px 60px; }
 @media screen {
   html.embed .bar .brand, html.embed #views, html.embed #views-note { display: none !important; }
   html.embed .bar { justify-content: flex-end; }
+  /* U7 (Rob, 18 Dec): no Map series, Copy link or Download data in the tab either; the Report and Data tabs have
+     them. With nothing left in it, the bar goes. The page on its own keeps the whole bar. */
+  html.embed .bar { display: none; }
 }
 @media screen and (max-width: 720px) {
   html.embed body { padding-bottom: 150px; } /* the chat sheet sits over the foot of the tab, as on the report */
