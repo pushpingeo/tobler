@@ -44,6 +44,8 @@ const tellOnce = (k, text) => { if (!told.has(k)) { told.add(k); note(text); } }
 // or saved back: fullRun() fetches the full record first. slimOf: record → { place, hash }.
 const slimOf = new WeakMap();
 export const isSlim = (record) => slimOf.has(record);
+/** A slim screen's hash as the account names it (the library's screen archive, 19 Dec); null for a full record. */
+export const heldHash = (record) => slimOf.get(record)?.hash || null;
 const fetching = new Map(); // hash → promise of the full record
 /** The full record for a slim one (the same record back if it isn't slim). Throws if the account doesn't answer. */
 export function fullRun(record) {
@@ -95,11 +97,13 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
     if (line.place) {
       const { schema, runs: hashes = [], ...snap } = line.place.body;
       T.loaded(line.place.id, line.place.version, line.place.body);
-      cur = { snap, runs: [] };
+      cur = { snap, runs: [], away: new Set(Array.isArray(snap.runs_archived) ? snap.runs_archived : []) };
       got.push(cur);
       continue;
     }
     if (line.run && line.record && cur && line.run.place === cur.snap.id) {
+      // An archived screen (the library, 19 Dec) stays in the account and off the page; its number stays taken.
+      if (cur.away.has(line.run.hash)) { (out.reserve ||= []).push(line.record?.tobler_run?.id); continue; }
       // A slim copy is a share link's shape, which leaves out the site's id: the page's copy gets it back, so the screen is
       // known by its site and number (js/runkey.js) like its full record. Never saved back (slim, above).
       if (line.run.slim) { slimOf.set(line.record, { place: line.run.place, hash: line.run.hash }); if (line.record.tobler_run && line.record.tobler_run.place_id == null) line.record.tobler_run.place_id = line.run.place; }
@@ -127,7 +131,7 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
 
 /** Once the account's places are on the page: their current shape is what the account holds, so nothing is re-sent. */
 export function baselineRestored() {
-  for (const p of places.values()) if (T.has(p.id)) T.baseline(p.id, { ...placeSnapshot(p), runs: T.lastRuns(p.id) });
+  for (const p of places.values()) if (T.has(p.id)) { const at = screenedAt(p.id); T.baseline(p.id, { ...placeSnapshot(p), ...(at ? { screened_at: at } : {}), runs: T.lastRuns(p.id) }); }
 }
 
 function askSecured(p) {
@@ -147,6 +151,19 @@ function askSecured(p) {
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+// When a place's newest screen on the page started (archived screens aren't on the page): the library's date (19 Dec),
+// kept in its body so the account lists it without reading records. The same for a save and the restore's baseline.
+function screenedAt(id) {
+  let at = null;
+  for (const e of runs.values()) {
+    const r = e.record?.tobler_run;
+    if (r?.place_id !== id) continue;
+    const t = r.started_at || r.finished_at;
+    if (t && (!at || t > at)) at = t;
+  }
+  return at;
+}
+
 async function syncOnce() {
   const local = { places: [], runs: [] };
   const failed = new Set();
@@ -163,6 +180,8 @@ async function syncOnce() {
     if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); failed.add(p.id); continue; }
     if (T.conflicted(p.id)) { failed.add(p.id); continue; }
     const snap = placeSnapshot(p);
+    const at = screenedAt(p.id);
+    if (at) snap.screened_at = at;
     // The place first (a run can only be kept for a place the account has), then its runs, then the place again
     // with their hashes if they changed.
     let out = await T.save(api, p.id, { ...snap, runs: T.lastRuns(p.id) });
@@ -230,6 +249,10 @@ export async function flushAccount(id) {
 export function forgetPut(id) { T.forget(id); }
 /** Can this site be put away? A secured place kept only in this browser can't: nothing else keeps it while signed in. */
 export const keptOnlyHere = (id) => declined.has(id);
+/** The library (19 Dec): the account's API for the drawer's reads and its edits to sites that aren't open. */
+export const accountApi = () => api;
+/** A site's save is pending or done: wait for every save asked for so far (the drawer edits only sites not open). */
+export async function settled() { await syncAccount(); while (busy) await busy; }
 
 // What a save's answer means for the page. Returns whether to go on with this place.
 function handle(p, out) {

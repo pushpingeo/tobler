@@ -10,13 +10,13 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=c1b7b5b0">
+<link rel="stylesheet" href="css/workspace.css?v=a79ff5f8">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
  "imports": {
-  "./js/accountplaces.js": "./js/accountplaces.js?v=071d31f9",
+  "./js/accountplaces.js": "./js/accountplaces.js?v=e9e2b6df",
   "./js/arcgisauth.js": "./js/arcgisauth.js?v=64df2845",
   "./js/areabudget.js": "./js/areabudget.js?v=2aae11c4",
   "./js/arrays.js": "./js/arrays.js?v=11a60c17",
@@ -30,7 +30,7 @@
   "./js/boundaries.js": "./js/boundaries.js?v=8fb96381",
   "./js/briefable.js": "./js/briefable.js?v=f63fe072",
   "./js/bringin.js": "./js/bringin.js?v=5cb822c2",
-  "./js/browsercap.js": "./js/browsercap.js?v=f3285df8",
+  "./js/browsercap.js": "./js/browsercap.js?v=22cdc247",
   "./js/browsermove.js": "./js/browsermove.js?v=0c91424a",
   "./js/checks.js": "./js/checks.js?v=d7987c2a",
   "./js/claude.js": "./js/claude.js?v=1740d084",
@@ -75,6 +75,7 @@
   "./js/kml.js": "./js/kml.js?v=fbef3dd9",
   "./js/kokoro.js": "./js/kokoro.js?v=c9c308f1",
   "./js/layerfilter.js": "./js/layerfilter.js?v=276ac3fc",
+  "./js/library.js": "./js/library.js?v=9558963d",
   "./js/licence.js": "./js/licence.js?v=40c4472c",
   "./js/lines.js": "./js/lines.js?v=c9eece56",
   "./js/maplabels.js": "./js/maplabels.js?v=f505888b",
@@ -96,8 +97,8 @@
   "./js/placetools.js": "./js/placetools.js?v=8b7a9089",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
-  "./js/projectmerge.js": "./js/projectmerge.js?v=c64a99a2",
-  "./js/projectstore.js": "./js/projectstore.js?v=6612e488",
+  "./js/projectmerge.js": "./js/projectmerge.js?v=4b1d3b4a",
+  "./js/projectstore.js": "./js/projectstore.js?v=4162a235",
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
   "./js/qgisconnections.js": "./js/qgisconnections.js?v=4ac5e7b6",
   "./js/query.js": "./js/query.js?v=b430d63f",
@@ -110,7 +111,7 @@
   "./js/replytable.js": "./js/replytable.js?v=62cca283",
   "./js/run/ids.js": "./js/run/ids.js?v=4e646b57",
   "./js/run/reassess.js": "./js/run/reassess.js?v=32799b9e",
-  "./js/run/session.js": "./js/run/session.js?v=ee293e2a",
+  "./js/run/session.js": "./js/run/session.js?v=191ea292",
   "./js/run/trace.js": "./js/run/trace.js?v=6ad796fa",
   "./js/runbar.js": "./js/runbar.js?v=5228ea05",
   "./js/rundiff.js": "./js/rundiff.js?v=653c8281",
@@ -124,7 +125,7 @@
   "./js/share.js": "./js/share.js?v=8170ac42",
   "./js/sharelog.js": "./js/sharelog.js?v=d6dd71a9",
   "./js/siterole.js": "./js/siterole.js?v=5b3822fd",
-  "./js/sitetree.js": "./js/sitetree.js?v=22bcdc2d",
+  "./js/sitetree.js": "./js/sitetree.js?v=735ded7a",
   "./js/skillref.js": "./js/skillref.js?v=758f9a50",
   "./js/speechtext.js": "./js/speechtext.js?v=9c3c9b68",
   "./js/startview.js": "./js/startview.js?v=7384440b",
@@ -151,10 +152,10 @@
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=17fcec55",
   "./js/workingset.js": "./js/workingset.js?v=0d64c8eb",
-  "./js/workspace.js": "./js/workspace.js?v=0b2f0dbd",
+  "./js/workspace.js": "./js/workspace.js?v=9d7c4e03",
   "./js/ws/account.js": "./js/ws/account.js?v=76b9f287",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=aec6fb2f",
-  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=2f770be8",
+  "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=15965bd1",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
   "./js/ws/chat.js": "./js/ws/chat.js?v=b00431f5",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=03e9218b",
@@ -162,11 +163,13 @@
   "./js/ws/find.js": "./js/ws/find.js?v=c055cbbf",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
   "./js/ws/host.js": "./js/ws/host.js?v=98ed89b5",
+  "./js/ws/library.js": "./js/ws/library.js?v=e98df90f",
+  "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=c8dd90a7",
   "./js/ws/map.js": "./js/ws/map.js?v=5e2dc0f9",
   "./js/ws/places.js": "./js/ws/places.js?v=7c275653",
   "./js/ws/progress.js": "./js/ws/progress.js?v=bb1815e6",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=549b7c3c",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=0c194b72",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=67986f1f",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=169a4fa8",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=52a8cc53",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=c9957a2f",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=d77d0499",
@@ -174,7 +177,7 @@
   "./js/ws/tabs.js": "./js/ws/tabs.js?v=ce9ef57f",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=cb7509b5",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
-  "./js/ws/workingset.js": "./js/ws/workingset.js?v=37ed9826",
+  "./js/ws/workingset.js": "./js/ws/workingset.js?v=fbaf3420",
   "@turf/turf": "./js/vendor/turf.js?v=6dfb9fc9",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -596,6 +599,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=0b2f0dbd"></script>
+<script type="module" src="js/workspace.js?v=9d7c4e03"></script>
 </body>
 </html>

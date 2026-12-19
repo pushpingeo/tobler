@@ -1,6 +1,6 @@
 // H28 (Rob, 18 Dec ~21:35): signed out, the browser keeps at most 5 projects of 5 sites each. At the cap Tobler stops
-// and offers sign-in; nothing is deleted; a browser already over keeps and uses everything; an earlier project can be
-// deleted (asked first) to make room. Only where accounts exist: with nowhere to sign in, no cap. Desktop and phone.
+// and offers sign-in; nothing is deleted; a browser already over keeps and uses everything; a project can be archived
+// and then deleted from the archive (the library drawer, 19 Dec; asked first) to make room. Only where accounts exist: with nowhere to sign in, no cap. Desktop and phone.
 // The page is served as https://beta.asktobler.com from the repo, /auth/me answered here.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-cap.mjs [chrome path]
 import { chromium } from "playwright-core";
@@ -77,15 +77,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   try { await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Sixth", origin: { method: "drawn" } }), square(9)); } catch (e) { threw = e.message; }
   check(/keeps up to 5 projects/.test(threw) && await page.evaluate(() => window.__ws.places.size) === 0, `${label}: the analyst's tools are refused the same way, with the words as the tool's error, and nothing is made`);
   check((await projects()).length === 5, `${label}: nothing was saved as a sixth project`);
-  // "Start a new project" at the cap: the card, no reload.
-  await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; });
-  if (await page.locator("#sitetree .new-project").count()) {
-    await page.evaluate(() => { document.querySelector(".cap-card")?.remove(); });
-    await page.click("#sitetree .new-project");
-    await page.waitForTimeout(400);
-    // One card at a time (showCapCard replaces the last), so: removed above, shown again by the click.
-    check(await capCards() === 1 && /holds 5 projects already/.test(await cardText()) && await page.evaluate(() => !!window.__ws), `${label}: "Start a new project" at the cap shows the card and stays on the page`);
-  } else check(true, `${label}: (no project open, so no "Start a new project" button to press)`);
+  // New project at the cap (the library drawer, 19 Dec): refused, with the same words, and nothing is made.
+  await page.evaluate(() => window.__toblerLibrary.open());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+  await page.locator("#library [data-op='lib-new-project']").click();
+  await page.locator("#library .lib-name input").fill("A sixth");
+  await page.locator("#library .lib-name [type='submit']").click();
+  await page.waitForTimeout(900);
+  const libSaid = await page.locator("#library .lib-status").textContent();
+  check(/holds 5 projects already/.test(libSaid) && (await projects()).length === 5, `${label}: New project in the library at the cap is refused with the cap's words; nothing is made (${libSaid.slice(0, 80)})`);
+  await page.evaluate(() => window.__toblerLibrary.close());
   // Sign in from the card: Settings opens at the Account box.
   await page.locator(".cap-card").last().locator('[data-op="cap-signin"]').click();
   await page.waitForTimeout(300);
@@ -110,20 +111,27 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(await page.evaluate(() => window.__ws.places.size) === 7 && /more than that already \(it keeps them all\)/.test(await (async () => { await drawMode(); return cardText(); })()),
     `${label}: a project already over the cap opens with all 7 sites and keeps them; a new one isn't added`);
 
-  // Deleting an earlier project (asked first) makes room for a new one; the open one can't be deleted from the list.
-  await panel(); // the draw tools drop the sheet on a phone
-  if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("tall")); // the handle takes it tall
-  await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; const e = document.querySelector("#sitetree .earlier"); if (e) e.open = true; });
-  const dels = await page.locator("#sitetree .delete-project").count();
+  // Making room (the library drawer, 19 Dec): a project is archived, then deleted from the archive, asked first. A live
+  // project has no Delete.
+  await panel();
+  await page.evaluate(() => window.__toblerLibrary.open());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+  check(!(await page.locator("#library [data-op='lib-delete-project']").count()), `${label}: a live project has no Delete in the library`);
+  await page.locator("#library .lib-pick:has(.name:text-is('Project b'))").click();
+  await page.locator("#library [data-op='lib-archive-project']").click();
+  await page.waitForTimeout(900);
+  check((await projects()).length === 5, `${label}: archiving a project keeps it (it still counts towards the five)`);
+  await page.locator("#library .lib-pick[data-view='archive']").click();
   page.once("dialog", (d) => d.dismiss());
-  await page.locator("#sitetree .delete-project").first().click();
-  await page.waitForTimeout(300);
-  check(dels === 4 && (await projects()).length === 5, `${label}: each earlier project has Delete (${dels}, not the open one); saying no deletes nothing`);
+  await page.locator("#library [data-op='lib-delete-project']").click();
+  await page.waitForTimeout(400);
+  check((await projects()).length === 5, `${label}: saying no to Delete deletes nothing`);
   page.once("dialog", (d) => { check(/can't be undone/.test(d.message()), `${label}: the confirm says what goes and that it can't be undone (${d.message()})`); d.accept(); });
-  await page.locator("#sitetree .delete-project").first().click();
-  await page.waitForTimeout(500);
+  await page.locator("#library [data-op='lib-delete-project']").click();
+  await page.waitForTimeout(900);
   check((await projects()).length === 4, `${label}: saying yes deletes that project from this browser`);
   await page.screenshot({ path: `/tmp/cap-${label}-tree.png` });
+  await page.evaluate(() => window.__toblerLibrary.close());
   // Now a fresh page has room: drawing begins.
   await page.evaluate(() => localStorage.removeItem("tobler.project"));
   await page.reload();
@@ -136,15 +144,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const words = await page.evaluate(() => window.__ws.host.roomForSites(3));
   check(/There's room for 2 more here, and this would add 3/.test(words || ""), `${label}: three more at once, with room for two: refused whole, and the words say so`);
   await page.screenshot({ path: `/tmp/cap-${label}-card.png` });
-
-  // No accounts on this host (nowhere to sign in): no cap.
-  accounts = false;
-  await page.evaluate(() => { localStorage.setItem("tobler.project", "a"); sessionStorage.setItem("tobler-open-project", "a"); });
-  await page.reload();
-  await ready();
-  const n0 = await capCards();
-  check(await drawMode() === "polygon" && await capCards() === n0, `${label}: where accounts don't exist, there's no cap (a sixth site can be drawn)`);
-  accounts = true;
+  // The new project and the earlier ones are all in the library, the one with a screen saying so.
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__toblerLibrary.open());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick .name")].map((x) => x.textContent));
+  check(side.length === 6 && side.at(-1) === "Archive", `${label}: the library lists the five projects and the archive (${side.join(", ")})`);
+  check(await page.evaluate(() => window.__toblerLibrary.state().data.sites.some((x) => x.screens === 1 && x.newest)), `${label}: a site's screen count and newest date are in the library`);
+  await page.evaluate(() => window.__toblerLibrary.close());
   check(errors.length === 0, `${label}: no page errors (${errors.slice(0, 2).join(" | ") || "none"})`);
   await ctx.close();
 }

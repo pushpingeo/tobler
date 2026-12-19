@@ -17,6 +17,10 @@
 export function mergeProject(record, { pid, snaps = new Map(), deleted = new Set(), pageRuns = [], counts = {}, now = new Date().toISOString(), name = null } = {}) {
   const was = record || null;
   const gone = new Set([...deleted].map(String));
+  // A site moved to another project (the library, 19 Dec: js/library.js moveSite) left a mark here: a page or another
+  // tab still holding it with a stale home doesn't write it, or its screens, back (architect, fault 1).
+  const moved = new Set(Object.keys(was?.left || {}).map(String));
+  for (const id of moved) gone.add(id);
   const page = new Map([...snaps].map(([id, s]) => [String(id), s]));
   const places = [];
   const seen = new Set();
@@ -30,7 +34,7 @@ export function mergeProject(record, { pid, snaps = new Map(), deleted = new Set
   const runs = [];
   const at = new Map();
   for (const r of was?.runs || []) { const k = screenOf(r); if (at.has(k)) continue; at.set(k, runs.length); runs.push(r); }
-  for (const r of pageRuns) { const k = screenOf(r); if (at.has(k)) runs[at.get(k)] = r; else { at.set(k, runs.length); runs.push(r); } }
+  for (const r of pageRuns) { if (moved.has(String(r?.tobler_run?.place_id))) continue; const k = screenOf(r); if (at.has(k)) runs[at.get(k)] = r; else { at.set(k, runs.length); runs.push(r); } }
   if (!was && !places.length && !runs.length) return null;
   const merged = { ...(was?.counts || {}) };
   for (const [k, v] of Object.entries(counts || {})) merged[k] = Math.max(merged[k] || 0, v || 0);

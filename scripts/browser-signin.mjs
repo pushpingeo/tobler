@@ -520,9 +520,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!afterOut.includes("Area 2") && !afterOut.includes("Area 1") && !sent.slice(outAt).some((r) => r.url.includes("/places")),
     `${label}: signed out again, the account's places leave the page and nothing goes to /places (${afterOut.join(", ") || "no places"})`);
   const offerBack = await page.locator(".resume").count();
-  const listed = await page.evaluate(() => [...document.querySelectorAll(".open-project")].map((b) => ({ text: b.textContent, disabled: b.disabled })));
-  check(offerBack === 0 && listed.some((b) => /In your account since/.test(b.text) && b.disabled),
-    `${label}: signed out, the moved project isn't offered back and is listed as in the account, not openable (${listed.map((b) => b.text).join(" | ") || "nothing listed"})`);
+  // The library (19 Dec) says which projects are in the account; they aren't listed to open.
+  await page.evaluate(() => window.__toblerLibrary.open());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+  const lib = await page.evaluate(() => ({ moved: document.querySelector("#library .lib-moved")?.textContent || "", side: [...document.querySelectorAll("#library .lib-pick .name")].map((x) => x.textContent) }));
+  await page.evaluate(() => window.__toblerLibrary.close());
+  const movedName = /In your account: ([^(]+) \(/.exec(lib.moved)?.[1]?.trim();
+  check(offerBack === 0 && /In your account: .+since .+Sign in to open/.test(lib.moved) && movedName && !lib.side.includes(movedName),
+    `${label}: signed out, the moved project isn't offered back; the library says it's in the account and doesn't list it to open (${lib.moved || "nothing said"}; ${lib.side.join(", ")})`);
   // 5. Sign in again and delete the account.
   await openSettings();
   await page.fill("#account-email", `rob+${label}@example.com`);

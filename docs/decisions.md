@@ -4,6 +4,52 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~20:00): the library drawer (the working set, step 4; Rob's cards ~18:00)
+
+- **What a person sees:** the switcher's foot is "Kept in your account." (or "in this browser only.") and **All sites
+  and projects**, which opens the library: a drawer over the map in the tabs' frame (a full-screen sheet on a phone).
+  It says where things are kept (signed out: "2 of 5 projects, up to 5 sites each (archived ones count)"; projects moved
+  into an account are named, not listed to open). Projects down the side, newest made first, with live-site counts;
+  "Not in a project" (signed in, or when any); Archive. A project's sites: name, Open badge, size, screens (count,
+  newest date); Open or Put away, Move to…, Rename, Archive; under each, its screens with Archive and "Archived screens
+  (n)" with Restore. Projects: + New project, Rename, Archive project; the archive lists archived projects (Restore,
+  Delete…) and sites archived on their own (Restore). Signed out, the project new sites go into is marked.
+- **Rob's answers (cards, ~17:45 to 18:10):** a site made through Claude or ChatGPT waits in the kept list (no change);
+  Put away isn't written into the analyst's conversation memory (no change); the signed-out store stays one record per
+  project for now (the architect's option c; the per-place model is its own later step, with screens in their own
+  store, a forward-only IndexedDB migration needing his yes); Delete removes an archived project and its sites (signed
+  in: soft, as deleting a site on the page; signed out: the browser record).
+- **Architect review (Fable, before building), reproduced by reading and taken:** (1) a site moved between two browser
+  records could be written back by a page or tab still holding it: the record it left keeps `left: { id: project }`,
+  and `mergeProject` drops that site and its screens; the move is one IndexedDB transaction (`moveBetween`); (2) a
+  project rename was overwritten by `writeBrowser` (name from the first site): a `named` record keeps its name;
+  (3) a drawer edit to an open site would be undone by the page's next save: edits to an open site go through the page
+  object (`renameTo`, `tags`, `runs_archived`), and Archive puts an open site away first; screen archive uses
+  `runHash`, so the list means the same after a move into the account.
+- **Judgement calls:** the archive rule is the account's on both sides (archive marks live sites with the project's
+  time; restore clears only that time), so a project's open sites are put away and then archived by the store, not
+  given their own time. An archived screen of an open site leaves the page (`takeOffRuns` with keys; the session's
+  `forgetRun`); restoring one puts the site away and opens it again, so it comes back by the normal path. Archived
+  screens never come onto the page when a site opens, and their numbers stay reserved (no R reused). Signed in, a
+  view's sites are read in one request (`/places?open=1&slim=1&full=none&ids=…`: bodies and every screen slim) for size
+  and screens; a place body gains `screened_at` (the newest screen's start, set by the page's save, copied to D1's
+  `brief.newest`) so collapsed rows show the date without reading records (older places show it once next saved; the
+  restore's baseline includes it, so loading doesn't write). New tobler-web route `DELETE /projects/<id>` (409 unless
+  archived). The switcher's "Start a new project" and "Earlier projects" (open a whole project by reload, delete a live
+  project) are replaced by the drawer, as mock-up B's menu has it; `newProject`, `openProject`, `removeProject` are gone
+  (`?open=` still opens a project's sites). The cap card's words point to the drawer.
+- **Not done / left:** the per-place browser model (above); signed in, new sites go into no project (no "new sites go
+  here" there yet); a project can't be opened whole from the drawer (sites open one at a time; the nudge above three
+  still asks); screens of a site deleted from a non-active browser project can no longer be reached (they were via
+  Earlier projects); Claude and ChatGPT still list archived sites (step 6); moving in from the browser doesn't carry
+  archived projects' state (step 7). Nothing the analyst is sent changed in code (the "also kept" line already left
+  archived sites out), so no gate run.
+- **Tests:** `test/library.test.mjs` (7: side list and views, the archive rule, screens, move and the `left` mark
+  through `mergeProject`), `test/projectstore.test.mjs` (9: all-slim listing, `screened_at` to the brief, Delete only
+  archived, soft, a stranger refused); `browser-library` (new, 48: desktop and phone, signed out and in),
+  `browser-switcher` 42, `browser-signin` 120, `browser-cap` 40 (making room is now archive then delete),
+  `browser-outofdate` 46, `browser-tabs` 98; `npm test` 139 with the private skills; web tests.
+
 ## 19 Dec 2026 (~17:30): the page opens only the working set; Put away, Open and the site switcher (steps 2 and 3)
 
 - **What a person sees:** the strip under the panel header is now a site switcher: it names the site in focus and how

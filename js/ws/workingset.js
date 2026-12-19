@@ -75,7 +75,7 @@ function nudge() {
 // ---- Put away ------------------------------------------------------------------------------------------------------
 let moving = false;
 /** Take a site off the page, kept. Saved first; refused (and said) if that save didn't keep it. */
-export async function putAwaySite(id) {
+export async function putAwaySite(id, { quiet = false } = {}) {
   const p = places.get(id);
   if (!p || moving) return false;
   // A turn or a screen may be about this site: a screen landing for a site that's gone would never be saved.
@@ -95,7 +95,7 @@ export async function putAwaySite(id) {
     takeOffPlace(id);
     W.openIds = without(W.openIds || [], id);
     keep();
-    note(`Put away ${p.name}. It's kept ${inAccount() ? "in your account" : "in this browser"}; the site list opens it again.`);
+    if (!quiet) note(`Put away ${p.name}. It's kept ${inAccount() ? "in your account" : "in this browser"}; the site list opens it again.`);
     paintTree();
     return true;
   } finally { moving = false; }

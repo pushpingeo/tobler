@@ -32,7 +32,8 @@ import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
-import { project, saveSoon, newProject, openProject, removeProject, fillLayers } from "./projects.js";
+import { project, saveSoon, fillLayers } from "./projects.js";
+import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
@@ -112,7 +113,7 @@ export function paintTree() {
     open: (id) => { if (innerWidth <= 720) setSheet(false); openSite(id); },
     newSite: () => { tree.open = false; treeOpen = false; if (innerWidth <= 720) setSheet(false); newSite(); },
   }, { open: treeOpen, current: W.focusName, kept: W.openIds ? keptRows : null,
-    project: { earlier: signedIn() ? [] : project.earlier, onNew: signedIn() ? null : newProject, onOpen: openProject, onDelete: removeProject, account: signedIn() } });
+    project: { account: signedIn(), onLibrary: () => { tree.open = false; treeOpen = false; openLibrary(); } } });
   tree.addEventListener("toggle", () => { treeOpen = tree.open; });
   slot.replaceChildren(tree);
 }
@@ -120,17 +121,18 @@ export function paintTree() {
 // ---- put away (the working set, 19 Dec) ---------------------------------------------------------------------------
 /** A site's screens leave the page: their cards (and an early one), the session's copies, their reach shapes and offer
  *  cards, and the map if one of them is on it. Nothing is deleted: the caller has saved first. */
-export function takeOffRuns(placeId) {
+export function takeOffRuns(placeId, only = null) {
   const keys = [];
   for (const [k, e] of [...runs]) {
-    if (e.record.tobler_run.place_id !== placeId) continue;
+    if (e.record.tobler_run.place_id !== placeId || (only && !only.has(k))) continue;
     keys.push(k);
     e.card?.remove();
     runs.delete(k);
+    if (only) host.screening.forgetRun(placeId, e.record.tobler_run.id); // one screen (archived from the library)
   }
-  if (W.interim && W.interim.record.tobler_run.place_id === placeId) { keys.push(runKey(W.interim.record)); W.interim = null; }
+  if (!only && W.interim && W.interim.record.tobler_run.place_id === placeId) { keys.push(runKey(W.interim.record)); W.interim = null; }
   for (const c of $("conversation").querySelectorAll(".run.interim")) if (keys.includes(c.dataset.key)) c.remove();
-  host.screening.forgetPlace(placeId);
+  if (!only) host.screening.forgetPlace(placeId);
   forgetReaches(keys);
   dropOffers(keys);
   if (W.shownRun && keys.includes(W.shownRun)) clearFindings();

@@ -34,6 +34,7 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     projects: () => go("/projects"),
     makeProject: (name, id) => go("/projects", { method: "POST", headers: J, body: JSON.stringify({ name, ...(id ? { id } : {}) }) }),
     changeProject: (id, change) => go(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: J, body: JSON.stringify(change) }),
+    deleteProject: (id) => go(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
     remove: (id) => go(`/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),

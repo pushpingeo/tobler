@@ -46,6 +46,33 @@ export async function updateProject(id, fn, idb) {
     t.onabort = () => { db.close(); reject(t.error || new Error("The save was stopped.")); };
   });
 }
+/**
+ * Read two projects, change both and write both in one transaction (the library's Move to project, 19 Dec; architect:
+ * two updateProject calls could leave a site in both projects or neither). fn(from, to) → { from, to } to put, or
+ * { error }. Resolves with fn's answer; nothing is written when it holds an error or fn throws.
+ */
+export async function moveBetween(fromId, toId, fn, idb) {
+  const db = await open(idb);
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, "readwrite");
+    const s = t.objectStore(STORE);
+    let out = null;
+    const a = s.get(fromId);
+    a.onsuccess = () => {
+      const b = s.get(toId);
+      b.onsuccess = () => {
+        try {
+          out = fn(a.result, b.result);
+          if (!out || out.error) { t.abort(); return; }
+          s.put(out.from); s.put(out.to);
+        } catch (e) { out = { error: e.message }; t.abort(); }
+      };
+    };
+    t.oncomplete = () => { db.close(); resolve(out); };
+    t.onerror = (e) => { e?.preventDefault?.(); };
+    t.onabort = () => { db.close(); out?.error ? resolve(out) : reject(t.error || new Error("The move was stopped.")); };
+  });
+}
 export const loadProject = (id, idb) => tx("readonly", (s) => s.get(id), idb);
 /** Remove a project from this browser (step 7: a moved project once the account is read back; Rob, 18 Dec ~10:28). */
 export const deleteProject = (id, idb) => tx("readwrite", (s) => s.delete(id), idb);

@@ -1,0 +1,121 @@
+// The library (the working set, step 4; design: the claude.ai project's claude/working-set-design-2026-12-19.md, "The
+// library", mock-up B; Rob's decisions 19 Dec): every project and site this account or browser keeps, with the archive.
+// No DOM and no storage: js/ws/library.js gathers the rows from the account or this browser and does what's asked;
+// js/ws/librarydrawer.js draws them.
+//
+// One shape for both (so the drawer never asks which it is):
+//   project: { id, name, created_at?, archived_at? }
+//   site:    { id, name, project (id or null), archived_at?, kind?, size?, screens, newest?, open,
+//              runs?: [{ hash, id, at, archived }] (only once read) }
+// The rules (Rob, 19 Dec ~06:45, as recommended): one project per site; archiving a project archives its live sites
+// with the project's archive time, and restoring clears only sites carrying that same time, so a site archived on its
+// own before stays archived (the account's rule, web/accounts/projects.mjs changeProject, kept the same here).
+
+export const NONE = "none";
+export const ARCHIVE = "archive";
+
+const live = (x) => x && !x.archived_at;
+
+/** The side list: projects with live-site counts (live projects only, newest made first), "Not in a project", Archive. */
+export function sideList({ projects = [], sites = [] } = {}) {
+  const count = new Map();
+  let none = 0;
+  const known = new Set(projects.map((p) => String(p.id)));
+  for (const s of sites) {
+    if (!s) continue;
+    if (s.archived_at) continue;
+    const pid = s.project != null && known.has(String(s.project)) ? String(s.project) : null;
+    if (pid) count.set(pid, (count.get(pid) || 0) + 1); else none++;
+  }
+  const rows = projects.filter(live)
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))) // newest first, as the account lists them
+    .map((p) => ({ id: String(p.id), name: p.name || "A project", count: count.get(String(p.id)) || 0, created_at: p.created_at }));
+  // The archive's count is what it lists: archived projects, and archived sites not inside one of them.
+  const a = inView(ARCHIVE, { projects, sites });
+  return { projects: rows, none, archive: a.projects.length + a.sites.length };
+}
+
+/** The sites listed for one view: a project's id, NONE, or ARCHIVE. Newest first. In the archive: the archived
+ *  projects (each with its sites) and the archived sites not in one of them. */
+export function inView(view, { projects = [], sites = [] } = {}) {
+  const known = new Map(projects.map((p) => [String(p.id), p]));
+  const newest = (a, b) => String(b.newest || b.updated_at || "").localeCompare(String(a.newest || a.updated_at || ""));
+  if (view === ARCHIVE) {
+    const gone = projects.filter((p) => p && p.archived_at);
+    const goneIds = new Set(gone.map((p) => String(p.id)));
+    return {
+      projects: gone.map((p) => ({ ...p, sites: sites.filter((s) => s && String(s.project) === String(p.id)).sort(newest) })),
+      sites: sites.filter((s) => s && s.archived_at && !goneIds.has(String(s.project))).sort(newest),
+    };
+  }
+  const inProject = (s) => (view === NONE ? !(s.project != null && known.has(String(s.project))) : String(s.project) === String(view));
+  return { projects: [], sites: sites.filter((s) => live(s) && inProject(s)).sort(newest) };
+}
+
+/** A site's screens split into live and archived, newest first. runs: [{ hash, id, at }]; away: archived hashes. */
+export function screensOf(runs = [], away = []) {
+  const set = new Set(away || []);
+  const order = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
+  const all = (runs || []).filter(Boolean).map((r) => ({ ...r, archived: !!(r.hash && set.has(r.hash)) }));
+  return { live: all.filter((r) => !r.archived).sort(order), archived: all.filter((r) => r.archived).sort(order) };
+}
+
+/** The archive rule on a list of sites (bodies or snapshots): archive marks live ones with `at`; restore clears only
+ *  those carrying `at`. Returns new objects for the ones that change, and leaves the rest as they are. */
+export function archiveSites(list = [], at, { restore = false } = {}) {
+  return list.map((s) => {
+    if (!s) return s;
+    if (!restore) return s.archived_at ? s : { ...s, archived_at: at };
+    if (s.archived_at !== at) return s;
+    const { archived_at, ...rest } = s;
+    return rest;
+  });
+}
+
+/** Archive or restore one screen: the hash list after the change (no duplicates; order kept). */
+export function withScreen(away = [], hash, archived) {
+  const set = [...new Set((away || []).filter(Boolean))];
+  if (archived) return set.includes(hash) ? set : [...set, hash];
+  return set.filter((h) => h !== hash);
+}
+
+/** What the drawer's top line says about where things are kept. */
+export function whereKept({ account = false, projects = 0, cap = null } = {}) {
+  if (account) return "Kept in your account.";
+  const c = cap || { projects: 5, sites: 5 };
+  return `Kept in this browser only: ${projects} of ${c.projects} projects, up to ${c.sites} sites each (archived ones count). Sign in to keep more.`;
+}
+
+/** One site's meta line: size, screens (count and newest date), and whether it's open. */
+export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "")) {
+  const n = s.screens ?? 0;
+  const screens = n ? `${n} screen${n === 1 ? "" : "s"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "Not screened yet";
+  return [s.size || "", screens].filter(Boolean).join(" · ");
+}
+
+// ---- signed out: one browser record per project (js/projectstore.js) ----------------------------------------------
+// The architect's option (c), Rob 19 Dec: the drawer works over today's records; the switch to one record per place is
+// its own later step. A site moved between two projects leaves a mark in the one it left (`left`: id → project), so a
+// page or another tab still holding it with a stale home can't write it back (js/projectmerge.js honours it).
+
+/** Move a site, with its screens, from one project record to another. Pure: returns { from, to } to write, or an
+ *  { error }. Screens without a site id can't follow (they stay). */
+export function moveSite(from, to, id, now = new Date().toISOString()) {
+  const sid = String(id);
+  if (!from || !to) return { error: "That project isn't kept in this browser any more." };
+  if (String(from.id) === String(to.id)) return { error: "It's in that project already." };
+  const snap = (from.places || []).find((p) => String(p.id) === sid);
+  if (!snap) return { error: "That site isn't in the project any more." };
+  const mine = (r) => String(r?.tobler_run?.place_id) === sid;
+  const runs = (from.runs || []).filter(mine);
+  const left = { ...(from.left || {}), [sid]: String(to.id) };
+  const toLeft = { ...(to.left || {}) };
+  delete toLeft[sid];
+  const toRuns = [...(to.runs || [])];
+  const seen = new Set(toRuns.map((r) => JSON.stringify(r)));
+  for (const r of runs) if (!seen.has(JSON.stringify(r))) toRuns.push(r);
+  return {
+    from: { ...from, places: (from.places || []).filter((p) => String(p.id) !== sid), runs: (from.runs || []).filter((r) => !mine(r)), left, updated_at: now },
+    to: { ...to, places: [...(to.places || []).filter((p) => String(p.id) !== sid), snap], runs: toRuns, left: toLeft, updated_at: now },
+  };
+}

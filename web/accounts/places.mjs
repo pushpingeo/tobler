@@ -37,7 +37,10 @@ const USER = /^user:([A-Za-z0-9_-]{4,64})$/;
 export const BODY_KEYS = ["id", "name", "alias", "given", "former", "kind", "feature", "status", "origin", "edits", "scale",
   "scaleFrom", "extraParts", "proposal", "layers", "runs", "answers", "tags", "desk_at",
   // The working set (19 Dec): put away from the lists (ISO time), and which of `runs` are put away. `runs` still only grows.
-  "archived_at", "runs_archived"];
+  "archived_at", "runs_archived",
+  // The library (19 Dec, step 4): when the place's newest live screen started, set by the page, so the drawer lists a
+  // site's newest screen date from D1 without reading its records.
+  "screened_at"];
 export const TAG_ID = /^t_[A-Za-z0-9_-]{4,40}$/;
 export const SCHEMA = 1;
 
@@ -86,6 +89,7 @@ export function refuseBody(body, id) {
   if (body.feature?.type !== "Feature" || !g || !GEOMS.has(g.type) || !coordsOk(g.coordinates)) return "the place's outline isn't WGS 84 longitude and latitude";
   if (!body.origin || typeof body.origin.method !== "string") return "the place doesn't say how it was made";
   if (body.archived_at !== undefined && (typeof body.archived_at !== "string" || Number.isNaN(Date.parse(body.archived_at)))) return "its archive time isn't a time";
+  if (body.screened_at !== undefined && (typeof body.screened_at !== "string" || Number.isNaN(Date.parse(body.screened_at)))) return "its newest screen time isn't a time";
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 10 || !body.tags.every((t) => TAG_ID.test(String(t))))) return "its projects aren't project ids";
   if (body.runs_archived !== undefined && (!Array.isArray(body.runs_archived) || !body.runs_archived.every((h) => RUN_HASH.test(String(h))))) return "its archived screens aren't screens";
   // A place from a secured service is kept only with the person's yes, and only as keptSecured leaves it (Rob, 18 Dec
@@ -138,7 +142,7 @@ export function indexColumns(body) {
   return {
     archived_at: body?.archived_at || null,
     tags: Array.isArray(body?.tags) && body.tags.length ? JSON.stringify(body.tags) : null,
-    brief: JSON.stringify({ kind: body?.kind ?? null, scale: body?.scale ?? null, screens: runs.filter((h) => !away.has(h)).length }),
+    brief: JSON.stringify({ kind: body?.kind ?? null, scale: body?.scale ?? null, screens: runs.filter((h) => !away.has(h)).length, ...(body?.screened_at ? { newest: body.screened_at } : {}) }),
   };
 }
 
@@ -280,7 +284,8 @@ export async function* openLines({ db, bucket }, subject, { limit = 50, ahead = 
       const whole = !slim || g.id === full || (!want && !fullDone && hashes.length > 0);
       if (whole && hashes.length) fullDone = true;
       const away = new Set(Array.isArray(g.body?.runs_archived) ? g.body.runs_archived : []);
-      const newest = want ? [...hashes].reverse().find((h) => !away.has(h)) : null;
+      // full "none" (the library listing a site's screens): every screen slim, nothing full.
+      const newest = want && full !== "none" ? [...hashes].reverse().find((h) => !away.has(h)) : null;
       const fullFor = (h) => whole || h === newest;
       for (let j = 0; j < hashes.length; j += ahead) {
         const texts = await Promise.all(hashes.slice(j, j + ahead).map((h) => (fullFor(h) ? readFull(bucket, g.id, h) : readSlim(bucket, g.id, h))));
@@ -361,6 +366,7 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 //   GET  /places?open=1                the newest 50 places with their full runs, as lines of JSON (openLines)
 //        &slim=1[&full=<id>]           the same, slim-first: full only for the map's screens, the rest slim and marked
 //        &ids=<id>,<id>…               only these places (the working set): each one's newest screen full
+//        &ids=…&slim=1&full=none       the same with every screen slim (the library listing a site's screens)
 //   GET  /places/<id>                  { id, name, version, updated_at, body }
 //   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
 //   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
@@ -383,7 +389,7 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
   if (parts.length === 1 && m === "GET" && new URL(request.url).searchParams.get("open") === "1") {
     const q = new URL(request.url).searchParams;
     const ids = q.has("ids") ? q.get("ids").split(",").filter((x) => PLACE_ID.test(x)).slice(0, 50) : null;
-    const it = openLines(deps, user.subject, { slim: q.get("slim") === "1", full: PLACE_ID.test(String(q.get("full") || "")) ? q.get("full") : null, ids });
+    const it = openLines(deps, user.subject, { slim: q.get("slim") === "1", full: q.get("full") === "none" || PLACE_ID.test(String(q.get("full") || "")) ? q.get("full") : null, ids });
     const enc = new TextEncoder();
     const stream = new ReadableStream({
       async pull(c) {

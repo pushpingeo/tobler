@@ -107,7 +107,10 @@ isn't built.
   tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
   the voice inside it gets threads (Safari ignores it: one thread, as always there). **The page opens only the working set** (19 Dec; `js/workingset.js` the rules,
   `ws/workingset.js` the list, Put away, Open, the nudge above three and the analyst's "also kept" line; the switcher in
-  the panel header is `js/sitetree.js`): signed out, ids in `localStorage` and each site saved back to its own browser
+  the panel header is `js/sitetree.js`; its "All sites and projects" opens the library drawer, step 4: `ws/librarydrawer.js`
+  draws, `ws/library.js` reads and acts over the account or this browser behind one adapter, `js/library.js` the rules;
+  signed out a project is still one browser record and a move between two is one transaction, `moveBetween`, leaving a
+  `left` mark that `mergeProject` honours): signed out, ids in `localStorage` and each site saved back to its own browser
   project by one merge (`js/projectmerge.js`, `updateProject`; a site leaves a project only when deleted on the page,
   `W.deleted`, and screens only grow); signed in, `GET /places` and `GET /working-set`, then the account in one request,
   slim-first (`GET /places?open=1&slim=1&ids=…`, 18 Dec ~21:30): full records only for the
@@ -366,7 +369,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 49; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 50; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only

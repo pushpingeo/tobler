@@ -186,36 +186,25 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(s.shown && /deleted after this screen/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);
   t = await tree();
   check(t.sites[0] === "Area 1 (removed)" && t.runs.length === 2, `${label}: a deleted site's screens stay listed under it, marked removed (${t.sites.join()})`);
-  // A new project: the page starts empty and the old one is listed, and opens again.
+  // A new project (the library drawer, 19 Dec; was "Start a new project" in the switcher): the old one stays kept and
+  // listed, and new sites go into the new one.
   await page.waitForTimeout(1000);
-  await page.evaluate(() => { const d = document.querySelector("#sitetree details"); if (d) d.open = true; });
-  await Promise.all([page.waitForNavigation({ timeout: 20000 }).catch(() => {}), page.locator("#sitetree .new-project").click()]);
-  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(800);
-  const fresh = await page.evaluate(() => ({ places: window.__ws.places.size, cards: document.querySelectorAll(".run").length, slot: document.querySelector("#sitetree").hidden }));
-  check(fresh.places === 0 && fresh.cards === 0 && fresh.slot, `${label}: "Start a new project" starts an empty page (${JSON.stringify(fresh)})`);
-  // Draw a point so the strip shows, then open the earlier project from it.
-  await page.evaluate(() => window.__ws.host.addPlace({ feature: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [-3.6, 55.98] } }, origin: { method: "drawn" }, status: "drawn" }));
-  await page.waitForTimeout(400);
-  await page.evaluate(() => { const d = document.querySelector("#sitetree details"); if (d) { d.open = true; d.querySelector(".earlier").open = true; } });
-  const earlier = await page.evaluate(() => [...document.querySelectorAll("#sitetree .open-project")].map((b) => b.textContent));
-  check(earlier.length === 1 && /2 screens/.test(earlier[0]), `${label}: the earlier project is listed (${earlier.join(" | ")})`);
+  await page.evaluate(() => window.__toblerLibrary.open());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+  await page.locator("#library [data-op='lib-new-project']").click();
+  await page.locator("#library .lib-name input").fill("Fresh");
+  await page.locator("#library .lib-name [type='submit']").click();
   await page.waitForTimeout(900);
-  await Promise.all([page.waitForNavigation({ timeout: 20000 }).catch(() => {}), page.locator("#sitetree .open-project").first().click()]);
-  await page.waitForFunction(() => window.__ws?.draw && document.querySelectorAll(".run").length === 2, null, { timeout: 30000 }).catch(() => {});
-  check(await page.evaluate(() => document.querySelectorAll(".run").length) === 2, `${label}: opening it brings its screens back`);
-  // Reload again and choose Start new: the page stays empty, nothing is restored, and the project is still listed.
-  await page.waitForTimeout(1200);
+  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick .name")].map((x) => x.textContent));
+  check(side.length === 3 && side[0] === "Fresh" && side.at(-1) === "Archive", `${label}: New project in the library: listed first, the earlier one kept beside it (${side.join(", ")})`);
+  await page.evaluate(() => window.__toblerLibrary.close());
+  // Reload: the new project is the active one and empty, so nothing is offered; the earlier project is still kept.
   await page.reload();
-  await page.waitForSelector(".resume [data-op='fresh']", { timeout: 30000 }).catch(() => {});
-  await page.click(".resume [data-op='fresh']").catch(() => {});
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1200);
   const afterNew = await page.evaluate(() => ({ offer: !!document.querySelector(".resume"), cards: document.querySelectorAll(".run").length, places: window.__ws.places.size }));
-  await page.evaluate(() => window.__ws.host.addPlace({ feature: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [-3.5, 55.9] } }, origin: { method: "drawn" }, status: "drawn" }));
-  await page.waitForTimeout(400);
-  await page.evaluate(() => { const d = document.querySelector("#sitetree details"); if (d) { d.open = true; const e = d.querySelector(".earlier"); if (e) e.open = true; } });
-  const listed = await page.evaluate(() => [...document.querySelectorAll("#sitetree .open-project")].map((b) => b.textContent));
-  check(!afterNew.offer && afterNew.cards === 0 && afterNew.places === 0 && listed.some((x) => /2 screens/.test(x)), `${label}: "Start new" leaves the page empty and keeps the last project listed (${JSON.stringify(afterNew)}; ${listed.join(" | ")})`);
+  const kept = await page.evaluate(async () => (await import("/js/projectstore.js")).allProjects().then((l) => l.map((p) => p.runs.length).sort().join()));
+  check(!afterNew.offer && afterNew.cards === 0 && afterNew.places === 0 && kept === "0,2", `${label}: after a reload the new project opens empty and the earlier one is kept with its 2 screens (${JSON.stringify(afterNew)}; runs ${kept})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();
 }

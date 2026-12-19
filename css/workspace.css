@@ -1097,3 +1097,71 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .sitetree .kept-list li .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sitetree .kept-list li .time { color: var(--ink-2); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) { .sitetree .put-away, .sitetree .open-site { min-height: 36px; } }
+
+/* The library drawer (the working set, step 4, 19 Dec; js/ws/librarydrawer.js; mock-up B): over the map in the frame the
+   tabs' views use, above them (the map stays loaded under it); a full-screen sheet on a phone. Projects down the side,
+   the chosen project's sites on the right. */
+.sitetree .project-foot .open-library { width: auto; color: var(--sea); font-weight: 600; text-decoration: underline; padding: 2px 4px; }
+.library { position: fixed; z-index: 5; top: 16px; left: 436px; right: 16px; bottom: 16px; display: flex; flex-direction: column;
+  background: var(--panel); border-radius: var(--radius-panel); box-shadow: var(--shadow); overflow: hidden; font-size: 14px; }
+.library[hidden] { display: none; }
+.library .lib-top { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--rule); }
+.library .lib-top > div { flex: 1; min-width: 0; }
+.library h2 { margin: 0; font-size: 17px; }
+.library .lib-where { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
+.library .lib-close { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; font-size: 22px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.library .lib-close:hover { background: var(--paper); color: var(--ink); }
+.library .lib-status { margin: 0; padding: 7px 18px; border-left: 4px solid var(--sea); background: #eef5f6; font-size: 13.5px; }
+.library .lib-status.error { border-left-color: var(--alert); background: #fbeeec; }
+.library .lib-body { flex: 1; min-height: 0; display: flex; }
+.library .lib-side { flex: none; width: 230px; overflow-y: auto; padding: 10px 8px; border-right: 1px solid var(--rule); background: var(--paper); }
+.library .lib-nav { list-style: none; margin: 0; padding: 0; }
+.library .lib-pick { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--ink); cursor: pointer; font: inherit; flex-wrap: wrap; }
+.library .lib-pick:hover { background: var(--panel); }
+.library .lib-pick.on { background: var(--ink); color: #fff; }
+.library .lib-pick .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library .lib-pick .n { font-variant-numeric: tabular-nums; opacity: .8; }
+.library .lib-pick .tag { flex-basis: 100%; font-size: 11.5px; opacity: .8; }
+.library .lib-new { padding: 8px 6px; }
+.library .lib-link { border: 0; background: none; padding: 2px 4px; color: var(--sea); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.library .lib-main { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 18px 24px; }
+.library .lib-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.library .lib-head h3 { margin: 0; font-size: 16px; flex: 1; min-width: 0; }
+.library h4 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.library .lib-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.library .lib-acts .chip { min-height: 30px; }
+.library .chip.danger { color: var(--alert); }
+.library .chip.danger:hover { border-color: var(--alert); }
+.library .lib-move { font: inherit; font-size: 13px; min-height: 30px; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); max-width: 14em; }
+.library .lib-sites { list-style: none; margin: 0; padding: 0; }
+.library .lib-site { padding: 10px 0; border-top: 1px solid var(--rule); }
+.library .lib-site.open { box-shadow: inset 3px 0 0 var(--ink); padding-left: 10px; }
+.library .lib-site-top { margin-bottom: 6px; }
+.library .lib-site-name { display: flex; align-items: center; gap: 8px; }
+.library .lib-site-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library .lib-open { flex: none; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); }
+.library .lib-meta { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
+.library .lib-name { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; width: 100%; }
+.library .lib-name input { flex: 1; min-width: 10em; font: inherit; padding: 5px 8px; border: 1px solid var(--rule); border-radius: var(--radius-control); }
+.library .lib-screens { margin-top: 6px; font-size: 13px; }
+.library .lib-screens summary { cursor: pointer; color: var(--ink-2); padding: 2px 0; }
+.library .lib-screens ul { list-style: none; margin: 2px 0 4px; padding: 0 0 0 12px; border-left: 1px solid var(--rule); }
+.library .lib-screens li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
+.library .lib-screens li .time { color: var(--ink-2); flex: 1; }
+.library .none { color: var(--ink-2); padding: 8px 0; }
+.library button:focus-visible, .library select:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .library { top: 0; left: 0; right: 0; bottom: 0; border-radius: 0; z-index: 6; }
+  .library .lib-top { padding: 12px 12px 8px; }
+  .library .lib-close { width: 44px; height: 44px; }
+  .library .lib-body { flex-direction: column; }
+  /* The projects as a row of picks across the top that scrolls sideways. */
+  .library .lib-side { width: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding: 8px; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; flex: none; }
+  .library .lib-nav { display: flex; gap: 6px; }
+  .library .lib-pick { width: auto; white-space: nowrap; min-height: 40px; border: 1px solid var(--rule); background: var(--panel); flex-wrap: nowrap; }
+  .library .lib-pick .tag { display: none; }
+  .library .lib-new { padding: 0; flex: none; display: flex; align-items: center; }
+  .library .lib-main { padding: 10px 12px 40px; }
+  .library .lib-acts .chip, .library .lib-move { min-height: 40px; }
+}
+.library .chip.primary { background: var(--ink); color: #fff; border-color: var(--ink); }

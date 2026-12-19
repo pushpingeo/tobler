@@ -4,13 +4,12 @@
 // clicks), so it can be tested without the map.
 //
 // model: [{ id, name, size, kind, runs: [{ id, key, time, flags, decision, outdated, replacedBy, shown }] }] (key: the page's)
-// on: { site(id), run(id), putAway(id)?, open(id)?, newSite()? }; project: { earlier: [{ id, name, updated_at, sites,
-// screens }], onNew(), onOpen(id) }.
+// on: { site(id), run(id), putAway(id)?, open(id)?, newSite()? }; project: { account, onLibrary() } (the drawer).
 //
 // Since the working set (19 Dec, step 3; design: the claude.ai project's claude/working-set-design-2026-12-19.md, mock-up
 // B) it is the panel header's site switcher: closed, it names the site in focus and how many are open; open, it lists
 // the open sites with their screens (each with Put away), New site, and the sites kept but not open (each with Open).
-// The full library (projects, archive) is the drawer, step 4.
+// The full library (projects, archive) is the drawer (step 4, js/ws/librarydrawer.js), from "All sites and projects".
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -130,46 +129,18 @@ function keptList(kept, on) {
   return d;
 }
 
-// Kept in this browser: start a new project (the current one stays), or open an earlier one.
-function projectFoot({ earlier = [], onNew, onOpen, onDelete, account = false }) {
+// Where it's kept, and the library (the working set, step 4, 19 Dec): every project and site, the archive, New project
+// and Delete live in the drawer, so this foot is one line and one button (it had Start a new project and Earlier
+// projects, which the drawer replaces).
+function projectFoot({ account = false, onLibrary }) {
   const foot = document.createElement("div");
   foot.className = "project-foot";
-  const kept = Object.assign(document.createElement("p"), { className: "kept", textContent: account ? "Kept in your account." : "Kept in this browser only." });
-  const nb = Object.assign(document.createElement("button"), { type: "button", className: "new-project", textContent: "Start a new project" });
-  nb.addEventListener("click", () => onNew?.());
-  foot.append(kept);
-  if (onNew) foot.append(nb); // signed in there are no browser projects to start (projects are the drawer's, step 4)
-  if (earlier.length) {
-    const d = document.createElement("details");
-    d.className = "earlier";
-    d.append(Object.assign(document.createElement("summary"), { textContent: `Earlier projects (${earlier.length})` }));
-    const ol = document.createElement("ul");
-    for (const p of earlier.slice(0, 20)) {
-      const li = document.createElement("li");
-      const b = Object.assign(document.createElement("button"), { type: "button", className: "open-project" });
-      b.dataset.project = p.id;
-      const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
-      // Moved into an account (accounts step 6): listed so it isn't a mystery, never opened from the browser.
-      const moved = p.moved_at ? `${p.in_part ? "Partly in your account" : "In your account"} since ${day(p.moved_at)}; sign in to open it` : "";
-      b.append(Object.assign(document.createElement("span"), { className: "name", textContent: p.name }),
-        Object.assign(document.createElement("span"), { className: "time", textContent: moved || [plural(p.sites, "site"), p.screens ? plural(p.screens, "screen") : "", day(p.updated_at)].filter(Boolean).join(" · ") }));
-      if (moved) { b.disabled = true; b.classList.add("moved"); }
-      else b.addEventListener("click", () => onOpen?.(p.id));
-      li.append(b);
-      // Delete a project kept in this browser (H28: at the signed-out cap, the way to make room besides signing in).
-      // Asked first; never offered for one moved into an account.
-      if (!moved && onDelete) {
-        const del = Object.assign(document.createElement("button"), { type: "button", className: "delete-project", textContent: "Delete" });
-        del.setAttribute("aria-label", `Delete ${p.name} from this browser`);
-        del.addEventListener("click", () => {
-          if (confirm(`Delete ${p.name} from this browser, with its ${plural(p.sites, "site")}${p.screens ? ` and ${plural(p.screens, "screen")}` : ""}? This can't be undone.`)) onDelete(p.id);
-        });
-        li.append(del);
-      }
-      ol.append(li);
-    }
-    d.append(ol);
-    foot.append(d);
+  foot.append(Object.assign(document.createElement("p"), { className: "kept", textContent: account ? "Kept in your account." : "Kept in this browser only." }));
+  if (onLibrary) {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "open-library", textContent: "All sites and projects" });
+    b.dataset.op = "open-library";
+    b.addEventListener("click", () => onLibrary());
+    foot.append(b);
   }
   return foot;
 }

@@ -26,7 +26,7 @@ export function capFor({ accounts = false, signedIn = false, held = [], projectI
 export function capWords(c, adding = 1) {
   if (!c) return "";
   const why = `Without an account, this browser keeps up to ${CAP.projects} projects of ${CAP.sites} sites each.`;
-  if (c.kind === "projects") return `${why} It holds ${c.held} projects already, so a new one can't start. Sign in to keep more, or delete a project you don't need (Sites and screens, then Earlier projects). Nothing has been deleted.`;
+  if (c.kind === "projects") return `${why} It holds ${c.held} projects already, so a new one can't start. Sign in to keep more, or archive a project you don't need and delete it from the archive (All sites and projects, from the site list). Nothing has been deleted.`;
   const more = adding > 1 && c.room > 0 ? ` There's room for ${c.room} more here, and this would add ${adding}.` : "";
-  return `${why} This project holds ${c.held} site${c.held === 1 ? "" : "s"}${c.held > CAP.sites ? ", more than that already (it keeps them all)" : ""}, so no more can be added.${more} Sign in to keep more, ${c.newOk ? "start a new project, " : ""}or delete a site here. Nothing has been deleted.`;
+  return `${why} This project holds ${c.held} site${c.held === 1 ? "" : "s"}${c.held > CAP.sites ? ", more than that already (it keeps them all)" : ""}, so no more can be added.${more} Sign in to keep more, ${c.newOk ? "start a new project (All sites and projects), " : ""}or move a site to another project. Nothing has been deleted.`;
 }

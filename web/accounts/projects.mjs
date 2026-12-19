@@ -10,7 +10,7 @@
 // site archived on its own before stays archived.
 //
 // deps: { db, bucket, now } as places.mjs.
-import { getPlace, putPlace, TAG_ID, PLACE_ID } from "./places.mjs";
+import { getPlace, putPlace, removePlace, TAG_ID, PLACE_ID } from "./places.mjs";
 
 const USER = /^user:([A-Za-z0-9_-]{4,64})$/;
 const iso = (ms) => new Date(ms).toISOString();
@@ -102,6 +102,28 @@ export async function changeProject(deps, subject, id, { name, archived } = {}) 
   return { ok: true, places, ...(failed ? { failed } : {}) };
 }
 
+/**
+ * Delete a project and its sites (the library, 19 Dec; Rob ~18:10: "Delete project + its sites", only from the
+ * archive, behind a confirm). Refused unless the project is archived. Each site goes as deleting it on the page does
+ * (removePlace: soft, erased with the account); then the project's row. A site in the project that's live again
+ * (restored on its own) is deleted too: it carries the project, and the confirm named it.
+ */
+export async function deleteProject(deps, subject, id) {
+  const { db } = deps;
+  const row = await ownProject(db, subject, id);
+  if (!row) return { ok: false, status: 404, error: "No such project in this account." };
+  if (!row.archived_at) return { ok: false, status: 409, error: "Archive the project first; only archived projects can be deleted." };
+  let places = 0, failed = 0;
+  for (const p of await db.all(
+    `SELECT p.id FROM tuples t JOIN places p ON t.object = 'place:' || p.id
+      WHERE t.subject = ? AND t.relation = 'owner' AND p.deleted_at IS NULL AND p.tags LIKE ?`, subject, `%"${id}"%`)) {
+    (await removePlace(deps, subject, p.id)).ok ? places++ : failed++;
+  }
+  if (failed) return { ok: false, status: 500, error: `${failed} of its sites couldn't be deleted; the project stays.`, places };
+  await db.run("DELETE FROM projects WHERE id = ? AND user_id = ?", id, uid(subject));
+  return { ok: true, places };
+}
+
 /** The account's working set: { places: [ids], updated_at } (empty when never saved). */
 export async function getWorkingSet(db, subject) {
   const u = uid(subject);
@@ -129,6 +151,7 @@ export async function putWorkingSet({ db, now = Date.now() }, subject, places) {
 //   GET   /projects            { projects: [{ id, name, created_at, archived_at? }] }
 //   POST  /projects            { name, id? } → { id }
 //   PATCH /projects/<id>       { name?, archived? } → { places }   (archived: true archives its sites, false restores)
+//   DELETE /projects/<id>      an archived project and its sites → { places }; 409 when it isn't archived
 //   GET   /working-set         { places: [ids], updated_at? }
 //   PUT   /working-set         { places: [ids] }
 import { sameOrigin, sessionUser } from "./auth.mjs";
@@ -152,6 +175,7 @@ export async function handleProjects(request, { db, bucket, now = Date.now() }) 
   if (parts[0] === "projects") {
     if (parts.length === 1 && m === "GET") return reply({ projects: await listProjects(db, user.subject) });
     if (parts.length === 1 && m === "POST") { const b = await body(); return answer(await makeProject(deps, user.subject, { name: b?.name, id: b?.id })); }
+    if (parts.length === 2 && m === "DELETE") return answer(await deleteProject(deps, user.subject, parts[1]));
     if (parts.length === 2 && m === "PATCH") { const b = await body(); return answer(await changeProject(deps, user.subject, parts[1], { name: b?.name, archived: b?.archived })); }
   }
   return reply({ error: "Not found" }, 404);

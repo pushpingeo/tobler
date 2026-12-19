@@ -1,0 +1,292 @@
+// The library drawer (the working set, step 4; design: the claude.ai project's claude/working-set-design-2026-12-19.md,
+// "The library", mock-up B; Rob's pick 19 Dec ~06:45): opened from the site switcher's "All sites and projects", a drawer
+// over the map in the frame the tabs use (the map stays loaded under it); on a phone a full-screen sheet. Projects down
+// the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Put away, Move to
+// project, Rename and Archive, and each site's screens with Archive. Where things are kept is said at the top.
+// Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
+import { sideList, inView, screensOf, whereKept, siteMeta, NONE, ARCHIVE } from "../library.js";
+import { W, places } from "./state.js";
+import { el } from "./chat.js";
+import { setSheet } from "./sheet.js";
+import { paintTree } from "./runcard.js";
+import * as L from "./library.js";
+
+const phone = () => innerWidth <= 720;
+const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
+const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const S = { view: null, data: null, details: new Map(), working: false, opener: null };
+let box, whereLine, movedLine, side, main, status;
+
+function button(text, cls, op, onClick, label = null) {
+  const b = el("button", text, cls);
+  b.type = "button";
+  if (op) b.dataset.op = op;
+  if (label) b.setAttribute("aria-label", label);
+  b.addEventListener("click", onClick);
+  return b;
+}
+function say(text, error = false) { status.textContent = text || ""; status.hidden = !text; status.classList.toggle("error", !!error); }
+
+/** Do one thing, then read everything again and redraw (the switcher too). */
+async function act(fn) {
+  if (S.working) return;
+  S.working = true;
+  box.setAttribute("aria-busy", "true");
+  let r;
+  try { r = await fn(); } catch (e) { r = { ok: false, said: `That didn't work: ${e.message}` }; }
+  try { await load(); } catch { /* the error is said below */ }
+  S.working = false;
+  box.removeAttribute("aria-busy");
+  if (r?.said) say(r.said, !r.ok);
+  paintTree();
+  return r;
+}
+
+async function load() {
+  S.data = await L.readAll();
+  const ids = new Set([...S.data.projects.map((p) => String(p.id)), NONE, ARCHIVE]);
+  if (!S.view || !ids.has(String(S.view))) {
+    const focus = [...places.values()].find((p) => p.name === W.focusName);
+    const ofFocus = focus && S.data.sites.find((s) => s.id === String(focus.id))?.project;
+    const first = sideList(S.data).projects[0]?.id;
+    S.view = (ofFocus && ids.has(String(ofFocus)) ? ofFocus : null) || (S.data.account ? null : S.data.active) || first || NONE;
+    if (!ids.has(String(S.view))) S.view = first || NONE;
+  }
+  paint();
+  if (S.data.account) fillDetails();
+}
+
+// Signed in: sizes and screens for the view's sites, read once per opening (one request).
+async function fillDetails() {
+  const v = inView(S.view, S.data);
+  const ids = [...v.sites, ...v.projects.flatMap((p) => p.sites)].map((s) => s.id).filter((id) => !S.details.has(id));
+  if (!ids.length) return;
+  try {
+    const got = await L.details(ids);
+    for (const [id, d] of got) S.details.set(id, d);
+    for (const id of ids) if (!S.details.has(id)) S.details.set(id, { size: "", runs: [], away: [] });
+    paint();
+  } catch (e) { say(`Your account's screens didn't load: ${e.message}`, true); }
+}
+
+function paint() {
+  const d = S.data;
+  whereLine.textContent = whereKept({ account: d.account, projects: d.kept });
+  movedLine.hidden = !d.moved?.length;
+  movedLine.textContent = d.moved?.length ? `In your account: ${d.moved.map((m) => `${m.name} (${m.part ? "partly, " : ""}since ${day(m.at)})`).join(", ")}. Sign in to open ${d.moved.length === 1 ? "it" : "them"}.` : "";
+  const list = sideList(d);
+  const nav = el("ul", null, "lib-nav");
+  const navItem = (id, name, count, extra = "") => {
+    const li = el("li");
+    const b = button(null, `lib-pick${String(S.view) === String(id) ? " on" : ""}`, "lib-view", () => { S.view = id; say(""); paint(); if (d.account) fillDetails(); });
+    b.dataset.view = id;
+    if (String(S.view) === String(id)) b.setAttribute("aria-current", "true");
+    b.append(el("span", name, "name"), el("span", String(count), "n"));
+    if (extra) b.append(el("span", extra, "tag"));
+    li.append(b);
+    return li;
+  };
+  for (const p of list.projects) nav.append(navItem(p.id, p.name, p.count, !d.account && d.active === p.id ? "new sites go here" : ""));
+  if (d.account || list.none) nav.append(navItem(NONE, "Not in a project", list.none));
+  nav.append(navItem(ARCHIVE, "Archive", list.archive));
+  const adder = el("div", null, "lib-new");
+  adder.append(button("+ New project", "lib-link", "lib-new-project", () => askName(adder, "", "Name the new project", async (name) => {
+    const r = await act(() => L.newProject(name));
+    if (r?.ok && r.id) { S.view = r.id; paint(); }
+  })));
+  side.replaceChildren(nav, adder);
+  main.replaceChildren(...(S.view === ARCHIVE ? archiveView() : projectView()));
+}
+
+// A name asked inline (no prompt()): an input with Save and Cancel in place of `slot`'s contents.
+function askName(slot, value, label, then) {
+  const keep = [...slot.childNodes];
+  const form = el("form", null, "lib-name");
+  const input = Object.assign(document.createElement("input"), { type: "text", value, maxLength: 120, required: true });
+  input.setAttribute("aria-label", label);
+  const ok = el("button", "Save", "chip primary"); ok.type = "submit";
+  const cancel = button("Cancel", "chip", null, () => slot.replaceChildren(...keep));
+  form.append(input, ok, cancel);
+  form.addEventListener("submit", (ev) => { ev.preventDefault(); const v = input.value.trim(); if (v) then(v); });
+  form.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); slot.replaceChildren(...keep); } });
+  slot.replaceChildren(form);
+  input.focus();
+  input.select();
+}
+
+function projectView() {
+  const d = S.data;
+  const proj = d.projects.find((p) => String(p.id) === String(S.view));
+  const head = el("div", null, "lib-head");
+  const title = el("h3", proj ? proj.name : "Not in a project");
+  const acts = el("div", null, "lib-acts");
+  if (proj) {
+    acts.append(
+      button("Rename", "chip", "lib-rename-project", () => askName(head, proj.name, `New name for ${proj.name}`, (name) => act(() => L.renameProject(proj.id, name))), `Rename ${proj.name}`),
+      button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`));
+  }
+  head.append(title, acts);
+  const v = inView(S.view, d);
+  const ul = el("ul", null, "lib-sites");
+  if (!v.sites.length) ul.append(el("li", proj ? "No sites in this project yet. Move one here, or make one while it's the project new sites go into." : "Every site is in a project.", "none"));
+  for (const s of v.sites) ul.append(siteItem(s));
+  return [head, ul];
+}
+
+function siteItem(s) {
+  const d = S.data;
+  const det = d.account ? S.details.get(s.id) : null;
+  const site = { ...s, size: s.size || det?.size || "" };
+  const li = el("li", null, `lib-site${s.open ? " open" : ""}`);
+  li.dataset.site = s.id;
+  const top = el("div", null, "lib-site-top");
+  const name = el("div", null, "lib-site-name");
+  name.append(el("strong", s.name || "An unnamed site"), ...(s.open ? [el("span", "Open", "lib-open")] : []));
+  top.append(name, el("p", siteMeta(site, day), "lib-meta"));
+  const acts = el("div", null, "lib-acts");
+  if (s.open) acts.append(button("Put away", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Put away ${s.name}`));
+  else acts.append(button("Open", "chip primary", "lib-open-site", async () => { const r = await act(() => L.open(s.id)); if (r?.ok) { close(); if (phone()) setSheet(false); } }, `Open ${s.name}`));
+  // Move to project: the live projects other than this one (signed in, also out of any project).
+  const sel = document.createElement("select");
+  sel.className = "lib-move";
+  sel.setAttribute("aria-label", `Move ${s.name} to a project`);
+  sel.append(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }));
+  for (const p of d.projects) if (!p.archived_at && String(p.id) !== String(s.project)) sel.append(Object.assign(document.createElement("option"), { value: p.id, textContent: p.name }));
+  if (d.account && s.project) sel.append(Object.assign(document.createElement("option"), { value: NONE, textContent: "Not in a project" }));
+  sel.addEventListener("change", () => { const to = sel.value; if (to) act(() => L.moveTo(s, to)); });
+  if (sel.options.length > 1) acts.append(sel);
+  acts.append(
+    button("Rename", "chip", "lib-rename", () => askName(top, s.name, `New name for ${s.name}`, (n) => act(() => L.rename(s, n))), `Rename ${s.name}`),
+    button("Archive", "chip", "lib-archive", () => act(() => L.archiveSite(s, true)), `Archive ${s.name}`));
+  li.append(top, acts);
+  const runs = d.account ? det?.runs : s.runs;
+  if (runs?.length) li.append(screensList(s, runs, d.account ? det.away : s.away));
+  else if (d.account && !det && s.screens) li.append(el("p", "Reading its screens…", "lib-meta"));
+  return li;
+}
+
+function screensList(s, runs, away) {
+  const { live, archived } = screensOf(runs, away);
+  const wrap = el("div", null, "lib-screens");
+  const row = (r, on) => {
+    const li = el("li");
+    li.append(el("b", r.id || "A screen"), el("span", day(r.at), "time"));
+    li.append(button(on ? "Archive" : "Restore", "lib-link", on ? "lib-archive-screen" : "lib-restore-screen", () => act(() => L.archiveScreen(s, r, on)), `${on ? "Archive" : "Restore"} ${r.id} of ${s.name}`));
+    return li;
+  };
+  if (live.length) {
+    const dl = el("details");
+    dl.append(el("summary", `Screens (${live.length})`));
+    const ul = el("ul");
+    for (const r of live) ul.append(row(r, true));
+    dl.append(ul);
+    wrap.append(dl);
+  }
+  if (archived.length) {
+    const dl = el("details", null, "lib-archived-screens");
+    dl.append(el("summary", `Archived screens (${archived.length})`));
+    const ul = el("ul");
+    for (const r of archived) ul.append(row(r, false));
+    dl.append(ul);
+    wrap.append(dl);
+  }
+  return wrap;
+}
+
+function archiveView() {
+  const d = S.data;
+  const v = inView(ARCHIVE, d);
+  const head = el("div", null, "lib-head");
+  head.append(el("h3", "Archive"));
+  const intro = el("p", "Archived projects and sites are kept, but left out of the lists and the site switcher. Restore brings them back. Delete is only here.", "lib-meta");
+  const out = [head, intro];
+  if (!v.projects.length && !v.sites.length) out.push(el("p", "Nothing archived.", "none"));
+  if (v.projects.length) {
+    const ul = el("ul", null, "lib-sites lib-archived-projects");
+    for (const p of v.projects) {
+      const li = el("li", null, "lib-site");
+      li.dataset.project = p.id;
+      const top = el("div", null, "lib-site-top");
+      top.append(el("div", null, "lib-site-name"));
+      top.firstChild.append(el("strong", p.name), el("span", "Project", "lib-open"));
+      top.append(el("p", `Archived ${day(p.archived_at)} · ${plural(p.sites.length, "site")}${p.sites.length ? `: ${p.sites.map((s) => s.name).join(", ")}` : ""}`, "lib-meta"));
+      const acts = el("div", null, "lib-acts");
+      acts.append(
+        button("Restore", "chip", "lib-restore-project", () => act(() => L.archiveProject(p.id, false, { name: p.name })), `Restore ${p.name}`),
+        button("Delete…", "chip danger", "lib-delete-project", () => {
+          const screens = p.sites.reduce((a, s) => a + (s.screens || 0), 0);
+          const where = d.account ? "your account" : "this browser";
+          if (confirm(`Delete ${p.name} from ${where}, with its ${plural(p.sites.length, "site")}${screens ? ` and ${plural(screens, "screen")}` : ""}? This can't be undone.`)) act(() => L.deleteProject(p.id, { name: p.name }));
+        }, `Delete ${p.name}`));
+      li.append(top, acts);
+      ul.append(li);
+    }
+    out.push(el("h4", "Projects"), ul);
+  }
+  if (v.sites.length) {
+    const ul = el("ul", null, "lib-sites");
+    for (const s of v.sites) {
+      const li = el("li", null, "lib-site");
+      li.dataset.site = s.id;
+      const top = el("div", null, "lib-site-top");
+      const proj = d.projects.find((p) => String(p.id) === String(s.project));
+      top.append(el("div", null, "lib-site-name"));
+      top.firstChild.append(el("strong", s.name));
+      top.append(el("p", [proj ? proj.name : "", `archived ${day(s.archived_at)}`, siteMeta(s, day)].filter(Boolean).join(" · "), "lib-meta"));
+      const acts = el("div", null, "lib-acts");
+      acts.append(button("Restore", "chip", "lib-restore", () => act(() => L.archiveSite(s, false)), `Restore ${s.name}`));
+      li.append(top, acts);
+      ul.append(li);
+    }
+    out.push(el("h4", "Sites"), ul);
+  }
+  return out;
+}
+
+// ---- open and close ---------------------------------------------------------------------------------------------------
+export async function openLibrary() {
+  S.opener = document.activeElement;
+  S.details = new Map();
+  box.hidden = false;
+  document.body.classList.add("library-open");
+  say("");
+  main.replaceChildren(el("p", "Reading what's kept…", "lib-meta"));
+  box.querySelector(".lib-close").focus();
+  try { await load(); } catch (e) { main.replaceChildren(el("p", `The library didn't load: ${e.message}. Try again in a moment.`, "tv-error")); }
+}
+export function close() {
+  if (box.hidden) return;
+  box.hidden = true;
+  document.body.classList.remove("library-open");
+  if (S.opener?.isConnected) S.opener.focus();
+}
+
+export function initLibrary() {
+  box = el("section", null, "library");
+  box.id = "library";
+  box.hidden = true;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "All sites and projects");
+  const head = el("header", null, "lib-top");
+  const h = el("h2", "All sites and projects");
+  whereLine = el("p", "", "lib-where");
+  movedLine = el("p", "", "lib-where lib-moved");
+  movedLine.hidden = true;
+  const shut = button("×", "lib-close", "lib-close", close, "Close the library");
+  const words = el("div");
+  words.append(h, whereLine, movedLine);
+  head.append(words, shut);
+  status = el("p", "", "lib-status");
+  status.setAttribute("role", "status");
+  status.hidden = true;
+  side = el("nav", null, "lib-side");
+  side.setAttribute("aria-label", "Projects");
+  main = el("div", null, "lib-main");
+  const body = el("div", null, "lib-body");
+  body.append(side, main);
+  box.append(head, status, body);
+  // Escape closes it wherever focus is (a redraw can drop focus to the page).
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !box.hidden && !ev.defaultPrevented) { ev.preventDefault(); close(); } });
+  document.body.append(box);
+  window.__toblerLibrary = { open: openLibrary, close, state: () => ({ view: S.view, open: !box.hidden, data: S.data }) };
+}

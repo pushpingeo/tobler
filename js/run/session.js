@@ -293,6 +293,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     resolve,
     /** Take a put-away site's screens out (the working set): they're kept where they live, not held here. */
     forgetPlace(placeId) { for (const [k, r] of [...runs]) if (r.tobler_run.place_id === placeId) runs.delete(k); },
+    // One screen archived from the library (19 Dec): the session lets it go; its number stays taken (n only grows).
+    forgetRun(placeId, id) { for (const [k, r] of [...runs]) if (r.tobler_run.place_id === placeId && r.tobler_run.id === id) runs.delete(k); },
     // No fallback to the newest screen of any site (architect, 19 Dec): with two sites open it would answer about the
     // wrong one without saying so. Without a name: the site's latest, the focused site's, or a question.
     getRun(id, { site = null, placeId = null } = {}) {

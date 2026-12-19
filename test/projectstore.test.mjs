@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { putPlace, getPlace, listPlaces, newPlaceId } from "../web/accounts/places.mjs";
-import { listProjects, makeProject, changeProject, getWorkingSet, putWorkingSet, handleProjects } from "../web/accounts/projects.mjs";
+import { listProjects, makeProject, changeProject, deleteProject, getWorkingSet, putWorkingSet, handleProjects } from "../web/accounts/projects.mjs";
 import { sha256hex, COOKIE } from "../web/accounts/auth.mjs";
 
 let n = 0;
@@ -136,6 +136,33 @@ await test("openLines with ids: only the working set, each one's newest screen f
   const none = []; for await (const l of openLines(S, ROB, { slim: true, ids: [] })) none.push(JSON.parse(l));
   assert.equal(none.filter((l) => l.place).length, 0, "an empty working set opens nothing");
   assert.ok(none[0].total >= 3, "the total still says how many are kept");
+  const slimOnly = []; for await (const l of openLines(S, ROB, { slim: true, ids: [a], full: "none" })) slimOnly.push(JSON.parse(l));
+  assert.equal(slimOnly.filter((l) => l.run && !l.run.slim).length, 0, "full none: every screen slim (the library's list)");
+  assert.equal(slimOnly.filter((l) => l.run).length, 3);
+});
+
+await test("the newest screen time travels to the list's brief; a bad time is refused", async () => {
+  const a = newPlaceId();
+  await putPlace(S, ROB, a, { version: 0, body: place(a, { screened_at: "2026-12-18T10:00:00.000Z" }) });
+  assert.equal((await listPlaces(db, ROB)).find((r) => r.id === a).brief.newest, "2026-12-18T10:00:00.000Z");
+  assert.equal((await putPlace(S, ROB, a, { version: 1, body: place(a, { screened_at: "soon" }) })).status, 400);
+});
+
+await test("delete a project: only once archived; its sites go (soft) and the row goes; a stranger can't", async () => {
+  const made = await makeProject(S, ROB, { name: "To go" });
+  const [x, y, z] = [newPlaceId(), newPlaceId(), newPlaceId()];
+  await putPlace(S, ROB, x, { version: 0, body: place(x, { tags: [made.id] }) });
+  await putPlace(S, ROB, y, { version: 0, body: place(y, { tags: [made.id] }) });
+  await putPlace(S, ROB, z, { version: 0, body: place(z, { tags: ["t_other001"] }) });
+  assert.equal((await deleteProject(S, ROB, made.id)).status, 409, "a live project isn't deleted");
+  await changeProject(S, ROB, made.id, { archived: true });
+  assert.equal((await deleteProject(S, ANA, made.id)).status, 404, "a stranger can't");
+  const out = await deleteProject(S, ROB, made.id);
+  assert.equal(out.ok, true); assert.equal(out.places, 2);
+  const left = (await listPlaces(db, ROB)).map((r) => r.id);
+  assert.ok(!left.includes(x) && !left.includes(y) && left.includes(z), "its sites leave the list; another project's stay");
+  assert.ok(!(await listProjects(db, ROB)).some((p) => p.id === made.id));
+  assert.equal(await getPlace(S, ROB, x), null, "a deleted site can't be read");
 });
 
 console.log(`${n} project store tests passed`);

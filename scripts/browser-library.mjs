@@ -1,0 +1,317 @@
+// The library drawer (the working set, step 4, 19 Dec; design: the claude.ai project's claude/working-set-design-2026-12-19.md,
+// "The library", mock-up B). Desktop and phone, signed out and signed in:
+//   - "All sites and projects" in the switcher opens the drawer over the map (a full-screen sheet on a phone), saying
+//     where things are kept; projects down the side with counts, "Not in a project" (signed in) and Archive;
+//   - Move to project (a closed site and an open one; signed out, a stale save can't put it back), Rename (sites and
+//     projects; a renamed browser project keeps its name through saves), Archive and Restore (sites, screens, projects:
+//     restore brings back only what was archived with the project), New project, Delete from the archive (confirmed);
+//   - an archived screen doesn't come onto the page when its site opens; restoring it brings it back;
+//   - signed out nothing is sent; signed in the account changes and the browser's projects aren't listed.
+// The page is served as https://beta.asktobler.com from the repo; /auth, /places and /working-set answered by tobler-web's
+// own code on node:sqlite, R2 as a Map.
+// Run: node --import ./scripts/route-local.mjs scripts/browser-library.mjs [chrome path]
+import { chromium } from "playwright-core";
+import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { headersFor } from "./web-headers.mjs";
+import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
+import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
+import { handleProjects, putWorkingSet, makeProject, listProjects } from "../web/accounts/projects.mjs";
+
+const CHROME = process.argv[2] || "/usr/bin/google-chrome";
+const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const BASE = "https://beta.asktobler.com";
+const results = [];
+const check = (ok, what) => { results.push(`${ok ? "PASS" : "FAIL"} ${what}`); console.log(results.at(-1)); };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm", ".md": "text/markdown", ".geojson": "application/json", ".txt": "text/plain" };
+
+// tobler-web's accounts on node:sqlite.
+const sql = new DatabaseSync(":memory:");
+sql.exec(readFileSync(`${ROOT}/web/accounts/schema.sql`, "utf8"));
+const db = { all: async (q, ...p) => sql.prepare(q).all(...p), run: async (q, ...p) => ({ changes: Number(sql.prepare(q).run(...p).changes) }) };
+const objects = new Map();
+const bucket = {
+  get: async (k) => (objects.has(k) ? { text: async () => objects.get(k), json: async () => JSON.parse(objects.get(k)) } : null),
+  head: async (k) => (objects.has(k) ? {} : null), put: async (k, v) => { objects.set(k, String(v)); }, delete: async (k) => { for (const x of [].concat(k)) objects.delete(x); },
+  list: async ({ prefix = "" } = {}) => ({ objects: [...objects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
+};
+let signedIn = false;
+const sent = [];
+const asRequest = async (route) => {
+  const r = route.request();
+  const headers = new Headers(await r.allHeaders());
+  return new Request(r.url(), { method: r.method(), headers, body: ["GET", "HEAD"].includes(r.method()) ? undefined : r.postDataBuffer() });
+};
+const reply = async (route, res) => route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
+async function files(route) {
+  const u = new URL(route.request().url());
+  if (u.pathname.startsWith("/auth/")) {
+    if (!signedIn) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(u.pathname === "/auth/me" ? { available: true, signed_in: false } : { error: "no" }) });
+    return reply(route, await handleAuth(await asRequest(route), { db, mailer: null, limiter: null, now: Date.now() }));
+  }
+  if (u.pathname === "/places" || u.pathname.startsWith("/places/")) { sent.push({ method: route.request().method(), url: u.pathname + u.search }); return reply(route, await handlePlaces(await asRequest(route), { db, bucket })); }
+  if (u.pathname === "/working-set" || u.pathname.startsWith("/projects")) { sent.push({ method: route.request().method(), url: u.pathname }); return reply(route, await handleProjects(await asRequest(route), { db, bucket })); }
+  if (u.pathname === "/logs") return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+  let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
+  try {
+    const body = await readFile(ROOT + p);
+    await route.fulfill({ status: 200, body, contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) });
+  } catch { await route.fulfill({ status: 404, body: "not found" }); }
+}
+
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+const square = (i) => { const x = r6(-3.6 + i * 0.03), y = 55.97; return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[x, y], [r6(x + 0.01), y], [r6(x + 0.01), r6(y + 0.01)], [x, r6(y + 0.01)], [x, y]]] } }; };
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const snap = (id, i, name) => ({ id, name, alias: `Area ${i}`, kind: "Area", feature: square(i), status: "accepted", origin: { method: "drawn" }, edits: [] });
+const REC = (({ record, ...r }) => record || r)(JSON.parse(readFileSync(new URL("../test/fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8")));
+const runOn = (placeId, id, i, at) => { const r = structuredClone(REC); Object.assign(r.tobler_run, { id, place_id: placeId, started_at: at, finished_at: at }); for (const f of r.features) if (f.properties.role === "site") f.geometry = square(i).geometry; return r; };
+
+
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
+  signedIn = false;
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (d) => d.accept());
+  await ctx.route(/openfreemap|nominatim|wikidata|overpass|tobler-api|noaa|emodnet|versatiles/, (r) => r.abort());
+  await ctx.route(`${BASE}/**`, files);
+  const panel = () => (label === "phone" ? page.evaluate(() => { const p = document.getElementById("panel"); p.classList.remove("collapsed"); p.classList.add("tall"); }) : null);
+  const ready = async (n = 0) => { await page.waitForFunction((k) => window.__ws?.draw && window.__ws.places.size >= k, n, { timeout: 40000 }); await page.waitForTimeout(800); await panel(); };
+  const onPage = () => page.evaluate(() => [...window.__ws.places.values()].map((p) => p.name).sort());
+  const cards = () => page.evaluate(() => [...window.__ws.runs.values()].filter((e) => e.card).map((e) => e.record.tobler_run.id).sort());
+  const projects = () => page.evaluate(async () => (await import("/js/projectstore.js")).allProjects().then((l) => Object.fromEntries(l.map((p) => [p.id, {
+    name: p.name, archived: !!p.archived_at, places: p.places.map((x) => x.name + (x.archived_at ? "*" : "")).sort(), runs: p.runs.map((r) => r.tobler_run.id).sort(),
+    away: p.places.flatMap((x) => x.runs_archived || []).length, left: Object.keys(p.left || {}).length }]))));
+  // The drawer, by its own words on the page.
+  const lib = () => page.evaluate(() => {
+    const b = document.getElementById("library");
+    return { shown: !!b && !b.hidden, where: b?.querySelector(".lib-where")?.textContent || "", status: b?.querySelector(".lib-status")?.hidden ? "" : b?.querySelector(".lib-status")?.textContent || "",
+      side: [...(b?.querySelectorAll(".lib-pick") || [])].map((x) => `${x.querySelector(".name").textContent}:${x.querySelector(".n").textContent}`),
+      title: b?.querySelector(".lib-head h3")?.textContent || "",
+      sites: [...(b?.querySelectorAll(".lib-main .lib-site") || [])].map((x) => x.querySelector("strong").textContent + (x.classList.contains("open") ? "(open)" : "")) };
+  });
+  const site = (name) => page.locator(`#library .lib-site:has(strong:text-is("${name}"))`);
+  const pick = (name) => page.locator(`#library .lib-pick:has(.name:text-is("${name}"))`).click();
+  const settle = (ms = 900) => page.waitForFunction(() => !document.getElementById("library").hasAttribute("aria-busy"), null, { timeout: 20000 }).then(() => page.waitForTimeout(ms));
+  const openDrawer = async () => {
+    await panel();
+    // The switcher can be redrawn (closed) by a save at any moment, so its button is pressed through the page.
+    await page.waitForSelector("#sitetree [data-op='open-library']", { state: "attached", timeout: 20000 });
+    await page.evaluate(() => document.querySelector("#sitetree [data-op='open-library']").click());
+    await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+    await page.waitForTimeout(400);
+  };
+
+  // ---- signed out -------------------------------------------------------------------------------------------------
+  // P1 "Alpha" holds Alpha (open, with R1) and Beta; P2 "Gamma" holds Gamma with R1 and R2. The working set is Alpha.
+  await page.goto(BASE + "/");
+  await ready();
+  const A = uuid(1), B = uuid(2), C = uuid(3);
+  const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
+  await page.evaluate(async ({ list }) => { const S = await import("/js/projectstore.js"); for (const p of list) await S.saveProject(p); localStorage.setItem("tobler.project", "p1"); localStorage.setItem("tobler.working-set", JSON.stringify([list[0].places[0].id])); },
+    { list: [{ id: "p1", name: "Alpha", created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(A, 1, "Alpha"), snap(B, 2, "Beta")], runs: [runOn(A, "R1", 1, T1)] },
+      { id: "p2", name: "Gamma", created_at: T2, updated_at: T2, counts: { Area: 1 }, places: [snap(C, 3, "Gamma")], runs: [runOn(C, "R1", 3, T1), runOn(C, "R2", 3, T2)] }] });
+  await page.reload();
+  await ready();
+  await page.waitForSelector(".resume [data-op='resume']", { timeout: 20000 });
+  await page.click(".resume [data-op='resume']");
+  await ready(1);
+  sent.length = 0;
+  await openDrawer();
+  let L = await lib();
+  check(L.shown && /this browser only: 2 of 5 projects, up to 5 sites each/.test(L.where) && L.side.join() === "Gamma:1,Alpha:2,Archive:0" && L.title === "Alpha" && [...L.sites].sort().join() === "Alpha(open),Beta",
+    `${label}, signed out: the drawer says where it's kept, lists projects with counts and the archive, and opens on the focused site's project (${L.side.join(" ")}; ${L.sites.join(", ")})`);
+  await page.screenshot({ path: `/tmp/library-${label}-out.png` });
+
+  // Rename a project; it keeps its name through a later save.
+  await pick("Gamma");
+  await page.locator("#library [data-op='lib-rename-project']").click();
+  await page.locator("#library .lib-name input").fill("Fife farms");
+  await page.locator("#library .lib-name [type='submit']").click();
+  await settle();
+  // Move Beta (not open) and Alpha (open) into it.
+  await pick("Alpha");
+  await site("Beta").locator(".lib-move").selectOption({ label: "Fife farms" });
+  await settle();
+  await site("Alpha").locator(".lib-move").selectOption({ label: "Fife farms" });
+  await settle(1200);
+  let pr = await projects();
+  check(pr.p2.name === "Fife farms" && pr.p2.places.join() === "Alpha,Beta,Gamma" && pr.p1.places.length === 0 && pr.p2.runs.join() === "R1,R1,R2" && pr.p1.left === 2,
+    `${label}, signed out: Move takes Beta and the open Alpha, with Alpha's screen, into the renamed project; the one they left keeps a mark (${JSON.stringify(pr)})`);
+  // A save from this page after the move (an edit to Alpha) writes it to its new project only.
+  await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Alpha"); window.__ws.host.updatePlace("Alpha", { ...p.feature, geometry: { ...p.feature.geometry, coordinates: [p.feature.geometry.coordinates[0].map(([x, y]) => [x + 0.001, y])] } }, "moved a little"); });
+  await page.waitForTimeout(1800);
+  pr = await projects();
+  check(pr.p1.places.length === 0 && pr.p2.places.filter((x) => x === "Alpha").length === 1 && pr.p2.name === "Fife farms",
+    `${label}, signed out: a later save doesn't put Alpha back in the project it left, and the renamed project keeps its name (${JSON.stringify(pr)})`);
+
+  // Archive Gamma's R1 (Gamma isn't open): marked in its record; listed under Archived screens.
+  await openDrawer();
+  await pick("Fife farms");
+  await site("Gamma").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
+  await site("Gamma").locator("[aria-label='Archive R1 of Gamma']").click();
+  await settle();
+  pr = await projects();
+  check(pr.p2.away === 1 && pr.p2.runs.includes("R1") && /Archived screens \(1\)/.test(await site("Gamma").textContent()), `${label}, signed out: archiving a screen marks it and keeps it (${JSON.stringify(pr.p2)})`);
+  // Open Gamma: only R2 comes onto the page; the drawer closes.
+  await site("Gamma").locator("[data-op='lib-open-site']").click();
+  await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  L = await lib();
+  let cs = await cards();
+  check(!L.shown && (await onPage()).join() === "Alpha,Gamma" && cs.join() === "R1,R2" && !(await page.evaluate((c) => [...window.__ws.runs.values()].some((e) => e.record.tobler_run.place_id === c && e.record.tobler_run.id === "R1"), C)),
+    `${label}, signed out: Open closes the drawer and brings Gamma in without its archived R1 (cards ${cs.join()})`);
+  // Restore R1 while Gamma is open: it comes back onto the page.
+  await openDrawer();
+  await site("Gamma").locator(".lib-archived-screens").evaluate((d) => { d.open = true; });
+  await site("Gamma").locator("[aria-label='Restore R1 of Gamma']").click();
+  await settle(1200);
+  check(await page.evaluate((c) => [...window.__ws.runs.values()].some((e) => e.record.tobler_run.place_id === c && e.record.tobler_run.id === "R1"), C) && (await projects()).p2.away === 0,
+    `${label}, signed out: restoring the screen brings it back onto the page`);
+
+  // Archive Beta; it's in the archive; restore it.
+  await site("Beta").locator("[data-op='lib-archive']").click();
+  await settle();
+  L = await lib();
+  check(!L.sites.some((x) => x.startsWith("Beta")) && L.side.includes("Archive:1"), `${label}, signed out: an archived site leaves its project's list for the archive (${L.side.join(" ")})`);
+  await pick("Archive");
+  await site("Beta").locator("[data-op='lib-restore']").click();
+  await settle();
+  check((await projects()).p2.places.join() === "Alpha,Beta,Gamma", `${label}, signed out: Restore brings Beta back`);
+
+  // New project: it's where new sites go.
+  await page.locator("#library [data-op='lib-new-project']").click();
+  await page.locator("#library .lib-name input").fill("Lothian");
+  await page.locator("#library .lib-name [type='submit']").click();
+  await settle();
+  L = await lib();
+  check(L.title === "Lothian" && (await page.locator("#library .lib-pick.on .tag").textContent()) === "new sites go here", `${label}, signed out: New project opens on it, marked as where new sites go (${L.side.join(" ")})`);
+  await page.locator("#library .lib-close").click();
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Delta", origin: { method: "drawn" }, status: "accepted" }), square(4));
+  await page.waitForTimeout(1600);
+  pr = await projects();
+  const lothian = Object.entries(pr).find(([, v]) => v.name === "Lothian");
+  check(lothian && lothian[1].places.join() === "Delta", `${label}, signed out: a new site goes into the new project (${JSON.stringify(lothian?.[1])})`);
+
+  // Archive Fife farms, with Alpha and Gamma open: they're put away first, then archived with it; restore brings back
+  // only those archived with it (Beta, archived on its own first, stays archived).
+  await openDrawer();
+  await pick("Fife farms");
+  await site("Beta").locator("[data-op='lib-archive']").click();
+  await settle();
+  await page.locator("#library [data-op='lib-archive-project']").click();
+  await settle(1200);
+  pr = await projects();
+  check(pr.p2.archived && pr.p2.places.join() === "Alpha*,Beta*,Gamma*" && (await onPage()).join() === "Delta", `${label}, signed out: archiving a project puts its open sites away and archives them (${JSON.stringify(pr.p2)}; open ${(await onPage()).join()})`);
+  L = await lib();
+  check(L.title === "Archive" || L.side.some((x) => x.startsWith("Archive:")), `${label}, signed out: the archive lists the project`);
+  await pick("Archive");
+  await page.screenshot({ path: `/tmp/library-${label}-out-archive.png` });
+  await page.locator("#library [data-op='lib-restore-project']").click();
+  await settle();
+  pr = await projects();
+  check(!pr.p2.archived && pr.p2.places.join() === "Alpha,Beta*,Gamma", `${label}, signed out: Restore brings back the project and the sites archived with it, not Beta (${pr.p2.places.join()})`);
+  // Delete: only from the archive, confirmed.
+  await pick("Fife farms");
+  await page.locator("#library [data-op='lib-archive-project']").click();
+  await settle();
+  await pick("Archive");
+  await page.locator("#library [data-op='lib-delete-project']").click();
+  await settle();
+  pr = await projects();
+  check(!pr.p2 && !sent.length, `${label}, signed out: Delete from the archive removes the project, and nothing was sent to Tobler's servers (${Object.keys(pr).join()}; ${sent.length} requests)`);
+  await page.keyboard.press("Escape");
+  check(!(await lib()).shown, `${label}: Escape closes the drawer`);
+
+  // ---- signed in ------------------------------------------------------------------------------------------------
+  // Farms holds North (open) and West (two screens, not open); South is in no project.
+  const uid = `u_libr${label}0000000000000`.slice(0, 24);
+  const token = createHash("sha256").update("lib" + label).digest("base64url").slice(0, 43);
+  const now = new Date().toISOString();
+  sql.prepare("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?)").run(uid, `lib-${label}@example.com`, now);
+  sql.prepare("INSERT INTO sessions (hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)").run(createHash("sha256").update(token).digest("hex"), uid, now, new Date(Date.now() + 864e5).toISOString());
+  const subj = `user:${uid}`;
+  const o = label === "phone" ? 100 : 0;
+  const ids = { North: uuid(31 + o), West: uuid(32 + o), South: uuid(33 + o) };
+  const farms = (await makeProject({ db }, subj, { name: "Farms" })).id;
+  let i = 30;
+  for (const [name, id] of Object.entries(ids)) await putPlace({ db, bucket }, subj, id, { version: 0, body: { ...snap(id, ++i, name), ...(name === "South" ? {} : { tags: [farms] }), runs: [] } });
+  const w1 = await putRun({ db, bucket }, subj, ids.West, JSON.stringify(runOn(ids.West, "R1", 32, T1)));
+  const w2 = await putRun({ db, bucket }, subj, ids.West, JSON.stringify(runOn(ids.West, "R2", 32, T2)));
+  await putPlace({ db, bucket }, subj, ids.West, { version: 1, body: { ...snap(ids.West, 32, "West"), tags: [farms], runs: [w1.hash, w2.hash], screened_at: T2 } });
+  await putWorkingSet({ db }, subj, [ids.North]);
+  signedIn = true;
+  await ctx.addCookies([{ name: COOKIE, value: token, url: BASE, httpOnly: true, secure: true, sameSite: "Lax" }]);
+  await page.reload();
+  await ready(1);
+  await page.waitForTimeout(800);
+  await openDrawer();
+  await page.waitForSelector("#library .lib-site:has(strong:text-is('West')) .lib-screens", { timeout: 15000 });
+  L = await lib();
+  check(L.where === "Kept in your account." && L.side.join() === "Farms:2,Not in a project:1,Archive:0" && [...L.sites].sort().join() === "North(open),West" && !L.side.some((x) => /Lothian|Alpha|Gamma/.test(x)),
+    `${label}, signed in: the drawer lists the account's projects, not the browser's (${L.side.join(" ")}; ${L.sites.join(", ")})`);
+  check(/2 screens, newest/.test(await site("West").locator(".lib-meta").first().textContent()), `${label}, signed in: a closed site's screens and newest date come from the account's list`);
+  await page.screenshot({ path: `/tmp/library-${label}-in.png` });
+  const body = (id) => JSON.parse(objects.get(sql.prepare("SELECT body_key FROM places WHERE id = ?").get(id).body_key));
+  // Move South into Farms; rename West (closed); archive West's R1.
+  await pick("Not in a project");
+  await site("South").locator(".lib-move").selectOption({ label: "Farms" });
+  await settle();
+  await pick("Farms");
+  await site("West").locator("[data-op='lib-rename']").click();
+  const westRow = page.locator(`#library .lib-site[data-site="${ids.West}"]`);
+  await westRow.locator(".lib-name input").fill("West field");
+  await westRow.locator(".lib-name [type='submit']").click();
+  await settle();
+  await site("West field").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
+  await site("West field").locator("[aria-label='Archive R1 of West field']").click();
+  await settle();
+  check(body(ids.South).tags?.[0] === farms && body(ids.West).name === "West field" && body(ids.West).runs_archived?.[0] === w1.hash && body(ids.West).runs.length === 2,
+    `${label}, signed in: Move, Rename and a screen's Archive change the account's bodies (${body(ids.South).tags}, ${body(ids.West).name}, ${body(ids.West).runs_archived?.length} archived)`);
+  // Archive North (open): put away, then archived in the account.
+  await site("North").locator("[data-op='lib-archive']").click();
+  await settle(1500);
+  check(!(await onPage()).includes("North") && !!body(ids.North).archived_at, `${label}, signed in: archiving the open North puts it away and archives it in the account`);
+  // Archive Farms; restore brings back South and West field, not North (archived on its own first).
+  await page.locator("#library [data-op='lib-archive-project']").click();
+  await settle();
+  check(!!body(ids.South).archived_at && !!body(ids.West).archived_at, `${label}, signed in: archiving Farms archives its sites`);
+  await pick("Archive");
+  await page.screenshot({ path: `/tmp/library-${label}-in-archive.png` });
+  await page.locator("#library [data-op='lib-restore-project']").click();
+  await settle();
+  check(!body(ids.South).archived_at && !body(ids.West).archived_at && !!body(ids.North).archived_at, `${label}, signed in: restoring Farms brings back what was archived with it, not North`);
+  // A new project, archived and deleted with its site.
+  await page.locator("#library [data-op='lib-new-project']").click();
+  await page.locator("#library .lib-name input").fill("Coast");
+  await page.locator("#library .lib-name [type='submit']").click();
+  await settle();
+  await pick("Farms");
+  await site("South").locator(".lib-move").selectOption({ label: "Coast" });
+  await settle();
+  await pick("Coast");
+  await page.locator("#library [data-op='lib-archive-project']").click();
+  await settle();
+  await pick("Archive");
+  await page.locator("#library .lib-archived-projects [data-op='lib-delete-project']").click();
+  await settle();
+  const southGone = !!sql.prepare("SELECT deleted_at FROM places WHERE id = ?").get(ids.South).deleted_at;
+  check(southGone && !(await listProjects(db, subj)).some((p) => p.name === "Coast"), `${label}, signed in: Delete from the archive removes the project and its site from the account`);
+  // Open West field from the drawer: only R2 comes (R1 is archived).
+  await pick("Farms");
+  await site("West field").locator("[data-op='lib-open-site']").click();
+  await page.waitForFunction(() => [...window.__ws.places.values()].some((p) => p.name === "West field"), null, { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const west = await page.evaluate((w) => [...window.__ws.runs.values()].filter((e) => e.record.tobler_run.place_id === w).map((e) => e.record.tobler_run.id), ids.West);
+  check(west.join() === "R2", `${label}, signed in: an archived screen doesn't come onto the page with its site (${west.join()})`);
+  check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
+  await ctx.close();
+}
+await browser.close();
+console.log(`\n${results.filter((r) => r.startsWith("PASS")).length} of ${results.length} passed`);
+if (results.some((r) => r.startsWith("FAIL"))) process.exitCode = 1;
