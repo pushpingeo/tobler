@@ -523,10 +523,8 @@ a { color: var(--sea); }
 .run details.added .added-note { margin: 2px 0 0; color: var(--ink-2); font-size: 12.5px; }
 .run details summary { cursor: pointer; color: var(--sea); }
 .run details ul { margin: 4px 0 6px; padding-left: 18px; }
-.run details .nc { color: #9a3412; }
 .run details.gaps > ul { list-style: none; padding-left: 0; }
 .run .gap-group .gap-head { margin: 6px 0 0; font-weight: 600; color: var(--ink); }
-.run .gap-group.couldnt .gap-head { color: #9a3412; }
 .run .gap-group ul { margin: 2px 0 4px; padding-left: 18px; }
 /* Checks: one line each, by topic. Found in ink, none found quieter, not checked in the gap colour. */
 .run details.checks { font-size: 13px; margin: 0 0 8px; }
@@ -806,7 +804,12 @@ button > .ic { margin-right: 6px; }
 .run .flag summary::after, .run details.dists.no-why > summary::after { display: none; }
 .run li.check.has-feats > .check-line::after { content: ""; width: 6px; height: 6px; margin: 0 0 1px 9px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform .12s; }
 .run li.check.open > .check-line::after { transform: rotate(45deg); }
-.run .nc-count { color: #9a3412; font-weight: 600; }
+/* Not checked, a sample or partly read, and "at least" (U2, 19 Dec; js/statebadge.js): one neutral outlined badge round
+   the statement's own words, the same in the card, the report and the Data tab. Never red: red is the site's alone.
+   Solid for not checked, dashed for a sample or a part, dotted for "at least". */
+.qual { padding: 0 4px; border: 1px solid var(--ink-2); border-radius: 4px; color: var(--ink); font-weight: 600; white-space: nowrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.qual.q-part { border-style: dashed; }
+.qual.q-least { border-style: dotted; border-width: 1.5px; }
 
 /* Folding a card: the whole header is the control, the chevron its sign. Folded, a card keeps its header and one
    line: a run's headline, a place's summary. */
@@ -1007,7 +1010,6 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
 .tv-data th, .tv-data td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rule); }
 .tv-data th { font-weight: 600; color: var(--ink-2); white-space: nowrap; position: sticky; top: 0; background: var(--panel); }
 .tv-data tr.found td:nth-child(3) { font-weight: 600; }
-.tv-data tr.nc td:nth-child(3) { color: var(--alert); }
 .tv-data .dt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .tv-data .dt-pdf { display: inline-flex; align-items: center; gap: 4px; }
 .tv-data .dt-print-head { display: none; }

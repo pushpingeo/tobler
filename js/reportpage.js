@@ -1,5 +1,6 @@
 // The report page (report.html): reads a run from the link's # part (js/share.js) and draws the report. On screen it's
 // a web page with live maps; printed or saved as PDF it's an A4 report, with the maps as pictures (labels drawn in).
+import { setMarked } from "./statebadge.js";
 import { whereWords, precisionNote } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
@@ -258,7 +259,7 @@ function render(record) {
         const tr = el("tr", null, c.state === "not_checked" ? "failed" : c.state);
         const name = el("td", c.label); if (c.must) name.append(el("span", " must", "must"));
         if (c.source) name.append(el("div", c.source, "made src-inline")); // the source column folds in here on a phone
-        const res = el("td", c.line, "res"); if (c.partly) res.append(el("div", U.localise(c.partly), "made"));
+        const res = setMarked(el("td", null, "res"), c.line); if (c.partly) res.append(setMarked(el("div", null, "made"), U.localise(c.partly)));
         tr.append(name, res, el("td", c.source, "made src"));
         t.tBodies[0].append(tr);
       }
@@ -280,7 +281,7 @@ function render(record) {
   for (const x of ev) {
     const tr = el("tr", null, x.failed ? "failed" : "");
     const src = el("td"); src.append(el("div", x.source)); if (x.publisher) src.append(el("div", x.publisher, "made")); if (x.failed && x.why) src.append(el("div", x.why, "made"));
-    tr.append(src, el("td", x.result, "res"), el("td", x.when, "when"), el("td", x.licence, "lic"));
+    tr.append(src, setMarked(el("td", null, "res"), x.result), el("td", x.when, "when"), el("td", x.licence, "lic"));
     ct.tBodies[0].append(tr);
   }
   evSec.append(ct);
@@ -533,8 +534,8 @@ function checkLines(items) {
   const dl = el("dl", null, "lines checklines");
   for (const c of items) {
     const dt = el("dt", c.label); if (c.must) dt.append(el("span", " must", "must"));
-    const dd = el("dd", c.line, c.state === "not_checked" ? "failed" : c.state);
-    if (c.partly) dd.append(el("div", U.localise(c.partly), "made"));
+    const dd = setMarked(el("dd", null, c.state === "not_checked" ? "failed" : c.state), c.line);
+    if (c.partly) dd.append(setMarked(el("div", null, "made"), U.localise(c.partly)));
     dl.append(dt, dd);
   }
   return dl;

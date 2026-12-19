@@ -85,3 +85,10 @@ button:focus-visible, a.button:focus-visible, select:focus-visible, input:focus-
 .pack .pack-status { min-height: 1.4em; color: var(--ink-2); }
 .pack .pack-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .pack .pack-buttons button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Not checked, a sample or partly read, and "at least" (U2, 19 Dec; js/statebadge.js): one neutral outlined badge round
+   the statement's own words, the same in the card, the report and the Data tab. Never red: red is the site's alone.
+   Solid for not checked, dashed for a sample or a part, dotted for "at least". */
+.qual { padding: 0 4px; border: 1px solid var(--ink-2); border-radius: 4px; color: var(--ink); font-weight: 600; white-space: nowrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.qual.q-part { border-style: dashed; }
+.qual.q-least { border-style: dotted; border-width: 1.5px; }

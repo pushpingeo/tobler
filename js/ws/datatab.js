@@ -4,6 +4,7 @@
 // the tab, checks.csv and sources.csv can't say different things; the words in them are the statement's
 // (js/statement.js) as the report and the pack give them. Read from the full record the page holds.
 import { el } from "./chat.js";
+import { markStates } from "../statebadge.js";
 import { asset } from "./state.js";
 import { checkTableRows, sourceTableRows } from "../datapack.js";
 import { checksView } from "../checks.js";
@@ -58,7 +59,10 @@ function table(cols, rows, cls, sorted = null) {
       const td = el("td");
       td.dataset.label = /\?$/.test(label) ? `${label} ` : `${label}: `; // the phone's stacked rows name each cell
       if (j === 0 && row._swatch) { const sw = el("span", null, "swatch"); sw.style.background = row._swatch; sw.setAttribute("aria-hidden", "true"); td.append(sw); }
-      td.append(document.createTextNode(row[k] ?? ""));
+      // Not checked, a sample and "at least" drawn as everywhere else (U2, js/statebadge.js); the words are the same.
+      if (k === "result") td.append(markStates(row[k] ?? ""));
+      else if (k === "complete" && row._part) { const [head, ...rest] = String(row[k]).split(":"); td.append(Object.assign(el("span", head, "qual q-part")), document.createTextNode(rest.length ? `:${rest.join(":")}` : "")); }
+      else td.append(document.createTextNode(row[k] ?? ""));
       tr.append(td);
     });
     return { tr, row, i };
@@ -128,6 +132,7 @@ export function paintData(box, entry) {
       complete: c.query_completeness ? `${COMPLETE[c.query_completeness] || c.query_completeness}${c.query_reason ? `: ${c.query_reason}` : ""}` : "",
       reach: metres(c.looked_out_to_m), source: c.source,
       _cls: c.state === "not checked" ? "nc" : c.state === "found" ? "found" : "",
+      _part: c.query_completeness === "capped" || c.query_completeness === "partial",
       _swatch: topicInfo(r.checks?.[i]?.topic)?.colour || "", _distance: distanceKey(c), _reach: c.looked_out_to_m,
     }));
     out.push(table([["topic", "Topic"], ["check", "Check"], ["result", "Result", (x) => x._distance], ["complete", "Was the answer everything?"], ["reach", "Looked out to", (x) => x._reach], ["source", "Layer"]], rows, "dt-checks", "result"));

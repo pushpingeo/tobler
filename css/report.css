@@ -54,13 +54,11 @@ tr { break-inside: avoid; }
 .findings .next { margin: 4px 0 0; }
 .untraced { color: var(--alert); }
 .checked td.res, .checked td.when { white-space: nowrap; }
-.checked tr.failed td.res { color: var(--alert); font-weight: 600; }
 table.checks tr.topic td { padding-top: 12px; font-weight: 600; border-top: 0; }
 table.checks td:first-child { padding-left: 14px; }
 table.checks tr.topic td:first-child { padding-left: 8px; }
 table.checks .must { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
 table.checks tr.found td.res { font-weight: 600; }
-table.checks tr.failed td.res { color: var(--alert); font-weight: 600; }
 table.checks .src-inline { display: none; }
 @media (max-width: 720px) {
   table.checks .src, table.checks th.src { display: none; }
@@ -110,7 +108,6 @@ table.checks .src-inline { display: none; }
 .topic .group-head { margin-top: 0; }
 ul.tight { margin: 0 0 6px; padding-left: 16px; font-size: 13.5px; }
 ul.tight li { margin: 2px 0; }
-ul.tight.warn li { color: #7a4b00; }
 .bandlab { font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-top: 6px; }
 .page-one .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 @media screen and (max-width: 720px) { .page-one .cols { columns: 1; } .page-one .rh .logo { display: none; } }
@@ -123,7 +120,6 @@ dl.lines { display: grid; grid-template-columns: minmax(10em, 32%) 1fr; gap: 3px
 dl.lines dt { color: var(--ink-2); }
 dl.lines dd { margin: 0; }
 dl.checklines dd.found { font-weight: 600; }
-dl.checklines dd.failed { color: var(--alert); font-weight: 600; }
 dl.checklines .must { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 h3.band { margin: 12px 0 4px; font-size: 13.5px; }
 h2 .sw { vertical-align: 1px; }

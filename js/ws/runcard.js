@@ -1,5 +1,6 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
+import { markStates, setMarked } from "../statebadge.js";
 import { paintTabs, openTab } from "./tabs.js";
 import * as turf from "../vendor/turf.js";
 import { signedIn } from "./account.js";
@@ -404,7 +405,7 @@ function showLinkToCopy(where, url) {
 // A summary line with its "N not checked" picked out in the gap colour, so a folded section still shows it.
 function ncWords(node, text) {
   const span = el("span");
-  String(text).split(/(\d+ not checked)/).forEach((part) => span.append(/^\d+ not checked$/.test(part) ? el("span", part, "nc-count") : document.createTextNode(part)));
+  String(text).split(/(\d+ not checked)/).forEach((part) => span.append(/^\d+ not checked$/.test(part) ? el("span", part, "nc-count qual q-nc") : document.createTextNode(part)));
   node.replaceChildren(span);
 }
 export function paintRun(entry) {
@@ -528,7 +529,7 @@ export function paintRun(entry) {
   const nc = r.checked.filter((c) => c.result === "not checked");
   ncWords(checked.querySelector("summary"), `Sources read: ${r.checked.length}${nc.length ? `, ${nc.length} not checked` : ""} (a check can read more than one)`);
   checked.querySelector("ul").replaceChildren(...r.checked.map((c) => {
-    const li = el("li", `${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.result === "features" ? `${c.count} found` : c.result}${c.why ? ` (${c.why.slice(0, 120)})` : ""}`);
+    const li = setMarked(el("li"), `${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.result === "features" ? `${c.count} found` : c.result}${c.why ? ` (${c.why.slice(0, 120)})` : ""}`);
     if (c.result === "not checked") li.className = "nc";
     return li;
   }));
@@ -541,7 +542,7 @@ export function paintRun(entry) {
   gaps.querySelector("ul").replaceChildren(...GAP_GROUPS.filter(([k]) => groups[k].length).map(([k, label]) => {
     const li = el("li", null, `gap-group ${k}`);
     const ul = el("ul");
-    ul.append(...groups[k].map((g) => el("li", g)));
+    ul.append(...groups[k].map((g) => setMarked(el("li"), g)));
     li.append(el("p", label, "gap-head"), ul);
     return li;
   }));
@@ -566,7 +567,7 @@ export function paintRun(entry) {
       ul.append(...g.items.map((c) => {
         const item = el("li", null, `check ${c.state === "not_checked" ? "nc" : c.state}`);
         const line = el("div", null, "check-line");
-        line.append(el("span", c.label, "check-name"), ...(c.must ? [el("span", "must", "must")] : []), document.createTextNode(`: ${c.line}`));
+        line.append(el("span", c.label, "check-name"), ...(c.must ? [el("span", "must", "must")] : []), markStates(`: ${c.line}`));
         if (c.source && c.state !== "not_checked") line.title = c.source;
         item.append(line);
         // A check that found something opens into its features, nearest first, and drives the map (24 Nov).
