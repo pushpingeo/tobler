@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~19:45): the analyst's context (the working set, step 5)
+
+- **What the analyst reads each turn** is one pure function now, `analystSummary` in `js/placetools.js` (the page's
+  `summaryNow` in `js/ws/chat.js`; `window.__ws.summary()` for checks): the open sites (`projectSummary`), their
+  screens (`runSummaryLines`), the one "also kept" line (`alsoKeptLine`, names only, up to ten, archived left out),
+  what's asked for and waiting, then the units and industry notes. Same text as before for the parts unchanged.
+- **Found while checking, changed with Rob's yes (card, ~19:30):** a screen's line named the site as it was when
+  screened (`r.site.name`). A site renamed in the drawer while closed then read as two things ("- West field …" and
+  "- R2: Granary Wind Farm, …"), and two open sites each with an R1 couldn't be told apart. Now `runLines` takes the
+  site's name on the page and writes "- R2 of West field (screened as Granary Wind Farm): …", the old name only when
+  it differs; offers likewise ("R2 of West field: layers offered…"). The phrasing matches `resolveRun`'s "R1 of Area 1".
+  `try-requests` mirrors the page. An older caller without the name gets the old line.
+- **Archived screens and sites:** none reach the summary. Archived screens never come onto the page (reserved on load,
+  taken off when archived while open), and `runSummaryLines` lists only the page's screens; `keptSites` and
+  `alsoKeptLine` both drop archived sites.
+- **Cost:** `scripts/summary-tokens.mjs`, 50 sites kept with two screens each, 2 open: before ~4,250 tokens a turn,
+  after ~290 (93% less; estimated at 3.5 characters a token, no tokenizer here). Rob predicted 80%. The design's
+  ~7,000 assumed longer run lines (out-of-date notes, offers).
+- **Tests:** `test/analystsummary.test.mjs` (6: 50 kept, 2 open), `browser-library` 50 (new: the summary after a closed
+  rename and an archived screen), `browser-switcher` 42, `browser-outofdate` 46 (its summary pattern updated),
+  `npm test` 140 with the private skills. Gate `workingset-5-2026-12-19` on the branch. The gate replays sealed
+  screens, which never read this summary, so it guards the run, not this wording; the conversation is exercised by
+  `try-requests`.
+
 ## 19 Dec 2026 (~20:00): the library drawer (the working set, step 4; Rob's cards ~18:00)
 
 - **What a person sees:** the switcher's foot is "Kept in your account." (or "in this browser only.") and **All sites
