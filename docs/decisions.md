@@ -36,7 +36,7 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   "also kept" line say what's open. A site made through MCP no longer appears on the web page by itself: it's in the kept
   list and opens from there.
 - **The analyst:** the summary covers only the open sites, plus one line naming up to ten kept sites (`alsoKeptLine`).
-  Model input: gated after the push.
+  Model input: gate `workingset-2-3-2026-12-19` after the push, 65 of 65 must facts, no regressions.
 - **Tests:** `test/projectmerge.test.mjs` (7), `browser-switcher` (new, 42: desktop and phone, signed in and out),
   `browser-signin` 120 (an account of 12 places opens 2), `browser-cap` 34, `browser-outofdate` 50, `browser-tabs`,
   `browser-draw`, `npm test`.
