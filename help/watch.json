@@ -202,7 +202,9 @@
         "skills/cartography/SKILL.md#version": "3223af4efb01",
         "js/units.js#unitsFor": "d9ac70862f38",
         "js/tabrules.js#tabsFor": "bc726a292ab2",
-        "js/tabrules.js#TABS": "6ea5779ff128"
+        "js/tabrules.js#TABS": "6ea5779ff128",
+        "js/basemap.js#BASEMAP": "68a0611eea11",
+        "js/basemap.js#WORKSPACE_DEFAULT": "589dd6278ab3"
       },
       "reviewed": "2026-12-19"
     },

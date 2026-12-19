@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseFromGit } from "../scripts/release-of.mjs";
 import { PAGES } from "../scripts/pages.mjs";
+import { BASEMAP, BASEMAPS, WORKSPACE_DEFAULT } from "../js/basemap.js";
 
 const web = dirname(fileURLToPath(import.meta.url));
 const root = join(web, "..");
@@ -90,7 +91,10 @@ export function bundledPage(html, { entry, preload }, inputs) {
     return `<script type="importmap">\n${JSON.stringify({ imports: keep }, null, 1)}\n</script>`;
   });
   out = out.replace(/<script src="js\/vendor\/maplibre-gl\.js"><\/script>/, '<script defer src="js/vendor/maplibre-gl.js"></script>');
-  const links = [...(/maplibre-gl\.js/.test(out) ? ['<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>'] : []),
+  // The basemap's host, connected to early: VersaTiles for the workspace (its live map), OpenFreeMap for the pages
+  // whose maps are outputs (js/basemap.js).
+  const host = new URL(/app-workspace-/.test(entry) ? BASEMAPS[WORKSPACE_DEFAULT].url : BASEMAP).origin;
+  const links = [...(/maplibre-gl\.js/.test(out) ? [`<link rel="preconnect" href="${host}" crossorigin>`] : []),
     `<link rel="modulepreload" href="${entry}">`, ...preload.map((f) => `<link rel="modulepreload" href="${f}">`)];
   out = out.replace(/(<script[^>]*maplibre-gl\.js"><\/script>\n|<script type="importmap">)/, (m) => m.startsWith("<script type") ? `${links.join("\n")}\n${m}` : `${m}${links.join("\n")}\n`);
   if (!out.includes('rel="modulepreload"')) throw new Error("no place for the preloads");

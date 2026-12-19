@@ -162,6 +162,8 @@ console.log("tobler-web tests pass");
   const page = `<head>\n<script src="js/vendor/maplibre-gl.js"></script>\n<script type="importmap">\n${JSON.stringify({ imports: { "./js/a.js": "./js/a.js?v=1", "./js/voiceworker.js": "./js/voiceworker.js?v=2", "@turf/turf": "./js/vendor/turf.js?v=3" } })}\n</script>\n</head><body>\n<script type="module" src="js/workspace.js?v=9"></script>\n</body>`;
   const out = bundledPage(page, { entry: "js/app-workspace-X.js", preload: ["js/app-A.js"] }, new Set(["js/a.js", "js/vendor/turf.js"]));
   assert.match(out, /<script type="module" src="js\/app-workspace-X\.js"><\/script>/);
+  assert.match(out, /<link rel="preconnect" href="https:\/\/tiles\.versatiles\.org" crossorigin>/, "the workspace connects early to its basemap, VersaTiles");
+  assert.match(bundledPage(page, { entry: "js/app-report-X.js", preload: [] }, new Set()), /<link rel="preconnect" href="https:\/\/tiles\.openfreemap\.org" crossorigin>/, "an output page to OpenFreeMap");
   assert.match(out, /<script defer src="js\/vendor\/maplibre-gl\.js"><\/script>\n<link rel="preconnect"[^>]*>\n<link rel="modulepreload" href="js\/app-workspace-X\.js">\n<link rel="modulepreload" href="js\/app-A\.js">/);
   const map = JSON.parse(out.match(/<script type="importmap">\n([\s\S]*?)<\/script>/)[1]).imports;
   assert.deepEqual(Object.keys(map), ["./js/voiceworker.js"], "only unbundled modules stay in the import map");

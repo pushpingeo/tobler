@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: VersaTiles is the workspace's basemap (Rob, after trying it in Safari ~08:17)
+
+- **Rob:** "the lag is gone and it looks good." The live map in the workspace opens on VersaTiles ("gray") by
+  default (`WORKSPACE_DEFAULT` in `js/basemap.js`). OpenFreeMap stays as the automatic fallback and as a choice:
+  Settings → Advanced → Background map, "Use the OpenFreeMap map" (saved as `basemap=openfreemap`; a `versatiles`
+  saved during the trial still reads as VersaTiles), or `?basemap=openfreemap`. The report, Figures, sheet and
+  briefing stay on OpenFreeMap (`BASEMAP`; Rob, 19 Dec).
+- **Judgement call: the fallback to OpenFreeMap is now quiet.** The person still gets a whole basemap, so a note
+  added nothing; the outline map, when both fail, is said once as before. This also keeps the browser checks' pages
+  as they were (one note).
+- **The built page connects early** to VersaTiles for the workspace and to OpenFreeMap for the output pages
+  (`web/build.mjs`, by the entry's name; `web/test.mjs`).
+- **Browser checks refuse VersaTiles by default** (`scripts/route-local.mjs`, as they refuse OpenFreeMap on their
+  pages), so no check reaches the real tile server; a check's workspace falls back to the OpenFreeMap it fakes or
+  refuses, as before. `browser-basemap` routes it on its page; `TOBLER_BASEMAP_AS_IS=1` lets it through.
+- **Help:** `help/outputs.html` says which background map is where and its credits; watched against `js/basemap.js`.
+
+
 ## 19 Dec 2026: Figures as a tab and one Share action (U8, U9; Rob picked mock-up B)
 
 - **Figures** (`js/tabrules.js`, `js/ws/tabs.js`): Map | Report | Briefing | Data | Figures. `series.html?embed=1` in a

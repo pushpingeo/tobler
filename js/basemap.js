@@ -2,13 +2,13 @@
 // Figures, the map sheet, the briefing) reads it from here; before 19 Dec it was written out in five files.
 // A tile and style service is a data source (invariant 6 is about code): neither needs a key.
 export const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron";
-// VersaTiles' light grey style (U18, 19 Dec; "graybeard" is now called "gray"): OpenStreetMap in the Shortbread
-// schema, plus ESA WorldCover for land cover. Its UK opening tiles are about a twentieth of OpenFreeMap's. On trial
-// behind a switch; it becomes the default only after Rob has tried it in Safari.
+// VersaTiles' light grey style ("graybeard" is now called "gray"): OpenStreetMap in the Shortbread schema, plus ESA
+// WorldCover for land cover. Its UK opening tiles are about a fifteenth of OpenFreeMap's. The workspace's default
+// since 19 Dec (Rob, after trying it in Safari: "the lag is gone and it looks good"); on trial behind a switch before.
 export const VERSATILES = "https://tiles.versatiles.org/assets/styles/gray/style.json";
 
-// The style every page uses unless the workspace's switch says otherwise. The report's maps, Figures, the sheet and
-// the briefing stay on this (Rob to decide whether they follow the switch).
+// The style the outputs use: the report's maps, Figures, the sheet and the briefing stay on OpenFreeMap (Rob, 19 Dec:
+// they're what a consultant prints). Only the workspace's live map is VersaTiles.
 export const BASEMAP = OPENFREEMAP;
 
 export const BASEMAPS = {
@@ -16,11 +16,14 @@ export const BASEMAPS = {
   versatiles: { id: "versatiles", url: VERSATILES, name: "VersaTiles" },
 };
 
-// Which basemap the workspace opens on: `?basemap=versatiles` (or `openfreemap`) in the address wins for that visit,
-// then the saved setting (Settings → Advanced), then OpenFreeMap. Anything else reads as the default.
+// The workspace's own default; OpenFreeMap is where it falls back to (js/ws/map.js) when VersaTiles can't be reached.
+export const WORKSPACE_DEFAULT = "versatiles";
+
+// Which basemap the workspace opens on: `?basemap=openfreemap` (or `versatiles`) in the address wins for that visit,
+// then the saved setting (Settings → Advanced → Background map), then VersaTiles. Anything else reads as the default.
 export function workspaceBasemap(search = "", saved = null) {
   let asked = null;
   try { asked = new URLSearchParams(search).get("basemap"); } catch { /* not an address */ }
   const pick = [asked, saved].map((v) => String(v || "").toLowerCase()).find((v) => BASEMAPS[v]);
-  return BASEMAPS[pick || "openfreemap"];
+  return BASEMAPS[pick || WORKSPACE_DEFAULT];
 }

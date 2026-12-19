@@ -32,8 +32,9 @@ import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
 import { BASEMAPS, workspaceBasemap } from "../basemap.js";
 
-// The workspace's basemap (U18, 19 Dec): OpenFreeMap, or VersaTiles on trial (`?basemap=versatiles`, or Settings →
-// Advanced). Only this map follows the switch; the report, Figures, the sheet and the briefing stay on OpenFreeMap.
+// The workspace's basemap: VersaTiles by default since 19 Dec (Rob), OpenFreeMap by choice (`?basemap=openfreemap`, or
+// Settings → Advanced) or as the fallback. Only this map follows; the report, Figures, the sheet and the briefing stay
+// on OpenFreeMap (js/basemap.js).
 let base = BASEMAPS.openfreemap;
 // The basemap shown now, as setStyle's arguments (the service panel's map uses the same).
 export const basemapStyle = () => [base.url, labelsFor(base.id)];
@@ -58,7 +59,8 @@ function fallbackIfVisible() {
 
 async function useFallbackBasemap() {
   if (W.started || W.fellBack || map.isStyleLoaded()) return;
-  // VersaTiles on trial has no promise of service: if it fails, the usual basemap first, then the outline map.
+  // VersaTiles is community-run, with no promise of service: if it fails, OpenFreeMap, quietly (the person still has a
+  // full basemap); if that fails too, the outline map, said once as before.
   if (base.id !== "openfreemap") {
     base = BASEMAPS.openfreemap;
     clearTimeout(fallbackTimer);
@@ -67,7 +69,6 @@ async function useFallbackBasemap() {
     // loading before it applies the next, and a style that failed never does.
     map.setStyle(null, { diff: false });
     map.setStyle(...basemapStyle());
-    note("The VersaTiles background map couldn't be loaded, so the usual one is shown.");
     return;
   }
   W.fellBack = true;

@@ -1,6 +1,6 @@
-// Headless browser check of the workspace's basemap switch (U18, 19 Dec): OpenFreeMap by default; VersaTiles with
-// ?basemap=versatiles or the Settings switch (saved, applies on the next load); VersaTiles failing falls back to
-// OpenFreeMap and says so; both failing gives the plain outline map. Styles are faked (a background and an attributed
+// Headless browser check of the workspace's basemap (U18, 19 Dec): VersaTiles by default (since 19 Dec, Rob);
+// OpenFreeMap with ?basemap=openfreemap or the Settings choice (saved, applies on the next load); VersaTiles failing
+// falls back to OpenFreeMap quietly; both failing gives the plain outline map, said once. Styles are faked (a background and an attributed
 // source), so this proves the page's choice and fallback, not how the tiles look (scripts/measure-load.mjs and the
 // side-by-side screenshots do that). Desktop and phone.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-basemap.mjs [chrome path].
@@ -46,51 +46,56 @@ async function open(viewport, { query = "", saved = null, fail = [] } = {}) {
 
 for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
   let r = await open(viewport);
-  check(r.asked.join() === "ofm" && r.seen.bg === "#f0f0ee", `${label}: OpenFreeMap by default (${r.asked.join()})`);
-  check(/OpenFreeMap/.test(r.seen.credits), `${label}: OpenFreeMap's credit on the map`);
-  check(!r.errors.length, `${label}: default, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
-  await r.context.close();
-
-  r = await open(viewport, { query: "?basemap=versatiles" });
-  check(r.asked.join() === "vt" && r.seen.bg === "#f5f5f5", `${label}: ?basemap=versatiles opens on VersaTiles alone (${r.asked.join()})`);
+  check(r.asked.join() === "vt" && r.seen.bg === "#f5f5f5", `${label}: VersaTiles by default (${r.asked.join()})`);
   check(r.seen.projection !== "globe", `${label}: VersaTiles drawn flat, not as its globe (${r.seen.projection})`);
   check(/"name_en"/.test(r.seen.field), `${label}: VersaTiles' labels go through the Latin-only expression`);
   check(/ESA WorldCover/.test(r.seen.credits) && /OpenStreetMap/.test(r.seen.credits), `${label}: VersaTiles' credits (OpenStreetMap, ESA WorldCover) on the map: "${r.seen.credits.slice(0, 90)}"`);
   if (label === "phone") await r.page.screenshot({ path: "/tmp/basemap-switch-phone.png" });
-  check(!r.errors.length, `${label}: versatiles, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
+  check(!r.errors.length, `${label}: default, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
   await r.context.close();
 
-  // The Settings switch: ticking it saves the choice; the next load opens on VersaTiles.
+  r = await open(viewport, { query: "?basemap=openfreemap" });
+  check(r.asked.join() === "ofm" && r.seen.bg === "#f0f0ee", `${label}: ?basemap=openfreemap opens on OpenFreeMap alone (${r.asked.join()})`);
+  check(/OpenFreeMap/.test(r.seen.credits), `${label}: OpenFreeMap's credit on the map`);
+  check(!r.errors.length, `${label}: openfreemap, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
+  await r.context.close();
+
+  // The Settings choice: ticking it saves OpenFreeMap; the next load opens on it.
   r = await open(viewport);
   await r.page.evaluate(() => document.getElementById("gear").click());
-  const box = r.page.locator('#settings input[name="versatiles"]');
+  const box = r.page.locator('#settings input[name="openfreemap"]');
   await r.page.evaluate(() => { document.querySelector("#settings details.advanced").open = true; });
-  check(!(await box.isChecked()), `${label}: the Settings switch starts off`);
+  check(!(await box.isChecked()), `${label}: the OpenFreeMap choice starts off`);
   await box.check();
   const savedNow = await r.page.evaluate(() => localStorage.getItem("tobler.basemap"));
-  check(savedNow === "versatiles", `${label}: ticking it saves the choice (${savedNow})`);
+  check(savedNow === "openfreemap", `${label}: ticking it saves the choice (${savedNow})`);
   if (label === "desktop") await r.page.screenshot({ path: "/tmp/basemap-settings-desktop.png" });
+  await box.uncheck();
+  check((await r.page.evaluate(() => localStorage.getItem("tobler.basemap"))) === null, `${label}: unticking forgets it`);
+  await r.context.close();
+  r = await open(viewport, { saved: "openfreemap" });
+  check(r.asked.join() === "ofm", `${label}: saved, the next load opens on OpenFreeMap (${r.asked.join()})`);
+  await r.page.evaluate(() => document.getElementById("gear").click());
+  check(await r.page.locator('#settings input[name="openfreemap"]').isChecked(), `${label}: Settings shows it on`);
+  await r.context.close();
+  r = await open(viewport, { query: "?basemap=versatiles", saved: "openfreemap" });
+  check(r.asked.join() === "vt", `${label}: ?basemap=versatiles wins over the saved setting (${r.asked.join()})`);
   await r.context.close();
   r = await open(viewport, { saved: "versatiles" });
-  check(r.asked.join() === "vt", `${label}: saved, the next load opens on VersaTiles (${r.asked.join()})`);
-  await r.page.evaluate(() => document.getElementById("gear").click());
-  check(await r.page.locator('#settings input[name="versatiles"]').isChecked(), `${label}: Settings shows it on`);
-  await r.context.close();
-  r = await open(viewport, { query: "?basemap=openfreemap", saved: "versatiles" });
-  check(r.asked.join() === "ofm", `${label}: ?basemap=openfreemap wins over the saved setting (${r.asked.join()})`);
+  check(r.asked.join() === "vt", `${label}: a choice saved during the trial still opens on VersaTiles (${r.asked.join()})`);
   await r.context.close();
 
-  // VersaTiles fails: OpenFreeMap, said once.
-  r = await open(viewport, { query: "?basemap=versatiles", fail: ["vt"] });
+  // VersaTiles fails: OpenFreeMap, quietly (the person still has a full basemap).
+  r = await open(viewport, { fail: ["vt"] });
   check(r.asked.join() === "vt-failed,ofm" && r.seen.bg === "#f0f0ee", `${label}: VersaTiles failing falls back to OpenFreeMap (${r.asked.join()}; background ${r.seen.bg})`);
-  check(/VersaTiles background map couldn't be loaded/.test(r.seen.notes), `${label}: and says so`);
+  check(!/couldn't be loaded/.test(r.seen.notes), `${label}: and says nothing, as the map is whole`);
   check(!r.errors.length, `${label}: fallback, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
   await r.context.close();
 
-  // Both fail: the plain outline map, as before.
-  r = await open(viewport, { query: "?basemap=versatiles", fail: ["vt", "ofm"] });
+  // Both fail: the plain outline map, said once, as before.
+  r = await open(viewport, { fail: ["vt", "ofm"] });
   check(r.seen.land || r.seen.bg === "#dce7ea", `${label}: both failing gives the plain outline map (${r.asked.join()})`);
-  check(/plain outline map/.test(r.seen.notes), `${label}: and says so`);
+  check((r.seen.notes.match(/plain outline map/g) || []).length === 1, `${label}: and says so once`);
   await r.context.close();
 }
 

@@ -31,7 +31,12 @@ const SKILLS_URL = /tobler-api[^/]*\/skills$/;
 // "screens" in the digest were browser checks). A check that reads its logs routes them on its page, which wins.
 const LOGS_URL = /tobler-api[^/]*\/logs$/;
 const logs = (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"ok":true}' });
-const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); await ctx.route(LOGS_URL, logs); };
+// VersaTiles (the workspace's basemap since 19 Dec) is refused, as the checks refuse OpenFreeMap on their pages, so a
+// check's workspace falls back as it did before: to OpenFreeMap, which the check fakes or refuses. A check that wants
+// VersaTiles routes it on its page, which wins (browser-basemap). TOBLER_BASEMAP_AS_IS=1 lets it through.
+const VERSATILES = /^https:\/\/tiles\.versatiles\.org\//;
+const routes = async (ctx) => { await ctx.route("http://localhost:8000/**", serve); await ctx.route(SKILLS_URL, skills); await ctx.route(LOGS_URL, logs);
+  if (!process.env.TOBLER_BASEMAP_AS_IS) await ctx.route(VERSATILES, (r) => r.abort()); };
 // Chromium and WebKit (Safari's engine, 8 Dec) both get the local routes.
 for (const engine of [chromium, webkit]) {
   const launch = engine.launch.bind(engine);

@@ -2,7 +2,7 @@
 // labels (js/basemaplabels.js).
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { BASEMAP, OPENFREEMAP, VERSATILES, BASEMAPS, workspaceBasemap } from "../js/basemap.js";
+import { BASEMAP, OPENFREEMAP, VERSATILES, BASEMAPS, WORKSPACE_DEFAULT, workspaceBasemap } from "../js/basemap.js";
 import { latinOnlyShortbread, labelsFor, latinLabels } from "../js/basemaplabels.js";
 
 // One owner: no other page script writes a basemap style address.
@@ -12,16 +12,18 @@ for (const dir of ["js", "js/ws"]) {
     assert.ok(!/tiles\.(openfreemap|versatiles)\.org\/[a-z]*\/?styles/.test(src), `${dir}/${f} writes a basemap style address; read it from js/basemap.js`);
   }
 }
-assert.equal(BASEMAP, OPENFREEMAP, "OpenFreeMap stays the default until Rob has tried VersaTiles");
+assert.equal(BASEMAP, OPENFREEMAP, "the outputs (report, Figures, sheet, briefing) stay on OpenFreeMap (Rob, 19 Dec)");
+assert.equal(WORKSPACE_DEFAULT, "versatiles", "the workspace's live map is VersaTiles (Rob, 19 Dec)");
 
-// The switch: the address wins, then the saved setting, then OpenFreeMap.
-assert.equal(workspaceBasemap("", null), BASEMAPS.openfreemap);
-assert.equal(workspaceBasemap("?basemap=versatiles", null).url, VERSATILES);
-assert.equal(workspaceBasemap("?basemap=VersaTiles&x=1", null).id, "versatiles");
-assert.equal(workspaceBasemap("", "versatiles").id, "versatiles");
-assert.equal(workspaceBasemap("?basemap=openfreemap", "versatiles").id, "openfreemap", "the address wins over the setting");
-assert.equal(workspaceBasemap("?basemap=nonsense", null).id, "openfreemap");
-assert.equal(workspaceBasemap("?basemap=nonsense", "versatiles").id, "versatiles", "a word it doesn't know falls through");
+// The switch: the address wins, then the saved setting, then VersaTiles.
+assert.equal(workspaceBasemap("", null), BASEMAPS.versatiles);
+assert.equal(workspaceBasemap("", null).url, VERSATILES);
+assert.equal(workspaceBasemap("?basemap=openfreemap", null).id, "openfreemap");
+assert.equal(workspaceBasemap("?basemap=OpenFreeMap&x=1", null).id, "openfreemap");
+assert.equal(workspaceBasemap("", "openfreemap").id, "openfreemap", "the Settings choice");
+assert.equal(workspaceBasemap("?basemap=versatiles", "openfreemap").id, "versatiles", "the address wins over the setting");
+assert.equal(workspaceBasemap("?basemap=nonsense", null).id, "versatiles");
+assert.equal(workspaceBasemap("?basemap=nonsense", "openfreemap").id, "openfreemap", "a word it doesn't know falls through");
 
 // VersaTiles: ["get", "name"] becomes Latin only; the globe and sky go; everything else is as it came.
 const style = {
