@@ -433,7 +433,10 @@ export function paintRun(entry) {
     // Under the flag: its topic in words (people think "heritage", not a colour) and, with a severity, the confidence.
     const sub = el("span", null, "sub");
     sub.append(el("span", f.linkage ? `${topicInfo(f.theme).short} · ${f.linkage.rating} linkage` : topicInfo(f.theme).short, "th"));
-    if (rel) sub.append(document.createTextNode(" · "), el("span", relevanceLine(rel, U.dist), "rl"));
+    // The relevance line said the title over again on the row ("Nationally designated sites: Linlithgow Loch SSSI (along
+    // the site boundary…)" under "Nationally designated sites (Linlithgow Loch SSSI) along the site boundary…"; U5,
+    // 19 Dec): it opens with the flag, first in its body, and the row keeps the title, badge, topic and next step.
+    if (rel) { /* in the body, below */ }
     else if (f.severity) sub.append(document.createTextNode(" · "), el("span", `${f.confidence} confidence${f.confidence_capped ? " (capped)" : ""}`, "cw"));
     risk.append(sub);
     const badge = rel ? el("span", REL[rel.class]?.badge || rel.class, "rel") : el("span", f.severity || f.confidence, f.severity ? "sev" : "conf");
@@ -449,7 +452,8 @@ export function paintRun(entry) {
     s.title = rel ? `${REL[rel.class]?.badge}: ${REL[rel.class]?.words}` : `${f.severity ? `Severity ${f.severity}, ` : ""}confidence ${f.confidence}`;
     const body = el("div", null, "body");
     if (rel) {
-      body.append(el("p", `${topicInfo(f.theme).label}. ${f.why || ""}`, "why"));
+      const where = el("p", null, "where"); where.append(el("span", relevanceLine(rel, U.dist), "rl")); body.append(where);
+      body.append(el("p", f.why || "", "why"));
       const src = sourceNote(f);
       if (src) body.append(el("p", src, "srcnote"));
     } else body.append(el("p", `${topicInfo(f.theme).label}.${f.severity ? ` Severity ${f.severity}, confidence ${f.confidence}.` : ""} ${f.why || ""}${f.confidence_capped ? ` (Confidence ${f.confidence_capped}.)` : ""}`, "why"));

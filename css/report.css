@@ -68,7 +68,8 @@ table.checks .src-inline { display: none; }
 .gaps h3 { margin-top: 10px; }
 .gaps ul, .sources ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
 .method p, .sources p { margin: 0 0 6px; font-size: 13.5px; }
-.disclaimer { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--ink-2); }
+/* Read as a note, not fine print (U5, 19 Dec). */
+.disclaimer { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13.5px; line-height: 1.5; color: var(--ink); }
 .made { font-size: 12px; color: var(--ink-2); }
 
 .map-label { font: 600 11px/1 var(--font); color: var(--ink); background: #fff; border: 1.5px solid var(--ink); border-radius: 9px; padding: 3px 6px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
