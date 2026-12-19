@@ -30,8 +30,9 @@ await test("screen ordered by relevance: the headline is the summary of what's o
     headline: { flags: 4, direct: 2, direct_names: ["Listed buildings", "Flood zones"], in_range: 2, beyond_range: 0, checks: 40, not_checked: 7, not_checked_must: 0 } });
   const t = screenReply(rec);
   clean(t); short(t);
-  assert.match(t, /^\*\*Constraints screen of Oracle campus, Linlithgow \(R1\)\.\*\* On the site or at its edge: Listed buildings and flood zones\. 2 more flags within range\. 7 of 40 checks couldn't be answered\.\n\nThe card above/);
-  assert.ok(!/4 flags\./.test(t), "the headline counts them");
+  assert.match(t, /^\*\*Constraints screen of Oracle campus, Linlithgow \(R1\)\.\*\* 4 flags\. 2 of 5 checks not checked, 1 of them a must-check\.\n\nThe card above/);
+  // These stub flags carry no class, so the headline counts them and says nothing of where they sit (U14, 19 Dec).
+  assert.ok(!/none on the site|further out/.test(t), t);
 });
 
 await test("screen on a search area, with a decision changed in code", () => {

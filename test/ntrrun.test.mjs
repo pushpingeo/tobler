@@ -351,7 +351,7 @@ await test("screen_site from the conversation: needs a place, runs sealed, retur
   // was never fetched, so that flag isn't raised.
   assert.equal(out.flags, 1);
   assert.equal(out.by_confidence, undefined, "a screen has no confidence counts (package E)");
-  assert.match(out.headline, /^On the site or at its edge: /);
+  assert.match(out.headline, /^1 flag: .*\. \d+ of \d+ checks not checked|^1 flag: .*All \d+ checks answered/);
   assert.equal(out.top_flags[0].relevance, "on_site");
   assert.match(out.distances, /each check looks out its own distance/);
   assert.equal(out.asset, "offshore oil or gas field (assumed)");

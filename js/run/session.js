@@ -11,7 +11,7 @@ import { evidenceOf } from "./reassess.js";
 import { WORKFLOWS, workflowOf } from "../workflows/index.js";
 import { elevationLine } from "../elevation.js";
 import { gapWords } from "../gaps.js";
-import { headlineText, isRelevanceRun, relevanceLine, riskLine, sourceNote } from "../relevance.js";
+import { headlineFor, isRelevanceRun, relevanceLine, riskLine, sourceNote } from "../relevance.js";
 import { nearestOfEach } from "../nearestofeach.js";
 import { offerFor } from "../bringin.js";
 import { layersForRun } from "../placelayers.js";
@@ -290,7 +290,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       return {
         run: r.id, site: r.site.name, ...(CC.experimentalLine(r.config) ? { experimental: CC.experimentalLine(r.config) } : {}), scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", asset: r.site.asset_label, stage: r.site.stage, distances: runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), assessed_within_km: r.assessed_within_km,
         ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
-        ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineText(r.headline) } : {}),
+        ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineFor(r) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f, { terms: true }) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
           evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })),

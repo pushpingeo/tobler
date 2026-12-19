@@ -245,7 +245,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     valuetext: document.querySelector(".run input[type=range]").getAttribute("aria-valuetext"),
     onMap: window.__ws.map.getSource("findings")._data.features.length,
     hl: window.__ws.map.getSource("hl")._data.features?.length ?? 0,
-    checked: document.querySelector(".run .checked summary").textContent,
+    sourcesOnCard: !!document.querySelector(".run .checked"),
     gaps: document.querySelector(".run .gaps summary").textContent,
     gapHeads: [...document.querySelectorAll(".run .gaps .gap-head")].map((e) => e.textContent),
     gapText: document.querySelector(".run .gaps")?.textContent || "",
@@ -269,7 +269,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // The seabird flag cites regional knowledge, nothing the run found, so it isn't raised (25 Nov): two flags.
   check(s.flags.length === 2 && /pipelines/.test(s.flags[0]), `${label}: two flags, high first; the untraced one isn't raised (${s.flags[0]})`);
   // A screen leads with its headline, written in code (package E): no decision word, no rating.
-  check(/^On the site or at its edge: .*\d+ of \d+ checks couldn't be answered|^On the site or at its edge: .*All \d+ checks answered/.test(s.decision) && !/progress|major issue|severity|confidence/i.test(s.decision), `${label}: headline first on the card (${s.decision.slice(0, 120)})`);
+  check(/^\d+ flags?[:,] .*(\d+ of \d+ checks not checked[^.]*|All \d+ checks answered)\./.test(s.decision) && !/progress|major issue|severity|confidence|nothing else|not flagged|findings|sources|couldn't/i.test(s.decision) && !s.sourcesOnCard, `${label}: headline first on the card, one sentence with no counts of features; no "Sources read" on the card (${s.decision.slice(0, 160)})`);
   check(/^F-01/.test(s.flags[0]) && /F-02/.test(s.flags[1]), `${label}: findings numbered F-01 to F-02`);
   // Bring in a layer after the run (plan item 1, 26 Nov): the screen's analyst had no tools, the reply offered the wreck
   // layer the analyst named in look_for, and nothing was fetched until the button.
@@ -429,7 +429,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(s.mask === 1 && s.rings > 0, `${label}: short of the furthest reach the map is dimmed beyond the slider's distance, rings kept (mask ${s.mask}, rings ${s.rings})`);
   check(/1 is greyed: its evidence is all beyond 1 km\./.test(s.staleLine), `${label}: the greyed flag's reason is in words (${s.staleLine})`);
   // One sentence and one slider (1 Dec, night): the count, how far, how many are on the site; the wide area isn't counted.
-  check(/^1 finding within 1 km/.test(s.line) && s.onsite === "1 on site" && s.valuetext === "1 finding within 1 km", `${label}: the filter is one sentence: count, distance, how many on site (${s.line})`);
+  check(/^Showing what was found within 1 km$/.test(s.line.trim()) && s.onsite === "" && s.valuetext === "Showing what was found within 1 km", `${label}: the filter says how far the map shows, with no count (U14) (${s.line})`);
   check(s.noScope && !/Nearest|wide area/.test(s.line) && s.ends === "On site50 km", `${label}: no scope buttons and no small text; the slider runs from "On site" to the furthest reach (${s.ends})`);
   // Checks (plan item 1): UK waters, so the UK's own layers (24 Nov) beside the EU's; one SPA layer down; the run's
   // active faults (global, 24 Nov coverage drive) put Hazards in too;
@@ -529,7 +529,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: "Show all findings" brings every finding back`);
   await keyName.click();
   await page.evaluate(() => { document.querySelector(".maplibregl-popup")?.remove(); });
-  check(/^What still needs checking: \d+ not checked, 1 no data, 2 caveats$/.test(s.gaps) && /Not raised as a flag.*Seabird colonies/.test(s.gapText || "") && s.gapHeads.join("|") === "Not checked: check these yourself|No data here: may need a site visit or a local source|Assumptions and caveats", `${label}: what still needs checking, grouped (${s.gaps}; ${s.gapHeads.join(", ")})`);
+  check(/^What still needs checking: \d+ checks? not checked, 3 more that no check covers, 1 no data, 2 caveats$/.test(s.gaps) && /Not raised as a flag.*Seabird colonies/.test(s.gapText || "") && s.gapHeads.join("|") === "Not checked: check these yourself|No data here: may need a site visit or a local source|Assumptions and caveats", `${label}: what still needs checking, grouped (${s.gaps}; ${s.gapHeads.join(", ")})`);
   check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); const i = (k) => order.indexOf(k); return !document.querySelector(".run .gaps").open && !!document.querySelector(".run .gaps summary .nc-count") && /not checked|couldn't be answered/.test(c.querySelector(".decision").textContent) && i("decision") < i("edit") && i("edit") < i("reach") && i("reach") < i("flags") && i("flags") < i("checks") && i("checks") < i("gaps") && document.querySelector(".run .flag .th")?.textContent.length > 2 && !!document.querySelector(".run .flag summary .chev"); }), `${label}: the card's order is headline, report, distance filter, flags, checks, then what wasn't checked, folded with its count picked out; each flag names its topic and shows it opens`);
   check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]') && !document.querySelector(".run .more")), `${label}: short disclaimer on the card; no download or More on the card (data is on the report's toolbar)`);
   await page.evaluate(() => { document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
@@ -569,7 +569,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(300);
   s = await st();
   check(s.out === "on site" && s.onMap === 2 && s.mask === 1 && s.rings === 0 && s.sliderShown, `${label}: slider at its first stop: 1 finding and the wide area, outside dimmed, no rings, slider still there (${s.onMap}, mask ${s.mask}, rings ${s.rings})`);
-  check(/^1 finding on site$/.test(s.line.trim()) && s.onsite === "" && s.stale && s.staleText === "Re-assess inside the area", `${label}: on-site wording and re-assess offer (${s.line}; ${s.staleText})`);
+  check(/^Showing what was found on site$/.test(s.line.trim()) && s.onsite === "" && s.stale && s.staleText === "Re-assess inside the area", `${label}: on-site wording and re-assess offer (${s.line}; ${s.staleText})`);
   await page.screenshot({ path: `/tmp/run-card-${label}-4-inside.png` });
   await page.locator(".run .reach").screenshot({ path: `/tmp/run-card-${label}-reach-inside.png` });
   await page.click(".run [data-op=reassess]");
@@ -655,7 +655,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     rings: window.__ws.map.getSource("rings")._data.features.length,
   }));
   check(/inside the area only/.test(s.note) && !s.scope && !s.sliderShown && /^Inside the area only/.test(s.dists), `inside screen: card says so, no slider (${s.note.slice(0, 50)})`);
-  check(/^1 finding inside the area or touching its edge$/.test(s.line.trim()), `inside screen: the count sentence (${s.line})`);
+  check(/^Showing what was found inside the area or touching its edge$/.test(s.line.trim()), `inside screen: the filter's sentence, no count (${s.line})`);
   check(s.onMap === 2 && s.mask === 1 && s.rings === 0, `inside screen: only the on-site finding and the wide area, outside dimmed, no rings (${s.onMap}, ${s.mask}, ${s.rings})`);
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "/tmp/run-card-inside-screen.png" });

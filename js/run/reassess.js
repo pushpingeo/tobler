@@ -5,7 +5,7 @@ import * as U from "../units.js";
 import { applySearchArea, reword, whereText } from "../siterole.js";
 import { bandOf, isArea, roomy, screenPrompt } from "../ntrrun.js";
 import { budgetLines } from "../areabudget.js";
-import { headlineOf, headlineText, isRelevanceRun, riskLine } from "../relevance.js";
+import { headlineOf, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
 import { isLegacy, kmText, reachLine, runDistancesLine } from "../reach.js";
 import { lineKeys } from "../lines.js";
 import { netWords } from "../developable.js";
@@ -111,7 +111,7 @@ export function headline(record) {
   return {
     run: r.id, site: r.site.name, ...(CC.experimentalLine(r.config) ? { experimental: CC.experimentalLine(r.config) } : {}), scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", distances: r.extent === "inside" ? "none (inside the area only)" : runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), ...(r.reach?.not_used?.length ? { not_used: r.reach.not_used.map((n) => n.line) } : {}), asset: `${r.site.asset_label}${r.site.asset_assumed ? " (assumed)" : ""}`, stage: r.site.stage,
     ...(r.decision ? { decision: r.decision.value } : {}),
-    flags: r.flags.length, ...(rel ? { headline: headlineText(r.headline) } : { by_confidence: byConf }),
+    flags: r.flags.length, ...(rel ? { headline: headlineFor(r) } : { by_confidence: byConf }),
     top_flags: r.flags.slice(0, 5).map((f) => ({ id: f.id, risk: riskLine(f, U.dist), ...(rel ? { relevance: f.relevance?.class || null } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), theme: f.theme, nearest_km: f.nearest_km })),
     evidence_features: evidenceOf(record).length, sources_checked: r.checked.length, not_checked: notChecked.map((c) => c.dataset).slice(0, 6), gaps: r.data_gaps.length,
     ...(r.parse_error ? { problem: r.parse_error } : {}),

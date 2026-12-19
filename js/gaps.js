@@ -23,6 +23,7 @@ const ID = String.raw`E\d+(?:\s*[–—-]\s*E?\d+)?`;
 const ID_ONLY = new RegExp(String.raw`^\s*(?:(?:evidence|ids?)\s+)?${ID}(?:\s*(?:,|;|&|and)\s*${ID})*\s*$`, "i");
 export const gapWords = (line) => String(line ?? "").replace(/\s*\(([^()]*)\)/g, (all, inner) => (ID_ONLY.test(inner) ? "" : all));
 
+const STOP = new Set(["with", "from", "that", "this", "their", "there", "these", "other", "some", "near", "site"]);
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // Sources the tools couldn't check always go first under "couldn't check": the tools' record decides what wasn't
@@ -31,23 +32,41 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").tr
 // names one of those datasets is the same fact twice, so it's dropped; any other line naming it stays, under its own
 // kind, so a contradiction shows rather than hides.
 // also: lines that go first under "couldn't check" (the topics nothing checks yet, from js/checks.js noCheckGap).
-export function groupGaps(dataGaps = [], checked = [], also = []) {
-  const out = { couldnt: also.filter(Boolean), nodata: [], caveat: [] };
+export function groupGaps(dataGaps = [], checked = [], also = [], notCheckedLabels = []) {
+  const extraAlso = also.filter(Boolean);
+  const out = { couldnt: [...extraAlso], nodata: [], caveat: [], beyond_checks: extraAlso.length };
   const lines = dataGaps.map(gapWords).filter((g) => g.trim());
-  const names = [];
+  const names = notCheckedLabels.map(norm).filter((n) => n.length >= 8);
+  const toolText = [];
   for (const c of checked.filter((x) => x.result === "not checked")) {
     const name = norm(c.dataset);
     const head = name.split(" ").slice(0, 3).join(" ");
     if (name) names.push(name, ...(head.length >= 8 ? [head] : []));
+    toolText.push(norm(`${c.dataset} ${c.why || ""}`));
     // First sentence of the reason (not cut at "e.g."); the publisher only when the title doesn't already carry one.
     const why = c.why ? String(c.why).split(/(?<=\w{2}\.)\s+(?=[A-Z])/)[0] : "";
     const pub = c.publisher && !/\(/.test(c.dataset) ? ` (${c.publisher})` : "";
     out.couldnt.push(`${c.dataset}${pub}${why ? `: ${why.length > 160 ? `${why.slice(0, 159).trim()}…` : why}` : ""}`);
   }
+  // An analyst's "X not checked" line whose X the tools' own line already names (in its title or its reason) is the
+  // same gap twice (U14, 19 Dec: Granary listed peat and Local Landscape Areas twice, so the card said 8 not checked
+  // beside the Checks line's 6).
+  const subject = (g) => { const m = norm(g).match(/^(.{8,}?) (?:were |was |is |are )?not checked\b/); return m ? m[1] : null; };
+  // Or every word of X (stemmed, so "bodies" meets "body") is in one tool line: "Water bodies and watercourses not
+  // checked" beside the tools' "water body" and "watercourse" lines. All words in one line, so a gap no check covers
+  // (Key Biodiversity Areas, protected species) isn't hidden by a stray word elsewhere.
+  const stem = (w) => w.replace(/ies$/, "y").replace(/(?<!s)s$/, "");
+  const words = (t) => t.split(" ").filter((w) => w.length >= 4 && !STOP.has(w)).map(stem);
+  const toolWords = toolText.map((t) => new Set(t.split(" ").map(stem)));
+  const oneLine = (part) => { const ws = words(part); return ws.length > 0 && toolWords.some((t) => ws.every((w) => t.has(w))); };
+  // "A and B" names two things: each must be one tool line's.
+  const sameWords = (sub) => sub.split(/ and /).every(oneLine);
   for (const g of lines) {
     const kind = gapKind(g);
-    if (kind === "couldnt" && names.some((n) => norm(g).includes(n))) continue;
+    const sub = kind === "couldnt" ? subject(g) : null;
+    if (kind === "couldnt" && (names.some((n) => norm(g).includes(n)) || (sub && (toolText.some((t) => t.includes(sub)) || sameWords(sub))))) continue;
     out[kind].push(g);
+    if (kind === "couldnt") out.beyond_checks++;
   }
   return out;
 }
@@ -61,9 +80,14 @@ export const GAP_GROUPS = [
 
 // "What still needs checking: 2 not checked, 3 no data, 1 caveat" ("not checked" since 2 Dec: the product's own words,
 // and what the folded title at the foot of the card has to say).
-export function gapSummary(groups) {
+export function gapSummary(groups, { checksNotChecked = null } = {}) {
   const bits = [];
-  if (groups.couldnt.length) bits.push(`${groups.couldnt.length} not checked`);
+  // Counted as the Checks line counts (U14, Rob 19 Dec: the two numbers must agree): checks not checked, then the gaps
+  // no check covers (topics with no check yet, and what the analyst named beyond the checks), each said for what it is.
+  if (checksNotChecked != null) {
+    if (checksNotChecked) bits.push(`${checksNotChecked} check${checksNotChecked === 1 ? "" : "s"} not checked`);
+    if (groups.beyond_checks) bits.push(`${groups.beyond_checks} more that no check covers`);
+  } else if (groups.couldnt.length) bits.push(`${groups.couldnt.length} not checked`);
   if (groups.nodata.length) bits.push(`${groups.nodata.length} no data`);
   if (groups.caveat.length) bits.push(`${groups.caveat.length} caveat${groups.caveat.length === 1 ? "" : "s"}`);
   return bits.length ? `What still needs checking: ${bits.join(", ")}` : "What still needs checking: nothing flagged";

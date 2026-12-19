@@ -3,7 +3,7 @@
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
 import { runJoins, entityGroups, landItselfTopics } from "./joins.js";
-import { CLASSES, sourceNote, headlineText, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
+import { CLASSES, sourceNote, headlineFor, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
@@ -145,13 +145,13 @@ export function sourcesOf(record) {
   return [...seen.values()].sort((a, b) => a.dataset.localeCompare(b.dataset));
 }
 
-export const gapsOf = (run) => groupGaps(run.data_gaps || [], run.checked || [], [noCheckGap(run)]);
+export const gapsOf = (run) => groupGaps(run.data_gaps || [], run.checked || [], [noCheckGap(run)], (run.checks || []).filter((c) => c.state === "not_checked").map((c) => c.label));
 // The checks table (null for runs from before checks): the table a consultant would otherwise build by hand.
 export const checksOf = (run, units = "metric") => checksView(run, units);
 
 export function decisionText(run) {
   // A screen leads with its headline, written in code; "insufficient evidence" is its only decision (Rob, 27 Nov).
-  if (isRelevanceRun(run)) return { head: headlineText(run.headline), why: run.decision ? `${cap(run.decision.value)}: ${run.decision.why}` : "", headline: true };
+  if (isRelevanceRun(run)) return { head: headlineFor(run), why: run.decision ? `${cap(run.decision.value)}: ${run.decision.why}` : "", headline: true };
   return run.decision ? { head: `${cap(run.decision.value)}.`, why: [run.decision.why, run.decision.changed ? `Set by Tobler's rules, ${run.decision.changed}.` : ""].filter(Boolean).join(" ") } : null;
 }
 

@@ -193,7 +193,7 @@ const rec19 = JSON.parse(fs.readFileSync(new URL("size-keeps-R19.json", dir))).r
 }
 test("the reply is the headline and a pointer to the card above, with no rating (Rob, 27 Nov: short for a phone)", () => {
   const t = screenReply(rec19);
-  assert.match(t, /^\*\*Constraints screen of Learielaw BESS, near Broxburn \(R1\)\.\*\* On the site or at its edge: Surface water flooding, farmland grade and main roads\. 4 more flags within range\./);
+  assert.match(t, /^\*\*Constraints screen of Learielaw BESS, near Broxburn \(R1\)\.\*\* 7 flags: 3 on the site or at its edge \(surface water flooding, farmland grade and main roads\) and 4 further out\. Also found on the site, not raised as flags: radon potential\. 6 of 39 checks not checked\./);
   assert.match(t, /\n\nThe card above has the flags, their evidence and what wasn't checked\. Ask me about any flag\.$/);
   assert.ok(!/major issue|severity|confidence|most serious/i.test(t), t);
 });
@@ -207,7 +207,7 @@ test("the report's rows carry the class and source note; its decision line is th
   assert.match(rows[3].source_note, /^Source: OpenStreetMap: pipelines/);
   assert.equal(rows[3].severity, undefined);
   const d = decisionText(rec19.tobler_run);
-  assert.ok(d.headline && /^On the site or at its edge/.test(d.head));
+  assert.ok(d.headline && /^7 flags: 3 on the site or at its edge/.test(d.head));
 });
 test("the share link keeps the order, the headline and each flag's class", () => {
   const slim = slimRun(rec19).tobler_run;

@@ -1,7 +1,7 @@
 // Plays a list of requests through the workspace's analyst (same skill, tools and turn loop as the page),
 // with the atlas on, and prints each conversation. For finding problems by using it, not for scoring.
 // Each line of REQUESTS is one conversation; " >> " separates follow-up turns.
-import { headlineText } from "../js/relevance.js";
+import { headlineFor } from "../js/relevance.js";
 import { readFileSync } from "node:fs";
 import * as turf from "@turf/turf";
 import * as R from "../js/reference.js";
@@ -114,7 +114,7 @@ for (const conv of convs) {
       console.log(`   [RUN CARD ${r.id}: ${r.site.name}; ${r.site.asset_label}${r.site.asset_assumed ? " (assumed)" : ""}${r.site.asset_from ? ` (from ${JSON.stringify(r.site.asset_from)})` : ""}; ${r.site.footprint}; ${r.reach ? `${r.reach.scale}: ${r.reach.range}; furthest ${r.reach.furthest_km} km${r.reach.changes?.length ? `; changed: ${r.reach.changes.map((c) => c.line).join("; ")}` : ""}${r.reach.not_used?.length ? `; not used: ${r.reach.not_used.map((n) => n.line).join("; ")}` : ""}` : "old distances"}]`);
       if (r.replaces) console.log(`     REPLACES ${r.replaces.run}: ${r.replaces.why}`);
       if (r.sea) console.log(`     SEA ${JSON.stringify(r.sea).slice(0, 900)}`);
-      console.log(`     DECISION: ${r.decision ? `${r.decision.value} (${r.decision.why})` : "none given"}${r.headline ? ` | HEADLINE: ${headlineText(r.headline)}` : ""}`);
+      console.log(`     DECISION: ${r.decision ? `${r.decision.value} (${r.decision.why})` : "none given"}${r.headline ? ` | HEADLINE: ${headlineFor(r)}` : ""}`);
       for (const f of r.flags) console.log(`     ${f.id} ${f.relevance ? f.relevance.class.toUpperCase() : `${f.severity ? `sev ${f.severity}, ` : ""}${String(f.confidence || "").toUpperCase()}`} [${f.theme}]${f.next_step ? ` next: ${f.next_step} |` : ""} ${f.risk} | nearest ${f.nearest_km} km | evidence ${f.traced} traced, ${f.untraced} not traced: ${f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (untraced)"}`).join("; ").slice(0, 400)}`);
       console.log(`     checked: ${r.checked.map((c) => `${c.dataset} → ${c.result}${c.count ? ` ${c.count}` : ""}`).join("; ").slice(0, 900)}`);
       // Every check's answer, in full, so two runs can be compared check by check (7 Dec).

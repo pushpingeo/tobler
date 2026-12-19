@@ -16,8 +16,8 @@ import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
 import { checksView, noCheckGap } from "../checks.js";
 import * as U from "../units.js";
 import { experimentalLine } from "../countryconfig.js";
-import { whereWords, meetsSite } from "../relation.js";
-import { CLASSES as REL, relevanceLine, sourceNote, headlineText, isRelevanceRun, riskLine } from "../relevance.js";
+import { whereWords } from "../relation.js";
+import { CLASSES as REL, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
 import { runDistancesLine, sliderSteps, changesLine } from "../reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "../disclaimer.js";
 import { seaShort, seaMatters } from "../seavalues.js";
@@ -405,7 +405,7 @@ function showLinkToCopy(where, url) {
 // A summary line with its "N not checked" picked out in the gap colour, so a folded section still shows it.
 function ncWords(node, text) {
   const span = el("span");
-  String(text).split(/(\d+ not checked)/).forEach((part) => span.append(/^\d+ not checked$/.test(part) ? el("span", part, "nc-count qual q-nc") : document.createTextNode(part)));
+  String(text).split(/(\d+ (?:checks? )?not checked)/).forEach((part) => span.append(/^\d+ (?:checks? )?not checked$/.test(part) ? el("span", part, "nc-count qual q-nc") : document.createTextNode(part)));
   node.replaceChildren(span);
 }
 export function paintRun(entry) {
@@ -489,7 +489,7 @@ export function paintRun(entry) {
   else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? (r.analyst_why ? `The analyst couldn't judge this screen: ${r.analyst_why} Every check's answer is below and on the map.` : "The analyst is switched off in Settings, so no flags were judged. Every check's answer is below and on the map.") : "No flags raised. See what still needs checking below.", "flag note"));
   // What a folded card keeps under its header: the headline, the budget's summary or the decision.
   { const fl = card.querySelector(".fold-line");
-    const line = r.interim ? "Checks read; the analyst is judging them." : r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineText(r.headline) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
+    const line = r.interim ? "Checks read; the analyst is judging them." : r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineFor(r, { dist: U.dist }) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
     fl.textContent = line; fl.hidden = !line; }
   // The decision first (from the ESIA read, 20 Nov): what the screen suggests, in the analyst's words, and why.
   const dec = card.querySelector(".decision");
@@ -502,7 +502,7 @@ export function paintRun(entry) {
     dec.title = "Measured in code. The flags come from the analyst and arrive when it's done.";
   } else if (isRelevanceRun(r)) {
     dec.hidden = false;
-    dec.replaceChildren(document.createTextNode(headlineText(r.headline)),
+    dec.replaceChildren(document.createTextNode(headlineFor(r, { dist: U.dist })),
       ...(r.decision ? [el("span", ` ${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}: ${r.decision.why}`, "changed")] : []));
     dec.title = "Written in code from how each flag's evidence sits against the site. A screen, not a decision to build: see the disclaimer.";
   } else {
@@ -529,20 +529,14 @@ export function paintRun(entry) {
         : `Distances from the site's edge: ${runDistancesLine(r)}.`);
   dists.querySelector(".why-dists").textContent = why;
   dists.classList.toggle("no-why", !why || r.extent === "inside" || (entry.area && r.assessed_within_km === 0));
-  const checked = card.querySelector(".checked");
-  const nc = r.checked.filter((c) => c.result === "not checked");
-  ncWords(checked.querySelector("summary"), `Sources read: ${r.checked.length}${nc.length ? `, ${nc.length} not checked` : ""} (a check can read more than one)`);
-  checked.querySelector("ul").replaceChildren(...r.checked.map((c) => {
-    const li = setMarked(el("li"), `${c.dataset}${c.publisher ? ` (${c.publisher})` : ""}: ${c.result === "features" ? `${c.count} found` : c.result}${c.why ? ` (${c.why.slice(0, 120)})` : ""}`);
-    if (c.result === "not checked") li.className = "nc";
-    return li;
-  }));
+  // Sources read are listed in the Data tab, not on the card (U14, Rob 19 Dec: counts off the card).
   // Gaps in three groups: couldn't check (tools and the analyst), no data, caveats.
   const gaps = card.querySelector(".gaps");
-  const groups = groupGaps(r.data_gaps, r.checked, [noCheckGap(r)]);
+  const ncChecks = (r.checks || []).filter((c) => c.state === "not_checked");
+  const groups = groupGaps(r.data_gaps, r.checked, [noCheckGap(r)], ncChecks.map((c) => c.label));
   // Folded at the foot of the card (Rob, 1 Dec): the title carries the count, in the gap colour, and the headline at
   // the top says it too. "Not checked" is never out of sight, only its list.
-  ncWords(gaps.querySelector("summary"), gapSummary(groups));
+  ncWords(gaps.querySelector("summary"), gapSummary(groups, Array.isArray(r.checks) ? { checksNotChecked: ncChecks.length } : {}));
   gaps.querySelector("ul").replaceChildren(...GAP_GROUPS.filter(([k]) => groups[k].length).map(([k, label]) => {
     const li = el("li", null, `gap-group ${k}`);
     const ul = el("ul");
@@ -725,16 +719,17 @@ function paintReach(entry) {
   // Rows sharing any entity are one line, as the link and re-assess count them (js/lines.js lineKeys).
   const lines = (fs) => ((keys) => new Set(fs.map((f) => keys.get(f.properties))).size)(lineKeys(fs.map((f) => f.properties)));
   const n = lines(found);
-  const on = lines(found.filter((f) => meetsSite(f.properties)));
   const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
   const line = card.querySelector(".reach-line");
-  line.querySelector(".count").textContent = n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found";
+  // No count of features on the card (U14, Rob 19 Dec): the line says how far the map shows, and the Data tab and the
+  // map key hold the counts. Zero is still said, as none in what was read.
+  const lead = n ? "Showing what was found" : "Nothing found";
+  line.querySelector(".count").textContent = lead;
   line.querySelector(".pre").textContent = km === 0 ? " " : " within ";
   line.querySelector("output").textContent = where;
-  // Zero isn't "none": it's none in what was read.
   line.querySelector(".post").textContent = n ? "" : " in the sources checked";
-  line.querySelector(".onsite").textContent = km > 0 && on ? `${on} ${here}` : "";
-  card.querySelector('.reach input[type="range"]').setAttribute("aria-valuetext", `${n ? `${n} finding${n === 1 ? "" : "s"}` : "Nothing found"}${km === 0 ? " " : " within "}${where}`);
+  line.querySelector(".onsite").textContent = "";
+  card.querySelector('.reach input[type="range"]').setAttribute("aria-valuetext", `${lead}${km === 0 ? " " : " within "}${where}`);
   card.querySelectorAll(".flag").forEach((li, i) => {
     const f = r.flags[i];
     if (!f) return;

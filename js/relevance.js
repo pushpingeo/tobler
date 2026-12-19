@@ -3,7 +3,7 @@
 // here is a judgement of how much a feature matters: it says where the feature is, against the distance the check
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
-import { statementOf, line as statementLine, nearestOf } from "./statement.js";
+import { statementOf, line as statementLine, nearestOf, pageOneOf } from "./statement.js";
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
@@ -223,6 +223,57 @@ export function headlineText(h) {
   if (h.checks) parts.push(h.not_checked
     ? `${h.not_checked} of ${h.checks} checks couldn't be answered${h.not_checked_must ? `, ${h.not_checked_must} of them must-checks` : ""}`
     : `All ${h.checks} checks answered`);
+  return `${parts.join(". ")}.`;
+}
+
+// The run card's headline, one plain sentence (U14; Rob 19 Dec, after the consultant reviewer): how many flags, how
+// many on the site or at its edge (named when one or two, else their kinds) and how many further out; everything else
+// the checks found on the site, named, "not raised as flags" (never "nothing else" while things sit on the site, and
+// never "not flagged", which read as cleared); then the checks not checked, in the product's one word for it. When more
+// than half the checks weren't done, the gap leads. Built at display time from the run, so older runs read the same
+// way (lesson 9). What's on the site is the statement's (js/statement.js pageOneOf); where a flag sits, placeWords.
+// The words carry no counts of features: those are the Data tab's and the map key's.
+const NAMEISH = /^(?:[A-Z][^(]*\(.*\)|.*,\s*(?:England|Scotland|Wales|Great Britain))/;
+export function headlineFor(run, { dist = unitDist } = {}) {
+  if (!run) return "";
+  const h = run.headline || {};
+  const flags = run.flags || [];
+  const checks = Array.isArray(run.checks) ? run.checks : [];
+  const nc = checks.filter((c) => c.state === "not_checked");
+  const ncMust = nc.filter((c) => c.must).length;
+  const notChecked = !checks.length ? "" : nc.length
+    ? `${nc.length} of ${checks.length} checks not checked${ncMust ? `, ${ncMust} of them ${ncMust === 1 ? "a must-check" : "must-checks"}` : ""}`
+    : `All ${checks.length} checks answered`;
+  const gapFirst = checks.length && nc.length * 2 > checks.length;
+  const direct = flags.filter((f) => isDirect(f.relevance?.class));
+  const further = flags.length - direct.length;
+  const where = direct.some((f) => f.relevance.class === "in_search_area") ? "in the search area or at its edge" : "on the site or at its edge";
+  const one = (f) => {
+    const r = f.relevance, what = inSentence(shortLabel(r.label)), w = placeWords(f, dist);
+    const many = /^, (at least|nearest)/.test(w);
+    if (r.nearest_name && r.nearest_name !== r.label && !NAMEISH.test(r.nearest_name) && !many) return `${r.nearest_name} (${what}) ${w.replace(/^, /, "")}`.trim();
+    return `${what}${w.startsWith(", ") ? w : w ? ` ${w}` : ""}`;
+  };
+  const n = `${flags.length} flag${flags.length === 1 ? "" : "s"}`;
+  const flagPart = h.analyst_off
+    ? (h.analyst_capped ? (h.analyst_capped === "timeout" ? "Checks only: the analyst didn't answer in time, so no flags were judged" : "Checks only: a usage limit stopped the analyst, so no flags were judged") : "Checks only: the analyst is off, so no flags were judged")
+    : !flags.length ? "No flags"
+    // A flag with no class (none in a screen since 27 Nov) isn't placed: the count alone, never "none on the site".
+    : flags.some((f) => !f.relevance) ? n
+    : !direct.length ? `${n}, none ${where}: ${flags.length === 1 ? "it is" : "all are"} further out`
+    : direct.length <= 2 ? `${n}: ${list(direct.map(one))}${further ? `; ${further} further out` : ""}`
+    : `${n}: ${direct.length} ${where} (${list([...new Set(direct.map((f) => inSentence(shortLabel(f.relevance.label))))])})${further ? ` and ${further} further out` : ""}`;
+  // What the checks found on the site that no flag drew on: every one named, so nothing on the site hides behind a count.
+  const flagged = new Set(flags.flatMap((f) => [f.relevance?.check, ...(f.evidence || []).map((e) => e.check)]).filter(Boolean));
+  const idOf = new Map(checks.map((c) => [c.label, c]));
+  const also = [...new Set(pageOneOf(run, { km: dist }).onSite
+    .filter((x) => !/^not (clear|checked)/.test(x.line) && idOf.get(x.label)?.answer !== "value_at_site" && !flagged.has(idOf.get(x.label)?.id))
+    .map((x) => inSentence(shortLabel(x.label))))];
+  const parts = [];
+  if (gapFirst) parts.push(`Little could be checked here: ${notChecked}`);
+  parts.push(flagPart);
+  if (also.length) parts.push(`Also found ${run.site?.role === "search_area" ? "in the search area" : "on the site"}, not raised as flags: ${list(also)}`);
+  if (!gapFirst && notChecked) parts.push(notChecked);
   return `${parts.join(". ")}.`;
 }
 

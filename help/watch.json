@@ -143,9 +143,10 @@
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "private:skills/ntr-screening/SKILL.md#version": "ec61fb46a4d3",
         "js/measure.js#MEASURE": "f0850e282c7c",
-        "js/measure.js#METHOD": "b66c3bcdd015"
+        "js/measure.js#METHOD": "b66c3bcdd015",
+        "js/relevance.js#headlineFor": "ff8b50291bdc"
       },
-      "reviewed": "2026-12-13"
+      "reviewed": "2026-12-19"
     },
     "flags.html": {
       "sources": {
@@ -155,9 +156,11 @@
         "private:skills/ntr-screening/SKILL.md#version": "ec61fb46a4d3",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
-        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49"
+        "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
+        "js/relevance.js#headlineFor": "ff8b50291bdc",
+        "js/gaps.js#gapSummary": "e3b534640d6c"
       },
-      "reviewed": "2026-12-16"
+      "reviewed": "2026-12-19"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",

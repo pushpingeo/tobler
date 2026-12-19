@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
 <!-- A help page (6 Dec): how a constraints screen's flags are made, as the code does it at 55e8a12
-     (js/relevance.js CLASSES, classifyEvidence, compareFlags, headlineText; js/industry.js settleScreen;
+     (js/relevance.js CLASSES, classifyEvidence, compareFlags, headlineFor (since 19 Dec, U14); js/industry.js settleScreen;
      FLAG_LIMIT in js/ntrrun.js; must-checks in catalogue/config/checks.json). Plain HTML, same style as help/mcp.html.
      Checks as layer queries (Rob, 6 Dec ~17:10): answer types count_by_band 49, classes 6, inside 4, value_at_site 3.
      Update it after the flags think. -->
@@ -72,7 +72,7 @@
 <p>Flags are listed by badge, in the order of the table, then nearest first. On a tie, must-checks come before the rest, then a fixed order of topics. The numbers F-01, F-02 and so on follow this order, so they're the same on the card, the map, the report and the download.</p>
 
 <h2>The headline</h2>
-<p>The line at the top is counted from the badges and the checks, for example: <em>"On the site or at its edge: flood zones and nationally designated sites. 6 more flags within range. 4 of 47 checks couldn't be answered, 1 of them a must-check."</em></p>
+<p>The line at the top is one sentence, written in code from the badges and the checks: how many flags there are, which sit on the site or at its edge (named when there are one or two, otherwise their kinds) and how many are further out; then everything else the checks found on the site, every one named, as <em>not raised as flags</em>; then how many checks weren't checked. For example: <em>"12 flags: 5 on the site or at its edge (Special Protection Areas, nationally designated sites, flood zones, lakes, ponds and reservoirs and overhead power lines) and 7 further out. Also found on the site, not raised as flags: radon potential and farmland grade. 6 of 42 checks not checked."</em> "Not raised as flags" doesn't mean cleared: it's there for you to judge. When more than half the checks weren't checked, the line starts with that: <em>"Little could be checked here: 13 of 16 checks not checked, 1 of them a must-check."</em> The card gives no counts of features; the Data tab and the map's key have them.</p>
 <p>A screen doesn't give a verdict like "go" or "major issue". There's one exception. If every must-check for a topic couldn't be answered, the screen says <strong>insufficient evidence</strong> for that topic, because it can't tell you what's there. When the only reason is that sources didn't answer, it says so: that's usually a passing outage, and running the screen again may settle it.</p>
 
 <h2>What isn't right yet</h2>

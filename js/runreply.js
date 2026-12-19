@@ -5,7 +5,7 @@
 import { budgetSummary } from "./developable.js";
 import { offerLines, bringInReply } from "./bringin.js";
 import * as U from "./units.js";
-import { headlineText, isRelevanceRun } from "./relevance.js";
+import { headlineFor, isRelevanceRun } from "./relevance.js";
 
 // Sizes in the person's units, converted here from the record (package C): the reply carries no figure that code
 // didn't work out.
@@ -15,7 +15,7 @@ const sentence = (s) => { const t = String(s || "").trim(); return t ? (/[.!?]$/
 // The first line: what ran, on what, and the decision.
 function header(r, what) {
   // A screen ordered by relevance has no decision word; its headline follows (Rob, 27 Nov).
-  if (isRelevanceRun(r)) return `**${what} of ${r.site.name} (${r.id}).** ${headlineText(r.headline)}`;
+  if (isRelevanceRun(r)) return `**${what} of ${r.site.name} (${r.id}).** ${headlineFor(r)}`;
   const decision = r.decision?.value ? `: **${r.decision.value}**` : "";
   return `**${what} of ${r.site.name} (${r.id})**${decision}.`;
 }

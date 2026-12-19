@@ -4,6 +4,38 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the counting words: the card's headline as one sentence, counts off the card (U14; Rob's picks after the consultant)
+
+- **The headline** (`headlineFor(run)` in `js/relevance.js`, beside the flag words; what's on the site comes from the
+  statement's `pageOneOf`, so no second rule for "on the site"): "12 flags: 5 on the site or at its edge (kinds) and 7
+  further out. Also found on the site, not raised as flags: radon potential and farmland grade. 6 of 42 checks not
+  checked." One or two flags on the site are named with where they sit; more, their kinds. Every other thing on the site
+  is named (never "and N more"); a check any flag drew on (its evidence's checks) isn't listed again. More than half
+  not checked: the gap leads ("Little could be checked here: …"). Built at display time from the run, so older screens
+  read the same way. Used by the card (and its folded line), the reply after a run, the report's decision line,
+  `get_run` and the screen tool's result (so the analyst and MCP read the same sentence).
+- **The consultant reviewer** (cold, default model) read the before and a draft after on four real screens. Taken:
+  "not raised as flags" (not "not flagged", which read as cleared), "further out" (not "nearby", a judgement), one word
+  for not checked, every on-site item named, the gap first. Its Bloco 6 "offshore" point came from a mistake in my
+  brief (the fixture is onshore), not a fault. Rob picked all three on cards (~08:45).
+- **Counts off the card:** the distance filter says "Showing what was found within 45 km" (zero still says "Nothing
+  found … in the sources checked"); "N on site" and "Sources read: N" are gone (the Data tab lists sources). Small edit
+  in `index.html` (Polish's markup, rule 1): the empty `details.checked` removed.
+- **The two not-checked numbers agree** (Rob's yes): "What still needs checking" counted one line per failed source
+  plus the analyst's own "couldn't check" lines (Granary: 8 beside the Checks line's 6, peat and Local Landscape Areas
+  twice). Now it counts checks as the Checks line does, drops an analyst line whose subject a tool line already names
+  (title, reason, or each part of "A and B" in one tool line, by word stems), and says the rest for what they are: "5
+  checks not checked, 1 more that no check covers" (Hackney's conservation areas; Scoop Hill's Key Biodiversity Areas
+  and protected species stay). `js/gaps.js`.
+- **Not changed, for later:** the report's page-one headline (`reportHeadline`, "Nearby: …") and its map caption
+  ("the findings"); the briefing's spoken line ("couldn't be answered"); MCP replies' own words. Words only: nothing a
+  run finds or checks changed, so no gate.
+- **Tested:** `test/headline.test.mjs` (new: four real fixtures, named flags, gap first, analyst off, the counts
+  agreeing), relevance, runreply and ntrrun tests updated; `npm test` 134 of 134 with the private skills; browser checks
+  run-card 261 (headline sentence, no counts, the filter's line), cards, study, panel, tabs, ux, outofdate, budget,
+  fixtures, all passing; the card drawn from the Granary and Bloco 6 fixtures and looked at on desktop. **Not tested:**
+  a real phone (the scratch phone capture was cut off by the sheet), a live screen.
+
 ## 19 Dec 2026: VersaTiles is the workspace's basemap (Rob, after trying it in Safari ~08:17)
 
 - **Rob:** "the lag is gone and it looks good." The live map in the workspace opens on VersaTiles ("gray") by
