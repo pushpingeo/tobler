@@ -145,6 +145,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: test 6: the Report tab draws while the map is still loading tiles (drawn in ${drawnMs} ms; ${hung.length} of the map's tile requests unanswered; tiles loaded ${mapState.tilesLoaded}; ${rep.error || rep.h1})`);
   check(rep.full === true && rep.embedded && !rep.views && rep.brand === "none" && /^\?embed=1&u=metric&place=[\w-]+$/.test(rep.search),
     `${label}: the page inside reads the whole run from the workspace, without its own Map · Report · Briefing or brand (full ${rep.full}; ${rep.search})`);
+  // U4 (Polish, 19 Dec): the report's back matter: one "Data queried" date, no per-layer dates, the licence templates'
+  // year filled in, the attribution under its publishers' names.
+  const backMatter = await frame.evaluate(() => ({ attrib: window.__report?.attribution || [], facts: [...document.querySelectorAll("dl.facts dt")].map((d) => d.textContent),
+    queried: [...document.querySelectorAll(".sources li")].filter((li) => /queried/.test(li.textContent)).length, by: document.querySelectorAll(".attribution dl.attrib-lines dt").length,
+    folded: [...document.querySelectorAll("dl.checklines dt")].filter((d) => /^Nothing found \(\d+ checks\)$/.test(d.textContent)).length }));
+  const blank = backMatter.attrib.filter((t) => /\[\s*(insert\s+)?year\s*\]|\(\s*year\s*\)/i.test(t));
+  check(backMatter.facts.includes("Data queried") && !backMatter.facts.includes("Data as of") && backMatter.queried === 0 && !blank.length && backMatter.attrib.length > 0 && backMatter.by > 0,
+    `${label}: the report's back matter: one Data queried line, no date per source, no "[insert year]" (${blank.length} left of ${backMatter.attrib.length} statements; ${backMatter.by} publishers by name; ${backMatter.folded} themes' clean checks folded)`);
   const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
   check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
   if (label === "phone") {

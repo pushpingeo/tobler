@@ -1,6 +1,6 @@
 // The report page (report.html): reads a run from the link's # part (js/share.js) and draws the report. On screen it's
 // a web page with live maps; printed or saved as PDF it's an A4 report, with the maps as pictures (labels drawn in).
-import { setMarked } from "./statebadge.js";
+import { setMarked, statePieces } from "./statebadge.js";
 import { whereWords, precisionNote } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
@@ -72,11 +72,47 @@ addEventListener("beforeprint", captureMissing);
 // Copy link and Download data are the run bar's (js/runbar.js), the same on the report and the briefing (4 Dec).
 wireActions({ asset, page: window.__report, current: "report" });
 
-function paintAttribution(box, sources, attributions = null) {
-  const lines = attributionLines(sources, { attributions });
-  box.replaceChildren(...(lines.length ? lines.map((l) => el("p", l.text)) : [el("p", "No layers were read for this run.")]));
+// The statements the licences ask for, grouped by publisher (U4, 19 Dec): a publisher's name once, then its words; the
+// lines that name no one publisher (OpenStreetMap, the OGL) after. A template's "[insert year]" or "(year)" is given
+// the year the data was queried. Page text only: the statements' own words are otherwise as the publisher gives them.
+function paintAttribution(box, sources, attributions = null, year = "") {
+  const lines = attributionLines(sources, { attributions }).map((l) => ({ ...l, text: withYear(l.text, year) }));
+  if (!lines.length) { box.replaceChildren(el("p", "No layers were read for this run.")); window.__report.attribution = []; return; }
+  const byWho = new Map(), loose = [];
+  for (const l of lines) {
+    // The licence's own lines (the OGL with its sources, OpenStreetMap) name their publishers already: said as they are.
+    if (l.from === "licence" || l.publishers.length !== 1) { loose.push(l); continue; }
+    const who = l.publishers[0];
+    // A credit ("Layer: Publisher (licence).") under its publisher's name says the layer and licence only.
+    const text = l.from === "credit" ? l.text.replace(`: ${who} (`, " (") : l.text;
+    if (!byWho.has(who)) byWho.set(who, []);
+    byWho.get(who).push(text);
+  }
+  const dl = el("dl", null, "lines attrib-lines");
+  for (const [who, texts] of [...byWho].sort((a, b) => a[0].localeCompare(b[0]))) dl.append(el("dt", who), el("dd", texts.join(" ")));
+  box.replaceChildren(...(byWho.size ? [dl] : []), ...loose.map((l) => el("p", l.text)));
   window.__report.attribution = lines.map((l) => l.text);
 }
+// "[insert year]", "[year]", "(year)", "<year>": the query year, or taken out when there's none.
+function withYear(text, year) {
+  const t = String(text).replace(/\[\s*(?:insert\s+)?year\s*\]|\(\s*(?:insert\s+)?year\s*\)|<\s*year\s*>/gi, year || "");
+  return year ? t : t.replace(/\s{2,}/g, " ").replace(/\s+([.,;])/g, "$1");
+}
+// The day or days the data was queried, from the layers' own dates (else the run's): "18 Dec 2026", "18 to 19 Dec 2026".
+function queriedDays(record) {
+  const ds = [...new Set(sourcesOf(record).map((x) => String(x.checked_at || "").slice(0, 10)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)))].sort();
+  if (!ds.length && record.tobler_run?.finished_at) ds.push(String(record.tobler_run.finished_at).slice(0, 10));
+  return ds;
+}
+function queriedLine(record) {
+  const ds = queriedDays(record);
+  const day = (d, opts) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+  if (!ds.length) return "";
+  if (ds.length === 1) return day(ds[0], { day: "numeric", month: "short", year: "numeric" });
+  const [a, b] = [ds[0], ds.at(-1)];
+  return a.slice(0, 7) === b.slice(0, 7) ? `${day(a, { day: "numeric" })} to ${day(b, { day: "numeric", month: "short", year: "numeric" })}` : `${day(a, { day: "numeric", month: "short", year: "numeric" })} to ${day(b, { day: "numeric", month: "short", year: "numeric" })}`;
+}
+function queriedYear(record) { return (queriedDays(record).at(-1) || "").slice(0, 4); }
 // The publishers' statements by dataset, from the atlas; the run's sources with their atlas ids come from the pack's list.
 async function attributionFor(record) {
   const D = await import("./datapack.js");
@@ -218,7 +254,7 @@ function render(record) {
     : (r.distances?.reasons || []).slice(0, 3).join("; "));
   if (seaMatters(r)) fact("At sea", U.localise(seaLines(r.sea).join(" ")));
   if (r.elevation?.significance) fact("Elevation", U.localise(elevationLine(r.elevation, r.elevation.significance)));
-  fact("Data as of", when(r.finished_at));
+  fact("Data queried", queriedLine(record));
   siteSec.append(facts);
   const siteFig = figure("site-map", searchArea
     ? `The search area and the distances screened. The site's outline wasn't found, so the dashed outline is where it probably is, not its boundary; dashed rings are ${r.reach ? "the reporting bands, out to the furthest any check looked" : "the near, close and wider bands"}.`
@@ -318,7 +354,7 @@ function render(record) {
     const li = el("li");
     li.append(el("b", g.prefix || g.publisher || "Publisher not stated"));
     const who = g.prefix && g.publisher && g.publisher !== g.prefix ? `${g.publisher}. ` : "";
-    li.append(document.createTextNode(`: ${g.layers.join("; ")}${g.note ? ` (${g.note})` : ""}. ${who}${g.licence || "Licence not stated"}${g.queried ? `; queried ${g.queried}` : ""}.`));
+    li.append(document.createTextNode(`: ${g.layers.join("; ")}${g.note ? ` (${g.note})` : ""}. ${who}${g.licence || "Licence not stated"}.`));
     ul.append(li);
   }
   src.append(ul);
@@ -327,8 +363,8 @@ function render(record) {
   src.append(el("h3", "Attribution"));
   const attrib = el("div", null, "attribution");
   src.append(attrib);
-  paintAttribution(attrib, sourcesOf(record));
-  attributionFor(record).then((m) => { if (m.size) paintAttribution(attrib, sourcesOf(record), m); }).catch(() => {});
+  paintAttribution(attrib, sourcesOf(record), null, queriedYear(record));
+  attributionFor(record).then((m) => { if (m.size) paintAttribution(attrib, sourcesOf(record), m, queriedYear(record)); }).catch(() => {});
   src.append(el("p", BASEMAP_LINE, "made"));
 
   const foot = el("footer");
@@ -458,7 +494,8 @@ function render(record) {
   if (r.study?.full_study_adds?.length) { const ul = el("ul"); r.study.full_study_adds.forEach((g) => ul.append(el("li", g))); gapsBox.append(el("h3", `What a full ${r.study.label.toLowerCase().replace(/^contamination /, "")} would add`), ul); }
   if (gapsBox.childElementCount) gapSec.append(el("h2", "What still needs checking"), gapsBox);
   src.querySelector("h2").textContent = "Appendix: sources and licences";
-  src.insertBefore(el("p", "Every layer this report and its maps draw on: publisher, licence and the date it was queried. A licence the publisher doesn't state stays \"not stated\". Check licences before any commercial use.", "made"), src.children[1]);
+  // One date line (Rob, 18 Dec; U4): each layer's own date stays in the data pack and the Data tab.
+  src.insertBefore(el("p", `Every layer this report and its maps draw on, by publisher, with its licence. Data queried ${queriedLine(record)}. A licence the publisher doesn't state stays "not stated". Check licences before any commercial use.`, "made"), src.children[1]);
   src.classList.add("new-page");
 
   // Tobler's own footer on every printed page, in place of the browser's (Rob, 29 Nov).
@@ -529,14 +566,29 @@ function reportFigure(id, caption) {
   fig.append(box, img, el("figcaption", caption), key);
   return { fig, box, img, key, caption };
 }
-// A topic's checks, one line each: found, none found or not checked.
+// A topic's checks, one line each: found, none found or not checked. Two or more that found nothing, cleanly (a whole
+// answer, no qualifier), share one line with a count (U4, 19 Dec): "Nothing found (3 checks)", each with its distance.
+function cleanNone(c) { return c.state === "none" && !c.partly && /^none found\b/.test(c.line) && !statePieces(c.line).some((p) => p.kind); }
 function checkLines(items) {
   const dl = el("dl", null, "lines checklines");
-  for (const c of items) {
+  const none = items.filter(cleanNone);
+  const folded = none.length >= 2 ? new Set(none) : new Set();
+  for (const c of items.filter((x) => !folded.has(x))) {
     const dt = el("dt", c.label); if (c.must) dt.append(el("span", " must", "must"));
     const dd = setMarked(el("dd", null, c.state === "not_checked" ? "failed" : c.state), c.line);
     if (c.partly) dd.append(setMarked(el("div", null, "made"), U.localise(c.partly)));
     dl.append(dt, dd);
+  }
+  if (folded.size) {
+    const dd = el("dd", null, "none folded");
+    [...folded].forEach((c, i) => {
+      if (i) dd.append(document.createTextNode("; "));
+      dd.append(document.createTextNode(c.label));
+      if (c.must) dd.append(el("span", " must", "must"));
+      dd.append(document.createTextNode(` ${c.line.replace(/^none found\s*/, "")}`.replace(/\s+$/, "")));
+    });
+    dd.append(document.createTextNode("."));
+    dl.append(el("dt", `Nothing found (${folded.size} checks)`), dd);
   }
   return dl;
 }
