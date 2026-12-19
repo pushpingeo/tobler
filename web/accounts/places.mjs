@@ -35,7 +35,10 @@ const USER = /^user:([A-Za-z0-9_-]{4,64})$/;
 // What a place body holds. The page's snapshot (js/projectstore.js PLACE_KEYS) and the MCP desk's place are both
 // subsets, so either loads as one Place. Later parts (proposal, layers, answers, tags) are carried when present.
 export const BODY_KEYS = ["id", "name", "alias", "given", "former", "kind", "feature", "status", "origin", "edits", "scale",
-  "scaleFrom", "extraParts", "proposal", "layers", "runs", "answers", "tags", "desk_at"];
+  "scaleFrom", "extraParts", "proposal", "layers", "runs", "answers", "tags", "desk_at",
+  // The working set (19 Dec): put away from the lists (ISO time), and which of `runs` are put away. `runs` still only grows.
+  "archived_at", "runs_archived"];
+export const TAG_ID = /^t_[A-Za-z0-9_-]{4,40}$/;
 export const SCHEMA = 1;
 
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -82,6 +85,9 @@ export function refuseBody(body, id) {
   const g = body.feature?.geometry;
   if (body.feature?.type !== "Feature" || !g || !GEOMS.has(g.type) || !coordsOk(g.coordinates)) return "the place's outline isn't WGS 84 longitude and latitude";
   if (!body.origin || typeof body.origin.method !== "string") return "the place doesn't say how it was made";
+  if (body.archived_at !== undefined && (typeof body.archived_at !== "string" || Number.isNaN(Date.parse(body.archived_at)))) return "its archive time isn't a time";
+  if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 10 || !body.tags.every((t) => TAG_ID.test(String(t))))) return "its projects aren't project ids";
+  if (body.runs_archived !== undefined && (!Array.isArray(body.runs_archived) || !body.runs_archived.every((h) => RUN_HASH.test(String(h))))) return "its archived screens aren't screens";
   // A place from a secured service is kept only with the person's yes, and only as keptSecured leaves it (Rob, 18 Dec
   // 06:44, invariant 7): anything else secured in the body still refuses it.
   if (holdsSecured(body)) {
@@ -104,6 +110,17 @@ export function keptSecured(body) {
 }
 
 const ownerOf = (subject) => USER.test(String(subject));
+
+/** What D1 keeps beside the name, so the library lists places without reading their bodies. */
+export function indexColumns(body) {
+  const runs = Array.isArray(body?.runs) ? body.runs : [];
+  const away = new Set(Array.isArray(body?.runs_archived) ? body.runs_archived : []);
+  return {
+    archived_at: body?.archived_at || null,
+    tags: Array.isArray(body?.tags) && body.tags.length ? JSON.stringify(body.tags) : null,
+    brief: JSON.stringify({ kind: body?.kind ?? null, scale: body?.scale ?? null, screens: runs.filter((h) => !away.has(h)).length }),
+  };
+}
 
 /** The places a signed-in subject can see, newest first: { id, name, version, updated_at, relation }. */
 export const listPlaces = (db, subject) => placesFor(db, subject);
@@ -149,8 +166,8 @@ export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { 
     let made = 0;
     try {
       ({ changes: made } = await db.run(
-        "INSERT INTO places (id, name, version, body_key, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
-        id, clean.name, key, t, t));
+        "INSERT INTO places (id, name, version, body_key, created_at, updated_at, archived_at, tags, brief) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+        id, clean.name, key, t, t, ...Object.values(indexColumns(clean))));
     } catch (e) { await bucket.delete(key); throw e; }
     if (!made) { await bucket.delete(key); return conflict(); }
     // The place first, then its owner: an owner tuple is never written for a place someone else made.
@@ -164,8 +181,8 @@ export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { 
   const key = bodyKey(id, version + 1);
   await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
   const { changes } = await db.run(
-    "UPDATE places SET version = version + 1, name = ?, body_key = ?, updated_at = ? WHERE id = ? AND version = ? AND deleted_at IS NULL",
-    clean.name, key, t, id, version);
+    "UPDATE places SET version = version + 1, name = ?, body_key = ?, updated_at = ?, archived_at = ?, tags = ?, brief = ? WHERE id = ? AND version = ? AND deleted_at IS NULL",
+    clean.name, key, t, ...Object.values(indexColumns(clean)), id, version);
   if (!changes) { await bucket.delete(key); return conflict(); }
   // The body it replaced is no longer read by anything. Kept versions would be history nobody asked for yet.
   if (row.body_key && row.body_key !== key) await bucket.delete(row.body_key);

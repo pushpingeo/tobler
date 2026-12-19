@@ -61,19 +61,24 @@ export async function can(db, subject, action, object) {
 }
 
 /** The places a user can see, newest first, with the user's relation to each. */
+const parse = (t, dflt) => { try { return t ? JSON.parse(t) : dflt; } catch { return dflt; } };
 export async function placesFor(db, subject) {
   const u = USER.exec(String(subject));
   if (!u) return [];
   const [user] = await db.all("SELECT deleted_at FROM users WHERE id = ?", u[1]);
   if (!user || user.deleted_at) return [];
   const rows = await db.all(
-    `SELECT p.id, p.name, p.version, p.updated_at, t.relation FROM tuples t
+    `SELECT p.id, p.name, p.version, p.updated_at, p.archived_at, p.tags, p.brief, t.relation FROM tuples t
        JOIN places p ON t.object = 'place:' || p.id
       WHERE t.subject = ? AND p.deleted_at IS NULL`, subject);
   const by = new Map();
   for (const r of rows) {
     const had = by.get(r.id);
     if (!had || RANK[r.relation] > RANK[had.relation]) by.set(r.id, r);
+  }
+  for (const r of by.values()) {
+    r.tags = parse(r.tags, []); r.brief = parse(r.brief, null);
+    if (!r.archived_at) delete r.archived_at;
   }
   return [...by.values()].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 }

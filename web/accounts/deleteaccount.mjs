@@ -9,6 +9,7 @@
 // its budget of storage calls for one request) is finished by tobler-web's daily run (finishPending).
 //
 // What goes, in order:
+//   projects  its projects and its working set (19 Dec)
 //   places    every place it owns, unless another account also owns it: every R2 object under p/<id>/ (the body, any
 //             older body left behind, every full run record; soft-deleted places too), its tuples, its row. A place it
 //             only views or edits: its own tuple. Pinned answers aren't built; when they are, they're in the body.
@@ -141,6 +142,8 @@ export async function runDeletion({ db, places: placesBucket, runs: runsBucket, 
       removed.keys++;
     }
     await db.run("DELETE FROM desk_copies WHERE user_id = ?", userId);
+    await db.run("DELETE FROM projects WHERE user_id = ?", userId);
+    await db.run("DELETE FROM working_sets WHERE user_id = ?", userId);
     await db.run("UPDATE keys SET user_id = NULL, label = NULL, revoked_at = COALESCE(revoked_at, ?) WHERE user_id = ?", iso(now), userId);
 
     // Sign-in: sessions, the email's sign-in tokens, then the account itself.

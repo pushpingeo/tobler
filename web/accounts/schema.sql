@@ -57,7 +57,12 @@ CREATE TABLE IF NOT EXISTS places (
   body_key    TEXT,                           -- the R2 object (tobler-places) holding this version's body (step 5)
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL,
-  deleted_at  TEXT
+  deleted_at  TEXT,
+  -- The working set (19 Dec; claude.ai project claude/working-set-design-2026-12-19.md): copied from the body by
+  -- putPlace, as name is, so the library lists every place from one query without reading a body.
+  archived_at TEXT,                           -- put away from the lists; kept, restorable
+  tags        TEXT,                           -- JSON array of project ids ('t_…'), one for now
+  brief       TEXT                            -- JSON: { kind, scale, screens }
 );
 
 -- Relationship tuples: <object>#<relation>@<subject>.
@@ -114,4 +119,23 @@ CREATE TABLE IF NOT EXISTS account_deletions (
   key_labels  TEXT,                           -- JSON: the account's keys' labels, kept to find their older MCP links
   logs        TEXT NOT NULL DEFAULT 'to do',  -- 'to do' | 'waiting' (the log store can't forget yet) | 'done'
   last_error  TEXT
+);
+
+-- Projects (19 Dec, the working set): a name to group places by. A place says which it's in (its body's `tags`, copied
+-- to places.tags); a rename is one row. Archiving a project archives its live places with the same time, and
+-- restoring brings back exactly those (web/accounts/projects.mjs).
+CREATE TABLE IF NOT EXISTS projects (
+  id          TEXT PRIMARY KEY,               -- 't_' + random
+  user_id     TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  archived_at TEXT
+);
+CREATE INDEX IF NOT EXISTS projects_user ON projects (user_id);
+
+-- The sites open in the workspace, last saved (19 Dec): a sign-in elsewhere opens the same ones. Ids only.
+CREATE TABLE IF NOT EXISTS working_sets (
+  user_id     TEXT PRIMARY KEY,
+  places      TEXT NOT NULL,                  -- JSON array of place ids, most recently used first
+  updated_at  TEXT NOT NULL
 );

@@ -16,6 +16,8 @@
 // And /places (accounts step 5, 18 Dec): a signed-in account's places and full run records, D1's index and R2's
 // tobler-places (web/accounts/places.mjs). Signed out, it answers 401 and the page never calls it.
 //
+// And /projects, /working-set (19 Dec, the working set): projects as names to group places, and the open sites kept
+// so another device opens the same ones (web/accounts/projects.mjs).
 // And /account/* (accounts step 7, 18 Dec): the dialog's summary and deleting the account (web/accounts/deleteaccount.mjs),
 // with a daily run that finishes any deletion left part-way.
 //
@@ -28,6 +30,7 @@ import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
 import { handleAuth, fromD1, sessionUser } from "./accounts/auth.mjs";
 import { handleLogs } from "./accounts/logs.mjs";
 import { handlePlaces } from "./accounts/places.mjs";
+import { handleProjects } from "./accounts/projects.mjs";
 import { handleAccount, finishPending } from "./accounts/deleteaccount.mjs";
 
 const UPSTREAM = "https://data.asktobler.com/";
@@ -171,6 +174,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
     if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null });
+    if (url.pathname === "/projects" || url.pathname.startsWith("/projects/") || url.pathname === "/working-set")
+      return handleProjects(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null });
     if (url.pathname.startsWith("/account/")) return handleAccount(request, accountDeps(env));
     if (url.pathname === "/logs") return handleLogs(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, api: env.API || null });
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);

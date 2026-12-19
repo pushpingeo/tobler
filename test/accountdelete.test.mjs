@@ -84,6 +84,11 @@ async function seed(f) {
   sql.prepare("INSERT INTO log_days (user_id, day) VALUES (?, ?)").run(ROB, "2026-12-17");
   sql.prepare("INSERT INTO log_days (user_id, day) VALUES (?, ?)").run(ROB, "2026-12-18");
   sql.prepare("INSERT INTO log_days (user_id, day) VALUES (?, ?)").run(ANA, "2026-12-18");
+  // Projects and working sets (19 Dec): Rob's go with him (robLeft sweeps every table), Ana's stay.
+  sql.prepare("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").run("t_robproj1", ROB, "Rob's farms", "2026-12-18T00:00:00Z");
+  sql.prepare("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").run("t_anaproj1", ANA, "Ana's", "2026-12-18T00:00:00Z");
+  sql.prepare("INSERT INTO working_sets (user_id, places, updated_at) VALUES (?, ?, ?)").run(ROB, JSON.stringify(ids.rob), "2026-12-18T00:00:00Z");
+  sql.prepare("INSERT INTO working_sets (user_id, places, updated_at) VALUES (?, ?, ?)").run(ANA, JSON.stringify(ids.ana), "2026-12-18T00:00:00Z");
   return { ids, token };
 }
 

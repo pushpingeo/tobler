@@ -59,6 +59,11 @@ jobs:
           # places.body_key (step 5, 18 Dec).
           if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT body_key FROM places LIMIT 0" >/dev/null 2>&1; then echo "places.body_key exists"
           else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE places ADD COLUMN body_key TEXT"; fi
+          # places.archived_at, tags and brief (the working set, 19 Dec).
+          for col in archived_at tags brief; do
+            if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT $col FROM places LIMIT 0" >/dev/null 2>&1; then echo "places.$col exists"
+            else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE places ADD COLUMN $col TEXT"; fi
+          done
           npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
       - name: Keys
         if: startsWith(env.PART, 'key')
