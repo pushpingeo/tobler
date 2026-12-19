@@ -101,12 +101,16 @@ function setCredits(text) {
 }
 export const creditsText = () => dataCredits;
 function placeControls() {
+  // Closed stays closed (U3, 19 Dec): MapLibre opens the credits when they're added and closes them at the first drag;
+  // they're added again each time the findings change, which opened them over the map after every screen.
+  const was = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+  const keepClosed = !!was && !was.classList.contains("maplibregl-compact-show");
   for (const c of [creditsCtl, scaleCtl, zoomCtl]) { if (c && map.hasControl(c)) map.removeControl(c); }
   creditsCtl = new maplibregl.AttributionControl({ compact: true, ...(dataCredits ? { customAttribution: esc(dataCredits) } : {}) });
   map.addControl(creditsCtl, phone ? "top-right" : "bottom-right");
   // On a phone the credits start as the (i) alone (13 Dec, the panel review): MapLibre opens a compact control when
   // it's added, and it's added again each time the findings change, so after a screen they covered half the map.
-  if (phone) map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+  if (phone || keepClosed) map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   map.addControl(scaleCtl, "bottom-right");
   if (!phone) { zoomCtl = zoomCtl || new maplibregl.NavigationControl({ showCompass: false }); map.addControl(zoomCtl, "bottom-right"); }
 }

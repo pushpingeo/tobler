@@ -155,6 +155,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     check(up.ask && !up.collapsed, `${label}: the handle raises the chat over the view (${JSON.stringify(up)})`);
     await page.evaluate(() => window.__ws && document.getElementById("panel").classList.add("collapsed"));
   }
+  // U3 (Polish, 19 Dec): with a view over the map, the map's credits, scale and zoom don't peek out under it.
+  const peek = await page.evaluate(() => [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ".maplibregl-ctrl-zoom-in"].filter((q) => document.querySelector(q)?.offsetParent));
+  check(!peek.length, `${label}: the map's credits, scale and zoom are hidden while the Report is open (${peek.join(", ") || "none showing"})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-2-report.png` });
 
   // 4. The Data tab.

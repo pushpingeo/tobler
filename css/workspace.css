@@ -41,6 +41,14 @@ a { color: var(--sea); }
 /* Open credits stay in the part of the map the panel doesn't cover (panel edge 420 px, a 16 px gap, then the
    control's own 36 px padding and 20 px margin); long ones wrap, and very long ones scroll (Rob, 5 Dec). */
 .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 492px); max-height: 30vh; overflow-y: auto; }
+/* The credits as a small card rather than a strip of text over the map (U3, 19 Dec): the panels' radius and shadow,
+   lines kept short, the (i) at its corner. Closed, it's the (i) alone. */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: min(38rem, calc(100vw - 492px)); }
+.maplibregl-ctrl-attrib.maplibregl-compact-show { border-radius: 10px; padding: 5px 30px 5px 10px; background: rgba(255,255,255,.94); box-shadow: 0 1px 2px rgba(21,48,60,.08), 0 2px 10px rgba(21,48,60,.10); line-height: 1.4; color: var(--ink-2); }
+.maplibregl-ctrl-attrib.maplibregl-compact-show a { color: inherit; }
+/* A view open over the map (Report, Data, …) covers it, and has its own sources: the map's credits, scale and zoom
+   don't peek out under it. */
+body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bottom-left, body.tab-open .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib { display: none; }
 @media (max-width: 720px) { .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 76px); } }
 
 /* ---- drawing tools: a tray above the input, opened by the Draw button ---- */
