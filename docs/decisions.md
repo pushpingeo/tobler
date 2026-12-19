@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the Data tab's "This site's layers" (the shell, step 2; Rob's call through the main chat)
+
+- **What:** a section at the top of the Data tab for the site on show (else the site in focus), from `layerRows(place,
+  runs)` (`js/placelayers.js`, main's, unchanged): layer, publisher, licence ("not stated" when the place has none),
+  why (`for`), brought in (date, `from_run`), the latest reading, and Remove. Removed layers are listed after, marked,
+  with their date. Remove asks first (a confirm naming the layer and site), then `removeLayer` and `saveSoon()`.
+- **The reading's words come from the statement** (`statementOf` and `line`, not changed): a failed read is
+  `not_checked` with its own reason; a capped read with nothing in reach is `not_checked` with reason `capped`
+  ("only a sample came back, with nothing in reach"); a capped read with something is a count with `capped`, so
+  "N+ within R km", and no nearest (invariant 12: the nearest of a sample isn't backed); a whole read is a count with its
+  nearest. How far it looked (`within_km`) and the nearest come from that run's `added` entry for the layer, found by
+  the reading's run id and the atlas id. **Judgement call:** `layerRows`' reading carries `capped` but not the reason
+  or the close-in distance, so a capped read can't say "none within X (complete data)" the way a check can; it says the
+  plainer not-checked line. If main adds `within_km` and the read's word to the reading, the lookup can go.
+- **Held for Rob, not on main:** `test/invariants.test.mjs` ("the statement: capped … read off a check only where it's
+  named here") fails on `js/ws/datatab.js rd.capped`: the section reads the reading's `capped` to choose what it hands
+  the statement. Adding it to that list needs Rob's yes (CLAUDE.md); the other way is a statement function for a
+  brought-in reading (main's file). Pushed as branch `tabs/site-layers`.
+- **Tabs:** Data shows for a site with layers of its own even with no screen on show (`tabsFor(record, { layers })`);
+  then the view is the site's name, its layers and "No screen of this site is on show…", with no Share. So Clear on
+  the key now leaves Map and Data for a site with layers (it left Map alone before).
+- **Tested:** `test/tabrules.test.mjs` (+1), `npm test`; `browser-tabs` desktop and phone (new: four layers with a
+  whole, a capped, a capped-empty and a failed reading, worded as above and never "none"; Remove dismissed keeps it,
+  accepted marks it and lists it last; a site with layers and no screen gets Map and Data only). **Not tested:** layers
+  from a real bring-in on the page (the check sets them on the place), signed in (saveSoon's account path), a held
+  (slim) screen's reading (a slim record has no `added`, so the reading falls back to an older full one, or none).
+
 ## 19 Dec 2026: Figures as a tab and one Share action (U8, U9; Rob picked mock-up B)
 
 - **Figures** (`js/tabrules.js`, `js/ws/tabs.js`): Map | Report | Briefing | Data | Figures. `series.html?embed=1` in a

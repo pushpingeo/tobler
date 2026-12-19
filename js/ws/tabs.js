@@ -18,7 +18,7 @@
 // lowest height (the text box still showing) and can be raised over the view as over the map.
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
-import { W, $, runs } from "./state.js";
+import { W, $, runs, places } from "./state.js";
 import { placeByName } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
@@ -49,6 +49,8 @@ async function pageUrl(entry, { embed = false, page = "report" } = {}) {
 // The site in focus (the one the chat is about: a new site, or the card last chosen) and the run on the map. A re-run
 // still being judged (W.interim) is passed in so its site's last screen stays in the tabs meanwhile.
 const focusPlace = () => (W.focusName ? placeByName(W.focusName) : null);
+// The site whose layers the Data tab lists: the screen's on show, else the site in focus (one with no screen on show).
+const placeNow = (entry) => (entry ? places.get(entry.record.tobler_run.place_id) || focusPlace() : focusPlace());
 function entryNow() {
   const entries = [...runs.values()];
   if (W.interim?.record && !runs.has(W.interim.record.tobler_run.id)) entries.push(W.interim);
@@ -60,7 +62,8 @@ function entryNow() {
 export function paintTabs() {
   if (!strip) return;
   const entry = entryNow();
-  const has = tabsFor(entry?.record);
+  const place = placeNow(entry);
+  const has = tabsFor(entry?.record, { layers: (place?.layers || []).length });
   const visible = TABS.filter((t) => has[t.id]);
   strip.hidden = visible.length < 2;
   shareBtn.hidden = !entry;
@@ -81,10 +84,12 @@ export function paintTabs() {
     return;
   }
   T.shown = entry ? entry.record.tobler_run.id : null;
-  if (T.current !== "map") paintView(entry);
+  if (T.current !== "map") paintView(entry, place);
 }
 
-function paintHead(entry) {
+function paintHead(entry, place) {
+  // A site with layers of its own and no screen on show (the Data tab alone): the site's name.
+  if (!entry) { const k = `${T.current}|site|${place?.id}|${place?.name}`; if (k !== T.headKey) { T.headKey = k; head.replaceChildren(el("div", null, "tv-row")); head.firstChild.append(el("p", place?.name || "site", "tv-title")); } return; }
   const r = entry.record.tobler_run;
   const key = `${T.current}|${viewKey(entry)}|${runsOfPlace([...runs.values()], entry).map((e) => e.record.tobler_run.id).join(",")}|${U.getUnits()}`;
   if (key === T.headKey) return;
@@ -134,9 +139,9 @@ function paintHead(entry) {
   head.replaceChildren(...parts);
 }
 
-async function paintView(entry) {
+async function paintView(entry, place) {
   view.dataset.view = T.current;
-  paintHead(entry);
+  paintHead(entry, place);
   for (const [id, F] of Object.entries(FRAMES)) F.el.hidden = T.current !== id;
   dataBox.hidden = T.current !== "data";
   if (FRAMES[T.current]) {
@@ -153,11 +158,12 @@ async function paintView(entry) {
     }
     catch (e) { T.keys[tab] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${tab} couldn't be made: ${e.message}`, "tv-error")); }
   } else {
-    const key = `${viewKey(entry)}|${U.getUnits()}`;
+    // The site's own layers change the view too (one brought in, one removed), and so does a screen of the site landing.
+    const key = `${viewKey(entry)}|${place?.id}|${(place?.layers || []).map((l) => `${l.atlas_id}:${l.removed_at || ""}`).join(",")}|${runsOfPlace([...runs.values()], entry).length}|${U.getUnits()}`;
     if (key === T.dataKey) return;
     T.dataKey = key;
     // Loaded the first time the tab opens: the tables and the pack's code stay out of the page's first load (phones).
-    try { (await import("./datatab.js")).paintData(dataBox, entry); }
+    try { (await import("./datatab.js")).paintData(dataBox, entry, { place, runs: [...runs.values()].map((e) => e.record), changed: () => paintTabs() }); }
     catch (e) { T.dataKey = ""; dataBox.replaceChildren(el("p", `The data couldn't be shown: ${e.message}`, "tv-error")); }
   }
 }

@@ -46,3 +46,11 @@ test("Figures (U8, 19 Dec): a finished screen with a presentation CRS; not an ar
   assert.equal(tabsFor({ tobler_run: { id: "R1", interim: true, presentation_crs: { code: 27700 } } }).figures, false);
   assert.equal(tabsFor(null).figures, false);
 });
+
+test("Data (19 Dec): a site with layers of its own shows Data, screened or not; none and no screen, no Data", async () => {
+  const { tabsFor } = await import("../js/tabrules.js");
+  assert.equal(tabsFor(null, { layers: 2 }).data, true);
+  assert.equal(tabsFor(null, { layers: 0 }).data, false);
+  assert.equal(tabsFor(null).data, false);
+  assert.equal(tabsFor({ tobler_run: { id: "R1", flags: [], checked: [] } }, { layers: 1 }).data, true);
+});

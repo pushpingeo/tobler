@@ -1038,11 +1038,17 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
 .tv-data th[aria-sort] .dt-sort { color: var(--ink); }
 .tv-data .dt-arrow { font-size: 11px; min-width: .8em; }
 .tv-error { color: var(--alert); padding: 16px; }
+/* This site's layers (19 Dec): above what the screen read, with a Remove per layer; removed ones listed after. */
+.tv-data .dt-site-layers { margin: 0 0 22px; padding: 0 0 16px; border-bottom: 1px solid var(--rule); }
+.tv-data .dt-note { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; }
+.tv-data .dt-plain { display: block; padding: 5px 10px 5px 0; }
+.tv-data .dt-remove { min-height: 24px; padding: 2px 10px; font-size: 12.5px; }
+.tv-data .dt-removed { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; }
 /* Save as PDF from the Data tab (U10): only the two tables print. Set by js/ws/datatab.js around print(). */
 @media print {
   body.print-data > :not(#tabview) { display: none !important; }
   body.print-data .tabview { position: static; display: block; box-shadow: none; border-radius: 0; overflow: visible; background: #fff; }
-  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .dt-actions, body.print-data .dt-status { display: none !important; }
+  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .tv-figures, body.print-data .dt-actions, body.print-data .dt-status, body.print-data .dt-remove { display: none !important; }
   body.print-data .tv-data { display: block !important; overflow: visible; padding: 0; background: #fff; font-size: 10pt; }
   body.print-data .tv-data .dt-print-head { display: block; font-weight: 600; color: var(--ink); }
   body.print-data .tv-data .table-wrap { overflow: visible; }
@@ -1081,6 +1087,7 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
   .tv-data td { border: 0; padding: 1px 0; }
   .tv-data td:empty { display: none; }
   .tv-data td:not(:first-child)::before { content: attr(data-label); color: var(--ink-2); }
+  .tv-data td:has(> .dt-remove)::before { content: none; }
   .tv-data td .swatch { top: 4px; }
   .tv-data td:first-child { font-weight: 600; }
   /* The credits' (i) moves under the strip, so the strip has the screen's width (U11); the key and the hint keep clear of it. */

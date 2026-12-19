@@ -21,18 +21,19 @@ export const finished = (record) => { const r = record?.tobler_run; return !!r &
  *   map: always (but a strip of one tab isn't drawn);
  *   report: a finished run;
  *   briefing: a finished run that has one (a constraints screen ordered by relevance; not an area budget);
- *   data: a finished run that read at least one layer;
+ *   data: a finished run that read at least one layer, or a site with layers of its own (layers: how many the site
+ *     in focus has; js/placelayers.js), screened or not, so they can be seen and removed (19 Dec);
  *   figures: a finished run that recorded its presentation CRS, not an area budget (as the Map series button was);
  *   answers: a pinned answer. None can be pinned yet (ad-hoc questions aren't built), so it's never shown (Rob, 18 Dec).
  */
-export function tabsFor(record, { pinned = 0 } = {}) {
+export function tabsFor(record, { pinned = 0, layers = 0 } = {}) {
   const done = finished(record);
   const r = record?.tobler_run;
   return {
     map: true,
     report: done,
     briefing: done && canBrief(record),
-    data: done && (r.checked || []).length > 0,
+    data: (done && (r.checked || []).length > 0) || layers > 0,
     figures: done && !!r.presentation_crs?.code && r.kind !== "budget",
     answers: pinned > 0,
   };

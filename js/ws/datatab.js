@@ -11,6 +11,9 @@ import { checksView } from "../checks.js";
 import { savePack } from "../runbar.js";
 import * as U from "../units.js";
 import { topicInfo } from "../findings.js";
+import { layerRows, removeLayer } from "../placelayers.js";
+import { statementOf, line } from "../statement.js";
+import { saveSoon } from "./projects.js";
 
 const COMPLETE = { complete: "Complete", capped: "Capped: a sample", partial: "Partial", failed: "Failed" };
 const STATE = { found: "found", none: "none found", "not checked": "not checked" };
@@ -41,8 +44,9 @@ function table(cols, rows, cls, sorted = null) {
   const t = el("table", null, cls);
   const hr = el("tr");
   const S = { key: sorted, dir: 1 };
-  const ths = cols.map(([key, label]) => {
+  const ths = cols.map(([key, label, , opts = {}]) => {
     const th = el("th"); th.scope = "col"; th.dataset.key = key;
+    if (opts.nosort) { th.append(el("span", label, opts.sr ? "sr" : "dt-plain")); hr.append(th); return th; }
     const b = el("button", null, "dt-sort"); b.type = "button";
     b.append(el("span", label), el("span", null, "dt-arrow"));
     b.addEventListener("click", () => { S.dir = S.key === key ? -S.dir : 1; S.key = key; paint(); });
@@ -62,6 +66,7 @@ function table(cols, rows, cls, sorted = null) {
       // Not checked, a sample and "at least" drawn as everywhere else (U2, js/statebadge.js); the words are the same.
       if (k === "result") td.append(markStates(row[k] ?? ""));
       else if (k === "complete" && row._part) { const [head, ...rest] = String(row[k]).split(":"); td.append(Object.assign(el("span", head, "qual q-part")), document.createTextNode(rest.length ? `:${rest.join(":")}` : "")); }
+      else if (row[k] instanceof Node) td.append(row[k]);
       else td.append(document.createTextNode(row[k] ?? ""));
       tr.append(td);
     });
@@ -75,7 +80,8 @@ function table(cols, rows, cls, sorted = null) {
     for (const th of ths) {
       const on = th.dataset.key === S.key;
       if (on) th.setAttribute("aria-sort", S.dir > 0 ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
-      th.querySelector(".dt-arrow").textContent = on ? (S.dir > 0 ? "↑" : "↓") : "";
+      const arrow = th.querySelector(".dt-arrow");
+      if (arrow) arrow.textContent = on ? (S.dir > 0 ? "↑" : "↓") : "";
     }
   }
   paint();
@@ -83,8 +89,55 @@ function table(cols, rows, cls, sorted = null) {
   return wrap;
 }
 
-/** Draw the Data view for a run entry ({ record }) into box. */
-export function paintData(box, entry) {
+// ---- This site's layers (the shell, step 2; Rob 19 Dec): the layers brought in for the site in focus, which every
+// later screen and study of it reads (js/placelayers.js layerRows). Their latest reading is worded by the statement
+// (js/statement.js statementOf and line), from the reading's values: a failed read is "not checked", a capped one is
+// "at least" ("+") with no nearest, and a capped one with nothing in reach is "not checked", never "none"
+// (invariant 12). How far it looked is the run's own (its `added` entry for the layer).
+const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "");
+function readingWords(row, records) {
+  const rd = row.reading;
+  if (!rd) return "not read by a screen yet";
+  const rec = records.find((x) => x?.tobler_run?.id === rd.run);
+  const a = (rec?.tobler_run.added || []).find((x) => x.atlas_id === row.atlas_id) || {};
+  const base = { id: row.atlas_id, label: row.dataset };
+  const st = rd.not_checked ? statementOf({ ...base, state: "not_checked", why: rd.not_checked })
+    : rd.capped && !rd.count ? statementOf({ ...base, state: "not_checked", reason: "capped" })
+    : statementOf({ ...base, state: rd.count ? "found" : "none", count: rd.count, capped: rd.capped, reach_km: a.within_km ?? 0, bands: [], nearest: rd.capped ? null : a.nearest?.[0] || null });
+  return `${line(st, { units: U.getUnits(), nearest: !rd.capped })} (${[rd.run, day(rd.checked_at)].filter(Boolean).join(", ")})`;
+}
+function siteLayers(place, records, changed) {
+  const rows = layerRows(place, records);
+  if (!rows.length) return [];
+  const live = rows.filter((x) => !x.removed_at), gone = rows.filter((x) => x.removed_at);
+  const sec = el("section", null, "dt-site-layers");
+  sec.append(el("h2", "This site's layers"), el("p", `Brought in for ${place.name || "this site"}. Every later screen and study of the site reads them; remove one and they stop.`, "dt-note"));
+  if (live.length) {
+    sec.append(table([["layer", "Layer"], ["publisher", "Publisher"], ["licence", "Licence"], ["for", "For"], ["brought", "Brought in", (x) => x._brought], ["reading", "Latest reading"], ["act", "Remove", null, { nosort: true, sr: true }]], live.map((l) => {
+      const b = el("button", "Remove", "chip dt-remove"); b.type = "button"; b.dataset.op = "layer-remove"; b.dataset.atlas = l.atlas_id;
+      b.setAttribute("aria-label", `Remove ${l.dataset} from ${place.name || "this site"}`);
+      b.addEventListener("click", () => {
+        if (!confirm(`Take ${l.dataset} off ${place.name || "this site"}? Later screens and studies won't read it. It stays listed here as removed.`)) return;
+        if (removeLayer(place, l.atlas_id)) { saveSoon(); changed?.(); }
+      });
+      return { layer: l.dataset, publisher: l.publisher || "", licence: l.licence || "not stated", for: l.for || "", brought: [day(l.brought_at), l.from_run && `from ${l.from_run}`].filter(Boolean).join(", "),
+        reading: readingWords(l, records), act: b, _brought: l.brought_at || "" };
+    }), "dt-layers"));
+  }
+  if (gone.length) {
+    sec.append(el("h3", "Taken off this site"));
+    const ul = el("ul", null, "dt-removed");
+    for (const l of gone) ul.append(el("li", `${l.dataset}${l.publisher ? ` (${l.publisher})` : ""}: removed ${day(l.removed_at)}. Later screens don't read it.`));
+    sec.append(ul);
+  }
+  return [sec];
+}
+
+/** Draw the Data view into box: the site's own layers (opts.place, with the page's run records, opts.runs), then what
+ *  the screen on show read (entry: { record }; null for a site with layers and no screen on show). */
+export function paintData(box, entry, { place = null, runs: records = [], changed = null } = {}) {
+  const layers = place ? siteLayers(place, records, changed) : [];
+  if (!entry) { box.replaceChildren(...layers, el("p", "No screen of this site is on show. Choose one of its screens, or screen it, to see what it read.", "dt-note")); return; }
   const record = entry.record;
   const r = record.tobler_run;
   const out = [];
@@ -143,5 +196,5 @@ export function paintData(box, entry) {
     out.push(table([["layer", "Layer"], ["publisher", "Publisher"], ["licence", "Licence"], ["cls", "Licence class"], ["positions", "Positions"], ["used", "Used by"]], rows, "dt-sources"));
   }
   if (!checks.length && !sources.length) out.push(el("p", "This screen kept no table of what it read."));
-  box.replaceChildren(...out);
+  box.replaceChildren(...layers, ...out);
 }

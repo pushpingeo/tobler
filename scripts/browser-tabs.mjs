@@ -26,6 +26,7 @@
 //   9. "Open as a page": the report on its own, the whole run found by place in this browser; its Map tab finds this
 //      workspace by place over the BroadcastChannel and closes.
 //  10. Signed out, nothing in all this goes to /places or the account; no page errors.
+//  12. This site's layers (19 Dec): see the section; and a site with layers and no screen gets Map and Data.
 //  11. A second site (Rob, 18 Dec ~16:13): drawing it leaves only Map (no "newest screen of any site"), and an open view
 //      goes back to the map saying why; choosing the first site's screen card brings its tabs back; Clear leaves Map.
 // Screenshots in /tmp/tabs-*.png (or $SHOTS/tabs-*.png).
@@ -360,11 +361,59 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tabs();
   const focus = await page.evaluate(() => [...window.__ws.places?.values?.() || []].length ? document.querySelector(".active h2 .name")?.textContent || "" : document.querySelector(".active h2 .name")?.textContent || "");
   check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && /^R\d$/.test(t.shown || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shown}; ${focus})`);
+  // 12. This site's layers (19 Dec, js/placelayers.js): the layers brought in for Area 1, worded through the statement
+  // (a capped reading "at least" or "not checked", never "none"; a failed one "not checked"); Remove asks, then marks it
+  // removed and lists it last; a site with layers and no screen gets the Data tab alone.
+  const shownId = t.shown;
+  await page.evaluate((id) => {
+    const rec = window.__ws.runs.get(id).record, r = rec.tobler_run;
+    const place = window.__ws.places.get(r.place_id);
+    const at = r.finished_at;
+    const L = (n, dataset, extra) => ({ atlas_id: `L${n}`, dataset, publisher: "Natural England", licence: "OGL", topic: "biodiversity", for: `${dataset} near the site`, checked_at: at, within_km: 2, ...extra });
+    r.added = [L(1, "Ancient woodland", { count: 3, inside: 0, nearest: [{ name: "Wood A", distance_km: 0.4 }] }), L(2, "Flood zones", { count: 0, inside: 0, capped: true }), L(3, "Historic parks", { not_checked: "The service didn't answer." }), L(4, "Hedgerows", { count: 5, inside: 1, capped: true, nearest: [{ name: "Hedge B", distance_km: 0.1 }] })];
+    place.layers = r.added.map((a) => ({ atlas_id: a.atlas_id, dataset: a.dataset, publisher: a.publisher, licence: a.licence, topic: a.topic, for: a.for, brought_at: at, from_run: "R1" }));
+  }, shownId);
+  await page.click('#tabs [data-tab="data"]');
+  await page.waitForSelector("#tabview .dt-layers", { timeout: 10000 }).catch(() => {});
+  const lay = () => page.evaluate(() => ({ rows: [...document.querySelectorAll("#tabview .dt-layers tbody tr")].map((tr) => ({ name: tr.children[0].textContent, reading: tr.children[5].textContent, btn: !!tr.querySelector('[data-op="layer-remove"]') })),
+    removed: [...document.querySelectorAll("#tabview .dt-removed li")].map((li) => li.textContent), first: document.querySelector("#tabview .tv-data > *")?.className || "" }));
+  const l1 = await lay();
+  const by = Object.fromEntries(l1.rows.map((x) => [x.name, x.reading]));
+  check(l1.rows.length === 4 && l1.first === "dt-site-layers" && l1.rows.every((x) => x.btn) && /^3 within 2 km; nearest Wood A/.test(by["Ancient woodland"] || "") && /^not checked: only a sample came back, with nothing in reach/.test(by["Flood zones"] || "")
+    && /^not checked: The service didn't answer/.test(by["Historic parks"] || "") && /^5\+ within 2 km \(R\d/.test(by.Hedgerows || "") && !l1.rows.some((x) => /none/.test(x.reading)),
+    `${label}: This site's layers leads the Data tab, each reading worded by the statement: a sample "at least" with no nearest, a sample with nothing in reach and a failed read "not checked", never "none" (${l1.rows.map((x) => `${x.name}: ${x.reading.slice(0, 40)}`).join(" | ")})`);
+  page.once("dialog", (d) => d.dismiss());
+  await page.click('#tabview [data-op="layer-remove"][data-atlas="L1"]');
+  const kept = await page.evaluate((id) => !window.__ws.places.get(window.__ws.runs.get(id).record.tobler_run.place_id).layers.find((l) => l.atlas_id === "L1").removed_at, shownId);
+  page.once("dialog", (d) => d.accept());
+  await page.click('#tabview [data-op="layer-remove"][data-atlas="L1"]');
+  await page.waitForFunction(() => document.querySelectorAll("#tabview .dt-removed li").length === 1, null, { timeout: 5000 }).catch(() => {});
+  const l2 = await lay();
+  const marked = await page.evaluate((id) => window.__ws.places.get(window.__ws.runs.get(id).record.tobler_run.place_id).layers.find((l) => l.atlas_id === "L1").removed_at || "", shownId);
+  check(kept && l2.rows.length === 3 && !l2.rows.some((x) => x.name === "Ancient woodland") && /^Ancient woodland \(Natural England\): removed /.test(l2.removed[0] || "") && !!marked,
+    `${label}: Remove asks first ("no" keeps it), then marks the layer removed on the site and lists it last (${l2.removed[0] || "nothing removed"})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-8-site-layers.png` });
+  await page.click('#tabs [data-tab="map"]');
   await page.evaluate(() => document.getElementById("key-clear")?.click());
   await page.waitForTimeout(300);
   t = await tabs();
-  check(t.stripHidden && t.visible.join() === "map", `${label}: Clear on the key leaves only Map (${t.visible.join()})`);
+  // Area 1 now has layers of its own (12.), so Clear leaves Map and its Data (the site's layers), and no Share.
+  check(!t.stripHidden && t.visible.join() === "map,data" && !t.share && !t.shown, `${label}: Clear on the key leaves Map, and Data only for the site's own layers, with no screen and no Share (${t.visible.join()})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-7-back.png` });
+  // A site with layers of its own and no screen: Map and Data only, no Share; Data lists its layers and says no screen is on show.
+  await raise();
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Area 3", origin: { method: "drawn" } }), shift(SITE, 20, 0));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Area 3"); p.layers = [{ atlas_id: "L9", dataset: "Ancient woodland", publisher: "Natural England", licence: "OGL", for: "Ancient woodland near the site", brought_at: new Date().toISOString(), from_run: "R1" }]; });
+  await page.evaluate(() => window.__toblerTabs.open("data"));
+  await page.waitForSelector("#tabview .dt-layers", { timeout: 5000 }).catch(() => {});
+  t = await tabs();
+  const solo = await page.evaluate(() => ({ rows: document.querySelectorAll("#tabview .dt-layers tbody tr").length, reading: document.querySelector("#tabview .dt-layers tbody td:nth-child(6)")?.textContent || "",
+    note: [...document.querySelectorAll("#tabview .dt-note")].at(-1)?.textContent || "", title: document.querySelector("#tabview .tv-title")?.textContent || "", checks: !!document.querySelector("#tabview .dt-checks") }));
+  check(t.visible.join() === "map,data" && !t.stripHidden && !t.share && solo.rows === 1 && solo.reading === "not read by a screen yet" && /^No screen of this site is on show/.test(solo.note) && solo.title === "Area 3" && !solo.checks,
+    `${label}: a site with layers and no screen: Map and Data, no Share; Data lists its layers (${t.visible.join()}; ${solo.rows} row; ${solo.reading}; ${solo.title})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-9-layers-no-screen.png` });
+  await page.click('#tabs [data-tab="map"]');
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;
