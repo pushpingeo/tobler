@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the shell, step 2, part 2: later screens and studies read the place's layers (branch, gate, Rob's yes)
+
+- **What changed:** `carried()` in `js/run/session.js` now reads the place's own layers (`layersForRun` in
+  `js/placelayers.js`) for every screen and study of the place, whichever kind of run brought them in. Before, it read
+  only the latest run of the same kind, so a layer brought in after a screen wasn't read by a later desk study, and one
+  brought in two screens ago dropped out if the last screen hadn't carried it. Area budgets still read none (their
+  workflow's `broughtIn: false`). A removed layer (`removed_at`) isn't read.
+- **Where the list comes from:** the place's `layers` (saved in the browser and the account since part 1), plus any
+  layer in the runs the session holds that the list hasn't picked up yet (merged on a copy; the session never writes
+  the place, the page does). So a slim screen's layers reach the next run through the place.
+- **Judgement call:** a layer carried into a run that couldn't read it this time (`brought_in` with `not_checked`) now
+  stays the place's (`layersFromRun`), so the next run asks again, as `carried()` always did. A bring-in that failed
+  still never becomes the place's.
+- **The plan says so:** `preview()` gives `brought_in` (names and publishers); the card reads "…checks against public
+  data, and 2 layers you brought in: A and B." (up to three named, then "and N more"); MCP's plan text adds an "Also
+  read:" line. A colon, not brackets: layer names often carry their own.
+- **Tested:** `test/ntrrun.test.mjs` (new: a saved place's layer is read and its removed one isn't; a layer from a
+  study is read by the next screen; budgets none; the card's words; fails on main), `test/placelayers.test.mjs`
+  (`layersForRun`), `npm test` 131 of 131 with the private skills; browser checks `run-card` 257 (new: the next plan
+  lists the site's layer, desktop and phone), `cap` 34, `study` 28, `cards` 14, `panel` 28, `signin` 118, `tabs` 47,
+  all passing. **Not tested:** the plan card drawn with the new line on screen (checked as text in the page); a real
+  account; a site outside the UK. The replay gate's UK sites have no brought-in layers, so it shows only that ordinary
+  screens didn't move.
+
 ## 19 Dec 2026: the Tabs stream: U7, U10, U11 (Rob, 18–19 Dec; `claude/parallel-streams-2026-12-19.md`)
 
 - **U7, the Briefing tab's bar:** inside the tab (`video.html?embed=1`) the bar goes: no Map series, Copy link or
