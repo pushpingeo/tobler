@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~21:00): MCP and archived sites (the working set, step 6)
+
+- **The desk is the newest 50 live places** (`deskPlaces` in `web/accounts/places.mjs`): archived ones are filtered
+  before the 50 are taken, so one never takes a live site's slot, and are read from D1 alone as names (`archived`:
+  name, tags, `archived_at`, newest archived first). The account's project names come with the desk (`projects`, id →
+  name, from `listProjects`). Neither is written back to the key's own desk (`saveDesk` drops both). Nothing changes
+  for an account with nothing archived, or a key with no account.
+- **`list_places`** gives each live site `project` (the name, or null for none or a key with no account), and takes
+  `include_archived`, which adds `archived_places` beside `places`: name, project and `archived_at` only, newest 100
+  (`archived_not_listed` says how many more). **Apart, not mixed in** (my call): a host scanning `places` would
+  otherwise pick an archived one to screen. `project` is on `list_places` only, not on the place lines of
+  `make_place`, `plan_screen` or `screen_place`, to stay within the design's additions.
+- **Naming an archived site** is an error in Rob's words, "<name> is archived. Restore it on asktobler.com, or ask to
+  restore it." (`archivedWords` in `mcp/replies.mjs`): from the engine's `findPlace` (every tool that resolves a place:
+  plan, screen, measure, near, make from a place), `draw_view`'s `near`, `map_layers`' place, and `show_map`'s place in
+  the Worker. Only when no live site has the name; an unknown name still reads "No place called". No silent restore.
+- **A new site through MCP doesn't take an archived site's name** (it gets "(2)"), so a restore never makes two of a
+  name.
+- **Archived screens and `get_run`:** checked, nothing to change. MCP lists no place's stored screens, and `get_run`
+  reads only stored share links, by the hash of the share code (`runIdOf`); `runs_archived` holds hashes of the
+  account's full record text (`runHashOf`), a different id. So an archived screen is off what MCP lists and screens
+  already; a share link someone already has still opens through `get_run`, as its report link still opens on the web.
+  Archiving hides; it doesn't revoke a link.
+- Tests: `mcp/test/accountdesk.test.mjs` 7 (new: archived off the desk, named apart, project names, nothing stored on
+  the key, nothing written), `mcp/test/engine.test.mjs` (new block: projects, `include_archived`, the archived error
+  from plan, screen, measure, draw and map layers, "(2)"), `mcp/test/apps.test.mjs` (`show_map` on an archived site),
+  `npm test` 140 with the private skills, `web/` tests. `help/mcp.html` says archived sites are left out. Not a gate:
+  no screen's input changed.
+
 ## 19 Dec 2026 (~19:45): the analyst's context (the working set, step 5)
 
 - **What the analyst reads each turn** is one pure function now, `analystSummary` in `js/placetools.js` (the page's

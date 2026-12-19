@@ -297,10 +297,15 @@
   {
    "name": "list_places",
    "title": "List sites",
-   "description": "The sites kept for this key: name, how each was made, its size, a centre and one line on where it is. Places are kept for 90 days.",
+   "description": "The sites kept for this key: name, its project (null if none), how each was made, its size, a centre and one line on where it is. Archived sites aren't listed and can't be used; with include_archived, their names, projects and when they were archived are listed apart. Places are kept for 90 days.",
    "inputSchema": {
     "type": "object",
-    "properties": {}
+    "properties": {
+     "include_archived": {
+      "type": "boolean",
+      "description": "Also list archived sites (names, projects and dates only), when the person asks about sites they've archived"
+     }
+    }
    },
    "annotations": {
     "readOnlyHint": true,

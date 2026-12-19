@@ -100,4 +100,35 @@ ok("compare-and-set refuses the desk's stale write");
 }
 ok("a place left off the desk stays in the account");
 
+// The working set, step 6 (19 Dec): an archived place is off the desk, named only in `archived`; project names come
+// with the desk for reading; neither is written back to the key's own desk, and archiving changes no version.
+{
+  sql.prepare("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").run("t_loch01", "u_rob00001", "Loch walks", "2026-12-19T08:00:00Z");
+  const loch = await getPlace(S, ROB, web);
+  assert.ok((await putPlace(S, ROB, web, { version: loch.version, body: { ...loch.body, tags: ["t_loch01"], archived_at: "2026-12-19T09:00:00.000Z" } })).ok);
+  const bh = (await listPlaces(db, ROB)).find((r) => r.name === "Bathgate Hills");
+  const g = await getPlace(S, ROB, bh.id);
+  assert.ok((await putPlace(S, ROB, bh.id, { version: g.version, body: { ...g.body, tags: ["t_loch01"] } })).ok);
+  let seen = null;
+  const d = desks();
+  const r = await deskCall("list_places", {}, key, { ...d, engine: async (tool, a, desk) => { seen = desk; return { result: { places: desk.places.map((p) => ({ name: p.name })) }, desk }; }, count: async () => 1, ledger: {}, runs: {}, base: "" });
+  const listed = JSON.parse(r.content[0].text).places.map((p) => p.name);
+  assert.ok(!listed.includes("Linlithgow Loch (edited on the web)"), `the archived place is off the desk (${listed})`);
+  assert.equal(listed.length, 3);
+  assert.deepEqual(seen.archived, [{ name: "Linlithgow Loch (edited on the web)", tags: ["t_loch01"], archived_at: "2026-12-19T09:00:00.000Z" }]);
+  assert.deepEqual(seen.projects, { t_loch01: "Loch walks" });
+  assert.equal(seen.places.find((p) => p.name === "Bathgate Hills").tags[0], "t_loch01", "a place's tags reach the engine");
+  assert.equal(oldDesk.archived, undefined, "archived names aren't kept on the key's desk");
+  assert.equal(oldDesk.projects, undefined, "project names aren't kept on the key's desk");
+  const versions = sql.prepare("SELECT id, version FROM places ORDER BY id").all().map((x) => `${x.id}@${x.version}`).join();
+  await names();
+  assert.equal(sql.prepare("SELECT id, version FROM places ORDER BY id").all().map((x) => `${x.id}@${x.version}`).join(), versions, "the archived place isn't written");
+  // The desk is the newest 50 live places: an archived one never takes a live one's slot.
+  const { deskPlaces } = await import("../../web/accounts/places.mjs");
+  const dp = await deskPlaces(S, ROB, { limit: 3 });
+  assert.equal(dp.places.length, 3, "three live places fill a desk of three");
+  assert.ok(dp.places.every((p) => !p.archived_at));
+}
+ok("archived places are off the desk, named apart; project names come with it and aren't stored on the key");
+
 console.log(`${n} account desk tests passed`);

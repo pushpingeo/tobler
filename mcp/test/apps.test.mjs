@@ -128,6 +128,11 @@ r = await deskCall("show_map", { run_id: "B".repeat(22) }, key, deps);
 assert.ok(r.isError, "an unknown run is refused");
 r = await deskCall("show_map", { place: "Nowhere" }, key, deps);
 assert.ok(r.isError && /Garvary/.test(r.content[0].text));
+// An archived site (step 6, 19 Dec) is named as archived, not as unknown.
+desk.archived = [{ name: "Old pier", tags: [], archived_at: "2026-12-19T09:00:00.000Z" }];
+r = await deskCall("show_map", { place: "old pier" }, key, deps);
+assert.ok(r.isError && r.content[0].text === "Old pier is archived. Restore it on asktobler.com, or ask to restore it.", r.content[0].text);
+delete desk.archived;
 r = await deskCall("draw_site", { near: "Garvary" }, key, deps);
 assert.equal(r.structuredContent.mode, "draw");
 assert.ok(/Don't ask them for coordinates/.test(r.content[0].text) && /no map appears/.test(r.content[0].text), "a way on if the app can't show it");

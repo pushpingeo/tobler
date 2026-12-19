@@ -218,10 +218,10 @@
     },
     "mcp.html": {
       "sources": {
-        "mcp/tools.json": "7252d8cd0551",
+        "mcp/tools.json": "1e0f86cc5b07",
         "js/fileimport.js#ACCEPT": "06deceb79c10"
       },
-      "reviewed": "2026-12-13"
+      "reviewed": "2026-12-19"
     },
     "geodesy.html": {
       "sources": {

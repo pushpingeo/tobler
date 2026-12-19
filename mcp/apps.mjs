@@ -11,7 +11,7 @@
 // go (6 Dec, 14:43), except Tobler's own check keys (MAP_OFF_KEYS, the same as desk.mjs's CHECK_KEYS): the deploy
 // check and the grounding check keep reading what they read before, so their results stay comparable. Pure, so Node
 // can test it.
-import { toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
+import { toolResult, toolError, KEPT_DAYS, archivedWords, archivedNamed } from "./replies.mjs";
 
 export const MAP_KEYS = ["rob"];
 export const MAP_FOR_ALL = true;
@@ -151,7 +151,9 @@ export async function appCall(name, args, key, deps) {
     }
     const desk = await loadDesk();
     const place = String(args.place || "").trim();
-    if (place && !desk.places?.some((p) => p.name.toLowerCase() === place.toLowerCase())) return toolError(`No place called "${place}" (places: ${(desk.places || []).map((p) => p.name).join(", ") || "none"}).`);
+    const live = !place || desk.places?.some((p) => p.name.toLowerCase() === place.toLowerCase());
+    if (!live && archivedNamed(desk, place)) return toolError(archivedWords(archivedNamed(desk, place).name));
+    if (!live) return toolError(`No place called "${place}" (places: ${(desk.places || []).map((p) => p.name).join(", ") || "none"}).`);
     return toolResult(`A map of ${place || `the ${(desk.places || []).length} place(s) on the desk`} was sent to the person's app. You can't see whether their app shows it: some apps don't show interactive maps yet. Don't describe the map or say it's open; if they say they can't see it, carry on in words.`, { mode: "show", ...(place ? { place } : {}) });
   }
   if (name === "draw_site") {

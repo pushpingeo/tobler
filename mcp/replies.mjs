@@ -3,6 +3,14 @@
 // The text says which figures are Tobler's, measured in code, so the host's model quotes them rather than reworking them.
 
 export const KEPT_DAYS = 90;
+
+// An archived site (the working set, step 6, 19 Dec; Rob's words). It's kept in the account but off the desk, so a
+// host that names one is told plainly; nothing restores it silently. desk.archived holds names only (accountdesk.mjs).
+export const archivedWords = (name) => `${name} is archived. Restore it on asktobler.com, or ask to restore it.`;
+export const archivedNamed = (desk, name) => {
+  const n = String(name ?? "").trim().toLowerCase();
+  return n ? (desk?.archived || []).find((a) => String(a.name).toLowerCase() === n) || null : null;
+};
 const SOURCE_NOTE = "Figures are measured in code by Tobler from the sources named; quote them as given.";
 
 export const links = (base, id) => ({ report: `${base}/report?run=${id}`, briefing: `${base}/video?run=${id}` });

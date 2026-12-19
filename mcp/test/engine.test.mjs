@@ -51,6 +51,39 @@ assert.equal(desk.candidates.length, 2);
   assert.ok(Date.now() - Date.parse(d.places[0].desk_at) < 60000, "an undated site is dated when the desk first keeps it");
 }
 
+// The working set, step 6 (19 Dec): an account desk carries archived names and project names. list_places gives each
+// live site its project; include_archived adds archived ones apart (names, project, date only); a tool that names an
+// archived site is told it's archived, and a new site doesn't take an archived one's name.
+{
+  const live = { ...desk.places[0], id: "w1", name: "West field", tags: ["t_proj01"] };
+  const d = { places: [live, { ...desk.places[0], id: "w2", name: "Loose site" }], account: true, projects: { t_proj01: "Granary" },
+    archived: [{ name: "Linlithgow North", tags: ["t_proj01"], archived_at: "2026-12-19T09:00:00.000Z" }, { name: "Old pier", tags: [], archived_at: "2026-12-18T09:00:00.000Z" }] };
+  let l = await engine.call("list_places", {}, d);
+  assert.deepEqual(l.result.places.map((p) => [p.name, p.project]), [["West field", "Granary"], ["Loose site", null]]);
+  assert.equal(l.result.archived_places, undefined, "archived sites only when asked");
+  assert.ok(!JSON.stringify(l.result).includes("Linlithgow North"));
+  l = await engine.call("list_places", { include_archived: true }, d);
+  assert.deepEqual(l.result.archived_places, [{ name: "Linlithgow North", project: "Granary", archived_at: "2026-12-19T09:00:00.000Z" }, { name: "Old pier", project: null, archived_at: "2026-12-18T09:00:00.000Z" }]);
+  assert.equal(l.result.places.length, 2, "archived sites are listed apart, not as places");
+  const msg = /Linlithgow North is archived\. Restore it on asktobler\.com, or ask to restore it\.$/;
+  await assert.rejects(() => engine.call("plan_screen", { place: "linlithgow north", asset_type: "solar" }, d), msg);
+  await assert.rejects(() => engine.call("screen_place", { place: "Linlithgow North", asset_type: "solar", plan_id: "x" }, d), msg);
+  await assert.rejects(() => engine.call("draw_view", { near: "Linlithgow North" }, d), msg);
+  await assert.rejects(() => engine.call("map_layers", { place: "Linlithgow North" }, d), msg);
+  const m = await engine.call("measure", { from: "Linlithgow North" }, d).catch((e) => ({ error: e.message }));
+  assert.match(JSON.stringify(m), /Linlithgow North is archived/, `measure says so (${JSON.stringify(m).slice(0, 200)})`);
+  const nope = await engine.call("plan_screen", { place: "Nowhere" }, d).catch((e) => e.message);
+  assert.match(nope, /No place called "Nowhere"/, "an unknown name is still unknown");
+  // A new site named like an archived one gets "(2)".
+  const md = await engine.call("make_place", { anchor: "West field", shape: "square", area_km2: 1, words: "a site", match: "none", reason: "test", name: "Old pier", site_defined: true }, d);
+  assert.equal(d.places.at(-1).name, "Old pier (2)", JSON.stringify(md.result).slice(0, 300));
+  // A key with no account: project null, nothing archived.
+  l = await engine.call("list_places", { include_archived: true }, { places: [desk.places[0]] });
+  assert.equal(l.result.places[0].project, null);
+  assert.deepEqual(l.result.archived_places, []);
+  console.log("mcp archived places tests passed");
+}
+
 // The plan: no model call, nothing fetched.
 r = await engine.call("plan_screen", { place: "Test site", asset_type: "solar" }, desk);
 assert.equal(modelCalls, 0, "a plan asks no model");

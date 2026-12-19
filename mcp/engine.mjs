@@ -17,7 +17,7 @@ import { createPlaceTools } from "../js/placetools.js";
 import { shareCode, decodeRun } from "../js/share.js";
 import { buildBriefing, briefingLines, canBrief, skillVersion } from "../js/briefing.js";
 import { checkBriefing } from "../js/briefingcheck.js";
-import { forHost, KEPT_DAYS } from "./replies.mjs";
+import { forHost, KEPT_DAYS, archivedWords, archivedNamed } from "./replies.mjs";
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
@@ -65,11 +65,20 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       fetchFn: (url, opts = {}) => fetchFn(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
       atlas,
       places: () => list,
-      findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()) || list.find((p) => p.alias?.toLowerCase() === String(n).toLowerCase()),
+      // A live site by name or alias; a name that's only an archived site's is an error that says so (step 6).
+      findPlace(n) {
+        const p = list.find((q) => q.name.toLowerCase() === String(n).toLowerCase()) || list.find((q) => q.alias?.toLowerCase() === String(n).toLowerCase());
+        if (p) return p;
+        const a = archivedNamed(desk, n);
+        if (a) throw new Error(archivedWords(a.name));
+        return undefined;
+      },
       addPlace({ feature, origin, name, given }) {
         const alias = `Area ${desk.next_place = (desk.next_place || 0) + 1}`;
         let nm = name || alias;
-        for (let k = 2; list.some((q) => q.name.toLowerCase() === nm.toLowerCase()); k++) nm = `${name || alias} (${k})`;
+        // Unique among archived sites too, so restoring one never makes two of a name.
+        const taken = (x) => list.some((q) => q.name.toLowerCase() === x.toLowerCase()) || !!archivedNamed(desk, x);
+        for (let k = 2; taken(nm); k++) nm = `${name || alias} (${k})`;
         const p = { id: `m${desk.next_place}-${Date.now().toString(36)}`, name: nm, alias, given, feature, origin, status: "proposed", edits: [] };
         list.push(p);
         return p;
@@ -110,6 +119,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     desk.places = desk.places.filter((p) => t - Date.parse(p.desk_at) <= KEPT_DAYS * 86400000);
   }
 
+  const projectOf = (tags, desk) => (Array.isArray(tags) ? tags.map((t) => desk.projects?.[t]).find(Boolean) : null) || null;
+  // How many archived sites list_places names with include_archived: names, project and date only.
+  const ARCHIVED_LISTED = 100;
   // A place as the host's model may read it: its name, how it was made, its size, a centre and one line on where it
   // is (Natural Earth; R.summaryLine), never its outline.
   async function describePlace(p) {
@@ -221,7 +233,14 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     }
     if (name === "site_from_file") return siteFromFile(args, desk);
     if (name === "list_places") {
-      return { result: { places: await Promise.all(desk.places.map(describePlace)) } };
+      // Each with its project (step 6, 19 Dec): the project's name from the account, or null when it's in none or the key
+      // has no account. Only here: the other tools' place lines are unchanged.
+      const places = await Promise.all(desk.places.map(async (p) => { const { name, ...rest } = await describePlace(p); return { name, project: projectOf(p.tags, desk), ...rest }; }));
+      if (!args.include_archived) return { result: { places } };
+      // Archived sites (step 6, 19 Dec): name, project and when only, never an outline or a size; the newest 100.
+      const all = desk.archived || [];
+      const archived = all.slice(0, ARCHIVED_LISTED).map((a) => ({ name: a.name, project: projectOf(a.tags, desk), archived_at: a.archived_at }));
+      return { result: { places, archived_places: archived, ...(all.length > archived.length ? { archived_not_listed: all.length - archived.length } : {}) } };
     }
     if (name === "plan_screen") {
       const o = await open(desk);
@@ -284,6 +303,8 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     }
     const p = desk.places.find((q) => q.name.toLowerCase() === near.toLowerCase() || q.alias?.toLowerCase() === near.toLowerCase());
     if (p) return { ...spanOf(p.feature), label: p.name, start };
+    const gone = archivedNamed(desk, near);
+    if (gone) throw new Error(archivedWords(gone.name));
     const c = (desk.candidates || []).find((q) => q.id === near.toUpperCase());
     if (c) {
       const shape = c.feature?.geometry ? c.feature : c.outline ? { type: "Feature", properties: {}, geometry: c.outline } : null;
@@ -347,6 +368,8 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     };
   }
   function deskLayers(desk, place) {
+    const gone = place && !desk.places.some((p) => p.name.toLowerCase() === String(place).toLowerCase()) && archivedNamed(desk, place);
+    if (gone) throw new Error(archivedWords(gone.name));
     const ps = desk.places.filter((p) => !place || p.name.toLowerCase() === String(place).toLowerCase());
     return { kind: "places", title: place ? ps[0]?.name || place : "Places on your desk", places: ps.map((p) => ({ ...slim(p.feature, []), properties: { name: p.name } })) };
   }

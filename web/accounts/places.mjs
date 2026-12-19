@@ -320,9 +320,18 @@ async function readSlim(bucket, id, h) {
 
 // ---- MCP desks (tobler-mcp's Desk, for a key on an account) ------------------------------------------------------
 
-/** The account's newest places as desk places, with the versions read: { places, versions: Map(id → version) }. */
+/**
+ * The account's newest live places as desk places, with the versions read, and its archived places as names only
+ * (the working set, step 6, 19 Dec): { places, versions: Map(id → version), archived: [{ name, tags, archived_at }] }.
+ * An archived place is never on the desk: MCP can't screen, measure or change it, only name it as archived. Archived
+ * ones come newest archived first, from D1 alone (no body is read).
+ */
 export async function deskPlaces({ db, bucket }, subject, { limit = 50 } = {}) {
-  const list = (await listPlaces(db, subject)).slice(0, limit);
+  const all = await listPlaces(db, subject);
+  const list = all.filter((r) => !r.archived_at).slice(0, limit);
+  const archived = all.filter((r) => r.archived_at)
+    .sort((a, b) => String(b.archived_at).localeCompare(String(a.archived_at)))
+    .map((r) => ({ name: r.name, tags: Array.isArray(r.tags) ? r.tags : [], archived_at: r.archived_at }));
   const versions = new Map();
   const places = [];
   for (const row of list.reverse()) { // the desk keeps oldest first, as the engine expects
@@ -332,7 +341,7 @@ export async function deskPlaces({ db, bucket }, subject, { limit = 50 } = {}) {
     places.push({ ...place, runs });
     versions.set(row.id, got.version);
   }
-  return { places, versions };
+  return { places, versions, archived };
 }
 
 /**
