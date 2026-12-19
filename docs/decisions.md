@@ -14,6 +14,7 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   and is unchanged; ticking a topic's box doesn't pan. Display only; no answer changes.
 - **Tested:** `browser-keypan` (new; desktop, phone, reduced motion: hidden pans, in view stays still, too wide fits;
   fails on the old code), `browser-run-card`, `npm test`.
+
 ## 19 Dec 2026 (~10:00): one view head for all four tabs, and a Data page (Rob's yes ~09:05)
 
 - **The head** (`js/ws/tabs.js`): left the run and site, or the picker; right, in this order, Download data (Report,
