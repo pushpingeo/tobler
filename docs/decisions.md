@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the basemap: counting its tiles, one address, VersaTiles on trial (Basemap stream, U16–U18)
+
+- **U16, measuring:** `scripts/measure-load.mjs` counted requests on the page's CDP session, which never sees
+  MapLibre's web worker, so tiles, label fonts and sprites were missing from every count before today (the 15 Dec
+  "fonts were the biggest single cost" was wrong). It now counts Playwright's context requests, which include the
+  worker's, and splits the basemap into tiles, label fonts, icons and style. The page's network throttling does reach
+  the worker (checked). `--device=desktop` and `--basemap=` added.
+- **U17, one owner:** `js/basemap.js` holds the basemap's address; the workspace, report, Figures, sheet and briefing
+  read it (one-line edits in `js/reportpage.js`, `js/videopage.js` (Polish's) and `js/seriespage.js` (Tabs')).
+  **Not done: making the map earlier.** Measured: on slow 4G the map is made about 0.3 s after the bundle arrives
+  (style asked at 5.0 s, bundle in at 4.7 s; MapLibre itself only at 4.4 s). A second entry script could gain at most
+  that 0.3–0.6 s of a 21 s first map, at the cost of a second module entry and a change to the bundler; the 4G time is
+  set by bytes (UK opening tiles 2.3 MB), so it wasn't worth it.
+
 ## 19 Dec 2026: the shell, step 2, part 1: a place keeps its brought-in layers (Rob's answers, cards)
 
 - **The model** (`js/placelayers.js`, no DOM): `place.layers`, each `{ atlas_id, dataset, publisher, licence,

@@ -34,7 +34,7 @@ const configWords = (cs) => (Array.isArray(cs) && cs.length
   ? `, configuration ${cs.map((c) => `${c.country} ${c.version} (${c.status}: ${(c.for || []).join(", ")})`).join("; ")}` : "");
 
 const $ = (id) => document.getElementById(id);
-const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+import { BASEMAP } from "./basemap.js";
 const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
 const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });

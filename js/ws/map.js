@@ -30,7 +30,8 @@ import { mapCredits } from "../attribution.js";
 import { startViewFor, browserTimeZone } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
-export const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+import { BASEMAP } from "../basemap.js";
+export { BASEMAP };
 
 // ---- map ---------------------------------------------------------------------------
 let map;

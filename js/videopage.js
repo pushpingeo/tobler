@@ -19,7 +19,7 @@ import { wireActions, paintRunBar } from "./runbar.js";
 
 const $ = (s) => document.querySelector(s);
 const P = new URLSearchParams(location.search);
-const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
+import { BASEMAP } from "./basemap.js";
 const ATTRIBUTION = "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors";
 const SITE = "#d1352a", GAP = "#c98500";
 const ASSETS = (() => { try { return JSON.parse(document.getElementById("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
