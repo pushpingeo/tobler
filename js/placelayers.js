@@ -16,13 +16,15 @@ export function layersFromRun(record) {
   const r = record?.tobler_run;
   if (!r) return [];
   const out = [];
-  const take = (a, when) => {
-    if (!a?.atlas_id || a.not_checked) return;
+  // A layer carried in from before stays the place's even when this run couldn't read it (part 2, 19 Dec: a failed
+  // reading is a reading, and the next run asks again); a bring-in that failed never became the place's.
+  const take = (a, when, carried = false) => {
+    if (!a?.atlas_id || (a.not_checked && !carried)) return;
     const l = { brought_at: when || r.finished_at || null, from_run: r.id };
     for (const k of KEEP) if (a[k] !== undefined) l[k] = a[k];
     out.push(l);
   };
-  for (const a of r.brought_in || []) take(a, r.started_at);
+  for (const a of r.brought_in || []) take(a, r.started_at, true);
   for (const a of r.added || []) take(a, a.checked_at);
   return out;
 }
@@ -48,6 +50,19 @@ export function removeLayer(place, atlasId, now = () => new Date().toISOString()
 
 /** The place's layers in use (not removed). */
 export const liveLayers = (place) => (place?.layers || []).filter((l) => !l.removed_at);
+
+/**
+ * What a later screen or study of the place reads as brought in (part 2; Rob 19 Dec: every later screen and study, not
+ * area budgets, which never fetch brought-in layers): the place's live layers, plus any in `records` (the place's runs
+ * the session holds, oldest first) that the place's list hasn't picked up yet. Merged on a copy, so a removed layer
+ * stays out and the place isn't changed here. In the run's broughtIn shape (js/ntrrun.js openRun).
+ */
+export function layersForRun(place, records = []) {
+  if (!place || place.id == null) return [];
+  const scratch = { id: place.id, layers: (place.layers || []).map((l) => ({ ...l })) };
+  for (const rec of records) mergeLayers(scratch, rec);
+  return liveLayers(scratch).map((l) => ({ atlas_id: l.atlas_id, dataset: l.dataset, publisher: l.publisher, licence: l.licence, licence_full: l.licence_full, topic: l.topic, for: l.for, ...(l.kept ? { kept: l.kept } : {}) }));
+}
 
 /**
  * Rows for the Data tab's "This site's layers" (the Tabs chat draws them): each live layer with its latest reading in
