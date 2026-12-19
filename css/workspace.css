@@ -1007,6 +1007,9 @@ button > .ic { margin-right: 6px; }
 .tabview { position: fixed; z-index: 3; top: 62px; left: 436px; right: 16px; bottom: 16px; display: flex; flex-direction: column;
   background: var(--paper); border-radius: var(--radius-panel); box-shadow: var(--shadow); overflow: hidden; }
 body.tab-open .key, body.tab-open .hint { display: none !important; }
+/* The drawing hint ("Click to add corners… Cancel") gives way while a plan card waits for its answer at the foot of
+   the conversation (U6, 19 Dec): the review found both asking at once. The chips above the input do the same. */
+body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { display: none !important; }
 .tv-head { flex: none; padding: 10px 16px 8px; background: var(--panel); border-bottom: 1px solid var(--rule); }
 .tv-head:empty { display: none; }
 .tv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

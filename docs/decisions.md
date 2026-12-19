@@ -35,6 +35,37 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   run-card 261 (headline sentence, no counts, the filter's line), cards, study, panel, tabs, ux, outofdate, budget,
   fixtures, all passing; the card drawn from the Granary and Bloco 6 fixtures and looked at on desktop. **Not tested:**
   a real phone (the scratch phone capture was cut off by the sheet), a live screen.
+## 19 Dec 2026: Polish stream, U1 to U6 (the UX review's small, certain fixes)
+
+- **U1 accessibility.** Check lines that open show a 2 px focus ring from the keyboard. The conversation is no longer
+  an `aria-live` region (a screen reader re-read cards while they were drawn): a hidden status line, `#said`, says the
+  newest reply's first line once the conversation has been still for 0.7 s (a run card: its title and headline;
+  `watchSaid` in `js/ws/chat.js`). Thumbs, Change and Open as a page are at least 24 px to tap; uppercase tags
+  (`.rel`, `.must`, `.sev`, `.conf`) are 12 px. With "reduce motion" on, the briefing cuts between scenes and nothing
+  slides; still a function of time, so a film made without the setting is unchanged.
+- **U2 one look for answers short of whole.** *Judgement call:* a neutral outlined badge round the statement's own
+  words, rather than a separate label, so the words a person reads and copies don't change (`js/statebadge.js`,
+  `test/statebadge.test.mjs`). Solid for "not checked", dashed for a sample or a part ("only a sample came back",
+  "in the sample", "only partly read"; "Capped"/"Partial" in the Data tab), dotted for "at least". The red (report),
+  amber (page one) and rust (card) for not checked are gone. Card, report and Data tab; **not the map key**, which
+  shows topic counts and carries none of these states today; the briefing's own gap colour is unchanged.
+- **U3 the map credits.** A small card in the corner (the panels' radius and shadow, at most 38 rem wide). MapLibre
+  opens the credits when added and closes them at the first drag; Tobler re-adds them whenever the findings change,
+  which opened them again after every screen: closed now stays closed (`placeControls` in `js/ws/map.js`). While a
+  view covers the map, the map's credits, scale and zoom are hidden. *Not done:* starting them closed on a desktop
+  (licence attribution shown up front; Rob's call).
+- **U4 the report's back matter.** "Data queried 30 Nov 2026" (from the layers' own dates; a range if they differ)
+  replaces "Data as of" and each source's "; queried" date. The attribution is under each publisher's name; the
+  licence lines (OGL with its sources, OpenStreetMap) after, as they are. "[insert year]", "[year]", "(year)" get the
+  query year. A theme's checks that found nothing with a whole answer (no qualifier) share one line, "Nothing found
+  (N checks)", each with its distance, when there are two or more. Page text only.
+- **U5.** A flag's relevance line repeated its title under it: it now opens with the flag, first in its body, and the
+  topic isn't said again there. The disclaimer is 13 px in ink (card) and 13.5 px (report), read as a note.
+- **U6.** The drawing hint is hidden while a plan card waits at the foot of the conversation (CSS, like the chips).
+  The "what's planned" picks were already six plus More… (the review's screenshot was taken after More… was pressed).
+- **Small edits outside Polish's files** (rule 1): `js/ws/chat.js`, `js/ws/runcard.js`, `js/ws/datatab.js`,
+  `js/ws/map.js`, the Tabs rules `.tv-open` and `.tv-data tr.nc` in `css/workspace.css`, and checks added to
+  `browser-run-card`, `browser-video`, `browser-tabs` and `browser-ux`.
 
 ## 19 Dec 2026: VersaTiles is the workspace's basemap (Rob, after trying it in Safari ~08:17)
 

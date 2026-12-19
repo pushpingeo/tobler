@@ -65,6 +65,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     && /^A constraints screen: \d+ checks against public data\. Each looks out its own distance from the site's edge: /.test(planCard.lines["What happens"]),
     `${label}: the plan says the site, that what's planned wasn't said, and what will run (${JSON.stringify(planCard.lines).slice(0, 260)})`);
   check(planCard.buttons.join("|") === "Run a general screen|Change how far" && !planCard.placeAsks, `${label}: one button to go; the place card doesn't ask as well (${planCard.buttons.join(", ")})`);
+  // U6 (Polish, 19 Dec): the drawing hint isn't on the map while the plan card asks, even with a drawing tool still on.
+  const hintNow = await page.evaluate(() => { const h = document.getElementById("hint"); const was = h.hidden; h.hidden = false; const shown = getComputedStyle(h).display !== "none"; h.hidden = was; return shown; });
+  check(!hintNow, `${label}: the drawing hint gives way while the plan card asks (${hintNow ? "would show" : "hidden"})`);
   const picks = await page.evaluate(() => [...document.querySelectorAll(".asset-pick .picks button")].map((b) => b.textContent));
   check(picks.slice(0, 6).join("|") === "Solar farm|Onshore wind|Housing|Oil and gas|Mine|Pipeline or cable" && picks.at(-1) === "More…" && !picks.includes("Just a general screen"),
     `${label}: what's planned? land picks and More…; the general screen is the card's own button (${picks.join(", ")})`);
