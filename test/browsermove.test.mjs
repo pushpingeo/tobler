@@ -75,7 +75,11 @@ await test("a project moves: places with their outline as made, screens as full 
   assert.equal(out.runsMoved, 1);
   const got = await getPlace(S, ROB, p1.id);
   assert.deepEqual(got.body.feature.geometry, p1.feature.geometry, "outline as made");
-  assert.deepEqual(got.body.tags, ["Linlithgow"], "the project is a tag on its places");
+  // The project is a tag on its places: by id since 19 Dec, the account's project of that name (made on the way in).
+  const [proj] = sql.prepare("SELECT id FROM projects WHERE user_id = 'u_rob00001' AND name = 'Linlithgow'").all();
+  assert.ok(proj, "a project named Linlithgow");
+  assert.deepEqual(got.body.tags, [proj.id], "the project is a tag on its places");
+  assert.deepEqual((await getPlace(S, ROB, p2.id)).body.tags, [proj.id], "the same project for both");
   assert.equal(got.body.runs.length, 1);
   assert.equal(JSON.parse(objects.get(`p/${p1.id}/runs/${got.body.runs[0]}.json`)).tobler_run.place_id, p1.id, "the screen kept whole, still pointing at its place");
   // Marked, nothing deleted.

@@ -111,6 +111,26 @@ export function keptSecured(body) {
 
 const ownerOf = (subject) => USER.test(String(subject));
 
+// A project named by its words rather than its id (places moved in before 19 Dec carry the browser project's name, and
+// js/browsermove.js still sends it): the account's project of that name, made if it has none. Ids pass through.
+async function tagIds(db, subject, tags, now) {
+  const u = USER.exec(String(subject))?.[1];
+  const out = [];
+  for (const t of tags) {
+    if (TAG_ID.test(String(t))) { out.push(t); continue; }
+    const name = String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!u || !name) continue;
+    let [row] = await db.all("SELECT id FROM projects WHERE user_id = ? AND name = ? ORDER BY created_at LIMIT 1", u, name);
+    if (!row) {
+      const pid = "t_" + b64url(crypto.getRandomValues(new Uint8Array(12)));
+      await db.run("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)", pid, u, name, iso(now));
+      row = { id: pid };
+    }
+    out.push(row.id);
+  }
+  return [...new Set(out)];
+}
+
 /** What D1 keeps beside the name, so the library lists places without reading their bodies. */
 export function indexColumns(body) {
   const runs = Array.isArray(body?.runs) ? body.runs : [];
@@ -146,6 +166,7 @@ export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { 
   if (!PLACE_ID.test(String(id))) return { ok: false, status: 400, error: "That isn't a place id." };
   if (!Number.isInteger(version) || version < 0) return { ok: false, status: 400, error: "A save needs the version it read (0 for a new place)." };
   const clean = keptSecured(placeBody(body));
+  if (Array.isArray(clean.tags)) clean.tags = await tagIds(db, subject, clean.tags, now);
   const why = refuseBody(clean, id);
   if (why === "secured") return { ok: false, status: 400, error: "A place from a secured service is kept only with your yes.", reason: "secured" };
   if (why) return { ok: false, status: 400, error: `Not kept: ${why}.` };

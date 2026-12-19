@@ -50,7 +50,7 @@ await test("D1 keeps the archive time, project and brief beside the name; the li
 
 await test("bad archive times, project ids and archived screens are refused", async () => {
   const c = newPlaceId();
-  for (const extra of [{ archived_at: "soon" }, { tags: ["farms"] }, { tags: "t_farms01" }, { runs_archived: ["x"] }]) {
+  for (const extra of [{ archived_at: "soon" }, { tags: "t_farms01" }, { runs_archived: ["x"] }]) {
     const out = await putPlace(S, ROB, c, { version: 0, body: place(c, extra) });
     assert.equal(out.status, 400, JSON.stringify(extra));
   }
