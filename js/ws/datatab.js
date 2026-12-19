@@ -101,15 +101,7 @@ export function paintData(box, entry) {
   const dl = el("button", null, "chip primary dt-download"); dl.type = "button"; dl.dataset.op = "data-download";
   dl.append(el("span", null, "ic ic-download"), document.createTextNode(" Download data"));
   dl.title = "A zip for your own GIS: a GeoPackage, the tables as CSVs and a QGIS project";
-  // Save as PDF (U10): the browser's print, with only the two tables on the page (css/workspace.css, body.print-data).
-  const pdf = el("button", null, "chip dt-pdf"); pdf.type = "button"; pdf.dataset.op = "data-pdf";
-  pdf.append(el("span", null, "ic ic-print"), document.createTextNode(" Save as PDF"));
-  pdf.title = "Print the two tables, or save them as a PDF";
-  pdf.addEventListener("click", () => {
-    document.body.classList.add("print-data");
-    addEventListener("afterprint", () => document.body.classList.remove("print-data"), { once: true });
-    print();
-  });
+  // Save as PDF is in the view's head (js/ws/tabs.js; Rob, 19 Dec ~08:54: one place for a tab's actions).
   const status = el("p", null, "dt-status"); status.setAttribute("role", "status");
   dl.addEventListener("click", async () => {
     dl.disabled = true;
@@ -120,7 +112,7 @@ export function paintData(box, entry) {
     finally { dl.disabled = false; }
   });
   const acts = el("div", null, "dt-actions");
-  acts.append(dl, pdf);
+  acts.append(dl);
   intro.append(acts, status);
   out.push(intro);
 

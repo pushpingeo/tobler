@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~09:00): Save as PDF in the view's head (Rob, ~08:54; step one of the head)
+
+- Report, Figures and Data have Save as PDF in the view's head, before "Open as a page" (left as it is until the head's
+  final shape, Rob 08:55). Report and Figures press their page's own, now hidden, print button (the report's waits for
+  its maps); Data prints the tables alone as before. On a phone the framed pages' Save as PDF isn't shown (printing a
+  frame isn't reliable there; Open as a page prints). The embedded pages' bars lose Save as PDF; the figures' bar, left
+  empty, goes. Standalone pages unchanged.
+- **Tested:** `npm test` 133 of 133; `browser-tabs` 83 of 83 desktop and phone (head order, the report's and figures'
+  print pressed from the head, the figures' bar gone, Data's print view); `browser-video`, `browser-sheet`,
+  `browser-run-card`. **Not tested:** a real print dialog, Safari.
 ## 19 Dec 2026: the counting words: the card's headline as one sentence, counts off the card (U14; Rob's picks after the consultant)
 
 - **The headline** (`headlineFor(run)` in `js/relevance.js`, beside the flag words; what's on the site comes from the

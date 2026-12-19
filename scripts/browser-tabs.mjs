@@ -161,7 +161,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const blank = backMatter.attrib.filter((t) => /\[\s*(insert\s+)?year\s*\]|\(\s*year\s*\)/i.test(t));
   check(backMatter.facts.includes("Data queried") && !backMatter.facts.includes("Data as of") && backMatter.queried === 0 && !blank.length && backMatter.attrib.length > 0 && backMatter.by > 0,
     `${label}: the report's back matter: one Data queried line, no date per source, no "[insert year]" (${blank.length} left of ${backMatter.attrib.length} statements; ${backMatter.by} publishers by name; ${backMatter.folded} themes' clean checks folded)`);
-  check(rep.acts === (label === "phone" ? "data" : "data,print"), `${label}: U8, U9: the Report tab's bar has no Map series or Copy link (Figures is a tab, Share is on the strip) (${rep.acts})`);
+  check(rep.acts === "data", `${label}: U8, U9: the Report tab's own bar keeps only Download data: no Map series, Copy link or Save as PDF (Figures is a tab, Share is on the strip, Save as PDF in the tab's head) (${rep.acts})`);
+  // Save as PDF in the head (Rob, 19 Dec ~08:54): presses the report's own print, which waits for its maps; a phone
+  // prints from Open as a page instead (printing inside a frame isn't reliable there).
+  const headRep = await page.evaluate(() => { const h = document.querySelector("#tabview .tv-head"); const pdf = h.querySelector('[data-op="tab-pdf"]'); const open = h.querySelector(".tv-open");
+    return { pdf: !!pdf?.getClientRects().length, open: !!open?.getClientRects().length, order: pdf && open ? !!(pdf.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING) : null }; });
+  if (label === "desktop") {
+    await frame.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+    await page.click('#tabview [data-op="tab-pdf"]');
+    await frame.waitForFunction(() => window.__printed > 0, null, { timeout: 10000 }).catch(() => {});
+  }
+  const repPrinted = label === "desktop" ? await frame.evaluate(() => window.__printed) : null;
+  check(headRep.open && (label === "phone" ? !headRep.pdf : headRep.pdf && headRep.order && repPrinted === 1), `${label}: the Report tab's head holds its actions: ${label === "phone" ? "Open as a page (Save as PDF from there on a phone)" : `Save as PDF, which prints the report inside (${repPrinted}), then Open as a page`}`);
   const under = await page.evaluate(() => ({ tab: window.__toblerTabs.state().current, map: !!window.__ws.map.getStyle(), open: document.body.classList.contains("tab-open"), sheet: document.getElementById("panel").classList.contains("collapsed") }));
   check(under.tab === "report" && under.map && under.open && (label !== "phone" || under.sheet), `${label}: the map stays loaded under the report${label === "phone" ? ", and the chat drops to its lowest" : ""} (${JSON.stringify(under)})`);
   if (label === "phone") {
@@ -229,7 +240,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }
   // Save as PDF: the browser's print, with only the two tables on the page.
   await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
-  await page.click('#tabview [data-op="data-pdf"]');
+  await page.click('#tabview .tv-head [data-op="tab-pdf"]');
   await page.emulateMedia({ media: "print" });
   const pr = await page.evaluate(() => { const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none" && !!e.getClientRects().length; };
     return { printed: window.__printed, cls: document.body.classList.contains("print-data"), tables: vis("#tabview .dt-checks") && vis("#tabview .dt-sources"), head: document.querySelector("#tabview .dt-print-head")?.textContent || "", headShown: vis("#tabview .dt-print-head"),
@@ -277,10 +288,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const fig = await fg.evaluate(() => ({ error: window.__series?.error || "", full: window.__series?.full, sheets: window.__series?.sheets?.length || 0, search: location.search, svg: document.querySelectorAll("#sheets svg").length,
     brand: !!document.querySelector(".bar .brand")?.getClientRects().length, views: !!document.querySelector("#views .view"),
     acts: ["series", "copy", "data", "print"].filter((id) => document.getElementById(id)?.getClientRects().length).join() }));
-  const figHead = await page.evaluate(() => ({ open: !!document.querySelector("#tabview .tv-open"), others: [...document.querySelectorAll("#tabview iframe")].filter((f) => !f.hidden).length }));
+  const figHead = await page.evaluate(() => ({ open: !!document.querySelector("#tabview .tv-open"), pdf: !!document.querySelector('#tabview [data-op="tab-pdf"]')?.getClientRects().length, others: [...document.querySelectorAll("#tabview iframe")].filter((f) => !f.hidden).length }));
   check(!fig.error && fig.full === true && fig.sheets > 0 && fig.svg === fig.sheets && /^\?embed=1&u=metric&place=[\w-]+$/.test(fig.search) && figHead.others === 1,
     `${label}: Figures shows the run's map sheets inside its tab, from the whole run in the workspace (${fig.error || `${fig.sheets} sheets`}; ${fig.search})`);
-  check(!fig.brand && !fig.views && fig.acts === "print" && figHead.open, `${label}: the Figures tab's bar has only Save as PDF, and the head offers Open as a page (${fig.acts}; brand ${fig.brand}; views ${fig.views})`);
+  const figBar = await fg.evaluate(() => getComputedStyle(document.querySelector(".bar")).display);
+  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && figHead.open && figHead.pdf === (label === "desktop"), `${label}: the Figures tab's own bar is gone (nothing left in it); its head has ${label === "desktop" ? "Save as PDF and " : ""}Open as a page (${fig.acts || "no actions"}; bar ${figBar})`);
+  if (label === "desktop") {
+    await fg.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+    await page.click('#tabview [data-op="tab-pdf"]');
+    await fg.waitForFunction(() => window.__printed > 0, null, { timeout: 5000 }).catch(() => {});
+    check(await fg.evaluate(() => window.__printed) === 1, `${label}: the Figures tab's Save as PDF prints the figures inside`);
+  }
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3c-figures.png` });
 
   // 5c. Share (U9): from the Figures tab, the figures' link (long here: this isn't tobler-web), copied, then the share

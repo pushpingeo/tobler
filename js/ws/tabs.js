@@ -103,6 +103,27 @@ function paintHead(entry) {
     pick.addEventListener("change", () => showRunFor(pick.value));
     row.append(pick);
   } else row.append(el("p", `${r.id} · ${r.site?.name || "site"}`, "tv-title"));
+  // The tab's actions, in one place (Rob, 19 Dec ~08:54): Save as PDF, then Open as a page (its final shape waits on a
+  // UX review, Rob 08:55). The pages inside keep their own Save as PDF only when opened on their own.
+  const acts = el("span", null, "tv-acts");
+  if (FRAMES[T.current] || T.current === "data") {
+    const tab = T.current;
+    const pdf = el("button", null, `chip tv-pdf${FRAMES[tab] ? " framed" : ""}`); pdf.type = "button"; pdf.dataset.op = "tab-pdf";
+    pdf.append(el("span", null, "ic ic-print"), document.createTextNode(" Save as PDF"));
+    pdf.title = tab === "data" ? "Print the tables, or save them as a PDF" : `Print the ${tab === "figures" ? "figures" : "report"}, or save it as a PDF`;
+    pdf.addEventListener("click", async () => {
+      // Data: the browser's print with only the tables on the page (css/workspace.css body.print-data), set in the click.
+      if (tab === "data") { document.body.classList.add("print-data"); addEventListener("afterprint", () => document.body.classList.remove("print-data"), { once: true }); print(); return; }
+      // The page's own print (the report waits for its maps first), its button hidden inside the tab.
+      try {
+        const own = FRAMES[tab].el.contentDocument?.getElementById("print");
+        if (!own) throw new Error("the page isn't ready yet");
+        if (own.disabled) { note(`The ${tab} ${tab === "figures" ? "are" : "is"} still being drawn: Save as PDF in a moment.`); return; }
+        own.click();
+      } catch (e) { note(`The ${tab} couldn't be printed here: ${e.message}. Open it in a new tab to print it.`); }
+    });
+    acts.append(pdf);
+  }
   if (FRAMES[T.current]) {
     const kind = pageOf(T.current);
     const open = el("a", "Open as a page", "tv-open");
@@ -112,8 +133,9 @@ function paintHead(entry) {
       const w = window.open("about:blank", "_blank"); // opened inside the click, so it isn't blocked
       try { const u = await pageUrl(entry, { page: kind }); if (w) w.location.href = u; else location.assign(u); } catch (e) { w?.close(); note(`The ${T.current} couldn't be opened: ${e.message}`); }
     });
-    row.append(open);
+    acts.append(open);
   }
+  if (acts.childNodes.length) row.append(acts);
   const parts = [row];
   // Out of date: the card's own words and its re-run (the card's button does the work, so there's one re-run).
   if (entry.change || r.replaced_by) {

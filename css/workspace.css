@@ -1015,7 +1015,11 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .tv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tv-title { margin: 0; font-weight: 600; font-size: 14px; }
 .tv-pick { font: inherit; font-size: 13.5px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--panel); max-width: 100%; }
-.tv-open { margin-left: auto; font-size: 13.5px; display: inline-block; padding: 3px 0; }
+/* The tab's actions (Rob, 19 Dec ~08:54): Save as PDF, then Open as a page, at the right of the head. */
+.tv-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
+.tv-acts .tv-pdf { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; min-height: 30px; }
+.tv-acts .tv-pdf > .ic { margin: 0; }
+.tv-open { font-size: 13.5px; display: inline-block; padding: 3px 0; }
 .tv-outdated { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--ink); background: #f1f1ee; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tv-outdated .chip { font-weight: 600; }
 .tv-report, .tv-briefing, .tv-figures { flex: 1; width: 100%; border: 0; background: var(--paper); }
@@ -1048,7 +1052,7 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 @media print {
   body.print-data > :not(#tabview) { display: none !important; }
   body.print-data .tabview { position: static; display: block; box-shadow: none; border-radius: 0; overflow: visible; background: #fff; }
-  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .dt-actions, body.print-data .dt-status { display: none !important; }
+  body.print-data .tv-head, body.print-data .tv-report, body.print-data .tv-briefing, body.print-data .tv-figures, body.print-data .dt-actions, body.print-data .dt-status { display: none !important; }
   body.print-data .tv-data { display: block !important; overflow: visible; padding: 0; background: #fff; font-size: 10pt; }
   body.print-data .tv-data .dt-print-head { display: block; font-weight: 600; color: var(--ink); }
   body.print-data .tv-data .table-wrap { overflow: visible; }
@@ -1076,6 +1080,8 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   body.has-tabs .key, body.has-tabs .hint { top: 56px; }
   body.has-tabs .hint:not([hidden]) ~ .key { top: 132px; }
   .tv-head { padding: 8px 12px 6px; }
+  /* Printing a page inside a frame isn't reliable on a phone: Open as a page is the way to print there. */
+  .tv-acts .tv-pdf.framed { display: none; }
   .tv-data { padding: 12px 12px 72px; }
   /* Data rows stacked on a phone (U11): each row a block, each cell named; the headings stay, as sort buttons. */
   .tv-data table, .tv-data thead, .tv-data tbody, .tv-data tr, .tv-data td { display: block; }

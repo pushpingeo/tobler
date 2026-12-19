@@ -1,7 +1,7 @@
 // The run bar (Rob, 4 Dec: "the buttons jump around"): the same bar on the report and the briefing, in the same order,
 // so nothing moves when you switch. Map · Report · Briefing (js/runnav.js), then Map series, Copy link and Download
-// data; the report adds Save as PDF at the end. Inside the workspace's tabs, Map series and Copy link aren't shown
-// (U8, U9: Figures is a tab and Share is on the strip). The markup is in each page (report.html, video.html, the same lines);
+// data; the report adds Save as PDF at the end. Inside the workspace's tabs, Map series, Copy link and Save as PDF
+// aren't shown (U8, U9: Figures is a tab, Share is on the strip, Save as PDF in the tab's head). The markup is in each page (report.html, video.html, the same lines);
 // the data pack's dialog is made here, so both pages have the one copy.
 import { paintViews } from "./runnav.js";
 import { seriesLink } from "./share.js";
@@ -32,8 +32,12 @@ export function wireActions({ asset, page = {}, current }) {
   // and Copy link leave the bar; the Figures tab keeps only Save as PDF (the Data tab downloads the data). The
   // brand goes, as on the report and the briefing (their CSS does it there; the series page has its own CSS).
   if (pageRef().embedded) {
-    for (const id of ["series", "copy", ...(current === "series" ? ["data"] : [])]) $(id)?.setAttribute("hidden", "");
+    // Save as PDF moved to the tab's head too (Rob, 19 Dec ~08:54); the head presses this page's own, hidden, button.
+    for (const id of ["series", "copy", "print", ...(current === "series" ? ["data"] : [])]) $(id)?.setAttribute("hidden", "");
     document.querySelector(".bar .brand")?.setAttribute("hidden", "");
+    // A bar left with nothing in it goes (the figures' inside the tab).
+    const bar = document.querySelector(".bar");
+    if (bar && ![...bar.querySelectorAll(".bar-actions > button, .bar-actions > a")].some((b) => !b.hidden)) { bar.hidden = true; bar.style.display = "none"; } // the pages' CSS shows .bar as flex
     document.documentElement.classList.add("embed");
   }
   if (!$("pack")) {
