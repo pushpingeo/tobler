@@ -13,11 +13,12 @@
 //   says so, and that place stops saving until a reload shows the kept version. Nothing merges.
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
-import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject } from "../projectstore.js";
+import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject, updateProject } from "../projectstore.js";
 import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, LOCAL as MOVE_LOCAL } from "../browsermove.js";
 import { accountId } from "./account.js";
+import { mergeProject } from "../projectmerge.js";
 import { holdsSecured } from "../storedruns.js";
-import { $, places, runs } from "./state.js";
+import { W, $, places, runs } from "./state.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 
@@ -28,6 +29,9 @@ const T = createTracker();
 const asking = new Set(); // secured places with a question on the page
 const declined = new Set(); // secured places the person kept in this browser
 const told = new Set(); // one-off notes already given (by key)
+// The working set (19 Dec): which places the last save couldn't keep (refused, a conflict, a screen that didn't upload),
+// so Put away can refuse to take one off the page before it's safely kept (architect review).
+let unsaved = new Set(), syncFailed = false;
 let busy = null, again = false;
 
 const securedPlace = (p) => p?.origin?.method === "service" && p.origin?.service?.secured === true;
@@ -80,13 +84,13 @@ export function guardScreening(s) {
 }
 
 /** The account's places and runs, plus what this browser keeps beside them: { places, runs, counts, shown, total }. */
-export async function restoreAccount({ full = null } = {}) {
+export async function restoreAccount({ full = null, ids = null, local = true } = {}) {
   const out = { places: [], runs: [], counts: { Point: 0, Line: 0, Area: 0 }, shown: 0, total: 0 };
   // One request (tobler-web's openLines): the newest DESK places, newest first, each followed by its full runs. The
   // page puts places back oldest first, as before.
   const got = [];
   let cur = null;
-  for await (const line of api.open({ slim: true, full })) {
+  for await (const line of api.open({ slim: true, full, ids })) {
     if (line.total != null) { out.total = line.total; continue; }
     if (line.place) {
       const { schema, runs: hashes = [], ...snap } = line.place.body;
@@ -105,11 +109,13 @@ export async function restoreAccount({ full = null } = {}) {
   }
   for (const g of got.reverse()) { out.places.push(g.snap); out.runs.push(...g.runs); }
   out.shown = out.places.length;
-  // What a signed-in page kept in this browser (secured places without a yes, and their runs).
+  // What a signed-in page kept in this browser (secured places without a yes, and their runs): its places always open
+  // (they can't be put away: nothing else keeps them), its screens only with their site.
   try {
-    const local = await loadProject(LOCAL);
-    for (const p of local?.places || []) { declined.add(p.id); out.places.push(p); }
-    out.runs.push(...(local?.runs || []));
+    const kept = await loadProject(LOCAL);
+    if (local) for (const p of kept?.places || []) { declined.add(p.id); out.places.push(p); }
+    const open = new Set(out.places.map((p) => String(p.id)));
+    out.runs.push(...(kept?.runs || []).filter((r) => open.has(String(r?.tobler_run?.place_id))));
   } catch { /* no browser store */ }
   // Aliases go on from the highest number kept ("Area 3" → the next is "Area 4").
   for (const p of out.places) {
@@ -143,6 +149,7 @@ function askSecured(p) {
 
 async function syncOnce() {
   const local = { places: [], runs: [] };
+  const failed = new Set();
   const byPlace = new Map();
   for (const e of runs.values()) {
     const rec = e.record;
@@ -153,13 +160,13 @@ async function syncOnce() {
   }
   for (const p of places.values()) {
     if (securedPlace(p) && declined.has(p.id)) { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
-    if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); continue; }
-    if (T.conflicted(p.id)) continue;
+    if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); failed.add(p.id); continue; }
+    if (T.conflicted(p.id)) { failed.add(p.id); continue; }
     const snap = placeSnapshot(p);
     // The place first (a run can only be kept for a place the account has), then its runs, then the place again
     // with their hashes if they changed.
     let out = await T.save(api, p.id, { ...snap, runs: T.lastRuns(p.id) });
-    if (!handle(p, out)) continue;
+    if (!handle(p, out)) { failed.add(p.id); continue; }
     // Start from what the account already lists for this place: a screen the page didn't load (a restore that stopped
     // part-way) is never dropped from the account by a save. The page has no way to remove a screen, so a list only
     // grows (step 7, 18 Dec: once moved copies leave the browser, a dropped screen would be lost for good).
@@ -169,23 +176,60 @@ async function syncOnce() {
       if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `A screen of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
       const h = await T.saveRun(api, p.id, rec);
+      if (!h) failed.add(p.id);
       if (h && !hashes.includes(h)) hashes.push(h);
     }
     out = await T.save(api, p.id, { ...snap, runs: hashes });
-    handle(p, out);
+    if (!handle(p, out)) failed.add(p.id);
   }
-  // Places deleted on the page leave the account's list.
+  unsaved = failed;
+  // Places deleted on the page leave the account's list: only those deleted (a tombstone, W.deleted), never one that's
+  // merely not on the page (put away, or one whose shape couldn't be drawn or whose opening stopped part-way).
   for (const id of T.ids()) {
-    if (places.has(id)) continue;
+    if (places.has(id) || !W.deleted.has(id)) continue;
     const r = await api.remove(id);
     if (r.status === 200 || r.status === 404) T.forget(id);
   }
-  // What stays in this browser (never both live: only what the account doesn't hold).
+  // What stays in this browser (never both live: only what the account doesn't hold). Merged, not rewritten: the
+  // secured screens of a site that's put away (or was never opened on this page) stay as they were.
   if (local.places.length || local.runs.length) {
-    try { await saveProject({ id: LOCAL, name: "Kept in this browser while signed in", created_at: new Date().toISOString(), updated_at: new Date().toISOString(), places: local.places, runs: local.runs, counts: {} }); }
-    catch { /* no browser store: it lives in this page only */ }
+    try {
+      await updateProject(LOCAL, (cur) => mergeProject(cur, { pid: LOCAL, snaps: new Map(local.places.map((p) => [String(p.id), p])),
+        deleted: W.deleted, pageRuns: local.runs, name: "Kept in this browser while signed in" }));
+    } catch { /* no browser store: it lives in this page only */ }
   }
 }
+
+// ---- the working set, signed in (19 Dec) ---------------------------------------------------------------------------
+/** The account's places (the library) and its last working set: { library, saved } (saved null when never kept). */
+export async function readLibrary() {
+  const [list, ws] = await Promise.all([api.list(), api.workingSet()]);
+  if (list.status !== 200) throw new Error(list.body?.error || `the account's list didn't load (HTTP ${list.status})`);
+  return { library: list.body?.places || [], saved: ws.status === 200 && ws.body?.updated_at ? ws.body.places || [] : null };
+}
+let setTimer = null, setSent = null;
+/** Keep the working set in the account (debounced; the same list isn't sent twice). */
+export function keepWorkingSet(ids) {
+  if (halted) return;
+  clearTimeout(setTimer);
+  setTimer = setTimeout(async () => {
+    const text = JSON.stringify(ids);
+    if (text === setSent) return;
+    const r = await api.putWorkingSet(ids).catch(() => null);
+    if (r?.status === 200) setSent = text;
+  }, 1200);
+}
+export const sentWorkingSet = (ids) => { setSent = JSON.stringify(ids); };
+/** Save now and wait until every save asked for so far has run. → whether the place `id` is safely kept. */
+export async function flushAccount(id) {
+  await syncAccount();
+  while (busy) await busy;
+  return !syncFailed && !unsaved.has(id) && T.has(id) && !T.conflicted(id);
+}
+/** A site put away, after its save: this page stops tracking it (belt and braces: syncOnce deletes only tombstones). */
+export function forgetPut(id) { T.forget(id); }
+/** Can this site be put away? A secured place kept only in this browser can't: nothing else keeps it while signed in. */
+export const keptOnlyHere = (id) => declined.has(id);
 
 // What a save's answer means for the page. Returns whether to go on with this place.
 function handle(p, out) {
@@ -207,8 +251,9 @@ export function syncAccount() {
   if (halted) return Promise.resolve();
   if (busy) { again = true; return busy; }
   busy = (async () => {
-    try { await syncOnce(); }
-    catch (e) { tellOnce("sync-failed", `Your account didn't answer, so the latest changes aren't saved yet (${e.message}). They'll be tried again with the next change.`); }
+    try { syncFailed = false; await syncOnce(); }
+    catch (e) {
+      syncFailed = true; tellOnce("sync-failed", `Your account didn't answer, so the latest changes aren't saved yet (${e.message}). They'll be tried again with the next change.`); }
     finally {
       busy = null;
       if (again) { again = false; syncAccount(); }
@@ -289,14 +334,14 @@ export async function offerMove({ all = false } = {}) {
     const aliases = new Set([...places.values()].map((p) => p.alias).filter(Boolean));
     const tracker = createTracker();
     const local = { places: [], runs: [] };
-    const moved = [], stayed = [];
+    const moved = [], stayed = [], movedIds = [];
     let runsMoved = 0, runsStayed = 0, failed = null;
     for (const pr of list) {
       if (!ticked.has(pr.id)) { try { await saveProject(markOffered(pr, account, "no", at)); } catch { /* no store */ } continue; }
       try {
         const out = await moveProject(pr, { api, tracker, now: at, account, yesSecured, aliasesInUse: aliases });
         local.places.push(...out.local.places); local.runs.push(...out.local.runs);
-        moved.push(...out.moved); stayed.push(...out.stayed); runsMoved += out.runsMoved; runsStayed += out.runsStayed;
+        moved.push(...out.moved); movedIds.push(...(out.movedIds || [])); stayed.push(...out.stayed); runsMoved += out.runsMoved; runsStayed += out.runsStayed;
         // The browser keeps its place on the side (LOCAL) before this project's copy is marked: nothing is lost.
         if (out.local.places.length || out.local.runs.length) await keepLocal(out.local);
         await saveProject(out.project);
@@ -311,6 +356,8 @@ export async function offerMove({ all = false } = {}) {
     note(parts.join(" ") || "Nothing needed moving.");
     // Reload so the page shows what the account and this browser now hold (and step 5's sync, which rewrites LOCAL from
     // the page, starts from all of it).
+    // What was moved opens with the sites already open (the working set, 19 Dec): the person just chose it.
+    if (movedIds.length) { try { await api.putWorkingSet([...new Set([...movedIds, ...(W.openIds || [])])].slice(0, 30)); } catch { /* the switcher lists them */ } }
     if (moved.length || local.places.length || local.runs.length) { note("Reloading to open them…"); setTimeout(() => location.reload(), 1200); }
   });
   // First, above the welcome card, as "Pick up where you left off?" is: the question needs to be seen.

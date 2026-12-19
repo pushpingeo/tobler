@@ -43,6 +43,7 @@ import { cite } from "./scripted-refs.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handleLogs } from "../web/accounts/logs.mjs";
 import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
+import { handleProjects, putWorkingSet } from "../web/accounts/projects.mjs";
 import { handleAccount } from "../web/accounts/deleteaccount.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
@@ -97,6 +98,14 @@ async function placesRoute(route) {
   const res = await handlePlaces(new Request(r.url(), { method: r.method(), headers, body }), { db, bucket });
   await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
 }
+// tobler-web's /working-set and /projects (the working set, 19 Dec) on the same D1.
+async function projectsRoute(route) {
+  const r = route.request();
+  const headers = new Headers(await r.allHeaders());
+  const body = ["GET", "HEAD"].includes(r.method()) ? undefined : r.postDataBuffer();
+  const res = await handleProjects(new Request(r.url(), { method: r.method(), headers, body }), { db, bucket });
+  await route.fulfill({ status: res.status, headers: { "content-type": "application/json" }, body: Buffer.from(await res.arrayBuffer()) });
+}
 // tobler-web's /account on the same D1 and R2, with stored runs as another Map.
 const runObjects = new Map();
 const runsBucket = {
@@ -126,6 +135,7 @@ async function files(route) {
   if (u.pathname.startsWith("/auth/")) return auth(route);
   if (u.pathname === "/logs") return logs(route);
   if (u.pathname === "/places" || u.pathname.startsWith("/places/")) return placesRoute(route);
+  if (u.pathname === "/working-set" || u.pathname.startsWith("/projects")) return projectsRoute(route);
   if (u.pathname.startsWith("/account/")) return accountRoute(route);
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
   try {
@@ -314,8 +324,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const OLD_AT = Date.parse("2026-12-01T09:00:00Z");
   await putPlace({ db, bucket, now: OLD_AT }, `user:${uid}`, oldId, { version: 0, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
   const oldRun = await putRun({ db, bucket }, `user:${uid}`, oldId, JSON.stringify(oldRec));
-  const oldPut = await putPlace({ db, bucket, now: OLD_AT + 1000 }, `user:${uid}`, oldId, { version: 1, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [oldRun.hash] } });
-  check(oldRun.ok && oldPut.ok, `${label}: an older place with a screen goes into the account (${oldRun.error || oldPut.error || "ok"})`);
+  // The working set (19 Dec): each open site's newest screen comes full and the rest slim, so the older place has a newer
+  // screen (R91) and R90 is the one held.
+  const newRec = structuredClone(OLD_RUN); newRec.tobler_run.id = "R91"; newRec.tobler_run.place_id = oldId; newRec.tobler_run.started_at = "2026-12-01T10:00:00Z";
+  const newRun = await putRun({ db, bucket }, `user:${uid}`, oldId, JSON.stringify(newRec));
+  const oldPut = await putPlace({ db, bucket, now: OLD_AT + 1000 }, `user:${uid}`, oldId, { version: 1, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [oldRun.hash, newRun.hash] } });
+  check(oldRun.ok && newRun.ok && oldPut.ok, `${label}: an older place with two screens goes into the account (${oldRun.error || oldPut.error || "ok"})`);
+  // Made outside the page (MCP, a test): they're opened because the working set names them, as the switcher's Open would.
+  const openFour = accountPlaces(uid).filter((r) => ["Area 2", "Org site", "Desk site", "Older site"].includes(r.name)).map((r) => r.id);
+  await putWorkingSet({ db }, `user:${uid}`, openFour);
   // A reload opens the account's places and the screen.
   const sentAtReload = sent.length;
   await page.reload();
@@ -327,7 +344,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(back.names.includes("Desk site") && !/couldn't be shown/.test(back.note), `${label}: a place made through MCP (id ${deskId}) opens on the web page (${back.names.join(", ")})`);
   // One request opens the account (the shell's tabs, 18 Dec: GET /places?open=1), not one per place and run.
   const opens = sent.slice(sentAtReload).filter((r) => r.url.startsWith(`${BASE}/places`) && r.method === "GET");
-  check(opens.filter((r) => r.url.startsWith(`${BASE}/places?open=1`)).length === 1 && opens.every((r) => r.url.startsWith(`${BASE}/places?open=1`)), `${label}: the reload opens the account with one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length)).join(", ")})`);
+  // The working set (19 Dec): the list (GET /places) and the open sites in one request (GET /places?open=1&…&ids=), not
+  // one per place and run.
+  check(opens.filter((r) => r.url.startsWith(`${BASE}/places?open=1`)).length === 1 && opens.length === 2 && opens.some((r) => r.url === `${BASE}/places`), `${label}: the reload opens the account with the list and one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length, BASE.length + 40)).join(", ")})`);
   // The Report tab, signed in: the page inside reads the whole run from the workspace, which had it from the account.
   if (await page.locator('.run [data-op="report"]').count()) {
     if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
@@ -338,7 +357,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await closeReport(page);
   }
   // Slim-first: the older screen came slim, is held without a card and is said; the request asked for slim.
-  check(opens.some((r) => r.url === `${BASE}/places?open=1&slim=1`), `${label}: the page opens the account slim-first (?open=1&slim=1)`);
+  check(opens.some((r) => r.url.startsWith(`${BASE}/places?open=1&slim=1&ids=`)), `${label}: the page opens the working set slim-first (?open=1&slim=1&ids=)`);
   const heldNow = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
   check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is under Sites and screens/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
     `${label}: the older screen arrives slim and is held without a card, and the note says where it is (${JSON.stringify(heldNow)})`);
@@ -355,14 +374,40 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(picked.card && !picked.shared && picked.features === OLD_RUN.features.length && sent.some((r) => r.method === "GET" && r.url === `${BASE}/places/${oldId}/runs/${oldRun.hash}`),
     `${label}: picking the held screen fetches its full record and builds its card (${JSON.stringify(picked)})`);
   await page.waitForTimeout(1500);
-  check(sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length === runPostsBefore && JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).runs) === JSON.stringify([oldRun.hash]),
-    `${label}: no screen is sent back to the account (slim or full), and the older place still lists its one screen`);
+  check(sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length === runPostsBefore && JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).runs) === JSON.stringify([oldRun.hash, newRun.hash]),
+    `${label}: no screen is sent back to the account (slim or full), and the older place still lists its two screens`);
   // Step 2: once the held screen is full, the layer it brought in joins its site, and the account is sent it.
   await page.waitForTimeout(1500);
   const oldLayers = (bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).layers || []).map((l) => `${l.dataset}|${l.from_run}`);
   check(oldLayers.join() === "Worldwide wreck locations|R90", `${label}: the older site's brought-in layer is kept on the site in the account once its screen is opened (${oldLayers.join("; ") || "none"})`);
   check((await page.locator("#sitetree .kept").textContent()) === "Kept in your account.", `${label}: signed in, Sites and screens says the work is kept in the account, not this browser`);
   await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
+
+  // The working set (19 Dec): an account of 12 places opens only the 2 in its working set; the other 10 are listed in
+  // the switcher as kept, not open, and nothing about them is loaded.
+  for (let i = 0; i < 8; i++) {
+    const fid = `m9-filler${i}${label}`;
+    await putPlace({ db, bucket }, `user:${uid}`, fid, { version: 0, body: { id: fid, name: `Filler ${i + 1}`, alias: `Filler ${i + 1}`, kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
+  }
+  await putWorkingSet({ db }, `user:${uid}`, [deskId, oldId]);
+  const twelveAt = sent.length;
+  await page.reload();
+  await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
+  await page.waitForTimeout(1200);
+  const twelve = await page.evaluate(() => {
+    const d = document.querySelector("#sitetree details"); if (d) d.open = true;
+    return { names: [...window.__ws.places.values()].map((p) => p.name).sort(), kept: document.querySelectorAll("#sitetree .kept-list .open-site").length,
+      current: document.querySelector("#sitetree summary .current")?.textContent || "", count: document.querySelector("#sitetree summary .count")?.textContent || "" };
+  });
+  const openReq = sent.slice(twelveAt).filter((r) => r.url.startsWith(`${BASE}/places?open=1`));
+  check(accountPlaces(uid).length >= 12 && twelve.names.join() === "Desk site,Older site" && twelve.kept === accountPlaces(uid).length - 2 && openReq.length === 1 && openReq[0].url.split("ids=")[1].split(",").length === 2,
+    `${label}: an account of ${accountPlaces(uid).length} places opens only its 2 open sites; the rest are listed as kept, not open (${twelve.names.join(", ")}; ${twelve.kept} kept; "${twelve.current}", ${twelve.count})`);
+  await page.screenshot({ path: `/tmp/signin-${label}-twelve.png` });
+  // Back to the four, for what follows.
+  await putWorkingSet({ db }, `user:${uid}`, openFour);
+  await page.reload();
+  await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 4, null, { timeout: 40000 });
+  await page.waitForTimeout(800);
 
   // 2d. Step 6: "no" moves nothing and isn't asked again; Settings asks again; a yes moves it, marked in the browser.
   const projOf = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => { const t = q.result.transaction("projects").objectStore("projects").getAll(); t.onsuccess = () => ok(t.result); }; }));
@@ -506,7 +551,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => /1 share link/.test(document.querySelector("#account-delete .del-links").textContent), null, { timeout: 5000 }).catch(() => {});
   const dlgText = await page.locator("#account-delete").textContent();
   const goBtn = page.locator('[data-op="account-delete-go"]');
-  check(/can't be undone/.test(dlgText) && /5 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, the desk site (F102) and the older site (slim-first) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
+  check(/can't be undone/.test(dlgText) && /13 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, the desk site (F102), the older site (slim-first) and 8 fillers (the working set's 12) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
     && await page.locator("#account-delete .local-line").isVisible() && !(await page.locator('#account-delete input[name="clearLocal"]').isChecked()),
     `${label}: the dialog says what goes (${(/Your [^.]*sites[^.]*\./.exec(dlgText) || [""])[0]}), shows the browser's own copy unticked, and waits for the email`);
   await page.screenshot({ path: `/tmp/signin-${label}-delete.png` });

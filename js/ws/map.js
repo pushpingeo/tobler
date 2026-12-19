@@ -1031,11 +1031,18 @@ export function paintMask() {
   else { const kms = ringsFor(e.record.tobler_run); drawRings(site, build ? kms.filter((k) => k <= build.kms[build.i] + 1e-9) : kms); }
 }
 // The site grown by a distance, kept per run and distance so dragging the slider back and forth buffers each step once.
+// By run key, then distance (the key is opaque: js/runkey.js).
 const reachShapes = new Map();
+let reachCount = 0;
 function reachShape(id, site, km) {
-  const key = `${id}:${km}`;
-  if (!reachShapes.has(key)) { if (reachShapes.size > 60) reachShapes.clear(); reachShapes.set(key, M.buffer(site, km, { steps: 32 })); }
-  return reachShapes.get(key);
+  let byKm = reachShapes.get(id);
+  if (!byKm) reachShapes.set(id, (byKm = new Map()));
+  if (!byKm.has(km)) { if (reachCount > 60) { reachShapes.clear(); reachCount = 0; reachShapes.set(id, byKm = new Map()); } byKm.set(km, M.buffer(site, km, { steps: 32 })); reachCount++; }
+  return byKm.get(km);
+}
+/** A site put away (the working set): its screens' grown shapes leave the cache. keys: run keys (js/runkey.js). */
+export function forgetReaches(keys) {
+  for (const k of keys) { reachCount -= reachShapes.get(k)?.size || 0; reachShapes.delete(k); }
 }
 // The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.
 function maskOutside(site) {

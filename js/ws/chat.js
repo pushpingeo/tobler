@@ -3,6 +3,7 @@ import { runKey } from "../runkey.js";
 import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
+import { keptLine } from "./workingset.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor, failedTurnLine } from "../converse.js";
 import { finishTurn, planLines, placeCardShown } from "../runreply.js";
 import { lower as lowerLabel } from "../bringin.js";
@@ -205,7 +206,8 @@ export async function send(text, forModel = text, direct = null) {
   const before = new Map([...places.values()].map((p) => [p.id, geometryPrint(p.feature?.geometry)]));
   try {
     const waiting = tools.pendingLines();
-    const summary = [await projectSummary(ref, host.places(), W.focusName, viewBounds(), runSummaryLines(), host.loadedFile()), waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", U.unitsNote(), industryNote(W.profile, W.industries)].filter(Boolean).join("\n");
+    // Only the open sites (the working set, 19 Dec), then one line naming up to ten kept but not open (js/workingset.js).
+    const summary = [await projectSummary(ref, host.places(), W.focusName, viewBounds(), runSummaryLines(), host.loadedFile()), keptLine(), waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", U.unitsNote(), industryNote(W.profile, W.industries)].filter(Boolean).join("\n");
     const skillList = conversationSkills();
     W.runLog = turnLog; W.runSteps = steps;
     const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({
@@ -445,6 +447,8 @@ export function offerSkills(name) {
 // Layers offered after a run (plan item 1, 26 Nov; js/bringin.js): one button per layer, all of them, or no. A tap runs
 // bring_in_layers with no model call, and code writes the reply, as the held-run buttons do.
 const offerCards = new Map(); // run key (js/runkey.js) → the offer's card
+/** A site put away (the working set): its screens' offer cards leave the page. keys: run keys. */
+export function dropOffers(keys) { for (const k of keys) { offerCards.get(k)?.remove(); offerCards.delete(k); } }
 export function showOffer(record) {
   const r = record.tobler_run;
   const open = r.offer.items.filter((x) => x.state === "offered");

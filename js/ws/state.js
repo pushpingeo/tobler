@@ -32,6 +32,9 @@ export const W = {
   busy: false, // a turn is running (chat)
   pendingReply: null, // the reply being written; new cards go in above it (chat)
   lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)
+  openIds: null, // the working set: ids of the sites open on the page, most recently used first; null until the load has decided (workingset)
+  deleted: new Set(), // ids of sites deleted on this page: the only way a save takes a site out of a project or the account (architect, 19 Dec) (places)
+  library: [], // signed in, the account's places as GET /places lists them ({ id, name, updated_at, archived_at?, tags, brief }), newest first (workingset)
 };
 
 export const $ = (id) => document.getElementById(id);

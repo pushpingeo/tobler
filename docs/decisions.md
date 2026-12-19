@@ -4,6 +4,43 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~17:30): the page opens only the working set; Put away, Open and the site switcher (steps 2 and 3)
+
+- **What a person sees:** the strip under the panel header is now a site switcher: it names the site in focus and how
+  many are open; open, it lists the open sites with their screens (each with Put away), "+ New site", and the sites kept
+  but not open (each with Open). A fresh load opens only the sites last open, never a whole project or the whole account.
+  Put away saves first, takes the site, its screens and its offers off the page, and says it's kept. Open brings a kept
+  site in with its screens, no reload. Above three open, the page asks whether to put the least used away; it never
+  does (Rob: no hard cap). The "Pick up where you left off?" card stays, for the open sites.
+- **Signed out:** the set is ids in `localStorage`. Each page site is saved back to its own browser project by one merge
+  (`js/projectmerge.js`), read and written in one IndexedDB transaction (`updateProject`). A site made here joins the
+  active project; the 5 x 5 cap counts the active project's sites, open or not. Opening an earlier project makes its
+  sites the set (a reload, as before).
+- **Signed in:** `GET /places` (the kept list) and `GET /working-set`, then `startingSet`, then `GET
+  /places?open=1&slim=1&ids=…` (each open site's newest screen full). The set is kept with `PUT /working-set`. Sites
+  moved in from this browser join the set (the person just chose them).
+- **Architect review (Fable, before building), reproduced and taken:** "not on the page" was being read as "deleted".
+  Reproduced by reading: `applyRestore` skips a site whose shape can't be drawn, and both the old signed-out save and
+  `syncOnce`'s "deleted on the page" loop then dropped it (signed in, a `DELETE`); this was already true before today.
+  Now a site leaves a project or the account only when deleted on the page (`W.deleted`, set by `onDeleted`). Screens
+  are united, never replaced per site, so a screen made in another tab survives a save from this one. Put away refuses
+  unless the save kept the site (signed in: `flushAccount` reports refused, conflicted or not-uploaded screens). The
+  browser's `account-local` store is merged the same way, so a put-away site's secured screens stay. Put away and Open
+  wait while Tobler is working (`W.busy` is page-wide). A secured place kept only in this browser can't be put away
+  (nothing else keeps it). Reach shapes are kept per run key (no key parsing).
+- **Not taken / left:** the architect's simpler model (one browser record per place, projects as tags, as the account
+  has it) is right for later but needs an IndexedDB upgrade and touches the move and the cap: for the drawer, step 4.
+  Every save still rewrites each touched project whole (a phone cost with many screens; dirty tracking later). A site
+  opened beside another of the same name gets a unique name on the page ("Area 1 (2)"), which a save keeps: as before
+  for restores, now likelier. The analyst isn't told in its memory that a site was put away; the summary's sites and the
+  "also kept" line say what's open. A site made through MCP no longer appears on the web page by itself: it's in the kept
+  list and opens from there.
+- **The analyst:** the summary covers only the open sites, plus one line naming up to ten kept sites (`alsoKeptLine`).
+  Model input: gated after the push.
+- **Tests:** `test/projectmerge.test.mjs` (7), `browser-switcher` (new, 42: desktop and phone, signed in and out),
+  `browser-signin` 120 (an account of 12 places opens 2), `browser-cap` 34, `browser-outofdate` 50, `browser-tabs`,
+  `browser-draw`, `npm test`.
+
 ## 19 Dec 2026 (~15:00): screens known by site and number (the working set, step 2b; Rob ~13:00, architect ~13:30)
 
 - **Why:** run numbers (R1, R2…) count within one page load, and every browser project starts at R1. A working set

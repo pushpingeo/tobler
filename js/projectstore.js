@@ -26,6 +26,26 @@ const tx = async (mode, fn, idb) => {
 };
 
 export const saveProject = (project, idb) => tx("readwrite", (s) => s.put(project), idb);
+/**
+ * Read, change and write one project in a single transaction, so two tabs can't interleave a read and a write
+ * (the working set's save merge; architect, 19 Dec). fn(record or undefined) → the record to put, or null to leave it.
+ * Resolves with what was put (or null).
+ */
+export async function updateProject(id, fn, idb) {
+  const db = await open(idb);
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(STORE, "readwrite");
+    const s = t.objectStore(STORE);
+    let out = null;
+    const get = s.get(id);
+    get.onsuccess = () => {
+      try { out = fn(get.result); if (out) s.put(out); } catch (e) { t.abort(); reject(e); }
+    };
+    t.oncomplete = () => { db.close(); resolve(out); };
+    t.onerror = () => { db.close(); reject(t.error); };
+    t.onabort = () => { db.close(); reject(t.error || new Error("The save was stopped.")); };
+  });
+}
 export const loadProject = (id, idb) => tx("readonly", (s) => s.get(id), idb);
 /** Remove a project from this browser (step 7: a moved project once the account is read back; Rob, 18 Dec ~10:28). */
 export const deleteProject = (id, idb) => tx("readwrite", (s) => s.delete(id), idb);

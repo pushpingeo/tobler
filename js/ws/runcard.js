@@ -30,14 +30,15 @@ import { copyRunLink } from "../copylink.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
-import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight } from "./map.js";
+import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { project, saveSoon, newProject, openProject, removeProject, fillLayers } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
-import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note } from "./chat.js";
+import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { fullRun, whenFull, isSlim } from "./accountsync.js";
+import { reconcile, putAwaySite, openSite, newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -61,10 +62,10 @@ function treeModel() {
       flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
   };
   const all = [...runs.values()].reverse();
-  // A suggestion the person hasn't taken up isn't a site yet, unless it's been screened.
+  // Every site on the page is open (the working set, 19 Dec), a suggestion included and marked, so it can be put away.
   const model = [...places.values()].map((p) => ({
     id: p.id, name: p.name, kind: p.kind, size: size(p), proposed: p.status === "proposed", runs: all.filter((e) => e.record.tobler_run.place_id === p.id).map(runOf),
-  })).filter((m) => !m.proposed || m.runs.length);
+  }));
   // Runs whose place has gone (deleted) stay listed under the name they screened.
   const orphans = all.filter((e) => !places.has(e.record.tobler_run.place_id));
   for (const e of orphans) {
@@ -78,12 +79,19 @@ function treeModel() {
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
+  reconcile(); // the working set follows the page (js/ws/workingset.js)
   const model = treeModel();
-  slot.hidden = !model.length;
+  const kept = W.openIds ? keptSites() : [];
+  const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
+  const projectNames = new Map((project.earlier || []).map((x) => [x.id, x.name]));
+  const keptRows = kept.map((k) => ({ id: k.id, name: k.name,
+    meta: [k.projectName || (k.project && projectNames.get(k.project)) || "", k.screens ? `${k.screens} screen${k.screens === 1 ? "" : "s"}` : "", day(k.updated_at)].filter(Boolean).join(" · ") }));
+  // Shown once there's a site on the page or one kept to open (the switcher is the way back to a site put away).
+  slot.hidden = !model.length && !keptRows.length;
   // Signed in, an emptied page is still a change for the account (the last site deleted); signed out, an empty
   // tree saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
-  if (!model.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
-  saveSoon();
+  if (!model.length && !keptRows.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
+  if (model.length || signedIn()) saveSoon();
   const tree = buildTree(model, {
     site: (id) => {
       const p = places.get(id);
@@ -100,9 +108,33 @@ export function paintTree() {
       e.card.scrollIntoView({ block: "start", behavior: "smooth" });
       paintTree();
     },
-  }, { open: treeOpen, project: { earlier: project.earlier, onNew: newProject, onOpen: openProject, onDelete: removeProject, account: signedIn() } });
+    putAway: (id) => { putAwaySite(id); },
+    open: (id) => { if (innerWidth <= 720) setSheet(false); openSite(id); },
+    newSite: () => { tree.open = false; treeOpen = false; if (innerWidth <= 720) setSheet(false); newSite(); },
+  }, { open: treeOpen, current: W.focusName, kept: W.openIds ? keptRows : null,
+    project: { earlier: signedIn() ? [] : project.earlier, onNew: signedIn() ? null : newProject, onOpen: openProject, onDelete: removeProject, account: signedIn() } });
   tree.addEventListener("toggle", () => { treeOpen = tree.open; });
   slot.replaceChildren(tree);
+}
+
+// ---- put away (the working set, 19 Dec) ---------------------------------------------------------------------------
+/** A site's screens leave the page: their cards (and an early one), the session's copies, their reach shapes and offer
+ *  cards, and the map if one of them is on it. Nothing is deleted: the caller has saved first. */
+export function takeOffRuns(placeId) {
+  const keys = [];
+  for (const [k, e] of [...runs]) {
+    if (e.record.tobler_run.place_id !== placeId) continue;
+    keys.push(k);
+    e.card?.remove();
+    runs.delete(k);
+  }
+  if (W.interim && W.interim.record.tobler_run.place_id === placeId) { keys.push(runKey(W.interim.record)); W.interim = null; }
+  for (const c of $("conversation").querySelectorAll(".run.interim")) if (keys.includes(c.dataset.key)) c.remove();
+  host.screening.forgetPlace(placeId);
+  forgetReaches(keys);
+  dropOffers(keys);
+  if (W.shownRun && keys.includes(W.shownRun)) clearFindings();
+  return keys.length;
 }
 
 // ---- held screens (slim-first, 18 Dec) ----------------------------------------------------------------------------

@@ -114,7 +114,7 @@
         "js/fileimport.js#ACCEPT": "06deceb79c10",
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
-        "js/browsermove.js#moveProject": "0c273d8414ec",
+        "js/browsermove.js#moveProject": "3efe53221fab",
         "js/browsermove.js#pending": "d683ec03a8ad",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
         "js/reference.js#landFromRegions": "9598e357247a",
@@ -222,7 +222,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "07bd3b8d80d6",
+        "CLAUDE.md": "9996e7ab53a2",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -245,10 +245,10 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "9c599851a31a",
+        "js/ws/": "7b9a14dd7fa5",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "scripts/browser-*.mjs": "fd01d896a194",
+        "scripts/browser-*.mjs": "d4c3840c82ed",
         ".github/workflows/": "1ec28f22bbac",
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",

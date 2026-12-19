@@ -1081,3 +1081,19 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .dt-kept li.removed b { text-decoration: line-through; color: var(--muted, #55636b); }
 .dt-kept .kl-op { flex: none; min-height: 24px; }
 @media print { .dt-kept .kl-op { display: none; } }
+
+/* The site switcher (the working set, 19 Dec; js/sitetree.js): the panel header's strip names the site in focus and
+   how many are open; open, it lists the open sites (with Put away), New site, and the sites kept but not open. */
+.switcher > summary .current { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.switcher .ws-head { margin: 2px 20px 2px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.switcher .site-head { display: flex; align-items: center; gap: 4px; }
+.switcher .site-head .site-row { flex: 1; min-width: 0; }
+.sitetree .put-away, .sitetree .open-site { flex: none; width: auto; min-height: 28px; padding: 2px 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 12.5px; color: var(--ink); align-items: center; }
+.sitetree .new-site { width: auto; margin: 0 20px 8px; padding: 4px 8px; color: var(--sea); font-weight: 600; }
+.sitetree .kept-list { margin: 0 12px 10px; padding: 6px 8px 0; border-top: 1px solid var(--rule); font-size: 13px; }
+.sitetree .kept-list > summary { cursor: pointer; color: var(--ink-2); padding: 2px 0 6px; }
+.sitetree .kept-list ul { list-style: none; margin: 0; padding: 0; max-height: 26vh; overflow-y: auto; }
+.sitetree .kept-list li { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; }
+.sitetree .kept-list li .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sitetree .kept-list li .time { color: var(--ink-2); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .sitetree .put-away, .sitetree .open-site { min-height: 36px; } }

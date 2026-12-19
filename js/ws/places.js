@@ -111,6 +111,7 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   if (scale && R.SCALES[scale]) { p.scale = scale; p.scaleFrom = "request"; }
   else if (kind === "Point" && origin.method === "drawn") { p.scale = R.scaleForKm(R.viewKm(viewBounds())); p.scaleFrom = "zoom"; }
   places.set(id, p);
+  W.deleted.delete(id); // back on the page (put back, or opened again): no longer a deletion
   paintChips();
   p.card = makeCard(p);
   W.focusName = p.name;
@@ -273,6 +274,7 @@ export function onDeleted(id, by = null) {
   const p = places.get(id);
   if (!p) return;
   if (W.adjustingId === id) { W.adjustingId = null; p.card.querySelector(".adjust").hidden = true; }
+  W.deleted.add(id); // a tombstone: the save takes it out of its project or the account (absent alone never does)
   p.card.classList.add("gone");
   p.card.classList.remove("active");
   p.card.querySelector(".summary").textContent = by ? `Removed by the analyst${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
@@ -283,6 +285,21 @@ export function onDeleted(id, by = null) {
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
   checkRuns();
+}
+/** Put away (the working set, 19 Dec): the site leaves the page, its card and its shape, without being deleted. No
+ *  edit is logged and nothing is said to the analyst as a deletion; js/ws/workingset.js saves it first and says so. */
+export function takeOffPlace(id) {
+  const p = places.get(id);
+  if (!p) return;
+  if (W.adjustingId === id) endAdjust();
+  if (W.selectedId === id) onSelect(null);
+  park(p); // out of the drawing tool, if it was in it
+  p.card?.remove();
+  places.delete(id);
+  if (W.focusName === p.name) W.focusName = null;
+  if (W.measureId === id) W.measureId = null;
+  paintChips();
+  scheduleRefresh();
 }
 export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
 

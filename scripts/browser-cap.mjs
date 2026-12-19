@@ -80,10 +80,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // "Start a new project" at the cap: the card, no reload.
   await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; });
   if (await page.locator("#sitetree .new-project").count()) {
-    const before = await capCards();
+    await page.evaluate(() => { document.querySelector(".cap-card")?.remove(); });
     await page.click("#sitetree .new-project");
     await page.waitForTimeout(400);
-    check(await capCards() === before + 1 && await page.evaluate(() => !!window.__ws), `${label}: "Start a new project" at the cap shows the card and stays on the page`);
+    // One card at a time (showCapCard replaces the last), so: removed above, shown again by the click.
+    check(await capCards() === 1 && /holds 5 projects already/.test(await cardText()) && await page.evaluate(() => !!window.__ws), `${label}: "Start a new project" at the cap shows the card and stays on the page`);
   } else check(true, `${label}: (no project open, so no "Start a new project" button to press)`);
   // Sign in from the card: Settings opens at the Account box.
   await page.locator(".cap-card").last().locator('[data-op="cap-signin"]').click();

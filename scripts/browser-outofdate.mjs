@@ -99,7 +99,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   });
   // Sites and screens (24 Nov): the run sits under its site, the newest shown.
   let t = await tree();
-  check(!t.hidden && t.count === "1 site · 1 screen" && t.sites[0] === "Area 1" && /^R1\|\d+ flags?/.test(t.runs[0] || "") && /\|shown$/.test(t.runs[0]),
+  check(!t.hidden && t.count === "1 open · 1 screen" && t.sites[0] === "Area 1" && /^R1\|\d+ flags?/.test(t.runs[0] || "") && /\|shown$/.test(t.runs[0]),
     `${label}: the sites-and-screens strip lists the site with its run (${t.count}; ${t.runs.join(" ; ")})`);
 
   // The analyst (or the card's resize) changes the site: applyGeometry.
@@ -151,7 +151,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!(await strip(1)).shown, `${label}: R2 is current`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-rerun.png` });
   t = await tree();
-  check(t.count === "1 site · 2 screens" && /^R2\|/.test(t.runs[0]) && !/stale/.test(t.runs[0]) && /^R1\|Replaced by R2\|stale/.test(t.runs[1] || ""),
+  check(t.count === "1 open · 2 screens" && /^R2\|/.test(t.runs[0]) && !/stale/.test(t.runs[0]) && /^R1\|Replaced by R2\|stale/.test(t.runs[1] || ""),
     `${label}: R2 above R1 under the same site, R1 marked replaced (${t.runs.join(" ; ")})`);
   // Opening the strip and picking R1 puts it on the map and scrolls to its card.
   if (label === "phone") await page.evaluate(() => document.querySelector("#handle").getAttribute("aria-expanded") === "false" && document.querySelector("#handle").click());
@@ -176,7 +176,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tree();
   const back = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".run")].map((c) => c.dataset.run), note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).find((x) => /Picked up/.test(x)) || "",
     place: [...window.__ws.places.values()].map((p) => `${p.name}|${p.status}|${p.edits.length}`)[0] || "" }));
-  check(back.cards.join() === "R1,R2" && t.count === "1 site · 2 screens" && /^R1\|Replaced by R2/.test(t.runs[1] || "") && /^Picked up where you left off: 1 site and 2 screens/.test(back.note) && /^Area 1\|/.test(back.place),
+  check(back.cards.join() === "R1,R2" && t.count === "1 open · 2 screens" && /^R1\|Replaced by R2/.test(t.runs[1] || "") && /^Picked up where you left off: 1 site and 2 screens/.test(back.note) && /^Area 1\|/.test(back.place),
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.

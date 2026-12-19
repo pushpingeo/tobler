@@ -50,7 +50,7 @@ const ALIAS = /^(Point|Line|Area) (\d+)$/;
  * runsMoved, runsStayed }. Places the account refuses or that collide stay unmarked in the project.
  */
 export async function moveProject(pr, { api, tracker, now = new Date().toISOString(), account, yesSecured = new Set(), aliasesInUse = new Set() }) {
-  const out = { local: { places: [], runs: [] }, moved: [], stayed: [], runsMoved: 0, runsStayed: 0 };
+  const out = { local: { places: [], runs: [] }, moved: [], movedIds: [], stayed: [], runsMoved: 0, runsStayed: 0 };
   const byPlace = new Map();
   for (const rec of pr.runs || []) {
     const id = rec?.tobler_run?.place_id;
@@ -104,6 +104,7 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
     saved = await tracker.save(api, p.id, { ...clean, runs: hashes });
     if (!(saved.saved || saved.unchanged)) { out.stayed.push({ name: p.name, why: saved.error || "the account refused its screens" }); places.push(p); continue; }
     out.moved.push(snap.name);
+    out.movedIds.push(String(p.id));
     places.push({ ...p, moved_at: now, moved_to: "account" });
   }
   const left = places.filter((p) => !p.moved_at).length;
