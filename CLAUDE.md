@@ -357,7 +357,7 @@ answer (which data a site gets, a count, a decision) is asked about first, not p
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 45; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 47; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
