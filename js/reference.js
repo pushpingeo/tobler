@@ -6,7 +6,6 @@ import { nearestKm } from "./nearness.js";
 import { REGION_FILES } from "./regionfiles.js";
 import * as M from "./measure.js";
 
-export const REF_LAYERS = ["countries", "coastline", "places", "rivers", "lakes"]; // and towns/, loaded by cell
 
 // Loads layers on first use. fetchJson(name) returns the parsed file; the page passes a fetch-based one.
 // get(layer): the whole file. near(layer, box): for a packed layer (scripts/build-ref-packs.mjs: countries, coastline
@@ -90,13 +89,6 @@ export function viewKm([w, s, e, n]) {
   return Math.min(across, down) || Math.max(across, down);
 }
 
-// Where a place's scale came from, in the order it's decided: the request, the size, the zoom; or set by the person.
-export const SCALE_FROM = {
-  request: "Worked out from what you asked",
-  size: "Worked out from the size",
-  zoom: "Worked out from the zoom level when the point was dropped",
-  you: "Set by you",
-};
 
 // ---- measuring ----------------------------------------------------------------------
 export function measure(feature) {

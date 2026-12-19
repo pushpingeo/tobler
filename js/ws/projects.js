@@ -196,7 +196,8 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     }
     checkRuns();
     // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
-    const last = [...runs.values()].at(-1);
+    // A held (slim) screen is never shown on the map: the newest full one is (the health review, 19 Dec).
+    const last = [...runs.values()].filter((e) => !e.held).at(-1);
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
       if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;

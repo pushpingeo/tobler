@@ -46,3 +46,10 @@ test("Figures (U8, 19 Dec): a finished screen with a presentation CRS; not an ar
   assert.equal(tabsFor({ tobler_run: { id: "R1", interim: true, presentation_crs: { code: 27700 } } }).figures, false);
   assert.equal(tabsFor(null).figures, false);
 });
+
+test("a held screen (slim-first: no card, no link) is never the tabs' run (the health review, 19 Dec)", () => {
+  const H = { ...run("H1", "d"), held: true }, I = run("I1", "d", { interim: true });
+  assert.equal(runForTabs([H, I], "I1", "d"), null, "a re-run being judged whose only earlier screen is held: Map only");
+  const F = run("F1", "d");
+  assert.equal(runForTabs([F, H, I], "I1", "d"), F, "the newest full screen of the site instead");
+});

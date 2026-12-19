@@ -22,7 +22,6 @@ export const CLASSES = {
   extended: { rank: 3, badge: "Extended", words: "within a distance you widened" },
   beyond_range: { rank: 4, badge: "Beyond range", words: "further than the check usually looks" },
 };
-export const CLASS_IDS = Object.keys(CLASSES);
 const DIRECT = new Set(["on_site", "at_edge", "in_search_area"]);
 export const isDirect = (cls) => DIRECT.has(cls);
 // Receptors reached only this way need a pathway to the site; sight and road don't (distance mostly settles them).
@@ -209,22 +208,6 @@ export function headlineOf(flags = [], checks = []) {
     search_area: direct.some((f) => f.relevance.class === "in_search_area") };
 }
 const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-export function headlineText(h) {
-  if (!h) return "";
-  const parts = [];
-  if (h.direct) {
-    const names = h.direct_names.map((n, i) => (i ? inSentence(n) : n));
-    parts.push(`${h.search_area ? "In the search area or at the site's edge" : "On the site or at its edge"}: ${names.length ? list(names) : `${h.direct} flag${h.direct > 1 ? "s" : ""}`}`);
-  }
-  if (h.in_range) parts.push(`${h.in_range} ${h.direct ? "more " : ""}flag${h.in_range > 1 ? "s" : ""} within range`);
-  if (h.beyond_range) parts.push(`${h.beyond_range} beyond the usual range`);
-  if (h.analyst_off) parts.push(h.analyst_capped ? (h.analyst_capped === "timeout" ? "Checks only: the analyst didn't answer in time, so no flags were judged" : "Checks only: a usage limit stopped the analyst, so no flags were judged") : "Checks only: the analyst is off, so no flags were judged");
-  else if (!h.flags) parts.push("No flags raised");
-  if (h.checks) parts.push(h.not_checked
-    ? `${h.not_checked} of ${h.checks} checks couldn't be answered${h.not_checked_must ? `, ${h.not_checked_must} of them must-checks` : ""}`
-    : `All ${h.checks} checks answered`);
-  return `${parts.join(". ")}.`;
-}
 
 // The run card's headline, one plain sentence (U14; Rob 19 Dec, after the consultant reviewer): how many flags, how
 // many on the site or at its edge (named when one or two, else their kinds) and how many further out; everything else

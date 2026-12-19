@@ -271,4 +271,12 @@ await test("slim-first: full for the map's screens, slim (marked) for the rest; 
   assert.ok(!JSON.parse(await getRun(S, user, ids[0], hashes[0])).tobler_run.shared);
 });
 
+await test("a slim copy is never kept as a run's record (the health review, 19 Dec)", async () => {
+  const id = newPlaceId();
+  await putPlace(S, ROB, id, { version: 0, body: pagePlace(id) });
+  const out = await putRun(S, ROB, id, JSON.stringify({ tobler_run: { id: "S1", place_id: id, shared: true }, features: [] }));
+  assert.equal(out.status, 400);
+  assert.equal(out.reason, "slim");
+});
+
 console.log(`${n} place store tests passed`);

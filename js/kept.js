@@ -167,4 +167,3 @@ export function boundIds(files = []) {
 }
 
 // The kept record for one layer, from what the host loaded (catalogue/kept.json), or null.
-export const keptFor = (kept, id) => (kept && id && kept[id]) || null;

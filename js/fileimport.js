@@ -24,7 +24,6 @@ const pdfLayerRank = (n) => (PDF_BOUNDARY.test(n) ? 0 : /turbine|marker/i.test(n
 
 export const ACCEPT = ".zip,.shp,.dbf,.shx,.prj,.cpg,.geojson,.json,.kml,.kmz,.pdf";
 export const MAX_BYTES = 100e6; // per drop; bigger than any red-line boundary needs
-export const LIST_MAX = 200; // features offered for picking; more than this are named in words
 export const MAX_VERTICES = 5000; // a place's outline is simplified beyond this, and the shift said
 export const WIDTHS_M = [1, 30, 100]; // quick choices for points and lines
 

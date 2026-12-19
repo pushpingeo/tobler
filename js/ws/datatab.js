@@ -1,12 +1,55 @@
 // The Data tab (the shell's tabs, 18 Dec): what the run on show read, drawn by js/datatables.js (the Data page, data.html,
 // draws the same). Download data and Save as PDF are in the view's head (js/ws/tabs.js; Rob, 19 Dec ~09:05).
-import { asset } from "./state.js";
+// Above the tables, in the workspace only: the layers kept for the run's site (js/placelayers.js), each with Remove,
+// since every later screen and study of the site reads them (Rob, 19 Dec ~11:55, after the health review: they were
+// kept with no way to take one off). A removed layer stays listed, with Put back; screens already run keep what they read.
+import { asset, places } from "./state.js";
 import { dataTables } from "../datatables.js";
 import { savePack } from "../runbar.js";
+import { removeLayer, restoreLayer } from "../placelayers.js";
+import { saveSoon } from "./projects.js";
+import { note } from "./chat.js";
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "");
 
 /** Draw the Data view for a run entry ({ record }) into box. */
 export function paintData(box, entry) {
-  box.replaceChildren(...dataTables(entry.record));
+  const kept = keptLayers(box, entry);
+  box.replaceChildren(...(kept ? [kept] : []), ...dataTables(entry.record));
+}
+
+// "Layers kept for this site": null when the site keeps none (or isn't on the page).
+function keptLayers(box, entry) {
+  const place = places.get(entry.record.tobler_run.place_id);
+  const layers = place?.layers || [];
+  if (!layers.length) return null;
+  const sec = el("section", null, "dt-kept");
+  sec.append(el("h3", "Layers kept for this site"));
+  sec.append(el("p", `Brought in for ${place.name} and read by every later screen and study of it. Remove one and later screens leave it out; screens already run keep what they read.`));
+  const ul = el("ul", null, "kept-layers");
+  const live = layers.filter((l) => !l.removed_at), gone = layers.filter((l) => l.removed_at);
+  for (const l of [...live, ...gone]) {
+    const li = el("li", null, l.removed_at ? "removed" : "");
+    const what = el("div", null, "kl-what");
+    what.append(el("b", l.dataset || l.atlas_id), el("span", [l.publisher, l.licence || "licence unknown"].filter(Boolean).join(" · "), "kl-src"),
+      el("span", l.removed_at ? `Removed ${day(l.removed_at)}` : `Brought in ${day(l.brought_at)}${l.from_run ? ` (${l.from_run})` : ""}`, "kl-when"));
+    const b = el("button", l.removed_at ? "Put back" : "Remove", "chip kl-op");
+    b.type = "button"; b.dataset.op = l.removed_at ? "layer-restore" : "layer-remove"; b.dataset.layer = l.atlas_id;
+    b.setAttribute("aria-label", `${l.removed_at ? "Put back" : "Remove"} ${l.dataset || "this layer"} ${l.removed_at ? "on" : "from"} ${place.name}`);
+    b.addEventListener("click", () => {
+      const putBack = !!l.removed_at; // read before the change: removing sets it
+      const changed = putBack ? restoreLayer(place, l.atlas_id) : removeLayer(place, l.atlas_id);
+      if (!changed) return;
+      note(putBack ? `${l.dataset} is kept for ${place.name} again; the next screen reads it.` : `${l.dataset} is taken off ${place.name}: later screens and studies won't read it. Put it back from the Data tab.`);
+      saveSoon();
+      paintData(box, entry);
+    });
+    li.append(what, b);
+    ul.append(li);
+  }
+  sec.append(ul);
+  return sec;
 }
 
 /** The data pack for a run, saved as one zip (the head's Download data, on the Data and Report tabs). status(text). */

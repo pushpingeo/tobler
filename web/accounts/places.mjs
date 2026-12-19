@@ -230,6 +230,9 @@ export async function putRun({ db, bucket }, subject, id, text) {
   try { record = JSON.parse(text); } catch { return { ok: false, status: 400, error: "That isn't a run record." }; }
   if (!record || typeof record !== "object" || Array.isArray(record)) return { ok: false, status: 400, error: "That isn't a run record." };
   if (holdsSecured(record)) return { ok: false, status: 400, error: "A run with data from a secured service stays in this browser.", reason: "secured" };
+  // A slim copy (or a share link's record, which is slim) is never kept as the record (the health review, 19 Dec): only
+  // the page's WeakMap stopped it before.
+  if (record.tobler_run?.shared) return { ok: false, status: 400, error: "That's a shortened copy of a run, not the run itself.", reason: "slim" };
   const hash = await runHashOf(text);
   const key = runKey(id, hash);
   if (!(await bucket.head?.(key))) await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });

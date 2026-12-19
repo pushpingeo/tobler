@@ -3,7 +3,7 @@
 // way Rob approved on 27 Nov (claude/package-e-samples-2026-11-27.md).
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { classifyEvidence, relevanceOf, checkMaps, compareFlags, relevanceLine, sourceNote, headlineOf, headlineText, shortLabel, CLASSES, riskLine, placeWords, flagWords } from "../js/relevance.js";
+import { classifyEvidence, relevanceOf, checkMaps, compareFlags, relevanceLine, sourceNote, headlineOf, shortLabel, CLASSES, riskLine, placeWords, flagWords } from "../js/relevance.js";
 import { placePhraseIn } from "../js/placewords.js";
 import { licenceName } from "../js/licence.js";
 import { dist as unitDist } from "../js/units.js";
@@ -155,13 +155,6 @@ test("the source note names the other sources, once each, without repeating the 
   const three = { evidence: ["A", "B", "C"].map((d, i) => ev({ fid: `E${i + 1}`, dataset: d })) };
   three.relevance = relevanceOf(three.evidence, ctx);
   assert.match(sourceNote(three), /; also [BC]; [BC]\.$/);
-});
-test("headline: what's on the site, how many more in range, what couldn't be answered", () => {
-  const flags = [{ relevance: { class: "on_site", label: "Flood zones (rivers and sea)" } }, { relevance: { class: "at_edge", label: "Pipelines" } }, { relevance: { class: "in_range", label: "Listed buildings" } }];
-  const h = headlineOf(flags, checks);
-  assert.equal(headlineText(h), "On the site or at its edge: Flood zones and pipelines. 1 more flag within range. 1 of 5 checks couldn't be answered, 1 of them must-checks.");
-  assert.equal(headlineText(headlineOf([], checks.slice(0, 4))), "No flags raised. All 4 checks answered.");
-  assert.ok(!/major issue|severity|confidence/i.test(headlineText(h)));
 });
 
 // The three runs Rob approved: the order he saw (by the ids those runs had then).

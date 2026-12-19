@@ -5,7 +5,7 @@
 // the data pack's dialog is made here, so both pages have the one copy.
 import { paintViews } from "./runnav.js";
 import { seriesLink } from "./share.js";
-import { canBrief } from "./briefing.js";
+import { canBrief } from "./briefable.js";
 import { openRun, pageCode, pageRef } from "./runsource.js";
 import { copyRunLink, copyText } from "./copylink.js";
 import { projectorFor } from "./presentation.js";
@@ -130,7 +130,7 @@ export function paintRunBar({ current, record, briefing }) {
   if (pageRef().embedded) { series.hidden = true; return; } // Figures is the workspace's tab (U8)
   if (current === "series") { series.hidden = false; series.setAttribute("aria-current", "page"); series.disabled = true; return; } // the page you're on
   if (tr?.presentation_crs?.code && tr.kind !== "budget") {
-    if (!series.dataset.wired) { series.dataset.wired = "1"; series.addEventListener("click", () => { if (pageRef().embedded) window.open(seriesLink(location.href), "_blank"); else location.href = seriesLink(location.href); }); }
+    if (!series.dataset.wired) { series.dataset.wired = "1"; series.addEventListener("click", () => { location.href = seriesLink(location.href); }); }
     series.hidden = false;
   } else series.hidden = true;
 }

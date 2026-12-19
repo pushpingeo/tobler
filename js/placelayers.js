@@ -48,6 +48,14 @@ export function removeLayer(place, atlasId, now = () => new Date().toISOString()
   return true;
 }
 
+/** Put a removed layer back on the place. Returns true if it changed. */
+export function restoreLayer(place, atlasId) {
+  const l = (place?.layers || []).find((x) => x.atlas_id === atlasId && x.removed_at);
+  if (!l) return false;
+  delete l.removed_at;
+  return true;
+}
+
 /** The place's layers in use (not removed). */
 export const liveLayers = (place) => (place?.layers || []).filter((l) => !l.removed_at);
 

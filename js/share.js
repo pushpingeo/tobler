@@ -209,11 +209,3 @@ export function seriesLink(href) {
   return u.href;
 }
 
-// The briefing page's address for a report's (2 Dec): same run code, units and project kept.
-export function videoLink(href) {
-  const u = new URL(href);
-  u.pathname = u.pathname.replace(/(report|sheet|series)(\.html)?$/, "video.html");
-  if (!/video\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/video.html");
-  for (const k of ["kind", "topic", "embed"]) u.searchParams.delete(k);
-  return u.href;
-}

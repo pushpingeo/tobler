@@ -56,3 +56,13 @@ assert.deepEqual(layersForRun({ id: null, layers: [lay("x")] }), [], "an unsaved
 const r7 = run("R7", "p3", { brought_in: [lay("f", { not_checked: "HTTP 503" })], added: [lay("g", { not_checked: "timed out" })] });
 assert.deepEqual(layersFromRun(r7).map((l) => l.atlas_id), ["f"]);
 console.log("placelayers: ok");
+
+// Put back (the Data tab's "Layers kept for this site", 19 Dec): a removed layer is live again; a live one can't be "put back".
+{
+  const { restoreLayer } = await import("../js/placelayers.js");
+  const s = { id: "p9", layers: [{ atlas_id: "x", removed_at: "2026-12-19T12:00:00Z" }, { atlas_id: "y" }] };
+  assert.ok(restoreLayer(s, "x"));
+  assert.deepEqual(liveLayers(s).map((l) => l.atlas_id), ["x", "y"]);
+  assert.equal(restoreLayer(s, "y"), false);
+  assert.equal(restoreLayer(s, "none"), false);
+}

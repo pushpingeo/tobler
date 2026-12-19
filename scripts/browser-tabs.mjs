@@ -5,7 +5,7 @@
 //   2. After it: Map, Report, Briefing and Data; Answers isn't shown (nothing can be pinned yet).
 //   3. Test 6: the card's Open report draws the report in the Report tab while the map is still loading tiles; the page
 //      inside reads the whole run from the workspace (not the link's slimmed copy), and the map is still loaded under it.
-//   4. The Data tab: one row per check, the same rows as the data pack's checks.csv, and every layer read; its Download
+//   4. The Data tab (and its "Layers kept for this site", Remove and Put back, 19 Dec): one row per check, the same rows as the data pack's checks.csv, and every layer read; its Download
 //      data saves the pack. U10 (19 Dec): each check's row leads with its topic's swatch (the map key's colour); the
 //      rows start in distance order (found nearest first, then none found, then not checked; aria-sort on Result); a
 //      heading sorts by click and by keyboard, again to reverse; Save as PDF prints the two tables alone. On a phone
@@ -208,6 +208,20 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   });
   check(data.rows === data.checks && data.rows > 0 && data.layers > 0 && /^Checks: \d+/.test(data.intro) && /Was the answer everything\?/.test(data.head),
     `${label}: the Data tab lists every check (${data.rows} of ${data.checks}), whether each answer was everything (${data.complete} said), and every layer read (${data.layers}) (${data.intro.slice(0, 80)})`);
+  // Layers kept for this site (19 Dec, after the health review): listed above the tables, each with Remove; a removed
+  // one stays listed with Put back, and the place no longer offers it to later screens.
+  await page.evaluate(() => { const p = [...window.__ws.places.values()].at(-1); p.layers = [{ atlas_id: "kl-1", dataset: "Kept test layer", publisher: "Test publisher", licence: "OGL v3", brought_at: "2026-12-19T10:00:00Z", from_run: "R0" }]; });
+  await page.click('#tabs [data-tab="map"]'); await page.click('#tabs [data-tab="data"]');
+  await page.waitForSelector("#tabview .dt-kept .kl-op", { timeout: 10000 });
+  const kept0 = await page.evaluate(() => ({ head: document.querySelector("#tabview .dt-kept h3")?.textContent, rows: document.querySelectorAll("#tabview .dt-kept li").length, op: document.querySelector("#tabview .dt-kept .kl-op")?.textContent }));
+  await page.click('#tabview .dt-kept [data-op="layer-remove"]');
+  const kept1 = await page.evaluate(async () => { const { liveLayers } = await import("./js/placelayers.js"); const p = [...window.__ws.places.values()].at(-1);
+    return { live: liveLayers(p).length, removed: !!p.layers[0].removed_at, op: document.querySelector("#tabview .dt-kept .kl-op")?.textContent, struck: !!document.querySelector("#tabview .dt-kept li.removed"),
+      said: [...document.querySelectorAll("#conversation .msg")].some((m) => /Kept test layer is taken off/.test(m.textContent)) }; });
+  await page.click('#tabview .dt-kept [data-op="layer-restore"]');
+  const kept2 = await page.evaluate(async () => { const { liveLayers } = await import("./js/placelayers.js"); return liveLayers([...window.__ws.places.values()].at(-1)).length; });
+  check(kept0.head === "Layers kept for this site" && kept0.rows === 1 && kept0.op === "Remove" && kept1.live === 0 && kept1.removed && kept1.op === "Put back" && kept1.struck && kept1.said && kept2 === 1,
+    `${label}: the Data tab lists the site's kept layers with Remove; removed, it stays listed with Put back and later screens leave it out; put back, it's live again (${JSON.stringify({ kept0, kept1, kept2 })})`);
   if (label === "desktop") {
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="tab-download"]')]);
     const st = await page.evaluate(() => document.querySelector("#tabview .tv-status")?.textContent || "");

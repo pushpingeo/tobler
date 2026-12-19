@@ -4,6 +4,44 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~12:30): the health review's small fixes, and Remove for a site's kept layers (Rob's yes ~12:00)
+
+- **Why:** the architect reviewer (Fable, cold eyes) read everything since the tabs (5401128..2089b6d), after several
+  chats had pushed in parallel. No speed regression and no geodesy, relation or reach rule bent; drift in three places.
+  Claims reproduced before acting: `removeLayer` and `layerRows` only in tests, `headlineText` imported unused,
+  `preview` not guarded, the 12 exports unused anywhere.
+- **Kept layers can be taken off** (Rob: "add a remove control"): the workspace's Data tab opens with "Layers kept for
+  this site" (`js/ws/datatab.js` `keptLayers`), each with Remove; a removed one stays listed with Put back
+  (`restoreLayer`, new in `js/placelayers.js`). Screens already run keep what they read. Only on the workspace's tab,
+  not data.html (a run's page, with no site to change). The Data tab redraws when the layers change (its cache key).
+  Default behaviour is unchanged: a run reads the same layers until someone removes one. help/gis.html says how.
+- **Held (slim) screens:** never the tabs' run (`runForTabs` skips them; a re-run whose only earlier screen is held
+  shows Map only), never the screen a restore shows on the map, and a plan (`preview`) waits for its place's screens
+  to be full like the run, so the plan lists the brought-in layers the run will read. `putRun` refuses a slim copy
+  (`tobler_run.shared`) on the server too.
+- **Share beside the strip** follows the card's rule: a run too big for a link isn't shared as one.
+- **Dead code removed:** the 12 unused exports; `headlineText` (U14's `headlineFor` replaced it; its analyst-off tests
+  now go through `headlineFor`); the tabs' `t.page` branch and its `.ext` CSS; the series button's unreachable
+  embedded branch; `canBrief` from `briefable.js` in runbar and the sheet page (not the whole briefing module).
+- **Left for later (review items 4, 6 to 10, 12):** qualifiers as values from the statement (the report's clean-none
+  regex, statebadge, `ncWords`); a light project index for the cap check; unloading hidden tab frames; one run-page
+  address builder and one share helper; the basemap credit in `basemap.js`; the two top-level statements and an
+  invariant for them. All before the release, none changes an answer.
+- **Tested:** `npm test` 135 of 135; `browser-tabs` 90 of 90 (the kept layers: Remove, Put back, the note, both
+  widths), `browser-signin` 118 of 118, `browser-run-card`, `browser-study`; unit tests for the held tabs rule, Put
+  back and the slim refusal. The replay gate after the push (kept layers feed runs).
+
+## 19 Dec 2026 (~11:40): the working set, step 1 (the store; Rob picked the drawer ~06:45; D1 migration, his yes 11:27)
+
+- D1 `places` gains `archived_at`, `tags`, `brief` (copied from the body by `putPlace`, as `name`); new `projects` and
+  `working_sets` tables (`web/accounts/projects.mjs`, tobler-web's `/projects` and `/working-set`); account deletion
+  clears both. Migration by `accounts-setup.yml` part d1 from the branch, before main (else saving a place on beta
+  would fail on the missing columns). A tag that's a project's name (places moved in before today; `js/browsermove.js`
+  still sends names) becomes the account's project of that name. **Found:** `placeSnapshot` drops `tags`, so a
+  signed-in save of a moved place loses its project; fixed in step 2 with `archived_at` and `runs_archived`.
+- **Tested:** `npm test` 135 of 135, `browser-signin` 118 of 118, new `test/projectstore.test.mjs`, the deletion test
+  (no project or working-set row left).
+
 ## 19 Dec 2026: the map key pans a topic out from behind the panel (Rob, ~09:39)
 
 - Opening a topic in the map key, when its findings are drawn behind the chat panel (on a phone, the sheet; the tab

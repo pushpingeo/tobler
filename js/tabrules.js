@@ -52,9 +52,10 @@ export function runForTabs(entries, shownId = null, focusPlaceId = null) {
   if (!any) return null;
   const place = any.record.tobler_run.place_id;
   if (focusPlaceId != null && place != null && place !== focusPlaceId) return null;
-  if (finished(any.record)) return any;
+  if (finished(any.record) && !any.held) return any;
   if (place == null) return null;
-  return [...entries].filter((e) => finished(e.record) && e.record.tobler_run.place_id === place).at(-1) || null;
+  // A held screen (slim-first: no card, no link yet) isn't shown in the tabs until it's opened (the health review, 19 Dec).
+  return [...entries].filter((e) => finished(e.record) && !e.held && e.record.tobler_run.place_id === place).at(-1) || null;
 }
 
 // The other finished runs of the same place, oldest first: the views' picker.

@@ -18,7 +18,7 @@
 // lowest height (the text box still showing) and can be raised over the view as over the map.
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
-import { W, $, runs } from "./state.js";
+import { W, $, runs, places } from "./state.js";
 import { placeByName } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
@@ -185,7 +185,9 @@ async function paintView(entry) {
   dataBox.hidden = T.current !== "data";
   if (FRAMES[T.current]) {
     const tab = T.current, f = FRAMES[tab].el;
-    const key = `${viewKey(entry)}|${U.getUnits()}`;
+    // The site's kept layers are drawn above the tables (js/ws/datatab.js), so a change to them redraws it too.
+    const kept = (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
+    const key = `${viewKey(entry)}|${U.getUnits()}|${kept}`;
     if (key === T.keys[tab]) return;
     T.keys[tab] = key;
     try {
@@ -197,7 +199,9 @@ async function paintView(entry) {
     }
     catch (e) { T.keys[tab] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${tab} couldn't be made: ${e.message}`, "tv-error")); }
   } else {
-    const key = `${viewKey(entry)}|${U.getUnits()}`;
+    // The site's kept layers are drawn above the tables (js/ws/datatab.js), so a change to them redraws it too.
+    const kept = (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
+    const key = `${viewKey(entry)}|${U.getUnits()}|${kept}`;
     if (key === T.dataKey) return;
     T.dataKey = key;
     // Loaded the first time the tab opens: the tables and the pack's code stay out of the page's first load (phones).
@@ -243,6 +247,8 @@ async function share() {
   const say = (t, ms = 2500) => { label.textContent = t; shareBtn.classList.add("said"); clearTimeout(share.t); share.t = setTimeout(() => { label.textContent = "Share"; shareBtn.classList.remove("said"); }, ms); };
   try {
     const s = entry.shareReady || await entry.share;
+    // The same rule as the card's Share (the health review, 19 Dec): a run too big for a link isn't shared as one.
+    if (s.tooLong) { say("Too big for a link", 4000); note("This run is too big to share as a link. Use Report and save it as a PDF instead."); return; }
     const u = new URL(await pageUrl(entry, { page: FRAMES[T.current] ? pageOf(T.current) : "report" }));
     for (const k of ["p", "place", "embed"]) u.searchParams.delete(k);
     const r = await copyRunLink(u.href, s.code, { record: entry.record });
@@ -263,8 +269,6 @@ export async function openTab(id, runId = null) {
   choose(id);
 }
 
-export const tabNow = () => T.current;
-
 export function initTabs() {
   strip = $("tabs"); view = $("tabview");
   head = view.querySelector(".tv-head"); dataBox = view.querySelector(".tv-data");
@@ -284,11 +288,10 @@ export function initTabs() {
   shareBtn.addEventListener("click", share);
   strip.replaceChildren(list, shareBtn);
   list.replaceChildren(...TABS.map((t) => {
-    const b = el("button", null, `tab${t.page ? " page" : ""}`);
+    const b = el("button", null, "tab");
     b.type = "button"; b.dataset.tab = t.id; b.setAttribute("role", "tab"); b.hidden = t.id !== "map";
     b.setAttribute("aria-controls", "tabview");
     b.append(el("span", t.label, "long"), el("span", t.short, "short"));
-    if (t.page) { b.title = `${t.label}: opens in a new tab`; b.append(el("span", null, "ext")); b.setAttribute("aria-label", `${t.label} (opens in a new tab)`); }
     b.addEventListener("click", () => openTab(t.id));
     return b;
   }));

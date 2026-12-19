@@ -90,8 +90,6 @@ async function pick(s) {
   if (made) m?.onPlace?.(made.name); else m?.onEnd?.();
 }
 // Enter with nothing in focus while a mode is on takes the first suggestion (the box is a search box then).
-export function pickFirst() { if (mode && list.length) { pick(list[active >= 0 ? active : 0]); return true; } return false; }
-
 export function initTypeahead() {
   const say = $("say"), form = $("ask");
   box = el("div", null, "suggest");

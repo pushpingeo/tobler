@@ -169,4 +169,3 @@ export function budgetLines(b) {
   return out;
 }
 
-export const _test = { planarKm2, tidy };

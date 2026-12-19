@@ -10,7 +10,7 @@ import { planSheet, sheetInputs, sheetSvg, frameBox, SHEET_KINDS } from "./mapsh
 import { drawBasemap } from "./basemapwarp.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { paintViews } from "./runnav.js";
-import { canBrief } from "./briefing.js";
+import { canBrief } from "./briefable.js";
 
 const $ = (id) => document.getElementById(id);
 import { BASEMAP } from "./basemap.js";

@@ -100,7 +100,6 @@ function setCredits(text) {
   dataCredits = text;
   if (map) placeControls();
 }
-export const creditsText = () => dataCredits;
 function placeControls() {
   // Closed stays closed (U3, 19 Dec): MapLibre opens the credits when they're added and closes them at the first drag;
   // they're added again each time the findings change, which opened them over the map after every screen.

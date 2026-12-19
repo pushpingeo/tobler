@@ -65,9 +65,10 @@ export async function fullForPlace(id) {
     onFull?.(e, full);
   }
 }
-/** Screens, studies and budgets wait until their place's earlier screens are full (they're compared and carried). */
+/** Screens, studies, budgets and their plans wait until their place's earlier screens are full (they're compared and
+ *  carried, and a plan lists the layers its place brought in: the health review, 19 Dec). */
 export function guardScreening(s) {
-  for (const k of ["screen", "study", "budget"]) {
+  for (const k of ["screen", "study", "budget", "preview"]) {
     const f = s[k];
     if (typeof f !== "function") continue;
     s[k] = async function (...args) {

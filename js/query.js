@@ -124,9 +124,3 @@ export function positionsOf(answer = {}) {
     ...(g.parts ? { parts: g.parts } : {}),
   };
 }
-// The run's positions by status (the report's method line, MCP get_run): { status: count }.
-export function positionsCount(sources = []) {
-  const out = {};
-  for (const s of sources) if (s?.positions?.status) out[s.positions.status] = (out[s.positions.status] || 0) + 1;
-  return out;
-}

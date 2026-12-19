@@ -29,7 +29,7 @@ import { gapWords } from "./gaps.js";
 import { runJoins } from "./joins.js";
 import { lineKey, lineKeys } from "./lines.js";
 import { nearestOfEach } from "./nearestofeach.js";
-import { relevanceOf, checkMaps, compareFlags, headlineOf, headlineText, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
+import { relevanceOf, checkMaps, compareFlags, headlineOf, relevanceLine, sourceNote, isRelevanceRun, flagWords, riskLine } from "./relevance.js";
 import * as K from "./checks.js";
 import { TOUCH_KM, groupEntities } from "./identity.js";
 import { areasNear, regionsNear } from "./ukareas.js";

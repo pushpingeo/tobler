@@ -1,6 +1,6 @@
 // Tests for sealed NTR runs, the run record, the slider helpers, re-assessment and scale-aware distances.
 // Atlas and model are faked; the site is a 10 km square field west of Shetland (Rosebank-like).
-import { headlineText, classifyEvidence, checkMaps, placeWords } from "../js/relevance.js";
+import { headlineFor, classifyEvidence, checkMaps, placeWords } from "../js/relevance.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
@@ -1236,8 +1236,8 @@ await test("the analyst off (Rob, 9 Dec): a screen is the checks alone, with no 
   assert.equal(r.flags.length, 0);
   assert.ok(r.checks.length > 10, "the checks are all there");
   assert.match(r.summary, /^Checks only: the analyst is switched off in Settings/);
-  assert.match(headlineText(r.headline), /Checks only: the analyst is off, so no flags were judged/);
-  assert.doesNotMatch(headlineText(r.headline), /No flags raised/);
+  assert.match(headlineFor(r), /Checks only: the analyst is off, so no flags were judged/);
+  assert.doesNotMatch(headlineFor(r), /No flags raised/);
   // With the analyst on (the default), the same host calls the model.
   const on = await runScreening({ broughtIn: BROUGHT, host: { ...host(), analyst: () => "on" }, site: yard, asset: d, skill, callClaude: standardScript(), inputs: { asset_type: "solar", asset_label: "solar farm" } });
   assert.equal(on.tobler_run.analyst, undefined);
@@ -1255,14 +1255,14 @@ await test("a usage limit as the analyst is asked (9 Dec): the screen ends as ch
   assert.ok(r.checks.length > 10, "the checks measured before the cap are all kept");
   assert.equal(r.flags.length, 0);
   assert.match(r.summary, /^Checks only: the analyst couldn't judge this screen\. Tobler's analyst has reached its spending limit/);
-  assert.match(headlineText(r.headline), /Checks only: a usage limit stopped the analyst/);
+  assert.match(headlineFor(r), /Checks only: a usage limit stopped the analyst/);
   // A model call past the time limit (cold-eyes review, 10 Dec) ends the same way, and says so, not "usage limit".
   const { modelTimeout } = await import("../js/modellimit.js");
   const slow = await runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: async () => { throw modelTimeout(180000); }, inputs: { asset_type: "solar", asset_label: "solar farm" } });
   assert.equal(slow.tobler_run.analyst, "off");
   assert.ok(slow.tobler_run.checks.length > 10);
   assert.match(slow.tobler_run.summary, /didn't answer within 3 minutes/);
-  assert.match(headlineText(slow.tobler_run.headline), /Checks only: the analyst didn't answer in time/);
+  assert.match(headlineFor(slow.tobler_run), /Checks only: the analyst didn't answer in time/);
   const dropped = async () => { throw new Error("the connection to the analyst dropped (twice)"); };
   await assert.rejects(runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: dropped, inputs: { asset_type: "solar", asset_label: "solar farm" } }), /dropped/);
 });

@@ -2,8 +2,6 @@
 // find which tool"). Words only, no model: the page shows it as a fixed card (js/ws/guide.js), from the ? in the
 // header, the link under the ways to start, or when the analyst calls show_guide. Keep every line true to the page:
 // a control renamed or moved is a line changed here (test/guide.test.mjs checks the names against index.html).
-export const GUIDE_VERSION = "1.1";
-
 // Since 9 Dec the documentation (help/, asktobler.com/help/) explains how Tobler works; the guide only says where
 // things are. A section's `more` names the docs page that carries on from it (a file in help/nav.js; a test checks).
 export const GUIDE_DOCS = { file: "index.html", label: "Documentation" };
