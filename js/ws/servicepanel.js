@@ -1,6 +1,5 @@
 // A site from a map or feature service: the panel, its own small map, sign-in, and using what was picked.
 // The panel's small map is MapLibre, called directly here (listed in docs/decisions.md, "Step 5" under work package R).
-import { latinLabels } from "../basemaplabels.js";
 import * as turf from "../vendor/turf.js";
 import * as SV from "../servicesite.js";
 import { createSignIn } from "../arcgisauth.js";
@@ -9,7 +8,7 @@ import * as U from "../units.js";
 import { readFiles, placesFromFile } from "../fileimport.js";
 import { setupFileDrop } from "../filedrop.js";
 import { W, $ } from "./state.js";
-import { BASEMAP, mapView } from "./map.js";
+import { basemapStyle, mapView } from "./map.js";
 import { host } from "./host.js";
 import { fileGeodesy, openSiteFile, showFileCard } from "./sitefile.js";
 import { el, note, sessionLog } from "./chat.js";
@@ -48,7 +47,7 @@ export async function openServicePanel(svc) {
     transformRequest: (url) => (!url.startsWith(svc.base) ? undefined
       : state.proxy ? { url: SV.proxied(state.proxy, url), credentials: "omit" }
       : { url: state.token && !/[?&]token=/.test(url) ? `${url}&token=${encodeURIComponent(state.token)}` : url, credentials: state.credentialed ? "include" : "omit" }) });
-  if (!W.fellBack) S.map.setStyle(BASEMAP, latinLabels); // the main map's labels, Latin only (js/basemaplabels.js)
+  if (!W.fellBack) S.map.setStyle(...basemapStyle()); // the main map's basemap and labels, Latin only (js/basemaplabels.js)
   S.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
   let styled = false;
   const ready = new Promise((ok) => S.map.once("style.load", () => { styled = true; ok(); }));

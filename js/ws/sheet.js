@@ -33,6 +33,7 @@ function paintSettings() {
   form.mergeShapes.checked = host.mergeShapes();
   form.analyst.checked = host.analyst() !== "off";
   form.shareSessions.checked = store.get("shareSessions") !== "no";
+  form.versatiles.checked = store.get("basemap") === "versatiles";
   const chosen = store.get("units");
   form.querySelectorAll('input[name="units"]').forEach((r) => { r.checked = chosen == null ? r.value === "auto" : r.value === chosen; });
   const preset = [...form.querySelectorAll("[data-colour]")].find((b) => b.dataset.colour.toLowerCase() === C.pole.toLowerCase());
@@ -86,6 +87,8 @@ export function initSheet() {
   form.mergeShapes.addEventListener("change", () => store.set("mergeShapes", form.mergeShapes.checked ? null : "no"));
   form.analyst.addEventListener("change", () => store.set("analyst", form.analyst.checked ? null : "off"));
   form.shareSessions.addEventListener("change", () => store.set("shareSessions", form.shareSessions.checked ? null : "no"));
+  // The basemap on trial (U18, js/basemap.js): read as the map is made, so it applies on the next load.
+  form.versatiles.addEventListener("change", () => store.set("basemap", form.versatiles.checked ? "versatiles" : null));
   // "settings" in the welcome card's note opens the dialog at the sharing switch.
   document.querySelectorAll("[data-open-settings]").forEach((b) => b.addEventListener("click", () => {
     paintSettings(); dlg.showModal();

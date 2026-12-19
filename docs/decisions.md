@@ -47,6 +47,17 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   (style asked at 5.0 s, bundle in at 4.7 s; MapLibre itself only at 4.4 s). A second entry script could gain at most
   that 0.3–0.6 s of a 21 s first map, at the cost of a second module entry and a change to the bundler; the 4G time is
   set by bytes (UK opening tiles 2.3 MB), so it wasn't worth it.
+- **U18, VersaTiles on trial** (Rob's yes, 19 Dec): `?basemap=versatiles`, or Settings → Advanced → Background map
+  (saved; applies on the next load; `?basemap=openfreemap` beats the setting). Style "gray" (graybeard's new name),
+  closest to Positron. Only the workspace map (and the service panel's, which copies it) follows the switch; the
+  report, Figures, sheet and briefing stay on OpenFreeMap until Rob says. Credits are the style's own (OpenStreetMap;
+  ESA WorldCover 2021, CC BY 4.0). Drawn flat: its globe projection and sky are taken off (Web Mercator for display).
+  Labels (`latinOnlyShortbread` in `js/basemaplabels.js`): the English name, else the local name where it's Latin
+  script, else none (no transliteration, unlike Positron, so a name only in another script goes unlabelled).
+  Fallback: VersaTiles failing goes to OpenFreeMap with a note, then the outline map as before. A MapLibre catch
+  found doing it: with a `transformStyle`, setStyle waits for the previous style to load, and a failed one never does,
+  so the failed style is removed first (`setStyle(null)`). `scripts/browser-basemap.mjs` (new) checks the switch,
+  Settings, the credits and both fallbacks with faked styles. Not yet the default: Rob tries it in Safari first.
 
 ## 19 Dec 2026: the shell, step 2, part 1: a place keeps its brought-in layers (Rob's answers, cards)
 

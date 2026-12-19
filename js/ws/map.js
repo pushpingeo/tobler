@@ -3,7 +3,7 @@
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
 import { paintTabs } from "./tabs.js";
-import { latinLabels } from "../basemaplabels.js";
+import { labelsFor } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import { drawIdStrategy } from "../placeid.js";
@@ -30,8 +30,13 @@ import { mapCredits } from "../attribution.js";
 import { startViewFor, browserTimeZone } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
-import { BASEMAP } from "../basemap.js";
-export { BASEMAP };
+import { BASEMAPS, workspaceBasemap } from "../basemap.js";
+
+// The workspace's basemap (U18, 19 Dec): OpenFreeMap, or VersaTiles on trial (`?basemap=versatiles`, or Settings →
+// Advanced). Only this map follows the switch; the report, Figures, the sheet and the briefing stay on OpenFreeMap.
+let base = BASEMAPS.openfreemap;
+// The basemap shown now, as setStyle's arguments (the service panel's map uses the same).
+export const basemapStyle = () => [base.url, labelsFor(base.id)];
 
 // ---- map ---------------------------------------------------------------------------
 let map;
@@ -53,6 +58,18 @@ function fallbackIfVisible() {
 
 async function useFallbackBasemap() {
   if (W.started || W.fellBack || map.isStyleLoaded()) return;
+  // VersaTiles on trial has no promise of service: if it fails, the usual basemap first, then the outline map.
+  if (base.id !== "openfreemap") {
+    base = BASEMAPS.openfreemap;
+    clearTimeout(fallbackTimer);
+    fallbackTimer = setTimeout(fallbackIfVisible, 15000);
+    // The failed style is taken off first: with a transformStyle, MapLibre waits for the previous style to finish
+    // loading before it applies the next, and a style that failed never does.
+    map.setStyle(null, { diff: false });
+    map.setStyle(...basemapStyle());
+    note("The VersaTiles background map couldn't be loaded, so the usual one is shown.");
+    return;
+  }
   W.fellBack = true;
   map.off("style.load", start);
   const countries = await ref.get("countries").catch(() => null);
@@ -124,13 +141,20 @@ export function initMap() {
       container: "map", bounds: (startView = startViewFor(browserTimeZone())).bounds, fitBoundsOptions: { padding: fitPadding() }, attributionControl: false,
       boxZoom: false, // Shift-drag rotates a selected shape instead
     });
-    map.setStyle(BASEMAP, latinLabels);
+    base = workspaceBasemap(location.search, store.get("basemap"));
+    map.setStyle(...basemapStyle());
   } catch (e) { map = null; return noMap(`couldn't start here (${String(e?.message || e).slice(0, 80)})`); }
   scaleCtl = new maplibregl.ScaleControl({ unit: U.UNIT_SETS[U.getUnits()].scale });
   placeControls();
   NARROW.addEventListener("change", () => { phone = NARROW.matches; placeControls(); });
   fallbackTimer = setTimeout(fallbackIfVisible, 15000);
-  map.on("error", (e) => { if (!W.started && /style|fetch|Failed|NetworkError/i.test(String(e?.error?.message || ""))) useFallbackBasemap(); });
+  map.on("error", (e) => {
+    if (W.started || !/style|fetch|Failed|NetworkError/i.test(String(e?.error?.message || ""))) return;
+    // A late error from a basemap already given up on (VersaTiles, after the switch to OpenFreeMap) isn't this one's.
+    const url = e?.error?.url;
+    if (url && /^https?:/.test(url) && new URL(url).origin !== new URL(base.url).origin) return;
+    useFallbackBasemap();
+  });
   map.once("style.load", start);
 }
 

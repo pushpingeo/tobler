@@ -35,3 +35,37 @@ export function latinOnly(style) {
 
 // For MapLibre's setStyle(url, { transformStyle }).
 export const latinLabels = { transformStyle: (_previous, next) => latinOnly(next) };
+
+// VersaTiles (U18, 19 Dec; on trial behind a switch, js/basemap.js). Its Shortbread tiles have `name` (the local
+// name, in its own script), `name_en` and `name_de`, and its styles label with ["get", "name"]. Latin only here
+// means what Positron shows: the English name where there is one ("Germany", "The Hague"), else the local name where
+// it's written in Latin script (it starts below U+0250, the end of Latin Extended-B: "Łódź", "Linlithgow"), else no
+// label. A name with no Latin form drops out rather than pulling a script's fonts (Positron transliterates instead).
+const LATIN_END = "\u0250";
+const SHORTBREAD_LATIN = ["case", ["has", "name_en"], ["to-string", ["get", "name_en"]],
+  ["<", ["to-string", ["get", "name"]], LATIN_END], ["to-string", ["get", "name"]], ""];
+
+function shortbreadExpr(e) {
+  if (!Array.isArray(e)) return e;
+  if (isGet(e, "name")) return SHORTBREAD_LATIN;
+  return e.map(shortbreadExpr);
+}
+
+// A copy of a VersaTiles style with Latin-only labels, drawn flat: its styles ask for a globe and a sky, and
+// Tobler's workspace map is Web Mercator for display (invariant 2), as Positron is.
+export function latinOnlyShortbread(style) {
+  if (!style || !Array.isArray(style.layers)) return style;
+  const { projection, sky, ...rest } = style;
+  return {
+    ...rest,
+    layers: style.layers.map((l) => {
+      const tf = l.layout?.["text-field"];
+      if (tf === undefined) return l;
+      const next = shortbreadExpr(tf);
+      return JSON.stringify(next) === JSON.stringify(tf) ? l : { ...l, layout: { ...l.layout, "text-field": next } };
+    }),
+  };
+}
+
+// The setStyle options for a basemap of js/basemap.js's BASEMAPS, by its id.
+export const labelsFor = (id) => (id === "versatiles" ? { transformStyle: (_previous, next) => latinOnlyShortbread(next) } : latinLabels);
