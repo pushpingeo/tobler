@@ -25,7 +25,7 @@ import { host } from "./host.js";
 import { toggleFileFeature } from "./sitefile.js";
 import { paintTree, paintRun, showRun } from "./runcard.js";
 import { refreshCard } from "./cards.js";
-import { el, note, activity } from "./chat.js";
+import { el, note, activity, summaryNow } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { mapCredits } from "../attribution.js";
 import { startViewFor, browserTimeZone, startZoom } from "../startview.js";
@@ -369,6 +369,7 @@ function start() {
   setMode("select");
   window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight,
     fns: { readView, fitAroundSite, siteFloorZoom, fitPadding, showRun, chooseRun },
+    summary: () => summaryNow(), // what the analyst reads about the project this turn (js/ws/chat.js), for the checks
     // A screen by its number, for checks and the console (the first held with that number; js/runkey.js keys by site too).
     runById: (id) => [...runs.values()].find((e) => e.record.tobler_run.id === id) }; // for testing in the browser console; fns for checks, which can't import this module from a bundled page (H16)
   restoreProject();

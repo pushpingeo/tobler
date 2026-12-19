@@ -377,8 +377,10 @@ export function checkRuns() {
 export function runSummaryLines() {
   const list = [...runs.values()];
   // Layers offered after a run and not yet answered (js/bringin.js), so a "yes" in words can be acted on.
-  const offers = list.filter((e) => !e.record.tobler_run.replaced_by).map((e) => offerSummary(e.record.tobler_run)).filter(Boolean).map((l) => `- ${l}`);
-  return [...runLines(list.map((e) => ({ record: e.record, change: e.change, replacedBy: e.record.tobler_run.replaced_by }))), ...offers];
+  // Each named by its site as it is now (Rob, 19 Dec ~19:30): two open sites can each have an R1.
+  const siteName = (e) => places.get(e.record.tobler_run.place_id)?.name || null;
+  const offers = list.filter((e) => !e.record.tobler_run.replaced_by).map((e) => offerSummary(e.record.tobler_run, siteName(e))).filter(Boolean).map((l) => `- ${l}`);
+  return [...runLines(list.map((e) => ({ record: e.record, change: e.change, replacedBy: e.record.tobler_run.replaced_by, siteName: siteName(e) }))), ...offers];
 }
 // The card's re-run: the same request on the place as it is now, without a model call to decide it. It still
 // costs a screen (a minute or two), shown with the usual progress block, and the conversation hears about it.

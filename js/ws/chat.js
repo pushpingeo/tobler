@@ -2,7 +2,7 @@
 import { runKey } from "../runkey.js";
 import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
-import { placeToolDefs, projectSummary } from "../placetools.js";
+import { placeToolDefs, analystSummary } from "../placetools.js";
 import { keptLine } from "./workingset.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor, failedTurnLine } from "../converse.js";
 import { finishTurn, planLines, placeCardShown } from "../runreply.js";
@@ -145,6 +145,11 @@ export function paintExamples() {
 // The whole session, tool inputs and outputs included, for checking what the analyst did. Kept in the page only;
 // "Download the log" in any "How I worked this out" saves it as JSON, and window.toblerLog holds it for tests.
 export const sessionLog = [];
+// What the analyst reads about the project this turn: only the open sites (the working set, 19 Dec), then one line naming
+// up to ten kept but not open (js/workingset.js). Also window.__ws.summary, for the browser checks.
+export function summaryNow(waiting = tools.pendingLines()) {
+  return analystSummary(ref, { places: host.places(), focus: W.focusName, view: viewBounds(), runs: runSummaryLines(), file: host.loadedFile(), kept: keptLine(), waiting, notes: [U.unitsNote(), industryNote(W.profile, W.industries)] });
+}
 // Each finished turn also goes, trimmed, to Tobler's Worker while "Share my sessions" is on (on unless turned off
 // in settings; the welcome card says so). Read weekly to see what people ask and where the analyst goes wrong.
 export let sharer;
@@ -207,7 +212,7 @@ export async function send(text, forModel = text, direct = null) {
   try {
     const waiting = tools.pendingLines();
     // Only the open sites (the working set, 19 Dec), then one line naming up to ten kept but not open (js/workingset.js).
-    const summary = [await projectSummary(ref, host.places(), W.focusName, viewBounds(), runSummaryLines(), host.loadedFile()), keptLine(), waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", U.unitsNote(), industryNote(W.profile, W.industries)].filter(Boolean).join("\n");
+    const summary = await summaryNow(waiting);
     const skillList = conversationSkills();
     W.runLog = turnLog; W.runSteps = steps;
     const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({

@@ -295,9 +295,9 @@ export function plainWhy(why) {
 }
 
 // For the project summary the conversation agent reads: what's on offer and waiting for the person.
-export function offerSummary(r) {
+export function offerSummary(r, siteName = null) {
   const open = (r.offer?.items || []).filter((x) => x.state === "offered");
-  return open.length ? `${r.id}: layers offered after the run, waiting for the person (bring_in_layers): ${open.map((x) => `${x.id} ${x.dataset.title} (${x.dataset.publisher}), for ${lower(x.label)}`).join("; ")}` : null;
+  return open.length ? `${siteName ? `${r.id} of ${siteName}` : r.id}: layers offered after the run, waiting for the person (bring_in_layers): ${open.map((x) => `${x.id} ${x.dataset.title} (${x.dataset.publisher}), for ${lower(x.label)}`).join("; ")}` : null;
 }
 
 // Bringing layers in: get(dataset, opts) is the data tools' get_data on the run's place (js/datatools.js), which

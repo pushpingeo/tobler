@@ -121,7 +121,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click("#ask button[type=submit]");
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 20000 });
   await open();
-  check(/Screening runs:.*R1: Area 1.*OUT OF DATE: moved 0\.6 km east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
+  check(/Screening runs:.*R1 of Area 1: .*OUT OF DATE: moved 0\.6 km east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
   // The report made now says so.
   const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });

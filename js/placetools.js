@@ -1368,6 +1368,13 @@ export function placeName(i, a, f) {
 
 const pickD = (d) => ({ scale: d.scale, area_km2: d.area_km2, length_km: d.length_km, extent_km: d.extent_km, countries: d.countries, ...(d.touches_at_edge ? { touches_at_edge: d.touches_at_edge } : {}), offshore: d.offshore, coast_km: d.coast_km, ...(d.parts ? { parts: d.parts } : {}), centre: { lat: round(d.centroid[1], 4), lon: round(d.centroid[0], 4) } });
 
+// The whole summary the analyst reads each turn (the working set, step 5, 19 Dec): the open sites and their screens
+// (projectSummary), the one "also kept" line (js/workingset.js alsoKeptLine), what's asked for and waiting, then notes.
+// Pure, so a test can build it from 50 kept places and check that only the open ones are described.
+export async function analystSummary(ref, { places = [], focus = null, view = null, runs = [], file = null, kept = "", waiting = [], notes = [] } = {}) {
+  return [await projectSummary(ref, places, focus, view, runs, file), kept, waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", ...notes].filter(Boolean).join("\n");
+}
+
 // One line per place for the conversation agent's project summary. Coordinates stay out.
 // runs: one line per screening run (js/outofdate.js runLines), so the analyst knows which are out of date.
 export async function projectSummary(ref, places, focus, view = null, runs = [], file = null) {

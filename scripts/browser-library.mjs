@@ -309,6 +309,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   const west = await page.evaluate((w) => [...window.__ws.runs.values()].filter((e) => e.record.tobler_run.place_id === w).map((e) => e.record.tobler_run.id), ids.West);
   check(west.join() === "R2", `${label}, signed in: an archived screen doesn't come onto the page with its site (${west.join()})`);
+  // The analyst's context (step 5): West field (renamed while closed) is described with only R2; North (archived) and
+  // the archived R1 are nowhere in it.
+  const said = await page.evaluate(() => window.__ws.summary());
+  console.log(`    the analyst reads:\n${said.split("\n").map((l) => `      ${l}`).join("\n")}`);
+  check(/^- West field\b/m.test(said) && /^- R2 of West field \(screened as [^)]+\): /m.test(said) && !/^- R1\b/m.test(said) && !/\bNorth\b/.test(said),
+    `${label}, signed in: the analyst's summary describes West field with R2 only, named by its site now (renamed while closed), nothing archived`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await ctx.close();
 }

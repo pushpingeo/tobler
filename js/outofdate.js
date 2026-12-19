@@ -47,10 +47,14 @@ export function outOfDateText(change, { replacedBy = null } = {}) {
 }
 
 // For the project summary the analyst reads each turn: one line per run, saying which are out of date.
+// siteName: the site's name on the page now (Rob, 19 Dec ~19:30, the working set step 5). Two open sites can each have
+// an R1, and a site renamed since it was screened (in the drawer, while closed) would otherwise read as another site:
+// "- R2 of West field (screened as Granary): …". Without it (an older caller), the name the screen was run under.
+export const runLabel = (id, siteName, screenedAs = null) => (siteName ? `${id} of ${siteName}${screenedAs && screenedAs !== siteName ? ` (screened as ${screenedAs})` : ""}` : id);
 export function runLines(entries) {
-  return entries.map(({ record, change, replacedBy }) => {
+  return entries.map(({ record, change, replacedBy, siteName = null }) => {
     const r = record.tobler_run;
     const state = replacedBy ? `replaced by ${replacedBy}` : change ? `OUT OF DATE: ${change.text}${change.deleted ? "" : " since it ran; offer to re-run it"}` : "current";
-    return `- ${r.id}: ${r.site.name}, ${r.site.asset_label}, ${r.flags.length} flags${r.decision?.value ? `, ${r.decision.value}` : ""}${r.replaces ? `; replaces ${r.replaces.run}` : ""}${r.follows ? `; a different question from ${r.follows.run}` : ""} (${state})`;
+    return `- ${siteName ? `${runLabel(r.id, siteName, r.site.name)}:` : `${r.id}: ${r.site.name},`} ${r.site.asset_label}, ${r.flags.length} flags${r.decision?.value ? `, ${r.decision.value}` : ""}${r.replaces ? `; replaces ${r.replaces.run}` : ""}${r.follows ? `; a different question from ${r.follows.run}` : ""} (${state})`;
   });
 }
