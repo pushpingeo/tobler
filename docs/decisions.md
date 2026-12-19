@@ -4,7 +4,7 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 19 Dec 2026: the shell, step 2, part 2: later screens and studies read the place's layers (branch, gate, Rob's yes)
+## 19 Dec 2026: the shell, step 2, part 2: later screens and studies read the place's layers (gate passed; merged on Rob's yes, ~07:50)
 
 - **What changed:** `carried()` in `js/run/session.js` now reads the place's own layers (`layersForRun` in
   `js/placelayers.js`) for every screen and study of the place, whichever kind of run brought them in. Before, it read
