@@ -30,7 +30,7 @@ import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
-import { project, saveSoon, newProject, openProject } from "./projects.js";
+import { project, saveSoon, newProject, openProject, removeProject } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note } from "./chat.js";
@@ -98,7 +98,7 @@ export function paintTree() {
       e.card.scrollIntoView({ block: "start", behavior: "smooth" });
       paintTree();
     },
-  }, { open: treeOpen, project: { earlier: project.earlier, onNew: newProject, onOpen: openProject, account: signedIn() } });
+  }, { open: treeOpen, project: { earlier: project.earlier, onNew: newProject, onOpen: openProject, onDelete: removeProject, account: signedIn() } });
   tree.addEventListener("toggle", () => { treeOpen = tree.open; });
   slot.replaceChildren(tree);
 }

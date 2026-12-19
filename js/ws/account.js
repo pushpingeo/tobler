@@ -15,6 +15,8 @@ export function accountState() {
   if (!asked) asked = isWebHost(location.hostname) ? refresh().then(() => me) : Promise.resolve(me);
   return asked;
 }
+/** Accounts exist on this host (tobler-web answered /auth/me), so there's somewhere to sign in. */
+export const accountsHere = () => !!me.available;
 /** Signed in on this page (as last asked). */
 export const signedIn = () => !!(me.available && me.signed_in);
 /** The signed-in account's id (step 6 records per account which browser projects it was asked about), or null. */

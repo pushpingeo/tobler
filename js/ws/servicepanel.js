@@ -15,6 +15,7 @@ import { fileGeodesy, openSiteFile, showFileCard } from "./sitefile.js";
 import { el, note, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
+import { roomFor } from "./projects.js";
 
 // ---- a site from a map or feature service (26 Nov; claude/site-from-service-spec.md) -----------------------------
 // The person pastes an ArcGIS REST address. It doesn't go to the analyst: a panel opens with the service drawn in it,
@@ -212,6 +213,7 @@ async function useServicePicks() {
   let built;
   try { built = placesFromFile(file, { fids: "all", combine: "parts", buffer_m: picks.some((p) => p.kind !== "polygon") ? S.buffer : null }); }
   catch (e) { note(`That couldn't become a site: ${e.message}`); return; }
+  if (!roomFor(built.length)) return; // the signed-out cap (H28): the card says why; nothing is made
   const made = built.map((b) => host.addPlace({ ...b, origin: SV.serviceOrigin(b.origin, meta), status: "accepted" }));
   const p = made[0];
   const reply = el("div", null, "msg analyst");

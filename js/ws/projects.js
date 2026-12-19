@@ -1,5 +1,6 @@
 // Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
-import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut } from "../projectstore.js";
+import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, deleteProject } from "../projectstore.js";
+import { capFor, capWords } from "../browsercap.js";
 import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
@@ -9,7 +10,7 @@ import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
-import { accountState, signedIn } from "./account.js";
+import { accountState, signedIn, accountsHere } from "./account.js";
 import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim } from "./accountsync.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
@@ -18,6 +19,47 @@ import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCop
 // account keeps them instead (js/ws/accountsync.js), and the browser project is left as it was.
 export let project;
 let saveTimer = null;
+// ---- the signed-out cap (H28: 5 projects of 5 sites; js/browsercap.js) --------------------------------------------
+// The browser's projects, read on load and after each save or delete, so the check on a new site needs no wait.
+let held = null;
+const readHeld = async () => { try { held = await allProjects(); } catch { held = null; } };
+/** Room for `adding` more sites on this page? If not, the card says why and what to do, and nothing is made. */
+export function roomFor(adding = 1) {
+  const c = capFor({ accounts: accountsHere(), signedIn: signedIn() || !!project?.account, held: held || [], projectId: project?.id || null,
+    sites: places.size, adding });
+  if (!c) return true;
+  showCapCard(c, adding);
+  return false;
+}
+/** The same check for a tool: the words, or null when there's room. */
+export function capMessage(adding = 1) {
+  const c = capFor({ accounts: accountsHere(), signedIn: signedIn() || !!project?.account, held: held || [], projectId: project?.id || null, sites: places.size, adding });
+  if (c) showCapCard(c, adding);
+  return c ? capWords(c, adding) : null;
+}
+let capCard = null;
+function showCapCard(c, adding) {
+  capCard?.remove();
+  const card = el("div", null, "msg analyst cap-card");
+  card.append(el("p", capWords(c, adding)));
+  const row = el("div", null, "picks");
+  const go = el("button", "Sign in to keep more", "chip primary"); go.type = "button"; go.dataset.op = "cap-signin";
+  go.addEventListener("click", () => { $("gear").click(); document.getElementById("account")?.scrollIntoView({ block: "nearest" }); });
+  row.append(go);
+  card.append(row);
+  $("conversation").append(card);
+  capCard = card;
+  expandSheet();
+  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+/** Delete a project kept in this browser (signed out; from Earlier projects, after a confirm). */
+export async function removeProject(id) {
+  if (!id || id === project?.id) return;
+  await deleteProject(id);
+  await readHeld();
+  try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { /* as it was */ }
+  paintTree();
+}
 let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume or Start new
 export function saveSoon() {
   if (project.restoring) return;
@@ -39,10 +81,12 @@ export function saveSoon() {
     try {
       await saveProject({ id: project.id, name: projectName(list), created_at: project.created_at || new Date().toISOString(), updated_at: new Date().toISOString(),
         places: list.map(placeSnapshot), runs: [...runs.values()].map((e) => e.record), counts: { ...counts } });
+      await readHeld();
     } catch (e) { console.warn("Couldn't save the project in this browser:", e); }
   }, 700);
 }
 export async function restoreProject() {
+  await readHeld();
   if ((await accountState()).signed_in) { project.account = true; return restoreFromAccount(); }
   // ?place= (a report's or briefing's Map, js/runnav.js): the browser project holding that place, opened at once.
   if (project.openPlace) {
@@ -164,6 +208,9 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
 }
 // A new project: the current one stays saved; the page starts again empty.
 export function newProject() {
+  // At the signed-out cap (H28) a new project can't start: the card says why, and nothing changes.
+  const c = capFor({ accounts: accountsHere(), signedIn: signedIn() || !!project?.account, held: held || [], projectId: null, sites: 0 });
+  if (c) { showCapCard(c, 1); return; }
   store.set("project", null);
   location.reload();
 }

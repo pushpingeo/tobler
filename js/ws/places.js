@@ -13,6 +13,7 @@ import { checkRuns } from "./runcard.js";
 import { activity, remember, paintChips } from "./chat.js";
 import { paintTabs } from "./tabs.js";
 import * as M from "../measure.js";
+import { roomFor } from "./projects.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
 // A place answers to its name and to the "Area 1" it was counted as, so either works in tool calls.
@@ -224,6 +225,8 @@ export function onFinish(id, ctx) {
   const feature = featureOf(id);
   if (!feature) return;
   if (ctx?.action === "draw" && !places.has(id)) {
+    // Drawn without the buttons (a shortcut): still held to the cap, and the shape leaves the map.
+    if (!roomFor(1)) { park({ id }); setMode("select"); return; }
     const p = newPlace(id, feature);
     setMode("select");
     focusPlace(p);
@@ -312,7 +315,8 @@ export function initPlaces() {
     openTray(open);
     if (!open && W.draw && W.draw.getMode() !== "select") setMode("select");
   });
-  document.querySelectorAll(".tools [data-mode]").forEach((b) => b.addEventListener("click", () => W.draw && setMode(b.dataset.mode)));
+  // The signed-out cap (H28): no room, no drawing (the card says why) rather than a shape that can't be kept.
+  document.querySelectorAll(".tools [data-mode]").forEach((b) => b.addEventListener("click", () => { if (W.draw && roomFor(1)) setMode(b.dataset.mode); }));
   document.querySelector('.tools [data-action="delete"]').addEventListener("click", () => { if (W.selectedId) removePlace(W.selectedId); });
   document.querySelector('.tools [data-action="done"]').addEventListener("click", () => { if (W.draw) setMode("select"); openTray(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && W.draw && W.draw.getMode() !== "select") setMode("select"); });

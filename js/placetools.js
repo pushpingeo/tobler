@@ -944,6 +944,9 @@ export function createPlaceTools(host) {
       let built;
       try { built = placesFromFile(file, { fids, combine: combine || "parts", buffer_m: width_m ?? null, name: name || null }); }
       catch (e) { if (e.needs_width) return { needs_width: true, why: e.message }; if (e.needs_decision) return { needs_decision: true, why: e.message }; throw e; }
+      // The page's signed-out cap (H28): checked for the whole file at once, so it never stops half-way. MCP has none.
+      const full = host.roomForSites?.(built.length);
+      if (full) throw new Error(full);
       const made = [];
       for (const b of built) made.push(await placeSummary(host.addPlace({ ...b, status: "accepted" })));
       host.fileUsed?.();

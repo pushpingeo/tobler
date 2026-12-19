@@ -14,6 +14,7 @@ import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet, setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 import { offerReading } from "./docreader.js";
+import { roomFor } from "./projects.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
 // Registry lookups are counted and timed per drop and shown on the card (Rob, 23 Nov: is a local copy worth it?).
@@ -208,6 +209,7 @@ export function usePicked(combine, { force = false } = {}) {
   catch (e) { err(e.message); return; }
   // From a service, after a datum decision (js/servicesite.js): the place says it came from the service, not a file.
   if (file.service) for (const b of built) b.origin = SV.serviceOrigin(b.origin, file.service);
+  if (!roomFor(built.length)) return; // the signed-out cap (H28): the card says why; nothing is made
   const made = built.map((b) => host.addPlace({ ...b, status: "accepted" }));
   const sizes = made.map((p) => `${p.name} (${/Polygon/.test(p.feature.geometry.type) ? U.area(M.areaKm2(p.feature)) : "a point"})`);
   const result = card.querySelector(".result");

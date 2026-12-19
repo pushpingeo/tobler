@@ -168,6 +168,9 @@ a { color: var(--sea); }
 .sitetree .project-foot .earlier { flex-basis: 100%; }
 .sitetree .project-foot .earlier > summary { cursor: pointer; }
 .sitetree .project-foot .earlier ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.sitetree .project-foot .earlier li { display: flex; align-items: center; gap: 6px; }
+.sitetree .project-foot .earlier li .open-project { flex: 1; min-width: 0; }
+.sitetree .delete-project { flex: none; width: auto; min-height: 24px; padding: 2px 8px; color: var(--alert); text-decoration: underline; }
 .sitetree .open-project .name { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sitetree .none { color: var(--ink-2); font-size: 12.5px; padding: 3px 8px; }
 .conversation { flex: 1; overflow-y: auto; padding: 14px 16px 6px; overscroll-behavior: contain; scroll-behavior: smooth; }

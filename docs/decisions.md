@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: signed out, at most 5 projects of 5 sites (H28; Rob 18 Dec ~21:35, yes 19 Dec)
+
+- **The rule** (`js/browsercap.js`, one owner): signed out, this browser keeps up to 5 projects of 5 sites each. At the
+  cap Tobler stops, says why and offers sign-in; nothing is deleted. A browser already over keeps everything and uses
+  it; it can't start another project, or add a site to a full one, until it's under the cap or signed in. Projects moved
+  into an account don't count. Signed in: no cap.
+- **Judgement call: only where accounts exist** (`/auth/me` says `available`): with nowhere to sign in (asktobler.com
+  until accounts are released, a local copy), a cap would have no way out, so there's none. Logged here for Rob.
+- **Where it's checked:** drawing (the tray's shape buttons don't start; a shape finished another way is taken off),
+  the analyst's and the page's `addPlace` (the words are the tool's error, so the analyst says the same), a file's or
+  a service's several sites at once (refused whole, never half-way: `roomFor(n)`, `host.roomForSites(n)` for
+  `use_file_features`; MCP has no such host function, so no cap there), and "Start a new project". Restoring a project
+  is never checked.
+- **Added so the cap has a way out besides signing in:** Delete beside each earlier project in Sites and screens (not
+  the open one, never a moved one), after a confirm that names what goes. The cap card itself only offers sign-in; its
+  words say the other ways. Signed in, Sites and screens says "Kept in your account."
+- **Words:** `help/places.html` (watched against `CAP` now) and the Account box in Settings say the cap.
+- **Tested:** `test/browsercap.test.mjs` (new), `npm test` 130 of 130; `browser-cap` 32 of 32 (new, desktop and phone:
+  a sixth project refused at drawing, by a tool and by "Start a new project"; sign in from the card opens Settings at
+  Account; a full project opens with its five and refuses a sixth; a project of seven keeps all seven; Delete asks,
+  "no" keeps it, "yes" deletes it, then a new project can start; three sites at once with room for two refused whole;
+  no cap where accounts don't exist), `browser-signin` 116 of 116, `browser-draw`, `browser-sitefile` 54 of 54,
+  `browser-service` 66 of 66, `browser-panel` 28 of 28, `browser-welcome`, `browser-docread` 20.
+  **Not tested:** a real phone; Safari's confirm dialog. **Found:** on a phone, Earlier projects sits below the sheet's
+  half height, so the sheet has to be pulled tall to reach it (as before; the check does what a person would).
+  No answer changes.
+
 ## 18 Dec 2026 (~22:30): slim-first on open (Rob's choices, ~21:30)
 
 - **Rob's choices:** the screens the map shows open full, the rest slim; the slim copy saved beside the full record;

@@ -71,7 +71,7 @@ export function buildTree(model, on, { open = false, project = null } = {}) {
 }
 
 // Kept in this browser: start a new project (the current one stays), or open an earlier one.
-function projectFoot({ earlier = [], onNew, onOpen, account = false }) {
+function projectFoot({ earlier = [], onNew, onOpen, onDelete, account = false }) {
   const foot = document.createElement("div");
   foot.className = "project-foot";
   const kept = Object.assign(document.createElement("p"), { className: "kept", textContent: account ? "Kept in your account." : "Kept in this browser only." });
@@ -95,6 +95,16 @@ function projectFoot({ earlier = [], onNew, onOpen, account = false }) {
       if (moved) { b.disabled = true; b.classList.add("moved"); }
       else b.addEventListener("click", () => onOpen?.(p.id));
       li.append(b);
+      // Delete a project kept in this browser (H28: at the signed-out cap, the way to make room besides signing in).
+      // Asked first; never offered for one moved into an account.
+      if (!moved && onDelete) {
+        const del = Object.assign(document.createElement("button"), { type: "button", className: "delete-project", textContent: "Delete" });
+        del.setAttribute("aria-label", `Delete ${p.name} from this browser`);
+        del.addEventListener("click", () => {
+          if (confirm(`Delete ${p.name} from this browser, with its ${plural(p.sites, "site")}${p.screens ? ` and ${plural(p.screens, "screen")}` : ""}? This can't be undone.`)) onDelete(p.id);
+        });
+        li.append(del);
+      }
       ol.append(li);
     }
     d.append(ol);

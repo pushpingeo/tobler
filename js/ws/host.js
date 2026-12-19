@@ -19,6 +19,7 @@ import { progressEvent, stopProgress } from "./progress.js";
 import { showRun } from "./runcard.js";
 import { el, note, activity, paintExamples, said, traceLine, paintChips, offerSkills, showOffer, askAssetType } from "./chat.js";
 import { guardScreening } from "./accountsync.js";
+import { capMessage } from "./projects.js";
 
 // ---- the host: what the analyst's tools can see and do -------------------------------------
 // What every screen reads (js/core.js): the catalogue files, the skills and the industry profile, loaded after start-up.
@@ -125,7 +126,11 @@ export function initHost() {
       if (made) usePicked("parts", { force: true });
       return { ...r, site_made: made, ...(made ? {} : { features_waiting: file.features.length }) };
     },
+    // The signed-out cap (H28): words for the analyst when there's no room, else null. The card shows either way.
+    roomForSites: (n) => capMessage(n),
     addPlace({ feature, origin, scale, name, given, status = "proposed" }) {
+      const full = capMessage(1);
+      if (full) throw new Error(full);
       const id = crypto.randomUUID();
       const mode = feature.geometry.type === "Point" ? "point" : /LineString/.test(feature.geometry.type) ? "linestring" : "polygon";
       const { main, extra } = splitParts(feature.geometry);
