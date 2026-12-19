@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { putPlace, getPlace, listPlaces, putRun, getRun, runHashOf } from "../web/accounts/places.mjs";
 import { placeApi, createTracker } from "../js/accountplaces.js";
-import { pending, toAsk, summarise, moveProject, markOffered, cleanMoved, runHash, LOCAL } from "../js/browsermove.js";
+import { pending, toAsk, summarise, moveProject, markOffered, cleanMoved, runHash, LOCAL, planProjects, ensureProject, projectTag, secondName } from "../js/browsermove.js";
+import { makeProject, listProjects, changeProject } from "../web/accounts/projects.mjs";
 
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log(`ok ${name}`); };
@@ -38,6 +39,8 @@ function apiAs(subject) {
     else if (parts.length === 2 && m === "PUT") { const b = JSON.parse(opts.body); const o = await putPlace(S, subject, id, b); status = o.ok ? 200 : o.status; body = o; }
     else if (parts.length === 4 && sub === "runs" && m === "GET") { const t = await getRun(S, subject, id, hash); if (t == null) { status = 404; body = {}; } else body = JSON.parse(t); }
     else if (parts.length === 3 && sub === "runs") { const o = await putRun(S, subject, id, opts.body); status = o.ok ? 200 : o.status; body = o; }
+    else if (parts[0] === "projects" && parts.length === 1 && m === "GET") body = { projects: await listProjects(db, subject) };
+    else if (parts[0] === "projects" && parts.length === 1 && m === "POST") { const b = JSON.parse(opts.body); const o = await makeProject(S, subject, b); status = o.ok ? 200 : o.status; body = o; }
     else { status = 404; body = {}; }
     return { status, json: async () => body };
   });
@@ -181,6 +184,114 @@ await test("step 7: a moved copy leaves the browser only once the account holds 
   const toLocal = { ...whole, places: [{ ...mk(ids[2], "C", -3.2), moved_at: "x", moved_to: "browser" }], runs: [] };
   assert.equal((await cleanMoved([toLocal], { api, account: ROB, local: { places: [] } }))[0].action, "keep");
   assert.equal((await cleanMoved([toLocal], { api, account: ROB, local: { id: LOCAL, places: [mk(ids[2], "C", -3.2)], runs: [] } }))[0].action, "delete");
+});
+
+// ---- working set, step 7 (19 Dec): project names as rows, archived state as it is, the same-name question ----------
+const ED = "user:u_ed000003";
+sql.prepare("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?)").run("u_ed000003", "ed@example.com", "2026-12-17T00:00:00Z");
+const accountProjects = async (s) => (await apiAs(s).projects()).body.projects;
+
+await test("step 7: a browser project becomes a projects row by its own id; a move cut short finds it again", async () => {
+  assert.equal(projectTag({ id: "p-mk3abc-a1b2c" }), "t_mk3abc-a1b2c");
+  assert.equal(secondName("Garvary", ["Garvary"]), "Garvary (2)");
+  assert.equal(secondName("Garvary", ["garvary", "Garvary (2)"]), "Garvary (3)");
+  const a = place("North", "Area 1"), b = place("South", "Area 2");
+  const pr = { ...project("p-w7aaa-11111", "Winchburgh", [a, b], [run(a)]), named: true };
+  let plans = planProjects([pr], await accountProjects(ED));
+  const plan = plans.get(pr.id);
+  assert.deepEqual({ tag: plan.tag, name: plan.name, existed: plan.existed, clash: plan.clash }, { tag: "t_w7aaa-11111", name: "Winchburgh", existed: false, clash: undefined });
+  const into = await ensureProject(plan, { api: apiAs(ED) });
+  assert.equal(into.id, "t_w7aaa-11111");
+  // Cut short after the first place: the second try plans the same row, asks nothing and doesn't make another.
+  await moveProject({ ...pr, places: [a] }, deps(ED, { projectId: into.id }));
+  plans = planProjects([pr], await accountProjects(ED));
+  assert.equal(plans.get(pr.id).existed, true);
+  assert.equal(plans.get(pr.id).clash, undefined, "its own project is never a clash");
+  const again = await ensureProject(plans.get(pr.id), { api: apiAs(ED) });
+  const out = await moveProject(pr, deps(ED, { projectId: again.id }));
+  assert.deepEqual(out.moved, ["North", "South"]);
+  const rows = (await accountProjects(ED)).filter((x) => x.name === "Winchburgh");
+  assert.equal(rows.length, 1, "one project, not two");
+  for (const p of [a, b]) assert.deepEqual((await getPlace(S, ED, p.id)).body.tags, ["t_w7aaa-11111"]);
+  assert.deepEqual(out.openable.sort(), [a.id, b.id].sort(), "live sites join the working set");
+});
+
+await test("step 7: archived sites and screens move as they are; an archived project moves archived and Restore brings it back", async () => {
+  const T = "2026-12-15T09:00:00.000Z";
+  const live = place("Kept open", "Area 3"), gone = place("Put by", "Area 4", { archived_at: "2026-12-14T08:00:00.000Z" });
+  const r1 = run(live, { n: 1 }), r2 = run(live, { n: 2 });
+  const h2 = await runHash(r2);
+  const pr = project("p-arch1-aaaaa", "Old works", [{ ...live, runs_archived: [h2] }, gone], [r1, r2]);
+  const sum = summarise(pr);
+  assert.equal(sum.archived, 1);
+  const into = await ensureProject(planProjects([pr], await accountProjects(ED)).get(pr.id), { api: apiAs(ED) });
+  const out = await moveProject(pr, deps(ED, { projectId: into.id }));
+  assert.deepEqual(out.openable, [live.id], "the archived site isn't opened");
+  const L = (await getPlace(S, ED, live.id)).body, G = (await getPlace(S, ED, gone.id)).body;
+  assert.deepEqual(L.runs_archived, [h2], "an archived screen stays archived");
+  assert.ok(L.runs.includes(h2) && L.runs.length === 2, "and is still in the account");
+  assert.equal(G.archived_at, "2026-12-14T08:00:00.000Z");
+  const [row] = (await listPlaces(db, ED)).filter((r) => r.id === live.id);
+  assert.equal((typeof row.brief === "string" ? JSON.parse(row.brief) : row.brief).screens, 1, "the library counts live screens only");
+  // A whole archived project, sites carrying its time (as js/library.js archiveSites leaves them).
+  const s1 = place("Pond", "Area 5", { archived_at: T }), s2 = place("Ditch", "Area 6", { archived_at: "2026-12-01T00:00:00.000Z" });
+  const ap = { ...project("p-arch2-bbbbb", "Closed job", [s1, s2]), named: true, archived_at: T };
+  assert.equal(summarise(ap).project_archived, true);
+  const plan = planProjects([ap], await accountProjects(ED)).get(ap.id);
+  assert.equal(plan.archived_at, T);
+  const got = await ensureProject(plan, { api: apiAs(ED) });
+  await moveProject(ap, deps(ED, { projectId: got.id }));
+  const pj = (await accountProjects(ED)).find((x) => x.id === got.id);
+  assert.equal(pj.archived_at, T, "the project arrives archived, with its own time");
+  const r = await changeProject(S, ED, got.id, { archived: false });
+  assert.ok(r.ok);
+  assert.equal((await getPlace(S, ED, s1.id)).body.archived_at, undefined, "Restore brings back the sites archived with it");
+  assert.equal((await getPlace(S, ED, s2.id)).body.archived_at, "2026-12-01T00:00:00.000Z", "one archived on its own stays archived");
+  // A time ahead of now is refused.
+  assert.equal((await makeProject(S, ED, { name: "Future", archived_at: "2999-01-01T00:00:00Z" })).status, 400);
+});
+
+await test("step 7: cleanMoved counts archived screens as in the account", async () => {
+  const p = place("Archived screens", "Area 7");
+  const ra = run(p, { n: 1 }), rb = run(p, { n: 2 });
+  const pr = project("p-arch3-ccccc", "Screens", [{ ...p, runs_archived: [await runHash(ra), await runHash(rb)] }], [ra, rb]);
+  const into = await ensureProject(planProjects([pr], await accountProjects(ED)).get(pr.id), { api: apiAs(ED) });
+  const out = await moveProject(pr, deps(ED, { projectId: into.id }));
+  const plan = await cleanMoved([out.project], { api: apiAs(ED), account: ED });
+  assert.equal(plan[0].action, "delete", "both archived screens are held, so the browser copy can go");
+});
+
+await test("step 7: a named project whose name a live account project has is asked; merge or a second (2)", async () => {
+  assert.ok((await makeProject(S, ED, { name: "Garvary" })).ok);
+  assert.ok((await makeProject(S, ED, { name: "Philpstoun", archived_at: "2026-12-10T00:00:00Z" })).ok);
+  const g = place("Turbine field", "Area 8"), h = place("Track", "Area 9");
+  const named = { ...project("p-garv1-ddddd", " garvary ", [g]), named: true };
+  const unnamed = { ...project("p-garv2-eeeee", "Garvary", [h]) }; // its name is only its first site's: never asked
+  const archivedOne = { ...project("p-garv3-fffff", "Garvary", [place("Old", "Area 10", { archived_at: AT })]), named: true, archived_at: AT };
+  const philp = { ...project("p-phil1-ggggg", "Philpstoun", [place("P", "Area 11")]), named: true };
+  const plans = planProjects([named, unnamed, archivedOne, philp], await accountProjects(ED));
+  const live = (await accountProjects(ED)).find((x) => x.name === "Garvary");
+  assert.deepEqual(plans.get(named.id).clash, { id: live.id, name: "Garvary" }, "case and spacing ignored");
+  assert.equal(plans.get(named.id).name, "garvary (2)", "their own spelling, numbered");
+  assert.equal(plans.get(unnamed.id).clash, undefined, "a default name isn't asked");
+  assert.equal(plans.get(unnamed.id).name, "Garvary (3)", "names stay told apart");
+  assert.equal(plans.get(archivedOne.id).clash, undefined, "an archived browser project isn't put into a live one");
+  assert.equal(plans.get(philp.id).clash, undefined, "an archived account project never matches");
+  assert.equal(plans.get(philp.id).name, "Philpstoun (2)");
+  // Merge: into the account's Garvary; no new row.
+  const m = await ensureProject(plans.get(named.id), { api: apiAs(ED), merge: true });
+  assert.equal(m.id, live.id);
+  await moveProject(named, deps(ED, { projectId: m.id }));
+  assert.deepEqual((await getPlace(S, ED, g.id)).body.tags, [live.id]);
+  // A second: its own row, "Garvary (3)" for the unnamed one.
+  const sec = await ensureProject(plans.get(unnamed.id), { api: apiAs(ED) });
+  await moveProject(unnamed, deps(ED, { projectId: sec.id }));
+  const names = (await accountProjects(ED)).map((x) => x.name).sort();
+  assert.deepEqual(names.filter((x) => x.startsWith("Garvary")), ["Garvary", "Garvary (3)"]);
+  // Another account already holding the browser id's tag: a fresh id, not a shared project.
+  assert.ok((await makeProject(S, ANA, { name: "Ana's", id: "t_shared-hhhhh" })).ok);
+  const clashId = await ensureProject({ tag: "t_shared-hhhhh", name: "Mine", existed: false }, { api: apiAs(ED) });
+  assert.ok(clashId.id && clashId.id !== "t_shared-hhhhh");
 });
 
 console.log(`${n} tests passed`);

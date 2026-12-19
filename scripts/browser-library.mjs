@@ -256,6 +256,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(L.where === "Kept in your account." && L.side.join() === "Farms:2,Not in a project:1,Archive:0" && [...L.sites].sort().join() === "North(open),West" && !L.side.some((x) => /Lothian|Alpha|Gamma/.test(x)),
     `${label}, signed in: the drawer lists the account's projects, not the browser's (${L.side.join(" ")}; ${L.sites.join(", ")})`);
   check(/2 screens, newest/.test(await site("West").locator(".lib-meta").first().textContent()), `${label}, signed in: a closed site's screens and newest date come from the account's list`);
+  const tagOf = (view) => page.locator(`#library .lib-pick[data-view="${view}"] .tag`).textContent().catch(() => "");
+  check((await tagOf("none")) === "new sites go here" && !(await tagOf(farms)), `${label}, signed in: until a project is picked, new sites go into "Not in a project"`);
   await page.screenshot({ path: `/tmp/library-${label}-in.png` });
   const body = (id) => JSON.parse(objects.get(sql.prepare("SELECT body_key FROM places WHERE id = ?").get(id).body_key));
   // Move South into Farms; rename West (closed); archive West's R1.
@@ -315,6 +317,37 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   console.log(`    the analyst reads:\n${said.split("\n").map((l) => `      ${l}`).join("\n")}`);
   check(/^- West field\b/m.test(said) && /^- R2 of West field \(screened as [^)]+\): /m.test(said) && !/^- R1\b/m.test(said) && !/\bNorth\b/.test(said),
     `${label}, signed in: the analyst's summary describes West field with R2 only, named by its site now (renamed while closed), nothing archived`);
+  // Rob's cards (19 Dec ~21:10). Farms was picked last: a site made now goes into it.
+  check((await tagOf(farms)) === "new sites go here" && !(await tagOf("none")), `${label}, signed in: picking Farms makes it where new sites go`);
+  await page.evaluate(() => window.__toblerLibrary.close());
+  const SQ = { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-3.5, 55.9], [-3.49, 55.9], [-3.49, 55.91], [-3.5, 55.91], [-3.5, 55.9]]] } };
+  await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Fresh field", status: "accepted", origin: { method: "drawn" } }), SQ);
+  let fresh = null;
+  for (let k = 0; k < 40 && !fresh; k++) { await page.waitForTimeout(300); fresh = sql.prepare("SELECT p.id FROM places p JOIN tuples t ON t.object = 'place:' || p.id WHERE p.name = 'Fresh field' AND t.subject = ?").get(subj); }
+  check(fresh && body(fresh.id).tags?.[0] === farms, `${label}, signed in: a site made now goes into the project last picked in the drawer (${fresh ? JSON.stringify(body(fresh.id).tags) : "not saved"})`);
+  // Open all: two more Farms sites, kept and not open; above three open, the nudge asks.
+  const more = [uuid(41 + o), uuid(42 + o)];
+  for (const [k, id] of more.entries()) await putPlace({ db, bucket }, subj, id, { version: 0, body: { ...snap(id, 41 + k, `Farm ${k + 1}`), tags: [farms], runs: [] } });
+  await page.reload();
+  await ready(1);
+  await openDrawer();
+  await pick("Farms");
+  await settle();
+  const allBtn = page.locator("#library [data-op='lib-open-all']");
+  const allText = await allBtn.textContent().catch(() => "");
+  await page.screenshot({ path: `/tmp/library-${label}-open-all.png` });
+  const openBefore = (await onPage()).length;
+  // Farms holds West field, Fresh field and the two farms; whichever aren't open after the reload are offered.
+  const keptFarms = 4 - (await onPage()).filter((n) => ["West field", "Fresh field", "Farm 1", "Farm 2"].includes(n)).length;
+  check(new RegExp(`Open all \\(${keptFarms}\\)`).test(allText) && keptFarms >= 2, `${label}, signed in: a project with kept sites offers Open all, counting those not open (${allText}; ${keptFarms} kept)`);
+  await allBtn.click();
+  await page.waitForFunction((n) => window.__ws.places.size >= n, openBefore + keptFarms, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  const nowOpen = await onPage();
+  const nudgeShown = await page.locator(".ws-nudge").count();
+  await page.screenshot({ path: `/tmp/library-${label}-open-all-done.png` });
+  check(["West field", "Fresh field", "Farm 1", "Farm 2"].every((n) => nowOpen.includes(n)) && !(await lib()).shown && (nowOpen.length <= 3 || nudgeShown === 1),
+    `${label}, signed in: Open all opens the project's kept sites and closes the drawer; above three the nudge asks (${nowOpen.join(", ")}; nudge ${nudgeShown})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await ctx.close();
 }

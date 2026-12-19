@@ -4,6 +4,41 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~22:30): moving in carries projects and archived state (the working set, step 7), and Rob's two step-6 cards
+
+- **A browser project becomes a `projects` row before its sites move** (`planProjects`, `ensureProject` in
+  `js/browsermove.js`; `moveProject` takes `projectId`). The row's id comes from the browser project's own
+  (`p-abc-def` → `t_abc-def`, `projectTag`), so a move cut short finds its project again (`existed`, nothing asked) and
+  makes no second row. Another account already holding that id gets a fresh one. Sites carry that id alone in `tags`
+  (one project per site); tags a browser copy carried from elsewhere go. Older callers without `projectId` still send
+  the name, which the server resolves as before (`tagIds`).
+- **Same name (Rob's cards, ~21:30, all as recommended):** a project the person named (`named`), not archived, whose
+  name a live account project has (case and spacing ignored) is asked in the move card: "Put these sites in it"
+  (ticked) or "Keep them as a second project, Garvary (2)". An archived account project never matches; a browser
+  project never named (its name is its first site's) isn't asked. Judgement call: any second project whose name the
+  account already holds, archived included, takes the next "(n)", so names stay told apart; an archived browser
+  project isn't asked either (it isn't put into a live project) and arrives as its own archived project. If the
+  account's project list can't be read, the card isn't shown this load (asked again next load), rather than guessing.
+- **Archived state moves as it is.** `archived_at` and `runs_archived` travel in the place body; an archived browser
+  project's row is made archived with its own time (`makeProject` takes `archived_at`, never ahead of now), so
+  Restore brings back exactly the sites archived with it (`changeProject`'s rule). A move cut short: the account's
+  copy wins for `archived_at` and `tags`; archived screens are the union. Archived sites aren't added to the working
+  set (`openable`). The card says "(1 archived; it stays archived)".
+- **`cleanMoved` still counts archived screens as in the account:** unchanged code (`runs` only grows, archived screens
+  stay in it); now tested (unit and `browser-signin`).
+- **Signed in, new sites go into the project last picked in the drawer** (Rob's card ~21:10). Picking a project, or
+  "Not in a project", in the drawer's side list sets it (kept in this browser per account, an id only:
+  `new-sites:<account>`); New project picks the new one. It's read against the account's projects (`W.projects`, read
+  on load with the library and by the drawer; `newSitesInto` in `js/library.js`), so an archived or deleted project
+  means none. Applied at a site's first save to the account (`syncOnce`: the tracker has never seen it and it has no
+  tags), so an opened or moved-in site is never re-tagged. Signed out is unchanged: only New project sets where new
+  sites go. The "new sites go here" tag stays hidden on a phone (as before).
+- **Open all** for a project in the drawer (Rob's card ~21:10): its live sites not open, oldest first so the newest
+  ends up most recently used; opened one at a time through `openSite`, so the nudge above three asks once they're in.
+- Tests: `browsermove` 10 (4 new), `library` 9 (2 new), `browser-signin` 128 (step 7's move: the same-name question,
+  rows by id, archived site and screen, the moved copy cleared), `browser-library` 60 (new sites, Open all),
+  `browser-switcher` 42, `npm test` 140 with the private skills, web tests. No model input changed: no gate.
+
 ## 19 Dec 2026 (~21:00): MCP and archived sites (the working set, step 6)
 
 - **The desk is the newest 50 live places** (`deskPlaces` in `web/accounts/places.mjs`): archived ones are filtered

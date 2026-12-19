@@ -15,7 +15,12 @@
 // - A place id the account already has: the same outline and name means it was moved before (a move cut short), so
 //   only missing screens are added; anything else isn't moved, stays in its browser project and is said why. Ids are
 //   never changed: the screens' records name them and are immutable.
-// - The project becomes a tag on each of its places (design section 2: project is a tag, not a container).
+// - The project becomes a tag on each of its places (design section 2: project is a tag, not a container). Since step 7
+//   of the working set (19 Dec) it goes as a `projects` row made first (`planProjects`, `ensureProject`), by an id
+//   taken from the browser project's own, so a move cut short finds its project again. A project the person named whose
+//   name a live account project already has is put to them in the move card: into that project, or a second one
+//   ("Garvary (2)"); Rob's cards, 19 Dec ~21:30. An archived browser project moves in archived with its own time, its
+//   sites and screens as they are (`archived_at`, `runs_archived`), so Restore brings them back.
 // - A short name ("Area 1") the account's places already use takes the next free number, so "Area 1" means one site.
 import { holdsSecured } from "./storedruns.js";
 
@@ -33,7 +38,64 @@ export const toAsk = (projects = [], account) => pending(projects).filter((pr) =
 export function summarise(pr) {
   const places = (pr.places || []).filter((p) => !p.moved_at);
   return { id: pr.id, name: pr.name || "A project", updated_at: pr.updated_at, sites: places.length, screens: (pr.runs || []).length,
+    archived: places.filter((p) => p.archived_at).length, ...(pr.archived_at ? { project_archived: true } : {}),
     secured: places.filter(securedPlace).map((p) => ({ id: p.id, name: p.name, layer: p.origin.service.layer || "a secured layer" })) };
+}
+
+// ---- the project a browser project becomes in the account (working set, step 7, 19 Dec) -------------------------
+const TAG = /^t_[A-Za-z0-9_-]{4,40}$/;
+const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+/** The account project id for a browser project: from its own id, so a move cut short finds the same row. */
+export function projectTag(pr) {
+  const t = "t_" + String(pr?.id || "").replace(/^p-/, "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40);
+  return TAG.test(t) ? t : null;
+}
+/** "Garvary" → "Garvary (2)", or the next number free among `names`. */
+export function secondName(name, names = []) {
+  const have = new Set(names.map(norm));
+  const base = String(name || "A project").replace(/\s+\(\d+\)$/, "");
+  for (let i = 2; ; i++) if (!have.has(norm(`${base} (${i})`))) return `${base} (${i})`;
+}
+
+/**
+ * What each browser project becomes, before anything is sent. accountProjects: GET /projects's list.
+ * Returns Map(browser id → { tag, name, archived_at?, existed, clash? }):
+ * - existed: the account already has this project (a move cut short): its sites go there, nothing asked.
+ * - clash: { id, name } of a live account project with the same name, only for a project the person named and that
+ *   isn't archived (Rob, 19 Dec ~21:30): the card asks whether to put its sites in it. Otherwise `name` is free
+ *   (a second "(2)" when any account project, archived included, holds it, so names stay told apart).
+ */
+export function planProjects(list = [], accountProjects = []) {
+  const byId = new Map(accountProjects.map((p) => [p.id, p]));
+  const names = accountProjects.map((p) => p.name);
+  const out = new Map();
+  for (const pr of list) {
+    const tag = projectTag(pr);
+    const name = String(pr.name || "A project").replace(/\s+/g, " ").trim().slice(0, 120) || "A project";
+    if (tag && byId.has(tag)) { out.set(pr.id, { tag, name: byId.get(tag).name, existed: true }); continue; }
+    const same = accountProjects.filter((p) => norm(p.name) === norm(name));
+    const live = same.find((p) => !p.archived_at);
+    const plan = { tag, name: same.length ? secondName(name, names) : name, existed: false, ...(pr.archived_at ? { archived_at: pr.archived_at } : {}) };
+    if (live && pr.named && !pr.archived_at) plan.clash = { id: live.id, name: live.name };
+    names.push(plan.name);
+    out.set(pr.id, plan);
+  }
+  return out;
+}
+
+/**
+ * The account project id this browser project's sites take. merge: the person chose to put them in the clashing
+ * project. Makes the row if needed (with the browser id's tag; another account holding that id gets a fresh one).
+ * Returns { id } or { error }.
+ */
+export async function ensureProject(plan, { api, merge = false }) {
+  if (plan.clash && merge) return { id: plan.clash.id, merged: true };
+  if (plan.existed) return { id: plan.tag };
+  const make = async (id) => { const r = await api.makeProject(plan.name, id || undefined, plan.archived_at); return r; };
+  let r = await make(plan.tag);
+  if (r.status === 409) r = await make(null);
+  if (r.status === 200 && r.body?.id) return { id: r.body.id };
+  return { error: r.body?.error || `your account didn't make the project (HTTP ${r.status})` };
 }
 
 /** The project with this account's answer recorded (a new object; nothing else changes). */
@@ -49,8 +111,8 @@ const ALIAS = /^(Point|Line|Area) (\d+)$/;
  * Returns { project (marked), local: { places, runs } for LOCAL, moved: [names], stayed: [{ name, why }],
  * runsMoved, runsStayed }. Places the account refuses or that collide stay unmarked in the project.
  */
-export async function moveProject(pr, { api, tracker, now = new Date().toISOString(), account, yesSecured = new Set(), aliasesInUse = new Set() }) {
-  const out = { local: { places: [], runs: [] }, moved: [], movedIds: [], stayed: [], runsMoved: 0, runsStayed: 0 };
+export async function moveProject(pr, { api, tracker, now = new Date().toISOString(), account, yesSecured = new Set(), aliasesInUse = new Set(), projectId = null }) {
+  const out = { local: { places: [], runs: [] }, moved: [], movedIds: [], openable: [], stayed: [], runsMoved: 0, runsStayed: 0 };
   const byPlace = new Map();
   for (const rec of pr.runs || []) {
     const id = rec?.tobler_run?.place_id;
@@ -74,7 +136,9 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
     if (securedPlace(p)) snap = { ...snap, origin: { ...p.origin, service: { ...p.origin.service, kept_yes_at: now } } };
     const m = ALIAS.exec(snap.alias || "");
     if (m && used.has(snap.alias)) snap.alias = nextAlias(m[1]);
-    const tags = [...new Set([...(Array.isArray(snap.tags) ? snap.tags : []), tag])];
+    // One project per site (Rob, 19 Dec ~06:45): the project row's id when there is one (step 7), else its name (older
+    // callers; the server makes or finds the row by name). Tags the browser copy carried (an account it came from) go.
+    const tags = projectId ? [projectId] : [...new Set([...(Array.isArray(snap.tags) ? snap.tags : []), tag])];
     delete snap.moved_at; delete snap.moved_to;
 
     // Already in the account?
@@ -85,7 +149,13 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
       if (!sameShape(body, snap)) { out.stayed.push({ name: p.name, why: "your account already has a different site with this id" }); places.push(p); continue; }
       tracker.loaded(p.id, got.body.version, body);
       existing = body.runs || [];
-      snap = { ...snap, alias: body.alias ?? snap.alias, tags: [...new Set([...(body.tags || []), ...tags])] };
+      // A move cut short: the account's copy wins where it has a say (the person may have moved, archived or restored
+      // it since); archived screens are the union of both.
+      const away = [...new Set([...(body.runs_archived || []), ...(snap.runs_archived || [])])];
+      snap = { ...snap, alias: body.alias ?? snap.alias,
+        tags: projectId ? (body.tags?.length ? body.tags : tags) : [...new Set([...(body.tags || []), ...tags])] };
+      if (projectId) { if (body.archived_at) snap.archived_at = body.archived_at; else delete snap.archived_at; }
+      if (away.length) snap.runs_archived = away; else delete snap.runs_archived;
     } else snap.tags = tags;
     if (snap.alias) used.add(snap.alias);
     const { runs: _r, ...clean } = snap;
@@ -105,6 +175,7 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
     if (!(saved.saved || saved.unchanged)) { out.stayed.push({ name: p.name, why: saved.error || "the account refused its screens" }); places.push(p); continue; }
     out.moved.push(snap.name);
     out.movedIds.push(String(p.id));
+    if (!snap.archived_at) out.openable.push(String(p.id)); // an archived site is kept, not opened
     places.push({ ...p, moved_at: now, moved_to: "account" });
   }
   const left = places.filter((p) => !p.moved_at).length;

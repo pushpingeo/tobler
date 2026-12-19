@@ -16,6 +16,20 @@ export const ARCHIVE = "archive";
 
 const live = (x) => x && !x.archived_at;
 
+/** Signed in, where new sites go (Rob's card, 19 Dec ~21:10): the project last picked in the drawer while it's a live
+ *  project of the account, else none ("Not in a project"). picked: an id or null; projects: the account's list. */
+export function newSitesInto(picked, projects = []) {
+  if (!picked || picked === NONE) return null;
+  return projects.some((p) => p && String(p.id) === String(picked) && !p.archived_at) ? String(picked) : null;
+}
+
+/** "Open all" for a project (Rob's card, 19 Dec ~21:10): its live sites not open yet, oldest first, so that, opened in
+ *  turn, the newest ends up the most recently used and the nudge offers to put away what was open before. */
+export function toOpenAll(projectId, sites = []) {
+  return sites.filter((s) => s && !s.archived_at && !s.open && String(s.project) === String(projectId))
+    .sort((a, b) => String(a.updated_at || a.newest || "").localeCompare(String(b.updated_at || b.newest || ""))).map((s) => s.id);
+}
+
 /** The side list: projects with live-site counts (live projects only, newest made first), "Not in a project", Archive. */
 export function sideList({ projects = [], sites = [] } = {}) {
   const count = new Map();

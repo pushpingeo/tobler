@@ -4,7 +4,7 @@
 // the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Put away, Move to
 // project, Rename and Archive, and each site's screens with Archive. Where things are kept is said at the top.
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
-import { sideList, inView, screensOf, whereKept, siteMeta, NONE, ARCHIVE } from "../library.js";
+import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE } from "../library.js";
 import { W, places } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
@@ -78,7 +78,12 @@ function paint() {
   const nav = el("ul", null, "lib-nav");
   const navItem = (id, name, count, extra = "") => {
     const li = el("li");
-    const b = button(null, `lib-pick${String(S.view) === String(id) ? " on" : ""}`, "lib-view", () => { S.view = id; say(""); paint(); if (d.account) fillDetails(); });
+    const b = button(null, `lib-pick${String(S.view) === String(id) ? " on" : ""}`, "lib-view", () => {
+      S.view = id; say("");
+      // Signed in, the project picked here is where new sites go (Rob's card, 19 Dec ~21:10); the archive isn't a pick.
+      if (d.account && id !== ARCHIVE) { L.pick(id); d.active = L.newSitesProject(); }
+      paint(); if (d.account) fillDetails();
+    });
     b.dataset.view = id;
     if (String(S.view) === String(id)) b.setAttribute("aria-current", "true");
     b.append(el("span", name, "name"), el("span", String(count), "n"));
@@ -86,8 +91,9 @@ function paint() {
     li.append(b);
     return li;
   };
-  for (const p of list.projects) nav.append(navItem(p.id, p.name, p.count, !d.account && d.active === p.id ? "new sites go here" : ""));
-  if (d.account || list.none) nav.append(navItem(NONE, "Not in a project", list.none));
+  const here = "new sites go here";
+  for (const p of list.projects) nav.append(navItem(p.id, p.name, p.count, d.active && String(d.active) === String(p.id) ? here : ""));
+  if (d.account || list.none) nav.append(navItem(NONE, "Not in a project", list.none, d.account && !d.active ? here : ""));
   nav.append(navItem(ARCHIVE, "Archive", list.archive));
   const adder = el("div", null, "lib-new");
   adder.append(button("+ New project", "lib-link", "lib-new-project", () => askName(adder, "", "Name the new project", async (name) => {
@@ -121,6 +127,12 @@ function projectView() {
   const title = el("h3", proj ? proj.name : "Not in a project");
   const acts = el("div", null, "lib-acts");
   if (proj) {
+    // "Open all" (Rob's card, 19 Dec ~21:10): every live site of the project not open yet; above three the nudge asks.
+    const toOpen = toOpenAll(proj.id, d.sites);
+    if (toOpen.length) acts.append(button(`Open all (${toOpen.length})`, "chip primary", "lib-open-all", async () => {
+      const r = await act(() => L.openAll(toOpen));
+      if (r?.ok) { close(); if (phone()) setSheet(false); }
+    }, `Open all ${toOpen.length} sites in ${proj.name}`));
     acts.append(
       button("Rename", "chip", "lib-rename-project", () => askName(head, proj.name, `New name for ${proj.name}`, (name) => act(() => L.renameProject(proj.id, name))), `Rename ${proj.name}`),
       button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`));

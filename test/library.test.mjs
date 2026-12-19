@@ -2,7 +2,7 @@
 // sites with the project's time; restore clears only those), screens split live and archived, and, signed out, a site
 // moved between two browser projects with a mark so a stale page can't write it back (architect, 19 Dec, fault 1).
 import assert from "node:assert/strict";
-import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, NONE, ARCHIVE } from "../js/library.js";
+import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, newSitesInto, toOpenAll, NONE, ARCHIVE } from "../js/library.js";
 import { mergeProject } from "../js/projectmerge.js";
 
 let n = 0;
@@ -86,6 +86,27 @@ test("a stale page (or another tab) can't write a moved site, or its screens, ba
   assert.deepEqual(out.places.map((p) => p.id), ["y"]);
   assert.ok(!out.runs.some((r) => r.tobler_run.place_id === "x"));
   assert.ok(out.runs.some((r) => r.tobler_run.id === "R2" && r.tobler_run.place_id === "y"));
+});
+
+test("signed in, new sites go into the project last picked while it's live; else none (Rob's card, 19 Dec ~21:10)", () => {
+  const ps = [{ id: "t_live" }, { id: "t_gone", archived_at: "2026-12-19T00:00:00Z" }];
+  assert.equal(newSitesInto("t_live", ps), "t_live");
+  assert.equal(newSitesInto("t_gone", ps), null, "an archived project takes no new sites");
+  assert.equal(newSitesInto("t_deleted", ps), null);
+  assert.equal(newSitesInto(NONE, ps), null);
+  assert.equal(newSitesInto(null, ps), null);
+});
+
+test("Open all: a project's live sites not open, oldest first so the newest ends up most recent", () => {
+  const sites = [
+    { id: "a", project: "t_1", updated_at: "2026-12-19T10:00:00Z" },
+    { id: "b", project: "t_1", updated_at: "2026-12-18T10:00:00Z" },
+    { id: "c", project: "t_1", open: true },
+    { id: "d", project: "t_1", archived_at: "2026-12-01T00:00:00Z" },
+    { id: "e", project: "t_2" },
+  ];
+  assert.deepEqual(toOpenAll("t_1", sites), ["b", "a"]);
+  assert.deepEqual(toOpenAll("t_3", sites), []);
 });
 
 console.log(`${n} library tests passed`);

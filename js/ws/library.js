@@ -11,7 +11,7 @@
 // Edits to a site that's open go through the page's own object and its save (the page's copy wins at the next save,
 // architect fault 3); edits to a site that isn't open go straight to its store. Archiving an open site puts it away
 // first. Signed out, nothing here sends a request (invariant 7).
-import { NONE, archiveSites, withScreen, moveSite } from "../library.js";
+import { NONE, archiveSites, withScreen, moveSite, newSitesInto } from "../library.js";
 import { capFor, capWords, CAP } from "../browsercap.js";
 import { saveProject, updateProject, moveBetween, deleteProject as dropRecord, newProjectId, movedOut } from "../projectstore.js";
 import { projectSites } from "../projectmerge.js";
@@ -19,8 +19,8 @@ import { runHash, LOCAL } from "../browsermove.js";
 import { runKey } from "../runkey.js";
 import * as M from "../measure.js";
 import * as U from "../units.js";
-import { W, places, runs } from "./state.js";
-import { signedIn, accountsHere } from "./account.js";
+import { W, places, runs, store } from "./state.js";
+import { signedIn, accountsHere, accountId } from "./account.js";
 import { renameTo, withExtras } from "./places.js";
 import { takeOffRuns, paintTree } from "./runcard.js";
 import { project, saveSoon, flushSave, home, heldNow, setActiveProject } from "./projects.js";
@@ -97,7 +97,8 @@ async function readAccount() {
       size: p ? sizeOf(p) : (sizes.get(String(x.id)) || ""), archived_at: p ? p.archived_at : x.archived_at,
       screens: x.brief?.screens ?? 0, newest: x.brief?.newest || null, updated_at: x.updated_at, open: !!p };
   });
-  return { account: true, projects, sites, active: null, kept: projects.length };
+  W.projects = projects;
+  return { account: true, projects, sites, active: newSitesProject(), kept: projects.length };
 }
 
 const sizes = new Map(); // signed in: a site's size once its body has been read
@@ -149,6 +150,15 @@ const busyNo = () => no("Tobler is still working; try again once it has answered
 // ---- sites ----------------------------------------------------------------------------------------------------------
 
 export async function open(id) { return (await openSite(id)) ? done("") : no(""); }
+/** Open every site in `ids` (a project's, from js/library.js toOpenAll). One at a time; the nudge above three asks once
+ *  they're in (Rob's card, 19 Dec ~21:10: no cap, a nudge). */
+export async function openAll(ids = []) {
+  if (W.busy) return busyNo();
+  let n = 0;
+  for (const id of ids) if (await openSite(id)) n++;
+  if (!ids.length) return done("");
+  return n === ids.length ? done("") : no(n ? `Opened ${n} of ${ids.length}; the rest stay kept. Try again in a moment.` : "Nothing opened just now. Try again in a moment.");
+}
 export async function putAway(id) { return (await putAwaySite(id)) ? done("") : no(""); }
 
 export async function rename(site, name) {
@@ -236,7 +246,10 @@ export async function newProject(name) {
   if (!n) return no("A project needs a name.");
   if (inAccount()) {
     const r = await accountApi().makeProject(n);
-    return r.status === 200 ? { ...done(`Made ${n}.`), id: r.body.id } : no(r.body?.error || `Your account didn't make it (HTTP ${r.status}).`);
+    if (r.status !== 200) return no(r.body?.error || `Your account didn't make it (HTTP ${r.status}).`);
+    W.projects = [{ id: r.body.id, name: n, created_at: now() }, ...(W.projects || [])];
+    pick(r.body.id);
+    return { ...done(`Made ${n}. Sites you make now go into it.`), id: r.body.id };
   }
   const c = capFor({ accounts: accountsHere(), signedIn: false, held: recs, projectId: null, sites: 0 });
   if (c) return no(capWords(c));
@@ -272,6 +285,7 @@ export async function archiveProject(id, on = true, { name = "the project" } = {
     const r = await accountApi().changeProject(id, { archived: !!on });
     if (r.status !== 200) return no(r.body?.error || `Your account didn't keep it (HTTP ${r.status}).`);
     const failed = r.body?.failed ? ` ${r.body.failed} of its sites didn't change; try again.` : "";
+    W.projects = (W.projects || []).map((p) => (p.id === id ? { ...p, archived_at: on ? now() : undefined } : p)); // new sites don't go into an archived project
     return done(`${on ? "Archived" : "Restored"} ${name}${on ? " and its sites" : " and the sites archived with it"}.${failed}`);
   }
   const t = now();
@@ -293,6 +307,7 @@ export async function deleteProject(id, { name = "the project" } = {}) {
     const r = await accountApi().deleteProject(id);
     if (r.status !== 200) return no(r.body?.error || `Your account didn't delete it (HTTP ${r.status}).`);
     W.library = W.library.filter((x) => (x.tags || [])[0] !== id);
+    W.projects = (W.projects || []).filter((p) => p.id !== id);
     return done(`Deleted ${name} and its ${r.body.places} site${r.body.places === 1 ? "" : "s"}.`);
   }
   const rec = recs.find((r) => r.id === id);
@@ -300,6 +315,19 @@ export async function deleteProject(id, { name = "the project" } = {}) {
   if (project.id === id) setActiveProject(null);
   await dropRecord(id);
   return done(`Deleted ${name} from this browser.`);
+}
+
+// ---- signed in: where new sites go (Rob's card, 19 Dec ~21:10) -------------------------------------------------------
+// The project last picked in the drawer, kept in this browser per account (an id only, like the working set signed out),
+// read against the account's projects (W.projects, from the drawer or the load): an archived or deleted one is none.
+const pickKey = () => `new-sites:${accountId() || "account"}`;
+/** Where new sites go signed in: a live project's id, or null ("Not in a project"). */
+export function newSitesProject() { return newSitesInto(store.get(pickKey()) || null, W.projects || []); }
+/** The drawer picked a project (or NONE): new sites made signed in go there. Signed out the active project is the
+ *  browser record a site is saved into, set by New project, so picking only shows it. */
+export function pick(id) {
+  if (!inAccount()) return;
+  store.set(pickKey(), id && id !== NONE ? String(id) : "");
 }
 
 export { CAP };

@@ -32,7 +32,7 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     workingSet: () => go("/working-set"),
     putWorkingSet: (ids) => go("/working-set", { method: "PUT", headers: J, body: JSON.stringify({ places: ids }) }),
     projects: () => go("/projects"),
-    makeProject: (name, id) => go("/projects", { method: "POST", headers: J, body: JSON.stringify({ name, ...(id ? { id } : {}) }) }),
+    makeProject: (name, id, archivedAt) => go("/projects", { method: "POST", headers: J, body: JSON.stringify({ name, ...(id ? { id } : {}), ...(archivedAt ? { archived_at: archivedAt } : {}) }) }),
     changeProject: (id, change) => go(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: J, body: JSON.stringify(change) }),
     deleteProject: (id) => go(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),

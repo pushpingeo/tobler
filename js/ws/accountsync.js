@@ -14,8 +14,9 @@
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
 import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject, updateProject } from "../projectstore.js";
-import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, LOCAL as MOVE_LOCAL } from "../browsermove.js";
+import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, planProjects, ensureProject, LOCAL as MOVE_LOCAL } from "../browsermove.js";
 import { accountId } from "./account.js";
+import { newSitesProject } from "./library.js";
 import { mergeProject } from "../projectmerge.js";
 import { holdsSecured } from "../storedruns.js";
 import { W, $, places, runs } from "./state.js";
@@ -179,6 +180,9 @@ async function syncOnce() {
     if (securedPlace(p) && declined.has(p.id)) { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
     if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); failed.add(p.id); continue; }
     if (T.conflicted(p.id)) { failed.add(p.id); continue; }
+    // A site made on this page (the account has never held it) goes into the project last picked in the drawer (Rob's
+    // card, 19 Dec ~21:10); none picked, or that project archived or gone: "Not in a project".
+    if (!T.has(p.id) && !(p.tags || []).length) { const into = newSitesProject(); if (into) p.tags = [into]; }
     const snap = placeSnapshot(p);
     const at = screenedAt(p.id);
     if (at) snap.screened_at = at;
@@ -222,8 +226,9 @@ async function syncOnce() {
 // ---- the working set, signed in (19 Dec) ---------------------------------------------------------------------------
 /** The account's places (the library) and its last working set: { library, saved } (saved null when never kept). */
 export async function readLibrary() {
-  const [list, ws] = await Promise.all([api.list(), api.workingSet()]);
+  const [list, ws, ps] = await Promise.all([api.list(), api.workingSet(), api.projects().catch(() => null)]);
   if (list.status !== 200) throw new Error(list.body?.error || `the account's list didn't load (HTTP ${list.status})`);
+  if (ps?.status === 200) W.projects = ps.body?.projects || []; // where new sites go is read against these (js/ws/library.js)
   return { library: list.body?.places || [], saved: ws.status === 200 && ws.body?.updated_at ? ws.body.places || [] : null };
 }
 let setTimer = null, setSent = null;
@@ -313,6 +318,16 @@ export async function offerMove({ all = false } = {}) {
   const list = all ? pending(projects) : toAsk(projects, account);
   if (moveCard) { moveCard.scrollIntoView({ block: "nearest" }); return; }
   if (!list.length) return;
+  // What each project becomes in the account (step 7 of the working set): its own row, or, where the person named it and
+  // a live account project has the name, their choice in this card. Without the account's list nothing is offered this
+  // time (it's asked again on the next load), rather than guessing at a clash.
+  let plans;
+  try {
+    const r = await api.projects();
+    if (r.status !== 200) return;
+    plans = planProjects(list, r.body?.projects || []);
+  } catch { return; }
+  if (moveCard) return;
   const sums = list.map(summarise);
   const sites = sums.reduce((a, x) => a + x.sites, 0), screens = sums.reduce((a, x) => a + x.screens, 0);
   const card = el("div", null, "msg analyst move-offer");
@@ -322,8 +337,23 @@ export async function offerMove({ all = false } = {}) {
   for (const x of sums) {
     const lab = el("label", null, "move-project");
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.dataset.project = x.id;
-    lab.append(cb, el("span", `${x.name}: ${plural(x.sites, "site")}${x.screens ? `, ${plural(x.screens, "screen")}` : ""}`));
+    const away = x.project_archived ? " (an archived project; it stays archived)" : x.archived ? ` (${x.archived} archived; ${x.archived === 1 ? "it stays" : "they stay"} archived)` : "";
+    lab.append(cb, el("span", `${x.name}: ${plural(x.sites, "site")}${x.screens ? `, ${plural(x.screens, "screen")}` : ""}${away}`));
     box.append(lab);
+    const plan = plans.get(x.id);
+    if (plan?.clash) {
+      // Rob, 19 Dec ~21:30: asked here, into that project ticked.
+      const q = el("div", null, "move-clash");
+      q.dataset.project = x.id;
+      q.append(el("span", `Your account already has a project called ${plan.clash.name}.`));
+      for (const [val, words, on] of [["merge", `Put these sites in it`, true], ["second", `Keep them as a second project, ${plan.name}`, false]]) {
+        const rl = el("label", null, "move-choice");
+        const rb = document.createElement("input"); rb.type = "radio"; rb.name = `move-clash-${x.id}`; rb.value = val; rb.checked = on;
+        rl.append(rb, el("span", words));
+        q.append(rl);
+      }
+      box.append(q);
+    }
     for (const s of x.secured) {
       const sl = el("label", null, "move-secured");
       const sc = document.createElement("input"); sc.type = "checkbox"; sc.checked = false; sc.dataset.secured = s.id; sc.dataset.project = x.id;
@@ -357,12 +387,16 @@ export async function offerMove({ all = false } = {}) {
     const aliases = new Set([...places.values()].map((p) => p.alias).filter(Boolean));
     const tracker = createTracker();
     const local = { places: [], runs: [] };
-    const moved = [], stayed = [], movedIds = [];
+    const moved = [], stayed = [], movedIds = [], openable = [];
     let runsMoved = 0, runsStayed = 0, failed = null;
     for (const pr of list) {
       if (!ticked.has(pr.id)) { try { await saveProject(markOffered(pr, account, "no", at)); } catch { /* no store */ } continue; }
       try {
-        const out = await moveProject(pr, { api, tracker, now: at, account, yesSecured, aliasesInUse: aliases });
+        const merge = box.querySelector(`input[name="move-clash-${CSS.escape(pr.id)}"]:checked`)?.value === "merge";
+        const into = await ensureProject(plans.get(pr.id), { api, merge });
+        if (into.error) throw new Error(into.error);
+        const out = await moveProject(pr, { api, tracker, now: at, account, yesSecured, aliasesInUse: aliases, projectId: into.id });
+        openable.push(...out.openable);
         local.places.push(...out.local.places); local.runs.push(...out.local.runs);
         moved.push(...out.moved); movedIds.push(...(out.movedIds || [])); stayed.push(...out.stayed); runsMoved += out.runsMoved; runsStayed += out.runsStayed;
         // The browser keeps its place on the side (LOCAL) before this project's copy is marked: nothing is lost.
@@ -380,7 +414,8 @@ export async function offerMove({ all = false } = {}) {
     // Reload so the page shows what the account and this browser now hold (and step 5's sync, which rewrites LOCAL from
     // the page, starts from all of it).
     // What was moved opens with the sites already open (the working set, 19 Dec): the person just chose it.
-    if (movedIds.length) { try { await api.putWorkingSet([...new Set([...movedIds, ...(W.openIds || [])])].slice(0, 30)); } catch { /* the switcher lists them */ } }
+    // Archived sites moved as they are: kept in the account, not opened.
+    if (openable.length) { try { await api.putWorkingSet([...new Set([...openable, ...(W.openIds || [])])].slice(0, 30)); } catch { /* the switcher lists them */ } }
     if (moved.length || local.places.length || local.runs.length) { note("Reloading to open them…"); setTimeout(() => location.reload(), 1200); }
   });
   // First, above the welcome card, as "Pick up where you left off?" is: the question needs to be seen.

@@ -29,19 +29,23 @@ export async function listProjects(db, subject) {
   return rows;
 }
 
-export async function makeProject({ db, now = Date.now() }, subject, { name, id } = {}) {
+export async function makeProject({ db, now = Date.now() }, subject, { name, id, archived_at } = {}) {
   const u = uid(subject);
   if (!u) return { ok: false, status: 403, error: "Sign in to keep projects." };
   const n = cleanName(name);
   if (!n || n.length > LIMITS.name_chars) return { ok: false, status: 400, error: "A project needs a name." };
   if (id !== undefined && !TAG_ID.test(String(id))) return { ok: false, status: 400, error: "That isn't a project id." };
+  // An archived browser project moves in archived (step 7, 19 Dec), with its own archive time: its sites carry that
+  // time, so Restore brings them back (changeProject's rule). Never a time ahead of now.
+  if (archived_at !== undefined && (typeof archived_at !== "string" || Number.isNaN(Date.parse(archived_at)) || Date.parse(archived_at) > now + 60_000))
+    return { ok: false, status: 400, error: "That archive time isn't a time." };
   const [{ c }] = await db.all("SELECT COUNT(*) AS c FROM projects WHERE user_id = ?", u);
   if (c >= LIMITS.projects_per_account) return { ok: false, status: 413, error: `An account keeps up to ${LIMITS.projects_per_account} projects.` };
   const pid = id || newProjectId();
   // A browser project moved in keeps its id; an id another account holds is refused rather than shared.
   const [taken] = await db.all("SELECT user_id FROM projects WHERE id = ?", pid);
   if (taken) return taken.user_id === u ? { ok: true, id: pid, existed: true } : { ok: false, status: 409, error: "That project id is taken." };
-  await db.run("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)", pid, u, n, iso(now));
+  await db.run("INSERT INTO projects (id, user_id, name, created_at, archived_at) VALUES (?, ?, ?, ?, ?)", pid, u, n, iso(now), archived_at ? new Date(archived_at).toISOString() : null);
   return { ok: true, id: pid };
 }
 
@@ -174,7 +178,7 @@ export async function handleProjects(request, { db, bucket, now = Date.now() }) 
   }
   if (parts[0] === "projects") {
     if (parts.length === 1 && m === "GET") return reply({ projects: await listProjects(db, user.subject) });
-    if (parts.length === 1 && m === "POST") { const b = await body(); return answer(await makeProject(deps, user.subject, { name: b?.name, id: b?.id })); }
+    if (parts.length === 1 && m === "POST") { const b = await body(); return answer(await makeProject(deps, user.subject, { name: b?.name, id: b?.id, archived_at: b?.archived_at })); }
     if (parts.length === 2 && m === "DELETE") return answer(await deleteProject(deps, user.subject, parts[1]));
     if (parts.length === 2 && m === "PATCH") { const b = await body(); return answer(await changeProject(deps, user.subject, parts[1], { name: b?.name, archived: b?.archived })); }
   }

@@ -45,6 +45,7 @@ import { handleLogs } from "../web/accounts/logs.mjs";
 import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
 import { handleProjects, putWorkingSet } from "../web/accounts/projects.mjs";
 import { handleAccount } from "../web/accounts/deleteaccount.mjs";
+import { runHash } from "../js/browsermove.js";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -432,9 +433,26 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const line = await page.locator("#account .move-line").textContent().catch(() => "");
   check(await page.locator("#account .move-line").isVisible() && /1 project in this browser isn't in your account/.test(line),
     `${label}: Settings → Account says what's still in this browser (${line.trim()})`);
+  // Working set, step 7 (19 Dec): a project the person named "Garvary", which the account already has live, holding a
+  // live site with an archived screen and an archived site. Moved as they are, after the same-name question.
+  const garvRun = { tobler_run: { place_id: "00000000-0000-4000-8000-0000000000c1", id: "R1", note: "archived in the browser" } };
+  const garvHash = await runHash(garvRun);
+  const ARCH = "2026-12-16T10:00:00.000Z";
+  sql.prepare("INSERT INTO projects (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").run("t_accountgarvary", uid, "Garvary", "2026-12-15T00:00:00Z");
+  await page.evaluate(({ f, hash, run, at }) => new Promise((ok) => { const q = indexedDB.open("tobler"); q.onsuccess = () => {
+    q.result.transaction("projects", "readwrite").objectStore("projects").put({ id: "p-garvary-t7aaa", name: "Garvary", named: true, created_at: "2026-12-16T09:00:00Z", updated_at: "2026-12-16T10:00:00Z", counts: {},
+      places: [{ id: "00000000-0000-4000-8000-0000000000c1", name: "Garvary field", alias: "Area 21", feature: f, status: "accepted", edits: [], origin: { method: "drawn" }, runs_archived: [hash] },
+        { id: "00000000-0000-4000-8000-0000000000c2", name: "Garvary old", alias: "Area 22", feature: f, status: "accepted", edits: [], origin: { method: "drawn" }, archived_at: at }],
+      runs: [run] }).onsuccess = () => ok(); }; }), { f: SITE, hash: garvHash, run: garvRun, at: ARCH });
   await page.click('[data-op="account-move"]');
   await panel();
   await page.waitForSelector(".move-offer [data-secured]", { timeout: 10000 });
+  const clash = await page.evaluate(() => { const q = document.querySelector('.move-offer .move-clash[data-project="p-garvary-t7aaa"]');
+    return q && { text: q.textContent, merge: q.querySelector('input[value="merge"]').checked, second: q.querySelector('input[value="second"]').checked }; });
+  const cardText = await page.locator(".move-offer").textContent();
+  check(clash && /already has a project called Garvary/.test(clash.text) && /Garvary \(2\)/.test(clash.text) && clash.merge && !clash.second && /1 archived; it stays archived/.test(cardText),
+    `${label}: step 7: a named project whose name the account has is asked in the card, into it ticked (${clash?.text}; ${/Garvary[^.]*archived[^)]*\)/.exec(cardText)?.[0]})`);
+  await page.click('.move-offer .move-clash input[value="second"]');
   const securedBox = await page.locator(".move-offer [data-secured]").isChecked();
   await page.waitForTimeout(600);
   const seen = await page.evaluate(() => { const r = document.querySelector(".move-offer").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
@@ -461,6 +479,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const onPage = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name), runs: [...window.__ws.runs.values()].map((e) => e.record.tobler_run?.place_id) }));
   check(moved1 && JSON.stringify(movedBody.feature.geometry) === JSON.stringify(SITE.geometry) && movedBody.runs.length >= 1 && onPage.runs.includes(area1Id),
     `${label}: after the yes and a reload, the moved site opens from the account with its screen (${onPage.names.join(", ")}; ${movedBody?.runs?.length} screen kept)`);
+  // Step 7: the project as a row, a second "Garvary (2)" by the person's choice; archived state as it was.
+  const projRows = sql.prepare("SELECT id, name, archived_at FROM projects WHERE user_id = ?").all(uid);
+  const garv2 = projRows.find((x) => x.id === "t_garvary-t7aaa");
+  const rowOf = (id) => accountPlaces(uid).find((x) => x.id === id);
+  const gField = rowOf("00000000-0000-4000-8000-0000000000c1"), gOld = rowOf("00000000-0000-4000-8000-0000000000c2");
+  const fieldBody = gField && bodyOf(gField), oldBody = gOld && bodyOf(gOld);
+  const a1Tags = bodyOf(accountPlaces(uid).find((x) => x.id === area1Id)).tags || [];
+  check(garv2?.name === "Garvary (2)" && fieldBody?.tags?.[0] === garv2.id && oldBody?.tags?.[0] === garv2.id && projRows.filter((x) => x.name === "Garvary").length === 1
+    && a1Tags.length === 1 && projRows.some((x) => x.id === a1Tags[0] && x.name === browserProj.name),
+    `${label}: step 7: each browser project arrives as a project row by its own id, its sites tagged with it ("${garv2?.name}"; Area 1 in "${projRows.find((x) => x.id === a1Tags[0])?.name}"; rows ${projRows.map((x) => x.name).join(", ")})`);
+  check(oldBody?.archived_at === ARCH && fieldBody?.runs_archived?.[0] === garvHash && fieldBody.runs.includes(garvHash) && !onPage.names.includes("Garvary old") && onPage.names.includes("Garvary field"),
+    `${label}: step 7: an archived site and an archived screen move as they are; the archived site isn't opened (${onPage.names.join(", ")})`);
   // 2e. The moved copy leaves this browser once the account is read back; what can't be confirmed stays.
   const cleanStart = Date.now();
   while (Date.now() - cleanStart < 20000 && (await projOf().catch(() => [])).some((p) => p.id === browserProj.id) && !consoleLines.length) await page.waitForTimeout(400);
@@ -469,6 +499,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const readBack = sent.filter((r) => r.method === "GET" && r.url.includes(`/places/${area1Id}`));
   check(!afterClean.some((p) => p.id === browserProj.id) && readBack.some((r) => r.url.includes("/runs/")),
     `${label}: once the account was read back (the site and its screen), the moved project is deleted from this browser (${afterClean.map((p) => p.id).join(", ")}${afterClean.some((p) => p.id === browserProj.id) ? `; left: ${JSON.stringify(afterClean.find((p) => p.id === browserProj.id).places.map((p) => [p.name, p.moved_at, p.moved_to]))} runs ${afterClean.find((p) => p.id === browserProj.id).runs.map((r) => r.tobler_run?.place_id?.slice(0, 6)).join(",")} account ${JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === area1Id)).runs)} console ${consoleLines.join(" | ")} after ${Date.now() - cleanStart} ms` : ""})`);
+  check(!afterClean.some((p) => p.id === "p-garvary-t7aaa"), `${label}: step 7: cleanMoved counts the archived screen as in the account, so the moved Garvary copy is cleared too`);
   const still = afterClean.find((p) => p.id === "p-unconfirmed");
   check(still && still.places.length === 2 && still.runs.length === 1 && still.moved && still.places.every((p) => p.moved_at),
     `${label}: a moved site the account doesn't hold, and one whose screen it doesn't hold, stay in this browser as they were`);
@@ -556,7 +587,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => /1 share link/.test(document.querySelector("#account-delete .del-links").textContent), null, { timeout: 5000 }).catch(() => {});
   const dlgText = await page.locator("#account-delete").textContent();
   const goBtn = page.locator('[data-op="account-delete-go"]');
-  check(/can't be undone/.test(dlgText) && /13 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, the desk site (F102), the older site (slim-first) and 8 fillers (the working set's 12) */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
+  check(/can't be undone/.test(dlgText) && /15 sites/.test(dlgText) /* Area 2, Org site, Area 1 moved in, the desk site (F102), the older site (slim-first), 8 fillers (the working set's 12) and step 7's two Garvary sites */ && /1 share link/.test(dlgText) && await goBtn.isDisabled()
     && await page.locator("#account-delete .local-line").isVisible() && !(await page.locator('#account-delete input[name="clearLocal"]').isChecked()),
     `${label}: the dialog says what goes (${(/Your [^.]*sites[^.]*\./.exec(dlgText) || [""])[0]}), shows the browser's own copy unticked, and waits for the email`);
   await page.screenshot({ path: `/tmp/signin-${label}-delete.png` });
