@@ -297,22 +297,22 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: the reply after the button is code's, with source, licence and date (${got.reply.slice(0, 400)})`);
   check(calls.conversation.length === nConv, `${label}: no model call for the button (${calls.conversation.length - nConv})`);
   // The screen config it ran on (work package R, step 2): the page builds it once its files are in.
-  const sc = await page.evaluate(() => window.__ws.host.screening.runs.get("R1").tobler_run.screen_config);
+  const sc = await page.evaluate(() => window.__ws.host.screening.resolve("R1").record.tobler_run.screen_config);
   check(sc?.id === "default" && /^\d+\.\d+\.\d+-[0-9a-f]{8}$/.test(sc?.version || ""), `${label}: the run names its screen config (${JSON.stringify(sc)})`);
   // Which version made it (H6, 14 Dec): a checkout's page has no build tag, so "local", and settings' About says so.
-  const rel = await page.evaluate(() => ({ run: window.__ws.host.screening.runs.get("R1").tobler_run.release, about: document.getElementById("release-line")?.textContent || "" }));
+  const rel = await page.evaluate(() => ({ run: window.__ws.host.screening.resolve("R1").record.tobler_run.release, about: document.getElementById("release-line")?.textContent || "" }));
   check(rel.run === "local" && rel.about === "This is a local copy of Tobler.", `${label}: the run records the page's release, and settings' About names it (${JSON.stringify(rel)})`);
-  check(await page.evaluate(() => window.__ws.host.screening.runs.get("R1").tobler_run.added?.[0]?.count === 2), `${label}: the wreck layer came in on the yes (2 features on the record)`);
+  check(await page.evaluate(() => window.__ws.host.screening.resolve("R1").record.tobler_run.added?.[0]?.count === 2), `${label}: the wreck layer came in on the yes (2 features on the record)`);
   check(/^Brought in after the run \(1\)/.test(got.added) && /made without these/.test(got.added) && got.done, `${label}: the run card lists what came in, apart from the run's own evidence; the offer is closed (${got.added.slice(0, 80)})`);
   // Step 2 (19 Dec): what came in belongs to the site: kept on the place, marked with the run, and saved with it.
-  const onPlace = await page.evaluate(() => { const pid = window.__ws.host.screening.runs.get("R1").tobler_run.place_id; return (window.__ws.places.get(pid)?.layers || []).map((l) => `${l.dataset}|${l.from_run}|${l.publisher}|${l.licence}`); });
+  const onPlace = await page.evaluate(() => { const pid = window.__ws.host.screening.resolve("R1").record.tobler_run.place_id; return (window.__ws.places.get(pid)?.layers || []).map((l) => `${l.dataset}|${l.from_run}|${l.publisher}|${l.licence}`); });
   check(onPlace.length === 1 && /^Worldwide wreck locations \(UK Hydrographic Office\)\|R1\|EMODnet Human Activities\|CC BY 4\.0$/.test(onPlace[0]), `${label}: the layer brought in is kept on the site, marked with the run (${onPlace.join("; ")})`);
   await page.waitForTimeout(1200);
   const saved = await page.evaluate(async () => { const S = await import("/js/projectstore.js"); const id = localStorage.getItem("tobler.project"); const pr = await S.loadProject(id); return (pr?.places || []).flatMap((x) => (x.layers || []).map((l) => l.dataset)); });
   check(saved.includes("Worldwide wreck locations (UK Hydrographic Office)"), `${label}: the browser project keeps the site's layers (${saved.join(", ") || "none"})`);
   // Part 2 (19 Dec): the next screen or study of the site reads it, and its plan says so in the card's words.
   const plan = await page.evaluate(async () => {
-    const pid = window.__ws.host.screening.runs.get("R1").tobler_run.place_id, p = window.__ws.places.get(pid);
+    const pid = window.__ws.host.screening.resolve("R1").record.tobler_run.place_id, p = window.__ws.places.get(pid);
     const will = await window.__ws.host.screening.preview({ asset_type: "oil-gas-field", assumed: true }, p);
     const { planLines } = await import("/js/runreply.js");
     return { brought: (will.brought_in || []).map((l) => l.dataset), words: planLines({ tool: "screen_site", place: p.name, made: "drawn on the map", will }).lines.at(-1)[1] };

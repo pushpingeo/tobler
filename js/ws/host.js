@@ -12,7 +12,7 @@ import { loadCore, loadProfile, createCore, conversationSkillNames } from "../co
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
-import { placeByName, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
+import { placeByName, placeNamed, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
 import { progressEvent, stopProgress } from "./progress.js";
@@ -93,6 +93,8 @@ export function initHost() {
     headers: {},
     places: () => [...places.values()],
     findPlace: placeByName,
+    // The site in focus, for a screen named without its site (js/runkey.js resolveRun; reads only, never a write).
+    focusedPlaceId: () => (W.focusName ? placeNamed(W.focusName)?.id ?? null : null),
     skillText: (name) => skillMethod(skills[name]),
     onCandidates: showCandidates,
     // A place search's sources as they answer (13 Dec): candidates drop onto the map and the activity line counts them.
@@ -173,11 +175,11 @@ export function initHost() {
     onRun: (record) => {
       const r = record.tobler_run;
       // The log keeps what the card shows, so a downloaded log explains the card on its own.
-      W.runLog?.events.push({ screen_result: { run: r.id, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name}${e.check ? "" : ` ${e.distance_km} km`}${e.traced ? "" : " (not traced)"}`) })),
+      W.runLog?.events.push({ screen_result: { run: r.id, place: r.place_id ?? null, ...(r.reach ? { reach: { scale: r.reach.scale, range: r.reach.range, furthest_km: r.reach.furthest_km, changes: r.reach.changes, not_used: r.reach.not_used } } : { distances: r.distances }), baseline: r.baseline, sea: r.sea, flags: r.flags.map((f) => ({ risk: f.risk, ...(f.overruled ? { overruled: f.overruled } : {}), theme: f.theme, confidence: f.confidence, nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name}${e.check ? "" : ` ${e.distance_km} km`}${e.traced ? "" : " (not traced)"}`) })),
         checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps.map(gapWords), ...(r.parse_error ? { problem: r.parse_error } : {}),
         ...(r.debug ? { debug: r.debug } : {}), ...(r.note ? { note: r.note } : {}), usage: r.usage } });
       stopProgress(record);
-      const site = placeByName(r.site?.name || "");
+      const site = placeNamed(r.site?.name || "");
       // A screen's asset type is the place's; a study's isn't (the developable area has its own few types).
       if (site && r.site.asset_type && !r.study) site.assetType = r.site.asset_type;
       showRun(record);

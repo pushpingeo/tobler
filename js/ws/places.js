@@ -17,11 +17,18 @@ import { roomFor } from "./projects.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
 // A place answers to its name and to the "Area 1" it was counted as, so either works in tool calls.
+// Names are unique on the page (uniqueName); a counted alias or an earlier name may not be, once sites from two projects
+// are open together (the working set, 19 Dec: both can be "Area 1"). Then it's an error naming both, never the first.
 export const placeByName = (name) => {
   const n = String(name).trim().toLowerCase();
-  return [...places.values()].find((p) => p.name.toLowerCase() === n)
-    || [...places.values()].find((p) => p.alias?.toLowerCase() === n || p.given?.toLowerCase() === n || p.former?.some((f) => f.toLowerCase() === n));
+  const byName = [...places.values()].find((p) => p.name.toLowerCase() === n);
+  if (byName) return byName;
+  const other = [...places.values()].filter((p) => p.alias?.toLowerCase() === n || p.given?.toLowerCase() === n || p.former?.some((f) => f.toLowerCase() === n));
+  if (other.length > 1) throw new Error(`"${name}" could be ${other.map((p) => p.name).join(" or ")}: use the site's name.`);
+  return other[0];
 };
+/** The same, for the page's own lookups (focus, cards, the tabs): an ambiguous name is no place, never an error. */
+export const placeNamed = (name) => { try { return placeByName(name); } catch { return undefined; } };
 // Names stay unique: a second "Jackdaw 3 km²" becomes "Jackdaw 3 km² (2)".
 function uniqueName(name, self = null) {
   let out = name, k = 2;
@@ -212,7 +219,7 @@ export function openTray(open) {
   if (open) endFind(); // one way of setting the site at a time
   if (open && $("tools").hidden) {
     const v = viewCentre();
-    const target = W.lastArea || (W.focusName && placeByName(W.focusName)?.feature);
+    const target = W.lastArea || (W.focusName && placeNamed(W.focusName)?.feature);
     if (v && v.zoom < 9 && target) fitTo(target, { maxZoom: 14 });
   }
   $("tools").hidden = !open;

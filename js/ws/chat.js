@@ -1,4 +1,5 @@
 // The conversation: the composer, sending a turn, the analyst's replies, chips, offers and the session log.
+import { runKey } from "../runkey.js";
 import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, projectSummary } from "../placetools.js";
@@ -22,7 +23,7 @@ import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
-import { placeByName, drawReady, openTray } from "./places.js";
+import { placeByName, placeNamed, drawReady, openTray } from "./places.js";
 import { saveSoon, fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
@@ -227,7 +228,7 @@ export async function send(text, forModel = text, direct = null) {
     turnLog.reply = res.text;
     // A place card that asks is the question (R10): the reply under it asks nothing more.
     if (!direct && res.stopReason !== "finished_in_code" && res.shown == null) {
-      const card = placeCardShown(res.text, turnLog.events, (name) => { const p = host.findPlace(name); return !!p?.card && p.status === "proposed"; });
+      const card = placeCardShown(res.text, turnLog.events, (name) => { const p = placeNamed(name); return !!p?.card && p.status === "proposed"; });
       if (card != null && card !== res.text) { res.shown = card; turnLog.shown_by = "code"; }
     }
     // The map is on the place the reply asks about before the reply shows (13 Dec; js/placetools.js settleView).
@@ -283,13 +284,13 @@ function toolEvent(ev, turnLog, steps) {
   turnLog.events.push({ tool: ev.name, input: ev.input, ms: ev.ms, ...(ev.error ? { error: ev.error } : { output: ev.output }) });
   steps.append(el("li", traceLine(ev), ev.error ? "err" : ""));
   // A held run changes what the place card's buttons say (all of a lake, or this area).
-  if (ev.output?.held) { const p = host.findPlace(ev.output.place); if (p?.card) paintStatus(p); }
+  if (ev.output?.held) { const p = placeNamed(ev.output.place); if (p?.card) paintStatus(p); }
   // The plan before a run: its card, with the go button and, when what's planned wasn't said, the picks.
   if (ev.output?.held === "plan") showPlanCard(ev.output);
   // The run went ahead some other way (the person typed their yes, or changed what's planned in words): the plan
   // card for that place is answered, so it folds.
   if ((ev.name === "screen_site" || ev.name === "run_study") && ev.output?.run) {
-    const p = host.findPlace(ev.input?.place);
+    const p = placeNamed(ev.input?.place);
     if (p) document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) foldPlan(c, "run"); });
   }
   activity("Thinking…", true);
@@ -366,7 +367,7 @@ export function traceLine(ev) {
 // (Rob, 24 Nov: show the potential, never pretend to run). A chip that doesn't suit the place's role is hidden.
 // Finding is typing; drawing is the Draw button.
 export function focusedOrLatest() {
-  return (W.focusName && placeByName(W.focusName)) || [...places.values()].at(-1) || null;
+  return (W.focusName && placeNamed(W.focusName)) || [...places.values()].at(-1) || null;
 }
 // The developable area's words for a place's screened asset type, when it has one of its own.
 const BUDGET_WORDS = { solar: "a solar farm", "wind-onshore": "onshore wind" };
@@ -443,19 +444,22 @@ export function offerSkills(name) {
 
 // Layers offered after a run (plan item 1, 26 Nov; js/bringin.js): one button per layer, all of them, or no. A tap runs
 // bring_in_layers with no model call, and code writes the reply, as the held-run buttons do.
-const offerCards = new Map(); // run id → the offer's card
+const offerCards = new Map(); // run key (js/runkey.js) → the offer's card
 export function showOffer(record) {
   const r = record.tobler_run;
   const open = r.offer.items.filter((x) => x.state === "offered");
   const card = el("div", null, "msg analyst layer-offer");
   card.dataset.run = r.id;
+  card.dataset.key = runKey(record);
   card.append(el("p", `Bring in from the atlas, for ${r.id}?`));
   const row = el("div", null, "picks");
   const go = (layers, words) => {
     if (W.busy) return;
     card.classList.add("done");
     card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-    send(words, words, { name: "bring_in_layers", input: { run: r.id, layers } });
+    // Code knows the site, so it says so: never left to the resolver (architect, 19 Dec).
+    const site = (r.place_id != null ? places.get(r.place_id)?.name : null) || r.site?.name || null;
+    send(words, words, { name: "bring_in_layers", input: { run: r.id, ...(site ? { site } : {}), layers } });
   };
   const button = (label, layers, words, cls = "chip") => { const b = el("button", label, cls); b.type = "button"; b.addEventListener("click", () => go(layers, words)); return b; };
   for (const x of open) {
@@ -466,7 +470,7 @@ export function showOffer(record) {
   if (open.length > 1) row.append(button("All of them", ["all"], "Bring in all of them", "chip primary"));
   row.append(button("No thanks", [], "No thanks, leave them out", "chip general"));
   card.append(row);
-  offerCards.set(r.id, card);
+  offerCards.set(runKey(record), card);
   // Under the reply, which says "use the buttons below".
   if (W.pendingReply?.isConnected) W.pendingReply.after(card);
   else $("conversation").append(card);
@@ -476,13 +480,13 @@ export function showOffer(record) {
 // buttons, and the saved project.
 function runChanged(record) {
   const r = record.tobler_run;
-  const entry = runs.get(r.id);
+  const entry = runs.get(runKey(record));
   if (entry) paintAdded(entry);
   // What came in belongs to the site too (step 2): kept on the place, so later screens and the Data tab see it.
   fillLayers([record]);
   // What came in shows with the run (it replaces the plain search results the fetch put on the map).
   if (r.added?.length && entry) showRunOnMap(record, { fit: false, keepFocus: true });
-  const card = offerCards.get(r.id);
+  const card = offerCards.get(runKey(record));
   if (card && !r.offer?.items?.some((x) => x.state === "offered")) { card.classList.add("done"); card.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }
   else if (card) card.querySelectorAll("button").forEach((b) => { const x = r.offer.items.find((y) => b.textContent === y.dataset.title); if (x && x.state !== "offered") b.disabled = true; });
   saveSoon();
@@ -515,7 +519,7 @@ function foldPlan(card, how) {
   if (t && how !== "not the right place") t.textContent = t.textContent.replace(/^Ready to screen /, "Screening ").replace(/^Ready to run the (.+?) on /, "Running the $1 on ");
 }
 export function showPlanCard(o) {
-  const p = placeByName(o.place);
+  const p = placeNamed(o.place);
   if (!p) return;
   // One plan per place at a time: an earlier one for this place that wasn't answered gives way to this one.
   document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) c.remove(); });

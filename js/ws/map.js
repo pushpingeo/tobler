@@ -2,6 +2,7 @@
 // map, and what the rest of the page may ask of it (fitTo, flyToPoint, showHighlight… near the end). MapLibre and
 // Terra Draw are called here and in the drawing functions of ws/places.js; nowhere else, bar the list in
 // docs/decisions.md ("Step 5", under work package R).
+import { runKey } from "../runkey.js";
 import { paintTabs } from "./tabs.js";
 import { labelsFor } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
@@ -22,7 +23,7 @@ import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDele
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
 import { toggleFileFeature } from "./sitefile.js";
-import { paintTree, paintRun } from "./runcard.js";
+import { paintTree, paintRun, showRun } from "./runcard.js";
 import { refreshCard } from "./cards.js";
 import { el, note, activity } from "./chat.js";
 import { setSheet } from "./sheet.js";
@@ -367,7 +368,9 @@ function start() {
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
   window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight,
-    fns: { readView, fitAroundSite, siteFloorZoom, fitPadding } }; // for testing in the browser console; fns for checks, which can't import this module from a bundled page (H16)
+    fns: { readView, fitAroundSite, siteFloorZoom, fitPadding, showRun, chooseRun },
+    // A screen by its number, for checks and the console (the first held with that number; js/runkey.js keys by site too).
+    runById: (id) => [...runs.values()].find((e) => e.record.tobler_run.id === id) }; // for testing in the browser console; fns for checks, which can't import this module from a bundled page (H16)
   restoreProject();
 }
 
@@ -805,8 +808,9 @@ function popupBody(p) {
   what.textContent = `${topicInfo(p.theme).label} · ${km}${p.dataset}${pub}`;
   const out = [name, what];
   // Which of the run's checks counted it: the way back from the map to the card.
-  const [runId, fid] = String(p.id || "").split(":");
-  const counted = fid ? (runs.get(runId)?.record.tobler_run.checks || []).filter((c) => c.features?.some((x) => x.fid === fid)).map((c) => c.label) : [];
+  // The run and the feature, from their own properties (js/runkey.js: the key is never parsed).
+  const fid = p.fid ?? null;
+  const counted = fid && p.run ? (runs.get(p.run)?.record.tobler_run.checks || []).filter((c) => c.features?.some((x) => x.fid === fid)).map((c) => c.label) : [];
   if (counted.length) out.push(el("span", `Counted in: ${counted.join("; ")}`, "counted"));
   if (p.added === true || p.added === "true") out.push(el("span", "Brought in after the run; not part of its judgement", "counted"));
   return out;
@@ -914,7 +918,7 @@ export function setFocus(ids, owner = null) {
 // site merely lies within (a zone round it, a sea) is left out of the fit, so the map doesn't zoom out to it.
 export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = {}) {
   if (record) chooseRun(record, { fit: false });
-  const keys = ids ? idsOrFids : idsOrFids.map((fid) => `${record.tobler_run.id}:${fid}`);
+  const keys = ids ? idsOrFids : idsOrFids.map((fid) => `${runKey(record)}:${fid}`);
   const feats = keys.map((k) => findings.get(k)).filter(Boolean);
   setHl(feats);
   if (!fit || !feats.length) return;
@@ -957,7 +961,7 @@ export function initKey() {
 // A screen chosen by the person (its card, its report, a finding in it): on the map if it isn't already, and its site
 // in focus either way, so the tabs show it (js/tabrules.js runForTabs).
 export function chooseRun(record, opts = {}) {
-  if (W.shownRun !== record.tobler_run.id) return showRunOnMap(record, opts);
+  if (W.shownRun !== runKey(record)) return showRunOnMap(record, opts);
   const p = record.tobler_run.place_id != null ? places.get(record.tobler_run.place_id) : null;
   if (p && W.focusName !== p.name) focusPlace(p, { scroll: false });
   else paintTabs();
@@ -966,7 +970,8 @@ export function chooseRun(record, opts = {}) {
 // only a person choosing a screen moves it.
 export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false } = {}) {
   const r = record.tobler_run;
-  if (W.shownRun !== r.id) setFocus(null);
+  const key = runKey(record);
+  if (W.shownRun !== key) setFocus(null);
   findings.clear(); hiddenThemes.clear();
   // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
   const facts = labelFacts(record);
@@ -976,15 +981,15 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
     const p = f.properties;
     // Emphasis on the map by distance (strong near the site, fainter further out): display only, never risk.
     const band = p.band === "on site" || p.band === SEARCH_BAND || meetsSite(p) ? "near" : bandOf(p.distance_km);
-    findings.set(`${r.id}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
-      id: `${r.id}:${p.fid}`, run: r.id, label: p.name, theme: topicOf(p.theme), named: !!facts.get(p.fid)?.named, flag_rank: facts.get(p.fid)?.flag_rank ?? null, entity: facts.get(p.fid)?.entity || null, band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
+    findings.set(`${key}:${p.fid}`, { type: "Feature", geometry: f.geometry, properties: {
+      id: `${key}:${p.fid}`, run: key, fid: p.fid, label: p.name, theme: topicOf(p.theme), named: !!facts.get(p.fid)?.named, flag_rank: facts.get(p.fid)?.flag_rank ?? null, entity: facts.get(p.fid)?.entity || null, band: p.surrounds ? "wider" : band, ...(p.surrounds ? { surrounds: true } : {}),
       ...(p.in_search_area ? { in_search_area: true, ...(p.coverage != null ? { coverage: p.coverage } : {}), ...(p.side ? { side: p.side } : {}) } : {}), distance_km: p.distance_km, area_km2: p.area_km2 ?? null, dataset: p.dataset, publisher: p.publisher, licence: p.licence || "",
       ...(p.role === "added" ? { added: true } : {}), ...(siteOnly.has(p.fid) ? { site_only: true } : {}), ...(p.surrounds || p.in_search_area ? {} : relationPart(p)),
       // Which answers held it (the entity, step 4): the key's list groups a feature's parts by these, not by title.
       ...(p.queries ? { queries: p.queries } : {}), ...(p.entities ? { entities: p.entities } : {}),
     } });
   }
-  W.shownRun = r.id;
+  W.shownRun = key;
   // A screen on the map is about its site: choosing its card (or opening its report) puts that site in focus, so the
   // tabs show it (Rob, 18 Dec ~16:13; js/tabrules.js runForTabs). Without scrolling the chat to the site's card.
   const placeOf = r.place_id != null ? places.get(r.place_id) : null;
@@ -992,7 +997,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   paintTabs();
   const site = record.features.find((f) => f.properties.role === "site");
   map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));
-  W.findingLimit = runs.get(r.id)?.km ?? r.assessed_within_km;
+  W.findingLimit = runs.get(key)?.km ?? r.assessed_within_km;
   if (W.interim && W.interim.record !== record) W.interim = null;
   ringsAround = null;
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
@@ -1011,7 +1016,7 @@ const ringsFor = (r) => runRings(r, U.getUnits());
 
 // Inside the area only: dim the world outside the site and drop the rings; otherwise the rings come back.
 // The run on the map: a finished one from the list, or the interim one while its judgement is awaited.
-const shownEntry = () => (W.shownRun ? runs.get(W.shownRun) || (W.interim?.record.tobler_run.id === W.shownRun ? W.interim : null) : null);
+const shownEntry = () => (W.shownRun ? runs.get(W.shownRun) || (W.interim && runKey(W.interim.record) === W.shownRun ? W.interim : null) : null);
 export function paintMask() {
   const e = shownEntry();
   const site = e?.record.features.find((f) => f.properties.role === "site");
@@ -1020,7 +1025,7 @@ export function paintMask() {
   // buffer the rings are drawn from, so the dimming starts on a ring.
   const r = e?.record.tobler_run;
   const part = !!(e && site && !on && r.extent !== "inside" && !r.budget && e.km > 0 && e.km < (sliderSteps(r, true, U.getUnits()).at(-1) ?? 0) - 1e-9); // the slider's own last stop, so miles work too
-  map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(reachShape(r.id, site, e.km)) : turf.featureCollection([]));
+  map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(reachShape(runKey(e.record), site, e.km)) : turf.featureCollection([]));
   if (!e || !site) return;
   if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
   else { const kms = ringsFor(e.record.tobler_run); drawRings(site, build ? kms.filter((k) => k <= build.kms[build.i] + 1e-9) : kms); }
@@ -1044,7 +1049,7 @@ function maskOutside(site) {
 export function highlight(record, fids) {
   const want = new Set(fids || []);
   const feats = evidenceOf(record).filter((f) => want.has(f.properties.fid));
-  setHl(feats.map((f) => ({ ...f, properties: { ...f.properties, id: `${record.tobler_run.id}:${f.properties.fid}` } })));
+  setHl(feats.map((f) => ({ ...f, properties: { ...f.properties, id: `${runKey(record)}:${f.properties.fid}`, run: runKey(record) } })));
   if (!feats.length) return;
   const site = record.features.find((f) => f.properties.role === "site");
   moveMap().fitBounds(turf.bbox(turf.featureCollection([...feats, site])), { padding: fitPadding(), maxZoom: 14 });

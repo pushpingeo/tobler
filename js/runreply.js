@@ -203,7 +203,9 @@ export function finishTurn(screening, { cards = false } = {}) {
     if (!out || typeof out !== "object") return null;
     if (name === "screen_site" || name === "run_study") {
       if (out.run) {
-        const rec = screening?.runs?.get(out.run);
+        // A run just made has a number no other held screen has (the session counts past every one), so its number
+        // alone finds it (js/runkey.js: the session holds screens by site and number).
+        const rec = screening?.resolve ? screening.resolve(out.run).record : screening?.runs?.get(out.run);
         return rec ? (cards ? { text: runReply(rec), shown: runShown(rec) } : runReply(rec)) : null;
       }
       // Couldn't run here (offshore, a point for an area budget, no such study): code already wrote why.

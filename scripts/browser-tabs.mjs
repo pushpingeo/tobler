@@ -362,18 +362,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // 7. Re-run from the tab: R2 beside R1; the picker lists both and picks R1.
   await page.click('#tabview [data-op="tab-rerun"]');
-  await page.waitForFunction(() => window.__ws.runs.has("R2") && !document.querySelector("#ask.busy"), null, { timeout: 30000 });
+  await page.waitForFunction(() => [...window.__ws.runs.values()].some((e) => e.record.tobler_run.id === "R2") && !document.querySelector("#ask.busy"), null, { timeout: 30000 });
   t = await tabs();
   check(t.current === "map", `${label}: the tab's re-run goes back to the map to show it running (${t.current})`);
   await page.click('#tabs [data-tab="report"]');
   await page.waitForSelector("#tabview .tv-pick", { timeout: 5000 }).catch(() => {});
-  const pick = await page.evaluate(() => [...document.querySelectorAll("#tabview .tv-pick option")].map((o) => `${o.value}${o.selected ? "*" : ""}`));
+  const pick = await page.evaluate(() => [...document.querySelectorAll("#tabview .tv-pick option")].map((o) => `${o.textContent.split(" ")[0]}${o.selected ? "*" : ""}`));
   check(pick.join() === "R1,R2*", `${label}: two screens of the site: a picker, on the newest (${pick.join()})`);
-  await page.selectOption("#tabview .tv-pick", "R1");
-  await page.waitForFunction(() => window.__toblerTabs.state().shown === "R1", null, { timeout: 5000 }).catch(() => {});
+  await page.selectOption("#tabview .tv-pick", { index: 0 });
+  await page.waitForFunction(() => window.__toblerTabs.state().shownId === "R1", null, { timeout: 5000 }).catch(() => {});
   const f3 = await (await page.$("#tabview .tv-report")).contentFrame();
   await f3.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
-  const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shown, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
+  const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shownId, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
   const r1in = await f3.evaluate(() => document.querySelector(".meta")?.textContent || "");
   check(r1.onMap === "R1" && /run R1/.test(r1in) && /^Replaced by R2/.test(r1.replaced), `${label}: choosing R1 puts it on the map and in the tab, which says it was replaced (${r1in.slice(-30)}; ${r1.replaced.slice(0, 40)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-5-picker.png` });
@@ -424,12 +424,50 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(400);
   t = await tabs();
   const focus = await page.evaluate(() => [...window.__ws.places?.values?.() || []].length ? document.querySelector(".active h2 .name")?.textContent || "" : document.querySelector(".active h2 .name")?.textContent || "");
-  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && /^R\d$/.test(t.shown || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shown}; ${focus})`);
+  check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && /^R\d$/.test(t.shownId || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shownId}; ${focus})`);
   await page.evaluate(() => document.getElementById("key-clear")?.click());
   await page.waitForTimeout(300);
   t = await tabs();
   check(t.stripHidden && t.visible.join() === "map", `${label}: Clear on the key leaves only Map (${t.visible.join()})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-7-back.png` });
+
+  // 12. Two sites each with an R1 (the working set, 19 Dec: every browser project starts at R1). A copy of Area 1's R1,
+  // made for Area 2 at another time, is put on the page as Area 2's R1. Both are held; choosing Area 2's card shows Area
+  // 2's screen in the tabs, and its Report is Area 2's; Area 1's card still shows Area 1's.
+  const two = await page.evaluate(() => {
+    const W = window.__ws;
+    const a2 = [...W.places.values()].find((p) => p.name === "Area 2");
+    const r1 = [...W.runs.values()].find((e) => e.record.tobler_run.id === "R1" && e.record.tobler_run.place_id !== a2.id);
+    const copy = structuredClone(r1.record);
+    Object.assign(copy.tobler_run, { place_id: a2.id, started_at: "2026-12-19T13:00:00.000Z", replaced_by: undefined, replaces: undefined });
+    copy.tobler_run.site.name = "Area 2";
+    W.host.screening.restore(copy);
+    W.fns.showRun(copy);
+    const ones = [...W.runs.values()].filter((e) => e.record.tobler_run.id === "R1");
+    return { held: ones.length, places: ones.map((e) => e.record.tobler_run.site.name).sort().join(","), cards: document.querySelectorAll('.run[data-run]').length };
+  });
+  check(two.held === 2 && two.places === "Area 1,Area 2", `${label}: two R1s, one of each site, are both held on the page (${JSON.stringify(two)})`);
+  await raise();
+  await page.evaluate(() => [...document.querySelectorAll('.run [data-op="show"]')].at(-1).click());
+  await page.waitForTimeout(400);
+  const focus2 = await page.evaluate(() => document.querySelector(".active h2 .name")?.textContent || "");
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 5000 });
+  const rf = page.frames().find((f) => /report\.html/.test(f.url()));
+  await rf?.waitForFunction(() => window.__report?.ready, null, { timeout: 30000 }).catch(() => {});
+  const rep2 = rf ? await rf.evaluate(() => ({ site: window.__report?.record?.tobler_run?.site?.name || document.querySelector("h1, .site-name")?.textContent || "", id: window.__report?.record?.tobler_run?.id || "" })) : {};
+  const head2 = await page.evaluate(() => document.querySelector("#tabview .tv-head")?.textContent || "");
+  check(focus2 === "Area 2" && /R1/.test(head2) && /Area 2/.test(head2) && (!rep2.site || /Area 2/.test(rep2.site)),
+    `${label}: choosing Area 2's R1 brings Area 2 into focus and the tabs show Area 2's R1, not Area 1's (${focus2}; head ${head2.slice(0, 50)}; report ${JSON.stringify(rep2)})`);
+  await page.click('#tabs [data-tab="map"]');
+  await raise();
+  const early = await page.evaluate(() => document.querySelectorAll(".run.interim").length);
+  await page.evaluate(() => { const c = [...document.querySelectorAll(".run:not(.interim)")].find((x) => x.querySelector(".site")?.textContent === "Area 1" && x.dataset.run === "R1"); c?.querySelector('[data-op="show"]').click(); });
+  await page.waitForTimeout(400);
+  const focus1 = await page.evaluate(() => ({ name: document.querySelector(".active h2 .name")?.textContent || "", focusName: null, shownId: window.__toblerTabs.state().shownId, findings: window.__ws.map.getSource("findings")?._data?.features?.length ?? null }));
+  t = await tabs();
+  check(focus1.name === "Area 1" && focus1.shownId === "R1" && !t.stripHidden, `${label}: Area 1's R1 card still brings Area 1's own R1 back (${JSON.stringify(focus1)})`);
+  check(early === 0, `${label}: every early card was replaced by its finished screen, none left behind (${early})`);
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;

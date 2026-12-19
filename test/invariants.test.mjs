@@ -261,6 +261,12 @@ await test("I14 one measurer: only js/measure.js measures, on the WGS 84 ellipso
   assert.deepEqual(earth, [], `an Earth radius or degree factor outside js/measure.js: ${earth.join(", ")}`);
 });
 
+await test("I13 joins by id: a screen's page key (site and number) is built and read only by js/runkey.js (the working set, 19 Dec)", () => {
+  // Nothing else holds the key's separator, so nothing else can build a key by hand or split one back into its parts
+  // (architect, 19 Dec: a key parsed elsewhere is what you'd undo in six months).
+  const hits = files.filter((f) => /^(js|mcp)\/.*\.(m?js)$/.test(f) && f !== "js/runkey.js" && /\u241F|\\u241F/i.test(read(f)));
+  assert.deepEqual(hits, [], `the run key's separator outside js/runkey.js: ${hits.join(", ")}`);
+});
 await test("I15 one owner for fetched layers: no fetch_features call outside js/nativefeatures.js (phase B, 12 Dec 2026)", () => {
   // Every layer read from the atlas is read in its own coordinates and taken to WGS 84 by Tobler through one owner, so
   // no caller keeps a copy the publisher's server shifted beside one Tobler shifted (claude/phase-b-native-design).

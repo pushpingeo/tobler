@@ -297,13 +297,13 @@ export function placeToolDefs(skills) {
     },
     {
       name: "get_run",
-      description: "Details of a screening run (R1, R2…; leave out for the latest): flags with their evidence, what was checked and the gaps. For follow-up questions about a screen; don't re-run to answer them.",
-      input_schema: { type: "object", properties: { run: { type: "string" } } },
+      description: "Details of a screening run (R1, R2…; leave out for the latest): flags with their evidence, what was checked and the gaps. For follow-up questions about a screen; don't re-run to answer them. Two open sites can each have an R1: name the site when the person did, or when Tobler asks which.",
+      input_schema: { type: "object", properties: { run: { type: "string" }, site: { type: "string", description: "The site the run is of (its name), when more than one open site could have that run" } } },
     },
     {
       name: "bring_in_layers",
       description: "After a screen or study, Tobler may offer atlas layers for what wasn't checked (the project summary lists them with ids L1, L2… under the run). When the person says yes to some or all of them, bring them in: each is fetched for the run's site, held to the run's distances, and put on the map with its source. An empty list means the person said no. Only for layers on offer, and only when the person has answered the offer; Tobler writes the reply.",
-      input_schema: { type: "object", properties: { run: { type: "string", description: "The run the layers were offered for, e.g. R1" }, layers: { type: "array", items: { type: "string" }, description: "Offer ids (L1, L2…), or [\"all\"]; [] to decline" } }, required: ["run", "layers"] },
+      input_schema: { type: "object", properties: { run: { type: "string", description: "The run the layers were offered for, e.g. R1" }, site: { type: "string", description: "The site the run is of (its name), when more than one open site has that run" }, layers: { type: "array", items: { type: "string" }, description: "Offer ids (L1, L2…), or [\"all\"]; [] to decline" } }, required: ["run", "layers"] },
     },
     {
       name: "show_on_map",
@@ -1275,10 +1275,12 @@ export function createPlaceTools(host) {
   };
   // Layers offered after a run (js/bringin.js): fetched with get_data for the run's place, so they keep their source,
   // licence and date and go on the map as findings. The record keeps what came in (run.added).
-  run.bring_in_layers = async ({ run: id, layers }) => {
+  run.bring_in_layers = async ({ run: id, site = null, layers }) => {
     if (!host.screening?.runs) return { not_available: "Screening isn't connected here." };
-    const key = String(id || "").trim().toUpperCase();
-    const rec = host.screening.runs.get(key);
+    // It changes a record, so the run must be clear: one match, or the site named (js/runkey.js; the working set, 19 Dec).
+    const found = host.screening.resolve ? host.screening.resolve(id, { site, write: true }) : { record: host.screening.runs.get(String(id || "").trim().toUpperCase()) };
+    if (found.error) throw new Error(found.error);
+    const rec = found.record;
     if (!rec) throw new Error(`No run called "${id}".`);
     const r = rec.tobler_run;
     const p = (r.place_id != null && host.places().find((x) => x.id === r.place_id)) || host.findPlace(r.site.name);
@@ -1289,9 +1291,9 @@ export function createPlaceTools(host) {
     host.onRunChanged?.(rec);
     return out;
   };
-  run.get_run = async ({ run: id }) => {
+  run.get_run = async ({ run: id, site = null }) => {
     if (!host.screening) return { not_available: "Screening isn't connected here." };
-    return host.screening.getRun(id);
+    return host.screening.getRun(id, { site });
   };
 
   return {

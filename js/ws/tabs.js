@@ -18,8 +18,9 @@
 // lowest height (the text box still showing) and can be raised over the view as over the map.
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
+import { runKey, siblingKey } from "../runkey.js";
 import { W, $, runs, places } from "./state.js";
-import { placeByName } from "./places.js";
+import { placeNamed } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
 import { outOfDateText } from "../outofdate.js";
@@ -53,10 +54,10 @@ async function pageUrl(entry, { embed = false, page = "report" } = {}) {
 
 // The site in focus (the one the chat is about: a new site, or the card last chosen) and the run on the map. A re-run
 // still being judged (W.interim) is passed in so its site's last screen stays in the tabs meanwhile.
-const focusPlace = () => (W.focusName ? placeByName(W.focusName) : null);
+const focusPlace = () => (W.focusName ? placeNamed(W.focusName) : null);
 function entryNow() {
   const entries = [...runs.values()];
-  if (W.interim?.record && !runs.has(W.interim.record.tobler_run.id)) entries.push(W.interim);
+  if (W.interim?.record && !runs.has(runKey(W.interim.record))) entries.push(W.interim);
   return runForTabs(entries, W.shownRun, focusPlace()?.id ?? null);
 }
 
@@ -85,7 +86,7 @@ export function paintTabs() {
     note(`${was} closed: ${entry ? "this screen has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose a screen of ${site.name} to see its ${was.toLowerCase()}` : "there's no screen to show any more"}.`);
     return;
   }
-  T.shown = entry ? entry.record.tobler_run.id : null;
+  T.shown = entry ? runKey(entry.record) : null;
   if (T.current !== "map") paintView(entry);
 }
 
@@ -102,7 +103,7 @@ function paintHead(entry) {
     for (const e of same) {
       const x = e.record.tobler_run;
       const o = el("option", `${x.id} · ${x.study?.label || x.site?.asset_label || "screen"} · ${new Date(x.finished_at).toLocaleDateString([], { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
-      o.value = x.id; o.selected = x.id === r.id;
+      o.value = runKey(e.record); o.selected = e === entry;
       pick.append(o);
     }
     pick.addEventListener("change", () => showRunFor(pick.value));
@@ -164,9 +165,9 @@ function paintHead(entry) {
     const od = el("p", null, "tv-outdated");
     od.setAttribute("role", "status");
     od.append(el("span", U.localise(outOfDateText(entry.change, { replacedBy: r.replaced_by }))));
-    if (r.replaced_by && runs.has(r.replaced_by)) {
+    if (r.replaced_by && runs.has(siblingKey(entry.record, r.replaced_by))) {
       const go = el("button", `Show ${r.replaced_by}`, "chip"); go.type = "button";
-      go.addEventListener("click", () => showRunFor(r.replaced_by));
+      go.addEventListener("click", () => showRunFor(siblingKey(entry.record, r.replaced_by)));
       od.append(go);
     } else if (!entry.change?.deleted) {
       const again = el("button", "Re-run on the edited site", "chip primary"); again.type = "button"; again.dataset.op = "tab-rerun";
@@ -211,8 +212,8 @@ async function paintView(entry) {
 }
 
 // Put a run on the map (the views follow the run on the map), without moving to the Map tab.
-function showRunFor(id) {
-  const e = runs.get(id);
+function showRunFor(key) {
+  const e = runs.get(key);
   if (!e) return;
   if (!e.card) { openHeld(e).then(() => paintTabs()); return; } // held (slim-first): its full record first
   showRunOnMap(e.record);
@@ -264,8 +265,8 @@ async function share() {
 }
 
 /** Open a tab, optionally on a run (the run card's Report button). */
-export async function openTab(id, runId = null) {
-  if (runId && runs.has(runId)) chooseRun(runs.get(runId).record);
+export async function openTab(id, runKeyWanted = null) {
+  if (runKeyWanted && runs.has(runKeyWanted)) chooseRun(runs.get(runKeyWanted).record);
   choose(id);
 }
 
@@ -306,7 +307,7 @@ export function initTabs() {
   // The embedded report asks for the run's whole record by the link's run (js/runsource.js fromWorkspace).
   // A held screen (slim-first) isn't offered: its record here is slim, so the page reads the full one from the account.
   window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && sameRun(e.record, linked)) return e.record; return null; };
-  window.__toblerTabs = { state: () => ({ ...T, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab,
+  window.__toblerTabs = { state: () => ({ ...T, shownId: T.shown ? runs.get(T.shown)?.record.tobler_run.id ?? null : null, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab,
     // The figures page inside its tab says how its drawing is going here, under the head (js/seriespage.js).
     status: (from, text, error = false) => { if (T.current === from) say(text, error); } };
   paintTabs();

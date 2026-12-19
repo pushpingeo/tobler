@@ -33,7 +33,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "8649250fa74b",
+        "test/invariants.test.mjs": "fd9d94321b54",
         "js/run/trace.js#traceResult": "9c65c4673653",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -222,7 +222,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "cd2f8d508a64",
+        "CLAUDE.md": "07bd3b8d80d6",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -253,7 +253,7 @@
         "catalogue/readers.json#default": "c891f35ea89e",
         "catalogue/readers.json#fallback": "30a0924a3360",
         "catalogue/pins.json#read": "36e0b7062f77",
-        "test/invariants.test.mjs": "8649250fa74b",
+        "test/invariants.test.mjs": "fd9d94321b54",
         "package.json#scripts": "3a70a9b4d6d4"
       },
       "reviewed": "2026-12-19"

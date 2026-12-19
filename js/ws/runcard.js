@@ -1,5 +1,6 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
+import { runKey, runKeyOf } from "../runkey.js";
 import { markStates, setMarked } from "../statebadge.js";
 import { paintTabs, openTab } from "./tabs.js";
 import * as turf from "../vendor/turf.js";
@@ -57,7 +58,7 @@ function treeModel() {
   const runOf = (e) => {
     const r = e.record.tobler_run;
     return { id: r.id, time: new Date(r.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === r.id };
+      flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
   };
   const all = [...runs.values()].reverse();
   // A suggestion the person hasn't taken up isn't a site yet, unless it's been screened.
@@ -110,7 +111,7 @@ export function paintTree() {
 export function holdRun(record) {
   const r = record.tobler_run;
   const siteF = record.features.find((f) => f.properties.role === "site");
-  runs.set(r.id, { record, card: null, held: true, km: r.assessed_within_km, area: isArea(siteF) });
+  runs.set(runKey(record), { record, card: null, held: true, km: r.assessed_within_km, area: isArea(siteF) });
   queueMicrotask(paintTree);
 }
 // A held screen made full by something else (a re-run of its place): the session gets it; its card waits to be picked.
@@ -128,7 +129,7 @@ export async function openHeld(entry) {
     try {
       const full = isSlim(entry.record) ? await fullRun(entry.record) : entry.record;
       upgradeHeld(entry, full);
-      runs.delete(full.tobler_run.id); // showRun puts it back, with its card, as the newest
+      runs.delete(runKey(full)); // showRun puts it back, with its card, as the newest
       showRun(full);
       activity("");
     } catch (e) {
@@ -152,13 +153,15 @@ export function showRun(record, { interim = false } = {}) {
   const card = $("run-card").content.firstElementChild.cloneNode(true);
   wireFold(card);
   const r = record.tobler_run;
-  const early = !interim ? $("conversation").querySelector(`.run.interim[data-run="${CSS.escape(r.id)}"]`) : null;
+  const key = runKey(record);
+  const early = !interim ? $("conversation").querySelector(`.run.interim[data-key="${CSS.escape(key)}"]`) : null;
   if (interim) card.classList.add("interim");
   const siteF = record.features.find((f) => f.properties.role === "site");
   const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF) };
   // An early card isn't a run yet: it joins the project's runs when the finished one replaces it.
-  if (!interim) { runs.set(r.id, entry); queueMicrotask(paintTree); }
-  card.dataset.run = r.id;
+  if (!interim) { runs.set(key, entry); queueMicrotask(paintTree); }
+  card.dataset.run = r.id; // the number people read; data-key is the page's (js/runkey.js)
+  card.dataset.key = key;
   paintAdded(entry);
   card.querySelector(".site").textContent = r.site.name;
   // NL, AU and the US are experimental (H1): the one line, from js/countryconfig.js, as the report and MCP say it.
@@ -213,7 +216,7 @@ export function showRun(record, { interim = false } = {}) {
     slider.value = String(stepOf(km));
     paintReach(entry);
     // The slider always works on the map: a run that isn't the one shown is put there first (the scope buttons did).
-    if (W.shownRun !== r.id) showRunOnMap(record, { fit: false });
+    if (W.shownRun !== runKey(record)) showRunOnMap(record, { fit: false });
     else { W.findingLimit = km; drawFindings(); paintMask(); chooseRun(record); }
   };
   slider.addEventListener("input", () => setKm(steps[+slider.value] ?? 0));
@@ -239,11 +242,11 @@ export function showRun(record, { interim = false } = {}) {
       await reassess({ record, km: entry.km, skill: screenSkill(), callClaude });
       // Its tokens, in a turn's shape (the session log had none for a re-assessment; found 13 Dec).
       const usage = { input_tokens: (r.usage?.input_tokens || 0) - (u0.input_tokens || 0), output_tokens: (r.usage?.output_tokens || 0) - (u0.output_tokens || 0) };
-      const done = { at: new Date().toISOString(), reassess: r.id, within_km: entry.km, ms: Date.now() - t0, flags: r.flags.length, usage };
+      const done = { at: new Date().toISOString(), reassess: r.id, place: r.place_id ?? null, within_km: entry.km, ms: Date.now() - t0, flags: r.flags.length, usage };
       sessionLog.push(done);
       sharer.share(done);
       paintRun(entry);
-      if (W.shownRun === r.id) showRunOnMap(record, { fit: false });
+      if (W.shownRun === runKey(record)) showRunOnMap(record, { fit: false });
     } catch (err) {
       btn.textContent = was;
       const pr = card.querySelector(".problem"); pr.hidden = false;
@@ -257,8 +260,8 @@ export function showRun(record, { interim = false } = {}) {
   // The report opens in the Report tab beside the map (the shell's tabs, 18 Dec; js/ws/tabs.js), on this run. Its own
   // page, for printing on a phone or keeping open, is the tab's "Open as a page".
   card.querySelector('[data-op="report"]').addEventListener("click", () => {
-    openTab("report", r.id);
-    sessionLog.push({ at: new Date().toISOString(), report: r.id, in: "tab" });
+    openTab("report", runKey(record));
+    sessionLog.push({ at: new Date().toISOString(), report: r.id, place: r.place_id ?? null, in: "tab" });
   });
   // The map series and the data download open from the report's toolbar, not the card (Rob, 29 Nov): one way out
   // of the chat. Copy share link is the card's only other button, an icon (More had nothing else left in it). The report's pages carry
@@ -272,7 +275,7 @@ export function showRun(record, { interim = false } = {}) {
       if (s.tooLong) { shareNote.textContent = "This run is too big to share as a link. Use Report and save it as a PDF instead."; return; }
       // On tobler-web the run is stored and a short link copied (B5); elsewhere, or if that fails, the long link.
       const c = await copyRunLink(s.url, s.code, { record: entry.record });
-      sessionLog.push({ at: new Date().toISOString(), share: r.id, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
+      sessionLog.push({ at: new Date().toISOString(), share: r.id, place: r.place_id ?? null, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
       if (c.how === "shown") { showLinkToCopy(shareNote, c.link); return; }
       shareNote.textContent = c.stored
         ? "Link copied. It opens this run's report. The run is kept on Tobler's server for 90 days, and anyone with the link can open it."
@@ -294,7 +297,7 @@ export function showRun(record, { interim = false } = {}) {
   if (interim) return;
   // Its findings may already be on the map from before the judgement (ws/progress.js showInterim): then the view the
   // person has moved to in the meantime is left alone.
-  showRunOnMap(record, { fit: W.interim?.record.tobler_run.id !== r.id, keepFocus: true });
+  showRunOnMap(record, { fit: !W.interim || runKey(W.interim.record) !== runKey(record), keepFocus: true });
   // Older cards step back when a run lands (the cold UX review, 1 Dec; Rob: yes): the place's earlier run cards and
   // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
   for (const e of runs.values()) if (e !== entry && e.card && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
@@ -357,7 +360,7 @@ async function rerun(entry) {
   reply.append(el("p", `Screening ${place.name} again on its edited outline (${entry.change?.text || "changed"}), with the same settings as ${r.id}.`));
   entry.card.after(reply);
   W.pendingReply = reply;
-  const turnLog = { at: new Date().toISOString(), rerun: r.id, change: entry.change?.text || "", events: [] };
+  const turnLog = { at: new Date().toISOString(), rerun: r.id, place: r.place_id ?? null, change: entry.change?.text || "", events: [] };
   sessionLog.push(turnLog);
   W.runLog = turnLog; W.runSteps = null;
   try {
@@ -366,7 +369,7 @@ async function rerun(entry) {
     const studyEntry = r.study ? (W.profile?.skills_offered || []).find((x) => x.id === r.study.id) : null;
     const head = studyEntry ? await host.screening.study(studyEntry, place, { ...(r.inputs || {}), replaces: r.id }) : await host.screening.screen(input, place);
     // The same reply as any run, written from the record, with what changed from the run it replaces (25 Nov).
-    const rec = runs.get(head.run)?.record;
+    const rec = runs.get(runKeyOf(place.id, head.run))?.record;
     const text = rec ? runReply(rec) : `${head.run || "The re-run"} didn't return a run.`;
     const shown = rec ? runShown(rec) : text;
     if (shown) reply.replaceChildren(renderText(shown)); else reply.remove();
@@ -585,7 +588,7 @@ export function paintRun(entry) {
           };
           line.addEventListener("click", toggle);
           line.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-          item.append(featureList(feats.map((f) => ({ ...f, id: f.fid ? `${r.id}:${f.fid}` : null })), { record, label: c.label }));
+          item.append(featureList(feats.map((f) => ({ ...f, run: runKey(record), id: f.fid ? `${runKey(record)}:${f.fid}` : null })), { record, label: c.label }));
           item.dataset.check = c.id;
         }
         return item;

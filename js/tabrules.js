@@ -3,6 +3,8 @@
 // show, decided here and nowhere else. No DOM; js/ws/tabs.js draws them.
 import { canBrief } from "./briefable.js";
 
+import { runKey } from "./runkey.js";
+
 export const TABS = [
   { id: "map", label: "Map", short: "Map" },
   { id: "report", label: "Report", short: "Report" },
@@ -46,9 +48,10 @@ export function tabsFor(record, { pinned = 0 } = {}) {
  * chosen): no run, so only Map shows. There is no "newest run of any site": that kept the last site's report up while
  * a new site was being drawn. entries: the page's runs, oldest first.
  */
-export function runForTabs(entries, shownId = null, focusPlaceId = null) {
-  if (shownId == null) return null;
-  const any = [...entries].find((e) => e.record.tobler_run.id === shownId);
+export function runForTabs(entries, shownKey = null, focusPlaceId = null) {
+  if (shownKey == null) return null;
+  // The run on the map by its key (js/runkey.js: site and number), so two sites' R1s are never taken for each other.
+  const any = [...entries].find((e) => runKey(e.record) === shownKey);
   if (!any) return null;
   const place = any.record.tobler_run.place_id;
   if (focusPlaceId != null && place != null && place !== focusPlaceId) return null;
@@ -70,5 +73,5 @@ export function runsOfPlace(entries, entry) {
 export function viewKey(entry) {
   if (!entry) return "";
   const r = entry.record.tobler_run;
-  return [r.id, r.finished_at, r.flags.length, r.reassessed_at || "", r.assessed_within_km ?? "", entry.outdatedState || "", r.replaced_by || ""].join("|");
+  return [runKey(entry.record), r.finished_at, r.flags.length, r.reassessed_at || "", r.assessed_within_km ?? "", entry.outdatedState || "", r.replaced_by || ""].join("|");
 }

@@ -241,7 +241,12 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    `test/joins.test.mjs`; "on the site" and a distance against a reach in `invariants.test.mjs` I13, 14 Dec, with
    `withinReach` in `js/reach.js` the one comparison). How a feature sits against the site (on, crosses, adjacent, distance) is decided only by
    `js/relation.js`, with distances rounded for display only; a check's reach only by `js/reach.js`; outputs join by
-   entity or query id, never by dataset title.
+   entity or query id, never by dataset title. **A screen on the page is known by its site and number** (the working
+   set, 19 Dec: two open sites can each have an R1): `js/runkey.js` builds the key (`runKey`), resolves a number the
+   model or a person names (`resolveRun`, one match, the site named, or the focus for reads; never the newest of any
+   site) and tells a version from a clash; the page's `runs`, `W.shownRun`, the session, findings ids and the tabs use
+   it, and nothing else builds or splits it (*tested*: I13's run key line, `test/runkey.test.mjs`). People still read
+   "R3 · Area 1"; links and stored records keep the number alone.
 14. **One owner for fetched layers** (Rob, 14 Dec, R21; *tested*: I15). Every layer read from the atlas's
    `fetch_features` is read through `js/nativefeatures.js` alone: in the publisher's own coordinates where it has
    them, taken to WGS 84 by Tobler's pipeline (invariant 1), so no caller keeps a copy the publisher's server shifted

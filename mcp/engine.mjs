@@ -246,7 +246,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       if (!record) throw new Error("The screen ended without a run.");
       const share = await shareCode(record);
       o.host.screening.restore?.(record);
-      const detail = withRelease(forHost(o.host.screening.getRun(record.tobler_run.id)), record);
+      const detail = withRelease(forHost(o.host.screening.getRun(record.tobler_run.id, { placeId: record.tobler_run.place_id ?? null })), record);
       return { result: detail, place: await describePlace(p), code: share.tooLong ? null : share.code, usage: record.tobler_run.usage || null,
         when: record.tobler_run.finished_at || null };
     }
@@ -264,7 +264,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       }
       const o = await open({ places: [] });
       o.host.screening.restore?.(record);
-      return { result: withRelease(forHost(o.host.screening.getRun(record.tobler_run.id)), record) };
+      return { result: withRelease(forHost(o.host.screening.getRun(record.tobler_run.id, { placeId: record.tobler_run.place_id ?? null })), record) };
     }
     if (name === "draw_view") return { result: await drawView(args, desk) };
     if (name === "map_layers") return { result: code ? runLayers(Object.assign(await decodeRun(code), { __run_id: args.run_id || null }), args.base || "") : deskLayers(desk, args.place) };

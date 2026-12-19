@@ -28,7 +28,7 @@ export const W = {
   runSteps: null, // and for "How I worked this out" (host)
   siteFile: null, // a site file being read: { file, card, panel, picked: Set of fids, width, layers, at, why } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
-  shownRun: null, // the id of the run on the map (map)
+  shownRun: null, // the key of the run on the map (js/runkey.js: its site and number; map)
   busy: false, // a turn is running (chat)
   pendingReply: null, // the reply being written; new cards go in above it (chat)
   lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)

@@ -339,7 +339,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }
   // Slim-first: the older screen came slim, is held without a card and is said; the request asked for slim.
   check(opens.some((r) => r.url === `${BASE}/places?open=1&slim=1`), `${label}: the page opens the account slim-first (?open=1&slim=1)`);
-  const heldNow = await page.evaluate(() => { const e = window.__ws.runs.get("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
+  const heldNow = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
   check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is under Sites and screens/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
     `${label}: the older screen arrives slim and is held without a card, and the note says where it is (${JSON.stringify(heldNow)})`);
   const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
@@ -351,7 +351,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; });
   await page.locator('#sitetree [data-run="R90"]').click();
   await page.waitForSelector('.run[data-run="R90"]', { timeout: 20000 }).catch(() => null);
-  const picked = await page.evaluate(() => { const e = window.__ws.runs.get("R90"); return { card: !!e?.card, shared: !!e?.record.tobler_run.shared, features: e?.record.features.length || 0, onMap: window.__ws.shownRun || null }; });
+  const picked = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { card: !!e?.card, shared: !!e?.record.tobler_run.shared, features: e?.record.features.length || 0, onMap: window.__ws.shownRun || null }; });
   check(picked.card && !picked.shared && picked.features === OLD_RUN.features.length && sent.some((r) => r.method === "GET" && r.url === `${BASE}/places/${oldId}/runs/${oldRun.hash}`),
     `${label}: picking the held screen fetches its full record and builds its card (${JSON.stringify(picked)})`);
   await page.waitForTimeout(1500);

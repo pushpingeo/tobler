@@ -4,6 +4,36 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026 (~15:00): screens known by site and number (the working set, step 2b; Rob ~13:00, architect ~13:30)
+
+- **Why:** run numbers (R1, R2…) count within one page load, and every browser project starts at R1. A working set
+  mixing sites from two projects, or an account with two moved-in projects, puts two R1s on the page, and the page's run
+  list, the map's findings, the tabs and the session all keyed by the number alone: one would overwrite the other.
+- **What:** `js/runkey.js` is the one owner. `runKey(record)` (site id + number, opaque, built only there; an invariants
+  line checks no other file holds its separator); `resolveRun` for a number the model or a person names: one match, the
+  site named, or the focus for reads, otherwise an error naming the candidates; never the newest of any site (the old
+  `getRun` fallback is gone); a write (`bring_in_layers`) needs one match or the site. `get_run` and `bring_in_layers`
+  take an optional `site`; the offer card's buttons pass it from code. `sameKeyKind`: the same screen saved again (same
+  start time) replaces its copy; two screens of one site given one number (two tabs at once) are a clash, said on
+  load, the first kept. The page's `runs`, `W.shownRun`, the session's map, findings ids (with `run` and `fid` as their
+  own properties, never parsed), the tabs and picker, cards (`data-key`; `data-run` stays the number people read),
+  the tree, the offer cards and `runreply` all use it. Session-log run entries carry the place id.
+- **Two gaps found while building, both fixed:** the early card drawn while the model judges had no site id until the
+  run finished, so it wasn't replaced by the finished card (now the session sets it on the interim record:
+  `ofPlace`); a slim copy from the account leaves out the site id (a share link's shape), so the page sets it back on its
+  own copy (never saved back). A counted name ("Area 1") matching two open sites is an error naming both
+  (`placeByName`); the page's own lookups use `placeNamed`, which never throws.
+- **Not done (said, not silent):** runs older than places (no site id) share one "-" bucket (the architect's
+  project-bucket idea needs the browser project id, which an account's runs don't have); a clash is caught on load,
+  not prevented at the time two tabs mint the same number.
+- **Tested:** `npm test` 137 of 137 with the private skills present (the MCP engine test ran); new
+  `test/runkey.test.mjs` (keys, version against clash, the resolver, a session holding two R1s); tabrules with a shared
+  number; `browser-tabs` 98 of 98 (two R1s on the page: each card shows its own site, the tabs and Report follow,
+  no early card left behind); `browser-signin` 118, `browser-run-card`, `browser-outofdate`, `browser-popups`,
+  `browser-checks-view`, `browser-keypan`, `browser-study`, `browser-budget`, `browser-cards`, `browser-ux`,
+  `browser-units`, `browser-cluster`, `browser-search-area`, `browser-mcp-map`. No answer changes (the run is the same;
+  only how the page finds it), confirmed by the replay gate after the push.
+
 ## 19 Dec 2026 (~12:30): the health review's small fixes, and Remove for a site's kept layers (Rob's yes ~12:00)
 
 - **Why:** the architect reviewer (Fable, cold eyes) read everything since the tabs (5401128..2089b6d), after several

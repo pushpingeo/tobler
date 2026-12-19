@@ -1,4 +1,5 @@
 // Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
+import { runKey, sameKeyKind } from "../runkey.js";
 import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, deleteProject } from "../projectstore.js";
 import { capFor, capWords } from "../browsercap.js";
 import { mergeLayers } from "../placelayers.js";
@@ -190,7 +191,13 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     // Slim-first (18 Dec): a screen the account sent slim is held without a card until it's picked (Sites and screens);
     // only the full ones, the screens the map shows, get their cards now.
     let held = 0;
+    const clashes = [];
     for (const record of saved.runs || []) {
+      // Two different screens of one site given the same number (made in two tabs or on two devices at once): the
+      // first is kept on the page and the second said, never overwritten (js/runkey.js; architect, 19 Dec). The same
+      // screen saved again (the same start time) replaces its older copy.
+      const had = runs.get(runKey(record));
+      if (had && had.record !== record && sameKeyKind(had.record, record) === "clash") { clashes.push(record); continue; }
       if (isSlim(record)) { host.screening.reserve(record.tobler_run.id); holdRun(record); held++; continue; }
       host.screening.restore(record);
       showRun(record);
@@ -213,6 +220,7 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
     note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier screen is" : `${held} earlier screens are`} under Sites and screens; pick one to open it.` : ""}`);
+    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two screens called ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still kept${project.account ? " in your account" : ""}.`);
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
     if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still kept, and its screens load" : "They're still kept, and their screens load"} as usual.`);
   } finally {

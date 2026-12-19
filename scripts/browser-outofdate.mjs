@@ -135,7 +135,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await open();
   const after = await page.evaluate(() => {
     const cards = [...document.querySelectorAll(".run")];
-    const r2 = window.__ws.runs.get("R2")?.record.tobler_run;
+    const r2 = window.__ws.runById("R2")?.record.tobler_run;
     return { ids: cards.map((c) => c.dataset.run), reply: [...document.querySelectorAll(".msg.analyst:not(.run)")].map((e) => e.textContent).find((t) => /Compared with R1/.test(t)) || "",
       r2: r2 && { replaces: r2.replaces, stage: r2.site.stage, asset: r2.site.asset_type, same: r2.place_geometry_at_run === JSON.stringify(window.__ws.places.values().next().value.feature.geometry) } };
   });

@@ -3,7 +3,7 @@
 // that says how many of each, opening into the tree. Built from plain data (js/workspace.js supplies it and the
 // clicks), so it can be tested without the map.
 //
-// model: [{ id, name, size, kind, runs: [{ id, time, flags, decision, outdated, replacedBy, shown }] }]
+// model: [{ id, name, size, kind, runs: [{ id, key, time, flags, decision, outdated, replacedBy, shown }] }] (key: the page's)
 // on: { site(id), run(id) }; project: { earlier: [{ id, name, updated_at, sites, screens }], onNew(), onOpen(id) }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -53,12 +53,13 @@ export function buildTree(model, on, { open = false, project = null } = {}) {
       const rb = document.createElement("button");
       rb.type = "button";
       rb.className = `run-row${line.stale ? " stale" : ""}${r.shown ? " shown" : ""}`;
-      rb.dataset.run = r.id;
+      rb.dataset.run = r.id; // the number people read
+      if (r.key) rb.dataset.key = r.key; // the page's key (js/runkey.js: site and number)
       if (r.shown) rb.setAttribute("aria-current", "true");
       rb.append(Object.assign(document.createElement("b"), { textContent: r.id }),
         Object.assign(document.createElement("span"), { className: "time", textContent: r.time }),
         Object.assign(document.createElement("span"), { className: "state", textContent: line.state }));
-      rb.addEventListener("click", () => on.run?.(r.id));
+      rb.addEventListener("click", () => on.run?.(r.key ?? r.id));
       rl.append(rb);
       runs.append(rl);
     }

@@ -24,12 +24,23 @@ import { siteChange } from "../outofdate.js";
 import { skillReady } from "../skillref.js";
 import { topicOf } from "../findings.js";
 import * as turf from "../vendor/turf.js";
+import { runKey, resolveRun } from "../runkey.js";
 
 // The screening service the conversation's screen_site and get_run tools call. table: catalogue/assets.json;
 // skill: the parsed NTR skill. onRun(record, place) shows the card; onEvent reports progress.
 // skillFor(name): another parsed skill, for studies (the profile's skills_offered names each study's skill).
 export function createScreening({ host, table, skill, skillFor = () => null, callClaude, model = "", onRun = () => {}, onEvent = () => {}, now }) {
+  // Screens held, by key (js/runkey.js: site and number; the working set, 19 Dec): two open sites can each have an R1.
   const runs = new Map();
+  const hold = (record) => runs.set(runKey(record), record);
+  // A screen named by the model or the person: one resolver for get_run, bring_in_layers and replaces (js/runkey.js).
+  const siteName = (id) => host.places?.().find((p) => p.id === id)?.name || "that site";
+  const placeIdOf = (site) => (site == null || site === "" ? null : (host.findPlace?.(site)?.id ?? `?${site}`));
+  const resolve = (name, { site = null, placeId = null, write = false } = {}) => {
+    const pid = placeId ?? placeIdOf(site);
+    if (typeof pid === "string" && pid.startsWith("?")) return { error: `No site called "${site}" is open.`, candidates: [] };
+    return resolveRun(runs.values(), name, { site: pid, focus: host.focusedPlaceId?.() ?? null, write, siteName });
+  };
   let n = 0;
   // The screen config (js/screenconfig.js) and the two older shapes code still reads from it.
   const config = () => configFor(host, table);
@@ -42,7 +53,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   // only the latest run of the same kind (before 19 Dec). Area budgets never read them (their workflow's broughtIn).
   const carried = (place) => layersForRun(place, [...runs.values()].filter((o) => place.id != null && o.tobler_run.place_id === place.id));
   const linkPrevious = (record, place, i, kind) => {
-    const old = (i.replaces ? runs.get(String(i.replaces).trim().toUpperCase()) : null)
+    const old = (i.replaces && place.id != null ? resolveRun(runs.values(), i.replaces, { site: place.id }).record : null)
       || [...runs.values()].reverse().find((o) => (o.tobler_run.kind || "ntr-screen") === kind && place.id != null && o.tobler_run.place_id === place.id && !o.tobler_run.replaced_by);
     if (!old || old === record) return;
     const ch = siteChange(old, place);
@@ -88,6 +99,15 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       if (!seen.has(k)) { const p = Promise.resolve().then(() => base(tool, args)); p.catch(() => seen.delete(k)); seen.set(k, p); }
       return seen.get(k);
     };
+  };
+  // The early record drawn while the model judges carries its site from the start (js/runkey.js keys screens by site
+  // and number; the place id was only set once the run finished, so the early card's key didn't match the finished one).
+  const ofPlace = (place, fn) => (ev) => {
+    if (ev?.type === "checks_done" && typeof ev.record === "function") {
+      const get = ev.record;
+      ev = { ...ev, record: async () => { const r = await get(); if (r?.tobler_run && r.tobler_run.place_id == null) r.tobler_run.place_id = place.id ?? null; return r; } };
+    }
+    return fn(ev);
   };
   const searchEarly = (atlas) => (ev) => {
     if (ev.type === "checks_done" && atlas) Promise.resolve().then(() => ev.record()).then((interim) => offerFor(interim, offerOpts(atlas))).catch(() => {});
@@ -181,7 +201,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     restore(record) {
       const id = record?.tobler_run?.id;
       if (!id) return;
-      runs.set(id, record);
+      hold(record);
       const k = +String(id).replace(/^R/, "");
       if (Number.isFinite(k) && k > n) n = k;
     },
@@ -196,7 +216,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         inside: i.extent === "inside" && /Polygon/.test(place.feature.geometry.type), wider_km: furthestFor(catalogue(), asset, said, null, { practice: config().practice, countries: d0.countries || [] }) });
       const atlas = rememberingAtlas();
       const record = await runScreening({
-        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent: searchEarly(atlas), ...(now ? { now } : {}), broughtIn: carried(place),
+        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, callClaude, model, runId: id, onEvent: ofPlace(place, searchEarly(atlas)), ...(now ? { now } : {}), broughtIn: carried(place),
         inputs: { asset_type: assetId || "other", asset_label: assetId ? tb.assets[assetId].label : planned || "site of unknown type", asset_assumed: assetId ? !!i.assumed : !planned,
           ...(planned ? { outside_profile: host.profile?.()?.wording?.outside || OUTSIDE_PROFILE } : {}),
           stage: i.stage || "", capacity_mw: site.capacity_mw, tip_height_m: site.tip_height_m, focus: i.focus || "", extent: i.extent === "inside" ? "inside" : "around",
@@ -212,7 +232,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       // or found here when the analyst screens a place again whose latest run is out of date.
       linkPrevious(record, place, i, "ntr-screen");
       await offer(record, atlas || host.atlas);
-      runs.set(id, record);
+      hold(record);
       onRun(record, place);
       return WORKFLOWS.screen.headline(record);
     },
@@ -233,7 +253,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const id = `R${++n}`;
       onEvent({ type: "screen_start", run: id, site: place.name, setting: "onshore", inside: false, wider_km: furthestFor(catalogue(), asset, said, entry, { practice: config().practice, countries: d0.countries || [] }), study: entry.id });
       const record = await runScreening({
-        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent, ...(now ? { now } : {}), broughtIn: carried(place),
+        host, site: { name: place.name, feature: place.feature, origin: place.origin }, asset, said, skill: sk, study: entry, callClaude, model, runId: id, onEvent: ofPlace(place, onEvent), ...(now ? { now } : {}), broughtIn: carried(place),
         inputs: { asset_type: "other", asset_label: entry.label.toLowerCase(), asset_assumed: false, stage: i.stage || "", focus: i.focus || "", extent: "around" },
       });
       record.tobler_run.place_id = place.id ?? null;
@@ -241,7 +261,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       record.tobler_run.inputs = { study: entry.id, focus: i.focus || "", ...(distancesFromInputs(i).length ? { distances: distancesFromInputs(i) } : {}) };
       linkPrevious(record, place, i, entry.id);
       await offer(record);
-      runs.set(id, record);
+      hold(record);
       onRun(record, place);
       return WORKFLOWS.study.headline(record);
     },
@@ -266,13 +286,19 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const keep = (v) => (Array.isArray(v) && v.length ? v : undefined);
       record.tobler_run.inputs = JSON.parse(JSON.stringify({ study: entry.id, asset_type: plan.asset_type, distances: keep(distancesFromInputs(i)), leave_out: keep(i.leave_out), as_soft: keep(i.as_soft) }));
       linkPrevious(record, place, i, entry.id);
-      runs.set(id, record);
+      hold(record);
       onRun(record, place);
       return WORKFLOWS.budget.headline(record);
     },
-    getRun(id) {
-      const rec = runs.get(String(id || "").trim().toUpperCase()) || [...runs.values()].at(-1);
-      if (!rec) throw new Error("No screening runs yet in this conversation.");
+    resolve,
+    /** Take a put-away site's screens out (the working set): they're kept where they live, not held here. */
+    forgetPlace(placeId) { for (const [k, r] of [...runs]) if (r.tobler_run.place_id === placeId) runs.delete(k); },
+    // No fallback to the newest screen of any site (architect, 19 Dec): with two sites open it would answer about the
+    // wrong one without saying so. Without a name: the site's latest, the focused site's, or a question.
+    getRun(id, { site = null, placeId = null } = {}) {
+      const found = resolve(id, { site, placeId });
+      if (found.error) throw new Error(found.error);
+      const rec = found.record;
       const r = rec.tobler_run;
       // Each kind's nearest per flag, grouped by the layer each piece of evidence came from (js/joins.js), for the MCP
       // reply (fault 58): a cited row by its query's layer; a cited check that read one layer, by that layer.

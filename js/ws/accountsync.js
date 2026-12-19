@@ -96,7 +96,9 @@ export async function restoreAccount({ full = null } = {}) {
       continue;
     }
     if (line.run && line.record && cur && line.run.place === cur.snap.id) {
-      if (line.run.slim) slimOf.set(line.record, { place: line.run.place, hash: line.run.hash });
+      // A slim copy is a share link's shape, which leaves out the site's id: the page's copy gets it back, so the screen is
+      // known by its site and number (js/runkey.js) like its full record. Never saved back (slim, above).
+      if (line.run.slim) { slimOf.set(line.record, { place: line.run.place, hash: line.run.hash }); if (line.record.tobler_run && line.record.tobler_run.place_id == null) line.record.tobler_run.place_id = line.run.place; }
       else T.runSent(line.record, line.run.hash);
       cur.runs.push(line.record);
     }
