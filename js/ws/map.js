@@ -722,7 +722,12 @@ function drawKey() {
     name.type = "button";
     name.append(document.createTextNode(`${t.label} `), Object.assign(document.createElement("span"), { className: "count", textContent: counts.get(k) }));
     name.setAttribute("aria-expanded", String(keyOpen === k));
-    name.addEventListener("click", () => { keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) setFocus(null); drawKey(); });
+    name.addEventListener("click", () => {
+      keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) setFocus(null); drawKey();
+      // Opening a topic whose findings are drawn behind the panel (or the sheet, or the tab strip) pans them into view;
+      // ones already in view leave the map still (Rob, 19 Dec ~09:39). Wide areas the site lies within are left out.
+      if (keyOpen === k) bringIntoView(shownNow().filter((f) => f.properties.theme === k && !f.properties.site_only && !f.properties.surrounds && !(+f.properties.area_km2 > BIG_AREA_KM2)));
+    });
     li.append(label, name);
     if (keyOpen === k) {
       const items = [...findings.values()].filter((f) => f.properties.theme === k && !f.properties.site_only)
@@ -1123,6 +1128,46 @@ export function fitTo(target, { maxZoom, instant = false, clear = null } = {}) {
   if (clear) for (const k of Object.keys(clear)) pad[k] = Math.max(pad[k], clear[k]);
   moveMap().fitBounds(turf.bbox(target), { padding: pad, maxZoom, ...(instant ? { duration: 0 } : {}) });
   return viewAfterMove(target, { clear });
+}
+// The part of the map a person can see: the canvas less the chat panel (beside it on a desktop, the sheet under it on
+// a phone) and the tab strip over its top, read from the elements as they are now, in the canvas's pixels. fitPadding's
+// fixed figures stay for fits (they also keep a margin round the key and controls); this is for "is it hidden?".
+export function visibleMapBox(margin = 24) {
+  const c = map.getCanvas().getBoundingClientRect();
+  let l = 0, t = 0, r = c.width, b = c.height;
+  const box = (id) => { const e = $(id); if (!e || e.hidden) return null; const x = e.getBoundingClientRect(); return x.width && x.height ? x : null; };
+  const panel = box("panel");
+  if (panel) {
+    // A panel nearly the map's width is the phone's sheet, covering the bottom; otherwise it covers the left.
+    if (panel.width >= c.width * 0.8) b = Math.min(b, panel.top - c.top);
+    else l = Math.max(l, panel.right - c.left);
+  }
+  const tabs = box("tabs");
+  if (tabs) t = Math.max(t, tabs.bottom - c.top);
+  l += margin; t += margin; r -= margin; b -= margin;
+  return { left: l, top: t, right: Math.max(r, l + 20), bottom: Math.max(b, t + 20) };
+}
+// Bring features into the visible part of the map only if they're hidden (behind the panel, the sheet or the tab
+// strip, or off the map): the least pan that shows them all, at the same zoom; zoomed out to fit only if they can't fit
+// at this zoom, never in. Already in view: nothing moves (Rob, 19 Dec ~09:39, the map key). Screen pixels only, for
+// display; nothing is measured on the ground. Returns what it did: "none", "pan" or "fit".
+export function bringIntoView(features) {
+  if (!map || !features?.length) return "none";
+  const bb = turf.bbox(turf.featureCollection(features));
+  const pts = [[bb[0], bb[1]], [bb[0], bb[3]], [bb[2], bb[1]], [bb[2], bb[3]]].map((p) => map.project(p));
+  const s = { left: Math.min(...pts.map((p) => p.x)), right: Math.max(...pts.map((p) => p.x)), top: Math.min(...pts.map((p) => p.y)), bottom: Math.max(...pts.map((p) => p.y)) };
+  const v = visibleMapBox();
+  if (s.left >= v.left && s.right <= v.right && s.top >= v.top && s.bottom <= v.bottom) return "none";
+  const timing = calm() ? { duration: 0 } : { duration: 500 };
+  if (s.right - s.left <= v.right - v.left && s.bottom - s.top <= v.bottom - v.top) {
+    const dx = s.left < v.left ? s.left - v.left : s.right > v.right ? s.right - v.right : 0;
+    const dy = s.top < v.top ? s.top - v.top : s.bottom > v.bottom ? s.bottom - v.bottom : 0;
+    moveMap().panBy([dx, dy], timing);
+    return "pan";
+  }
+  const c = map.getCanvas();
+  moveMap().fitBounds(bb, { padding: { left: v.left, top: v.top, right: c.clientWidth - v.right, bottom: c.clientHeight - v.bottom }, maxZoom: map.getZoom(), ...timing });
+  return "fit";
 }
 // Padding is never stored on the map (F96, 14 Dec). MapLibre keeps the padding given to flyTo or easeTo as the map's
 // own and then counts it again on top of the padding of every later fitBounds: once a point zoom had stored the panel's

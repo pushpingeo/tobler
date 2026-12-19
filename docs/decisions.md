@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the map key pans a topic out from behind the panel (Rob, ~09:39)
+
+- Opening a topic in the map key, when its findings are drawn behind the chat panel (on a phone, the sheet; the tab
+  strip too), pans the map so they show, at the same zoom; zoomed out to fit only when they can't fit at this zoom,
+  never in. Already in view: nothing moves. Wide areas the site lies within are left out. Instant with reduced motion.
+  `bringIntoView` and `visibleMapBox` in `ws/map.js`; the visible part is read from the panel's and strip's boxes, not
+  `fitPadding`'s fixed figures (which stay for fits). A row in the list already flew to its feature clear of the panel
+  and is unchanged; ticking a topic's box doesn't pan. Display only; no answer changes.
+- **Tested:** `browser-keypan` (new; desktop, phone, reduced motion: hidden pans, in view stays still, too wide fits;
+  fails on the old code), `browser-run-card`, `npm test`.
 ## 19 Dec 2026 (~10:00): one view head for all four tabs, and a Data page (Rob's yes ~09:05)
 
 - **The head** (`js/ws/tabs.js`): left the run and site, or the picker; right, in this order, Download data (Report,
