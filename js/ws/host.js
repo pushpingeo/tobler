@@ -19,7 +19,7 @@ import { progressEvent, stopProgress } from "./progress.js";
 import { showRun } from "./runcard.js";
 import { el, note, activity, paintExamples, said, traceLine, paintChips, offerSkills, showOffer, askAssetType } from "./chat.js";
 import { guardScreening } from "./accountsync.js";
-import { capMessage } from "./projects.js";
+import { capMessage, fillLayers } from "./projects.js";
 
 // ---- the host: what the analyst's tools can see and do -------------------------------------
 // What every screen reads (js/core.js): the catalogue files, the skills and the industry profile, loaded after start-up.
@@ -181,6 +181,7 @@ export function initHost() {
       // A screen's asset type is the place's; a study's isn't (the developable area has its own few types).
       if (site && r.site.asset_type && !r.study) site.assetType = r.site.asset_type;
       showRun(record);
+      fillLayers([record]); // what it carried in belongs to the site (step 2)
       if (r.offer?.items?.some((x) => x.state === "offered")) showOffer(record);
     },
     onEvent: (ev) => {

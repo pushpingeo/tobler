@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 19 Dec 2026: the shell, step 2, part 1: a place keeps its brought-in layers (Rob's answers, cards)
+
+- **The model** (`js/placelayers.js`, no DOM): `place.layers`, each `{ atlas_id, dataset, publisher, licence,
+  licence_full, licence_class, topic, for, kept, brought_at, from_run, removed_at? }`, taken from a run's `added` (not the
+  failed ones) and `brought_in`, merged by atlas id; a removed layer stays removed, so reading the same runs again
+  changes nothing. Readings stay on the runs: `layerRows(place, runs)` gives each layer its latest reading as values
+  (count, inside, capped, not_checked), for the Data tab to word through the statement. Saved with the place (browser
+  project `PLACE_KEYS`; the account's body already carried `layers`).
+- **When it's filled:** after a bring-in (`runChanged`), after a new run (what it carried), on opening (older places
+  get theirs once from their screens; signed in after the baseline, so the account is sent the list), and when a held
+  (slim) screen is opened (a slim record has no `added`; Rob's "filled once" is met by merging being idempotent).
+- **MCP:** `list_places` gives each place's live `layers` (dataset, publisher, licence, for, from_run, brought_at),
+  add-only.
+- **The Data tab's section** is the Tabs chat's (Rob's call): asked on their loose-ends item U10, reading `layerRows`.
+- **Not yet:** later screens reading the place's layers (Rob's yes to "every later screen"; on a branch through the
+  gate, his yes before merging); Remove in the page (`removeLayer` is there for the Tabs chat's section).
+- **Invariants test:** one line added to the allowed readers of `capped` (`js/placelayers.js a.capped`, a brought-in
+  layer's reading copied as a value), with Rob's yes (19 Dec, card).
+- **Tested:** `test/placelayers.test.mjs` (new), `npm test` 131 of 131 with the private skills (engine test run),
+  web tests; `browser-run-card` (new: a brought-in layer is on the site, marked with its run, and saved in the browser
+  project; desktop and phone), `browser-cap` 34 of 34 (new: an older site gets its layer once from its screen),
+  `browser-signin` 118 of 118 (new: a held screen's layer reaches the account once opened), `browser-tabs` 47 of 47.
+  **Not tested:** `list_places`' new field (the engine test passes but doesn't read it); a real account. No answer
+  changes: no run reads `place.layers` yet.
+
 ## 19 Dec 2026: signed out, at most 5 projects of 5 sites (H28; Rob 18 Dec ~21:35, yes 19 Dec)
 
 - **The rule** (`js/browsercap.js`, one owner): signed out, this browser keeps up to 5 projects of 5 sites each. At the

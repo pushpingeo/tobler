@@ -304,6 +304,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(rel.run === "local" && rel.about === "This is a local copy of Tobler.", `${label}: the run records the page's release, and settings' About names it (${JSON.stringify(rel)})`);
   check(await page.evaluate(() => window.__ws.host.screening.runs.get("R1").tobler_run.added?.[0]?.count === 2), `${label}: the wreck layer came in on the yes (2 features on the record)`);
   check(/^Brought in after the run \(1\)/.test(got.added) && /made without these/.test(got.added) && got.done, `${label}: the run card lists what came in, apart from the run's own evidence; the offer is closed (${got.added.slice(0, 80)})`);
+  // Step 2 (19 Dec): what came in belongs to the site: kept on the place, marked with the run, and saved with it.
+  const onPlace = await page.evaluate(() => { const pid = window.__ws.host.screening.runs.get("R1").tobler_run.place_id; return (window.__ws.places.get(pid)?.layers || []).map((l) => `${l.dataset}|${l.from_run}|${l.publisher}|${l.licence}`); });
+  check(onPlace.length === 1 && /^Worldwide wreck locations \(UK Hydrographic Office\)\|R1\|EMODnet Human Activities\|CC BY 4\.0$/.test(onPlace[0]), `${label}: the layer brought in is kept on the site, marked with the run (${onPlace.join("; ")})`);
+  await page.waitForTimeout(1200);
+  const saved = await page.evaluate(async () => { const S = await import("/js/projectstore.js"); const id = localStorage.getItem("tobler.project"); const pr = await S.loadProject(id); return (pr?.places || []).flatMap((x) => (x.layers || []).map((l) => l.dataset)); });
+  check(saved.includes("Worldwide wreck locations (UK Hydrographic Office)"), `${label}: the browser project keeps the site's layers (${saved.join(", ") || "none"})`);
   await page.screenshot({ path: `/tmp/ux-${label}-bring-in.png` });
   check(/^Next step: Agree crossing/.test(s.next), `${label}: a flag shows its next step (${s.next.slice(0, 40)})`);
   // Feedback (Rob, 22 Nov): thumbs and a "Something's wrong?" box on the run card and on the reply, each sent to the

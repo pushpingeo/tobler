@@ -30,7 +30,7 @@ import { buildTree } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
-import { project, saveSoon, newProject, openProject, removeProject } from "./projects.js";
+import { project, saveSoon, newProject, openProject, removeProject, fillLayers } from "./projects.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note } from "./chat.js";
@@ -117,6 +117,7 @@ export function upgradeHeld(entry, full) {
   if (!entry || entry.record === full) return;
   host.screening.restore(full);
   entry.record = full;
+  if (fillLayers([full])) saveSoon(); // its brought-in layers join its place (step 2)
 }
 whenFull(upgradeHeld);
 export async function openHeld(entry) {

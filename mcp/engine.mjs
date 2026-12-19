@@ -30,6 +30,7 @@ import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
 import * as M from "../js/measure.js";
 import { checkedRelease, LOCAL } from "../js/release.js";
+import { liveLayers, layersForMcp } from "../js/placelayers.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 // Which version the image is (H6, 14 Dec): mcp-deploy.yml writes mcp/release.json before the image is built
@@ -121,7 +122,9 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       // How the line's distances were measured (9 Dec: "nearest town Wimborne Minster, 4.6 km" beside measure's 2.41 km
       // to the same town read as two answers to one question; they are centre to centre and edge to edge).
       ...(d && (d.nearest_places?.[0] || d.coast_km != null) ? { where_measured: `Distances in "where" are from the site's centre${d.nearest_places?.[0] ? ", the town's to its centre point (GeoNames)" : ""}. For a distance from the site's edge, use measure.` } : {}),
-      ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}) };
+      ...(p.origin?.confidence ? { confidence: p.origin.confidence } : {}),
+      // The site's own layers (step 2, add-only; Rob, 19 Dec): what was brought in for it on the web.
+      ...(liveLayers(p).length ? { layers: layersForMcp(p) } : {}) };
   }
 
   // The person's own file (5 Dec, Rob's go: through MCP a person's file is read and measured by Tobler's server, used

@@ -1,6 +1,7 @@
 // Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
 import { saveProject, loadProject, listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, deleteProject } from "../projectstore.js";
 import { capFor, capWords } from "../browsercap.js";
+import { mergeLayers } from "../placelayers.js";
 import { $, store, places, counts, runs } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
@@ -51,6 +52,16 @@ function showCapCard(c, adding) {
   capCard = card;
   expandSheet();
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+/** A place's own layers (step 2, js/placelayers.js): merged from runs' brought-in layers, full records only (a slim
+ *  one has no `added`; it's merged when it's opened). Returns true if any place's list changed. */
+export function fillLayers(records) {
+  let changed = false;
+  for (const rec of records) {
+    if (!rec?.tobler_run || isSlim(rec)) continue;
+    if (mergeLayers(places.get(rec.tobler_run.place_id), rec)) changed = true;
+  }
+  return changed;
 }
 /** Delete a project kept in this browser (signed out; from Earlier projects, after a confirm). */
 export async function removeProject(id) {
@@ -126,6 +137,7 @@ async function restoreFromAccount() {
     const more = saved.total > saved.shown ? ` (the newest ${saved.shown} of ${saved.total})` : "";
     applyRestore(saved, { where: `from your account${more}` });
     baselineRestored();
+    if (fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
   } else paintTree();
   // The browser's copies of what was moved in leave once the account is read back (step 7), before the offer counts
   // what's still here.
@@ -169,7 +181,7 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
       const bad = addShape(snap.id, main, mode);
       if (bad) { notShown.push(`${snap.name || snap.alias || "a site"} (${bad.reason})`); continue; }
       const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });
-      Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom });
+      Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom, ...(snap.layers ? { layers: snap.layers } : {}) });
       paintStatus(p);
       refreshCard(p);
     }
@@ -204,6 +216,9 @@ function applyRestore(saved, { where = "kept in this browser" } = {}) {
   } finally {
     project.restoring = false;
   }
+  // Older places get their layers once from their screens (Rob, 19 Dec). Signed in, after the baseline (below), so the
+  // account is sent the filled list; signed out, the browser project keeps it at the next save.
+  if (!project.account && fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
   paintTree();
 }
 // A new project: the current one stays saved; the page starts again empty.

@@ -1,0 +1,46 @@
+// Step 2 (Rob, 19 Dec): a place keeps the layers brought in for it, filled once from older runs, marked with the run;
+// a removed layer stays removed; readings are values (a capped one is never "none"); MCP's view is add-only.
+import assert from "node:assert/strict";
+import { layersFromRun, mergeLayers, removeLayer, liveLayers, layerRows, layersForMcp } from "../js/placelayers.js";
+import { placeSnapshot } from "../js/projectstore.js";
+import { placeBody } from "../web/accounts/places.mjs";
+
+const run = (id, place, { added = [], brought_in = [], at = "2026-12-18T10:00:00Z" } = {}) =>
+  ({ type: "FeatureCollection", features: [], tobler_run: { id, place_id: place, started_at: at, finished_at: at, added, brought_in } });
+const lay = (aid, extra = {}) => ({ atlas_id: aid, dataset: `Layer ${aid}`, publisher: "Natural England", licence: "OGL v3", licence_class: "open", topic: "biodiversity", for: "ancient woodland", kept: { url: "https://x" }, checked_at: "2026-12-18T10:01:00Z", count: 3, inside: 1, ...extra });
+
+// From a run: its added layers (not the failed ones) and what it carried in, each marked with the run.
+const r1 = run("R1", "p1", { added: [lay("a"), lay("b", { not_checked: "HTTP 503" }), { dataset: "no id" }] });
+const got = layersFromRun(r1);
+assert.deepEqual(got.map((l) => l.atlas_id), ["a"]);
+assert.equal(got[0].from_run, "R1"); assert.equal(got[0].brought_at, "2026-12-18T10:01:00Z"); assert.equal(got[0].count, undefined, "a reading isn't a layer's property");
+const r2 = run("R2", "p1", { brought_in: [lay("a")], added: [lay("c")], at: "2026-12-19T09:00:00Z" });
+
+// Merging: once per layer, never across places, and a removal stays.
+const p = { id: "p1" };
+assert.ok(mergeLayers(p, r1)); assert.ok(mergeLayers(p, r2));
+assert.deepEqual(p.layers.map((l) => [l.atlas_id, l.from_run]), [["a", "R1"], ["c", "R2"]]);
+assert.equal(mergeLayers(p, r1), false, "reading the same runs again changes nothing");
+assert.equal(mergeLayers({ id: "other" }, r1), false, "another place's run isn't merged");
+assert.ok(removeLayer(p, "a", () => "2026-12-19T12:00:00Z"));
+assert.equal(mergeLayers(p, r1), false, "a removed layer isn't brought back by an old run");
+assert.deepEqual(liveLayers(p).map((l) => l.atlas_id), ["c"]);
+assert.equal(removeLayer(p, "a"), false);
+// A place with no runs' layers still gets an (empty) list once, so "filled" is recorded.
+const q = { id: "p2" }; mergeLayers(q, run("R3", "p2")); assert.deepEqual(q.layers, []);
+
+// Rows for the Data tab: the latest reading of each, as values; capped stays capped; removed last.
+const r4 = run("R4", "p1", { added: [lay("c", { capped: true, count: 500 })], at: "2026-12-19T15:00:00Z" });
+const rows = layerRows(p, [r1, r2, r4]);
+assert.deepEqual(rows.map((x) => x.atlas_id), ["c", "a"]);
+assert.deepEqual(rows[0].reading, { run: "R4", checked_at: "2026-12-18T10:01:00Z", count: 500, inside: 1, capped: true });
+assert.ok(rows[1].removed_at);
+const failed = layerRows({ id: "p1", layers: [{ atlas_id: "b" }] }, [r1])[0].reading;
+assert.equal(failed.not_checked, "HTTP 503"); assert.equal(failed.count, undefined, "a failed reading has no count, never 0");
+
+// It travels: the browser project and the account's place body both keep it.
+assert.deepEqual(placeSnapshot({ ...p, card: {} }).layers, JSON.parse(JSON.stringify(p.layers)));
+assert.deepEqual(placeBody(p).layers, p.layers);
+// MCP: live layers only, add-only fields.
+assert.deepEqual(layersForMcp(p), [{ dataset: "Layer c", publisher: "Natural England", licence: "OGL v3", for: "ancient woodland", from_run: "R2", brought_at: "2026-12-18T10:01:00Z" }]);
+console.log("placelayers: ok");

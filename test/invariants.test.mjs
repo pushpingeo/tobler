@@ -218,7 +218,8 @@ await test("the statement: \"capped\", \"partial\" and \"partly\" are read off a
     "js/developable.js o.partly": "the developable area's own open list", "js/developable.js r.partly": "a budget row: decides the bound, writes no words",
     "js/workflows/budget.js d.partly": "copies onto a budget row", "js/workflows/budget.js d?.partly": "copies onto a budget row",
     "js/workflows/budget.js r.partly": "a check's partly text, copied as given onto its budget row", "js/ws/runcard.js row.partly": "a budget row",
-    "js/industry.js r.partly": "decides an outage from a check, writes no words", "js/reportpage.js c.partly": "a report item, already in words from js/checks.js",
+    "js/industry.js r.partly": "decides an outage from a check, writes no words",
+    "js/placelayers.js a.capped": "a brought-in layer's reading, copied as a value for the Data tab, no words (Rob's yes, 19 Dec)", "js/reportpage.js c.partly": "a report item, already in words from js/checks.js",
   };
   const scope = [...pageCode, ...files.filter((f) => /^mcp\/[^/]+\.mjs$/.test(f))].filter((f) => !/^js\/vendor\//.test(f) && !["js/statement.js", "js/checks.js"].includes(f));
   const RE = /([A-Za-z_]+\??)\.(capped|partial|partly)\b(?!\s*=[^=])/g;

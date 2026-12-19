@@ -32,6 +32,15 @@ const square = (i) => { const x = r6(-3.6 + i * 0.02), y = 55.97; return { type:
 const snap = (id, i) => ({ id, name: `Site ${i}`, alias: `Area ${i}`, kind: "Area", feature: square(i), status: "accepted", origin: { method: "drawn" }, edits: [] });
 const proj = (id, n, t) => ({ id, name: `Project ${id}`, created_at: t, updated_at: t, places: Array.from({ length: n }, (_, i) => snap(`00000000-0000-4000-8000-${id.padStart(4, "0")}0000000${i}`, i + 1)), runs: [], counts: { Point: 0, Line: 0, Area: n } });
 
+// A real full record on project a's first site, with a layer brought in after it (step 2's fill from older screens).
+import { readFileSync } from "node:fs";
+const REC = (({ record, ...r }) => record || r)(JSON.parse(readFileSync(new URL("../test/fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8")));
+function withRun(pr) {
+  const rec = structuredClone(REC);
+  rec.tobler_run.id = "R7"; rec.tobler_run.place_id = pr.places[0].id;
+  rec.tobler_run.added = [{ atlas_id: "atlas-wrecks", dataset: "Worldwide wreck locations", publisher: "EMODnet", licence: "CC BY 4.0", licence_class: "open", topic: "heritage", for: "shipwrecks", checked_at: "2026-12-01T09:00:00Z", count: 2, inside: 0 }];
+  return { ...pr, runs: [rec] };
+}
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
   const ctx = await browser.newContext({ viewport });
@@ -59,7 +68,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await ready();
   const T = "2026-12-18T10:00:00.000Z";
   await page.evaluate(async ({ list }) => { const S = await import("/js/projectstore.js"); for (const p of list) await S.saveProject(p); localStorage.removeItem("tobler.project"); },
-    { list: [proj("a", 5, T), proj("b", 1, T), proj("c", 2, T), proj("d", 1, T), proj("e", 7, T)] });
+    { list: [withRun(proj("a", 5, T)), proj("b", 1, T), proj("c", 2, T), proj("d", 1, T), proj("e", 7, T)] });
   await page.reload();
   await ready();
   check(await drawMode() !== "polygon" && /keeps up to 5 projects of 5 sites each/.test(await cardText()) && /holds 5 projects already/.test(await cardText()) && /Nothing has been deleted/.test(await cardText()),
@@ -87,6 +96,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.reload();
   await ready();
   check(await page.evaluate(() => window.__ws.places.size) === 5, `${label}: a full project opens with its five sites`);
+  // Step 2: its screen brought a layer in before places kept them; on opening, the site gets it once, marked.
+  const filled = await page.evaluate(() => [...window.__ws.places.values()].flatMap((p) => (p.layers || []).map((l) => `${p.name}|${l.dataset}|${l.from_run}`)));
+  check(filled.join() === "Site 1|Worldwide wreck locations|R7", `${label}: an older site gets its brought-in layer once from its screen (${filled.join("; ") || "none"})`);
   check(await drawMode() !== "polygon" && /This project holds 5 sites, so no more can be added/.test(await cardText()) && !/start a new project/.test(await cardText()),
     `${label}: in a full project drawing doesn't begin; the card says so (and doesn't offer a new project while five are held)`);
 

@@ -23,7 +23,7 @@ import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
 import { placeByName, drawReady, openTray } from "./places.js";
-import { saveSoon } from "./projects.js";
+import { saveSoon, fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
 import { stopProgress } from "./progress.js";
@@ -453,6 +453,8 @@ function runChanged(record) {
   const r = record.tobler_run;
   const entry = runs.get(r.id);
   if (entry) paintAdded(entry);
+  // What came in belongs to the site too (step 2): kept on the place, so later screens and the Data tab see it.
+  fillLayers([record]);
   // What came in shows with the run (it replaces the plain search results the fetch put on the map).
   if (r.added?.length && entry) showRunOnMap(record, { fit: false, keepFocus: true });
   const card = offerCards.get(r.id);

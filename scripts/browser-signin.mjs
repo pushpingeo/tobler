@@ -309,6 +309,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // full, so this screen arrives slim and is held without a card until picked.
   const oldId = `m8-older${label}`;
   const oldRec = structuredClone(OLD_RUN); oldRec.tobler_run.id = "R90"; oldRec.tobler_run.place_id = oldId;
+  oldRec.tobler_run.added = [{ atlas_id: "atlas-wrecks", dataset: "Worldwide wreck locations", publisher: "EMODnet", licence: "CC BY 4.0", licence_class: "open", topic: "heritage", for: "shipwrecks", checked_at: "2026-12-01T09:00:00Z", count: 2, inside: 0 }];
   const oldSite = oldRec.features.find((f) => f.properties.role === "site");
   const OLD_AT = Date.parse("2026-12-01T09:00:00Z");
   await putPlace({ db, bucket, now: OLD_AT }, `user:${uid}`, oldId, { version: 0, body: { id: oldId, name: "Older site", alias: "Older site", kind: "Polygon", feature: { type: "Feature", properties: {}, geometry: oldSite.geometry }, status: "accepted", origin: { method: "drawn" }, edits: [], runs: [] } });
@@ -356,6 +357,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1500);
   check(sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length === runPostsBefore && JSON.stringify(bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).runs) === JSON.stringify([oldRun.hash]),
     `${label}: no screen is sent back to the account (slim or full), and the older place still lists its one screen`);
+  // Step 2: once the held screen is full, the layer it brought in joins its site, and the account is sent it.
+  await page.waitForTimeout(1500);
+  const oldLayers = (bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).layers || []).map((l) => `${l.dataset}|${l.from_run}`);
+  check(oldLayers.join() === "Worldwide wreck locations|R90", `${label}: the older site's brought-in layer is kept on the site in the account once its screen is opened (${oldLayers.join("; ") || "none"})`);
   check((await page.locator("#sitetree .kept").textContent()) === "Kept in your account.", `${label}: signed in, Sites and screens says the work is kept in the account, not this browser`);
   await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
 
