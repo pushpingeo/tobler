@@ -427,6 +427,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // checks by topic in three states; the topics nothing checks yet in one line; open on a desktop, closed on a phone.
   const ck = s.checks;
   await page.evaluate(() => { const c = document.querySelector(".run .checks"); c.open = true; c.querySelector(".nocheck").open = true; });
+  // Accessibility (U1, 19 Dec): the conversation isn't a live region; the narrow status line said the card's title and
+  // headline; a check line that opens shows a visible focus ring from the keyboard.
+  await page.waitForTimeout(900);
+  const a11y = await page.evaluate(() => ({ live: document.getElementById("conversation").getAttribute("aria-live"), said: document.getElementById("said")?.textContent || "" }));
+  await page.locator(".run li.check.has-feats > .check-line").first().focus();
+  await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
+  const ring = await page.evaluate(() => { const e = document.activeElement; const cs = getComputedStyle(e); return { line: e.matches(".check-line"), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }; });
+  check(!a11y.live && a11y.said.length > 5, `${label}: the conversation isn't a live region; the status line says the newest reply (${a11y.live || "none"}; "${a11y.said.slice(0, 60)}")`);
+  check(!ring.line || (ring.style !== "none" && ring.width >= 2), `${label}: a check line shows its focus from the keyboard (${ring.line ? `${ring.style} ${ring.width}px` : "focus went elsewhere"})`);
   await page.locator(".run .checks").screenshot({ path: `/tmp/run-card-${label}-checks.png` }).catch(() => {});
   // Package C: the same run read in feet and miles. Rings, slider and check lines move onto the imperial ladder
   // (300 ft, 1,000 ft, ¼ mi, …); nothing is re-measured; back to metric restores them.

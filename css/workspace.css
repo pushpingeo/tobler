@@ -125,7 +125,9 @@ a { color: var(--sea); }
 .run li.check .feat-list { display: none; }
 .run li.check.open .feat-list { display: block; padding-left: 4px; border-left: 2px solid var(--rule); margin: 2px 0 6px; }
 .run li.check.has-feats > .check-line { cursor: pointer; border-radius: 6px; margin-left: -4px; padding: 1px 4px; }
-.run li.check.has-feats > .check-line:hover, .run li.check.has-feats > .check-line:focus-visible { background: var(--paper); outline: none; }
+.run li.check.has-feats > .check-line:hover, .run li.check.has-feats > .check-line:focus-visible { background: var(--paper); }
+/* A visible focus for keyboard users (WCAG 2.4.7; U1, 19 Dec): the line had outline: none. */
+.run li.check.has-feats > .check-line:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
 .run li.check.has-feats > .check-line::after { content: "›"; display: inline-block; margin-left: 5px; color: var(--ink-2); transition: transform .15s; }
 .run li.check.open > .check-line::after { transform: rotate(90deg); }
 
@@ -376,7 +378,7 @@ a { color: var(--sea); }
 .chip:hover { border-color: var(--sea); color: var(--sea); }
 .chip.soon { opacity: .7; border-style: dashed; }
 .chip.soon:hover { opacity: .8; border-color: var(--rule); color: inherit; }
-.chip .soon-tag { margin-left: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.chip .soon-tag { margin-left: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
 /* On a wide screen the buttons stand in two columns, find over draw on the left and mic over send on the right, so
    the message box gets the width (Rob, 13 Dec: four in a row left the placeholder in three lines). The box is at
    least as tall as a column. A phone keeps them in one row (the phone rules below): its sheet is short of height,
@@ -443,6 +445,8 @@ a { color: var(--sea); }
 .run .setup { margin-top: 2px; font-size: 12.5px; }
 .run .asset-from { margin: -4px 0 8px; font-size: 12.5px; color: var(--ink-2); }
 .run .asset-from .link { border: 0; background: none; padding: 0; color: var(--sea, #0b6e8a); text-decoration: underline; cursor: pointer; font: inherit; }
+/* At least 24 px to tap (WCAG 2.5.8; U1, 19 Dec), without moving the words: the padding is taken back by the margin. */
+.run .asset-from .link { display: inline-block; padding: 4px 3px; margin: -4px -3px; }
 .run details.dists { margin: 4px 0 6px; font-size: 13px; color: var(--ink-2); }
 .run details.dists summary { color: var(--ink-2); }
 .run details.dists .why-dists { margin: 2px 0 0; }
@@ -454,16 +458,16 @@ a { color: var(--sea); }
 .run .flag:first-child { border-top: 0; }
 .run .flag summary { list-style: none; display: grid; grid-template-columns: auto 12px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; cursor: pointer; }
 .run .flag summary::-webkit-details-marker { display: none; }
-.run .conf { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); }
+.run .conf { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); }
 .run .flag[data-conf="high"] .conf { background: var(--ink); color: #fff; }
 .run .flag[data-conf="medium"] .conf { background: #fff; color: var(--ink); }
 .run .flag[data-conf="low"] .conf { border-style: dashed; color: var(--ink-2); border-color: var(--ink-2); }
-.run .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); text-align: center; }
+.run .sev { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); text-align: center; }
 .run .flag[data-sev="high"] .sev { background: var(--ink); color: #fff; }
 .run .flag[data-sev="medium"] .sev { background: #fff; color: var(--ink); }
 .run .flag[data-sev="low"] .sev { border-style: dashed; color: var(--ink-2); border-color: var(--ink-2); }
 /* Relevance classes (package E): direct interaction filled, in range outlined, pathway and extended dashed. */
-.run .rel { min-width: 5.4em; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); text-align: center; white-space: nowrap; }
+.run .rel { min-width: 5.4em; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--ink); text-align: center; white-space: nowrap; }
 .run .flag[data-rel="on_site"] .rel, .run .flag[data-rel="in_search_area"] .rel { background: var(--ink); color: #fff; }
 .run .flag[data-rel="at_edge"] .rel { background: var(--paper); box-shadow: inset 0 0 0 1px var(--ink); }
 .run .flag[data-rel="pathway"] .rel, .run .flag[data-rel="extended"] .rel { border-style: dashed; }
@@ -532,7 +536,7 @@ a { color: var(--sea); }
 .run li.check.none { color: var(--ink-2); }
 .run li.check .check-name { color: var(--ink); }
 .run li.check.nc .check-name { color: inherit; }
-.run li.check .must { margin-left: 5px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); border: 1px solid var(--rule); border-radius: 4px; padding: 0 3px; }
+.run li.check .must { margin-left: 5px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); border: 1px solid var(--rule); border-radius: 4px; padding: 0 3px; }
 .run details.nocheck { margin: 4px 0 2px; }
 .run .checks p.caveat { margin: 6px 0 2px; font-size: 12.5px; color: var(--ink-2); border-left: 2px solid var(--rule); padding-left: 8px; }
 .run details.nocheck p { margin: 2px 0 4px 18px; color: var(--ink-2); }
@@ -647,7 +651,7 @@ a { color: var(--sea); }
 
 /* Feedback under a reply or a run card (js/feedback.js): quiet until used. */
 .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
-.feedback button { border: 1px solid transparent; background: none; border-radius: 8px; padding: 2px 6px; font: inherit; color: inherit; cursor: pointer; }
+.feedback button { border: 1px solid transparent; background: none; border-radius: 8px; padding: 2px 6px; font: inherit; color: inherit; cursor: pointer; min-height: 24px; min-width: 24px; }
 .feedback .fb-up, .feedback .fb-down { font-size: 14px; line-height: 1; filter: grayscale(1); opacity: .7; }
 .feedback button:hover { border-color: var(--rule); opacity: 1; }
 .feedback [aria-pressed="true"] { border-color: var(--ink-2); background: var(--paper); filter: none; opacity: 1; }
@@ -695,7 +699,7 @@ a { color: var(--sea); }
 .run .brow.minus.avoid .blabel { font-style: italic; }
 .run .brow .bbody { padding: 0 0 8px 20px; font-size: 13px; }
 .run .brow .bbody p { margin: 2px 0; }
-.run .brow .bbody .kindtag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
+.run .brow .bbody .kindtag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
 .run .brow .bbody .facts, .run .brow .bbody .src { color: var(--ink-2); }
 .run .budget .bnc, .run .budget .bclear, .run .budget .bchanges { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .run .budget .bnc { color: var(--ink); }
@@ -838,7 +842,7 @@ button > .ic { margin-right: 6px; }
 .run .flag .swatch { align-self: start; margin-top: 5px; }
 .run .flag summary > .chev { align-self: center; margin: 0; }
 .run .flag .sub { margin-top: 3px; line-height: 1.7; }
-.run .flag .sub .rel, .run .flag .sub .sev, .run .flag .sub .conf { display: inline-block; min-width: 0; margin-right: 2px; font-size: 10.5px; line-height: 1.5; }
+.run .flag .sub .rel, .run .flag .sub .sev, .run .flag .sub .conf { display: inline-block; min-width: 0; margin-right: 2px; font-size: 12px; line-height: 1.4; }
 .run .flag .sub .dist { font-size: 12px; }
 .run .flag .next-line { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .run .flag .next-line b { font-weight: 600; }
@@ -988,7 +992,7 @@ body.tab-open .key, body.tab-open .hint { display: none !important; }
 .tv-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tv-title { margin: 0; font-weight: 600; font-size: 14px; }
 .tv-pick { font: inherit; font-size: 13.5px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius-control); background: var(--panel); max-width: 100%; }
-.tv-open { margin-left: auto; font-size: 13.5px; }
+.tv-open { margin-left: auto; font-size: 13.5px; display: inline-block; padding: 3px 0; }
 .tv-outdated { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--ink); background: #f1f1ee; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tv-outdated .chip { font-weight: 600; }
 .tv-report, .tv-briefing { flex: 1; width: 100%; border: 0; background: var(--paper); }

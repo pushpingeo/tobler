@@ -58,7 +58,7 @@ tr { break-inside: avoid; }
 table.checks tr.topic td { padding-top: 12px; font-weight: 600; border-top: 0; }
 table.checks td:first-child { padding-left: 14px; }
 table.checks tr.topic td:first-child { padding-left: 8px; }
-table.checks .must { font-size: 11px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+table.checks .must { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
 table.checks tr.found td.res { font-weight: 600; }
 table.checks tr.failed td.res { color: var(--alert); font-weight: 600; }
 table.checks .src-inline { display: none; }
@@ -124,7 +124,7 @@ dl.lines dt { color: var(--ink-2); }
 dl.lines dd { margin: 0; }
 dl.checklines dd.found { font-weight: 600; }
 dl.checklines dd.failed { color: var(--alert); font-weight: 600; }
-dl.checklines .must { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+dl.checklines .must { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 h3.band { margin: 12px 0 4px; font-size: 13.5px; }
 h2 .sw { vertical-align: 1px; }
 table.evidence td.id { font-weight: 600; white-space: nowrap; }

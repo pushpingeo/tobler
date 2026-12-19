@@ -52,6 +52,31 @@ let MEASURES;
 const SEARCHES = new Set(["find_place", "find_features_near"]);
 const iconFor = (name) => (MEASURES.has(name) ? "pulse" : SEARCHES.has(name) ? "search" : "dot");
 
+// What's new in the conversation, said once in a narrow status region (#said; U1, 19 Dec). The conversation itself
+// was the live region, so a screen reader re-read cards while they were drawn. Once the conversation has been still
+// for a moment, the newest reply's first line is said: a run card's title and headline, else its first paragraph.
+function sayOf(m) {
+  const text = (x) => (x?.textContent || "").replace(/\s+/g, " ").trim();
+  if (m.matches(".run")) return [text(m.querySelector("h2")), text(m.querySelector(".decision:not([hidden])") || m.querySelector(".fold-line"))].filter(Boolean).join(". ");
+  const shown = [...m.querySelectorAll("p, li")].filter((x) => !x.closest("[hidden], details:not([open]) > :not(summary)") && text(x));
+  if (!shown.length) return text(m);
+  // A lead-in ("Brought in for R1:") is said with the line after it.
+  return /:$/.test(text(shown[0])) && shown[1] ? `${text(shown[0])} ${text(shown[1])}` : text(shown[0]);
+}
+function watchSaid() {
+  const box = $("said"), conv = $("conversation");
+  if (!box || !conv) return;
+  let last = "", timer = null;
+  new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const m = [...conv.children].reverse().find((x) => x.matches(".msg.analyst:not(.quiet-reply), .msg.note") && !x.hidden);
+      const line = m ? sayOf(m).slice(0, 240) : "";
+      if (line && line !== last) { last = line; box.textContent = line; }
+    }, 700);
+  }).observe(conv, { childList: true, subtree: true, characterData: true });
+}
+
 // The last few exchanges as plain text; tool results are never replayed (see converse.js).
 const recent = [];
 export function remember(role, text) { recent.push({ role, text }); while (recent.length > 8) recent.shift(); }
@@ -657,6 +682,7 @@ export function initChat() {
     say.setSelectionRange(say.value.length, say.value.length);
   });
   host.onRunChanged = runChanged;
+  watchSaid();
   if (Speech) {
     const mic = $("mic"); mic.hidden = false;
     grow(); // the microphone narrows the box, so its placeholder may need another line

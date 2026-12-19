@@ -30,6 +30,11 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const ramp = (t, start, len) => ease(clamp((t - start) / len));
+// Reduced motion (U1, 19 Dec): with the system's "reduce motion" on, the camera cuts to each scene's view without the
+// glide or the slow drift, and cards and figures fade in where they stand rather than sliding. Still a function of
+// time, read once per frame, so a film made without the setting is unchanged.
+const motionQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+const still = () => !!motionQuery?.matches;
 const lerp = (a, b, k) => a + (b - a) * k;
 const W = 1920, H = 1080, PANEL = 700;
 // Inside the workspace (the Briefing tab, video.html?embed=1; Rob, 18 Dec ~16:13): the workspace's tabs are the views,
@@ -330,22 +335,23 @@ async function main() {
     const lt = t - s.start, prev = scenes[s.i - 1];
     build(s);
     // Camera: glide from the last scene's view over 1.8 s, then drift in slowly.
-    const from = prev?.cam || s.cam, m = ramp(lt, 0, 1.8);
-    map.jumpTo({ center: [lerp(from.center[0], s.cam.center[0], m), lerp(from.center[1], s.cam.center[1], m)], zoom: lerp(from.zoom, s.cam.zoom, m) + 0.15 * clamp(lt / s.dur) });
+    const calm = still();
+    const from = calm ? s.cam : prev?.cam || s.cam, m = calm ? 1 : ramp(lt, 0, 1.8);
+    map.jumpTo({ center: [lerp(from.center[0], s.cam.center[0], m), lerp(from.center[1], s.cam.center[1], m)], zoom: lerp(from.zoom, s.cam.zoom, m) + (calm ? 0 : 0.15 * clamp(lt / s.dur)) });
     setFocus(s, ramp(lt, 0.8, 1.2));
     $("#shade").style.opacity = lerp(SHADE[prev?.kind] ?? 0, SHADE[s.kind] ?? 0, ramp(lt, 0, 0.8));
     [...$("#cards").children].forEach((el, i) => {
       const cardAt = cardTimes(s);
       const a = ramp(lt, s.lead + (cardAt[i] ?? cardAt.at(-1) + 0.5), 0.5);
-      el.style.opacity = a; el.style.transform = `translateX(${(1 - a) * 40}px)`;
+      el.style.opacity = a; el.style.transform = calm ? "" : `translateX(${(1 - a) * 40}px)`;
     });
-    $("#panel").style.transform = `translateX(${(1 - ramp(lt, 0, 0.6)) * (prev?.plan.wide ? PANEL : 0)}px)`;
+    $("#panel").style.transform = calm ? "" : `translateX(${(1 - ramp(lt, 0, 0.6)) * (prev?.plan.wide ? PANEL : 0)}px)`;
     const fullEl = $("#full");
     fullEl.style.opacity = s.plan.wide ? ramp(lt, 0.2, 0.7) : 0;
     fullEl.querySelectorAll(".stat").forEach((el, i) => {
       const at = s.lead + (s.sentStart[Math.min(i, s.sentStart.length - 1)] ?? 0), a = ramp(lt, at, 0.6), b = el.querySelector("b");
-      el.style.opacity = a; el.style.transform = `translateY(${(1 - a) * 30}px)`;
-      b.textContent = Math.round(+b.dataset.n * ramp(lt, at, 1.2));
+      el.style.opacity = a; el.style.transform = calm ? "" : `translateY(${(1 - a) * 30}px)`;
+      b.textContent = calm ? Math.round(+b.dataset.n) : Math.round(+b.dataset.n * ramp(lt, at, 1.2));
     });
     const k = sentenceAt(s, lt), caption = k < 0 ? "" : s.sentences[k].text;
     $("#caption span").textContent = caption;

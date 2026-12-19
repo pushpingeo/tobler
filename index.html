@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=92ef5815">
+<link rel="stylesheet" href="css/workspace.css?v=cab7359f">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
 {
@@ -151,7 +151,7 @@
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=aec6fb2f",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=973575e6",
   "./js/ws/cards.js": "./js/ws/cards.js?v=48b978be",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=8a6c9067",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=a4313cf5",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=dabb26c5",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=5df76735",
   "./js/ws/find.js": "./js/ws/find.js?v=c055cbbf",
@@ -288,7 +288,9 @@
   <!-- Sites and screens (js/sitetree.js): closed, under the header, once there's a place. -->
   <nav class="tree-slot" id="sitetree" aria-label="Sites and screens" hidden></nav>
 
-  <div class="conversation" id="conversation" aria-live="polite">
+  <!-- The conversation isn't a live region (it re-read whole cards as they were drawn); what's new in it is said once,
+       briefly, in #said (js/ws/chat.js; U1, 19 Dec). The activity line below is the busy status. -->
+  <div class="conversation" id="conversation">
     <div class="msg analyst welcome">
       <p class="lead">Screen more sites. Find the issues earlier.</p>
       <p>Tell me the site and what's planned. Roughly is fine. I'll check it against public data, show my sources, and list what still needs a specialist.</p>
@@ -306,6 +308,7 @@
   </div>
 
   <div class="composer">
+    <p class="sr" id="said" role="status" aria-live="polite"></p>
     <p class="activity empty" id="activity" role="status"><svg class="pulse" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring r1" cx="12" cy="12" r="10"/><circle class="ring r2" cx="12" cy="12" r="10"/><rect class="sq s1" x="15.4" y="7.4" width="2.4" height="2.4"/><rect class="sq s2" x="4.2" y="14.6" width="2.4" height="2.4"/><rect class="sq s3" x="17.6" y="17.2" width="2.4" height="2.4"/><rect class="sq s4" x="7.2" y="3.4" width="2.4" height="2.4"/><circle class="dot" cx="12" cy="12" r="2.3"/></svg><span class="activity-text"></span></p>
     <!-- Shown only once there's a place to screen; it fills in the place in focus. -->
     <div class="chips" role="group" aria-label="What to do" hidden>

@@ -136,6 +136,16 @@ for (const run of runs) {
     await page.waitForTimeout(600);
     const t3 = await page.evaluate(() => ({ t: window.__video.time(), play: document.getElementById("play").textContent }));
     check(t1 > 0.8 && Math.abs(t3.t - t2) < 0.01 && t3.play === "Play", `${tag}: it plays (${t1.toFixed(1)} s in 1.5 s) and pauses`);
+    // Reduced motion (U1, 19 Dec): the camera cuts and nothing slides; cards and figures only fade.
+    {
+      const s2 = v.scenes[1] || v.scenes[0];
+      const moved = async () => { await page.evaluate((t) => window.__video.settle(t), s2.start + 0.4); return page.evaluate(() => [...document.querySelectorAll("#cards > *, #panel, #full .stat")].filter((e) => e.style.transform && e.style.transform !== "translateX(0px)" && e.style.transform !== "translateY(0px)").length); };
+      const before = await moved();
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const calm = await moved();
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      check(calm === 0, `${tag}: with reduced motion on, nothing on the stage slides (${calm} moving; ${before} without the setting)`);
+    }
     if (label === "desktop") {
       // Full screen (Rob, 4 Dec): the button puts the film on the whole screen, letterboxed and centred; a press on the
       // film plays and pauses; the button on the film comes back out, and the page is as it was.
