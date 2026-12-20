@@ -25,7 +25,7 @@ export function summaryFromResult(json) {
   } else lines.push("", "No flags raised.");
   const gaps = Array.isArray(json?.data_gaps) ? json.data_gaps.length : 0;
   if (gaps) lines.push("", `${gaps} gap${gaps === 1 ? "" : "s"} noted: see the gaps.`);
-  lines.push("", "(The analyst's write-up was cut off, so this summary was put together from its result.)");
+  lines.push("", "(AI review's write-up was cut off, so this summary was put together from its result.)");
   return lines.join("\n");
 }
 // The last ```json block in the reply (or the last {...} that parses).
@@ -82,7 +82,7 @@ export function resolveRef(e, byFid, byCheck, d, sea) {
       dataset: srcs.map((x) => x.dataset).join("; "), publisher: [...new Set(srcs.map((x) => x.publisher).filter(Boolean))].join("; "),
       licence: [...new Set(srcs.map((x) => x.licence).filter(Boolean))].join("; "), checked: srcs[0]?.checked_at || null, traced: true };
   }
-  return { ref: id, traced: false, why: c ? `the check came back ${c.state === "none" ? "none found" : "not checked"}` : "not in this run" };
+  return { ref: id, traced: false, why: c ? `the check came back ${c.state === "none" ? "none found" : "not checked"}` : "not in this analysis" };
 }
 
 // Returns { flags, not_raised }. evidence: the run's evidence features; ctx.checks: the run's check results.
@@ -137,7 +137,7 @@ export function withWords(f, analyst, checks = null) {
 }
 export const traceFlags = (flags, evidence, d, ctx = {}) => traceResult(flags, evidence, d, ctx).flags;
 // The gap line for a flag that wasn't raised.
-export const notRaisedGap = (n) => `Not raised as a flag, because its evidence didn't trace to anything this run found: ${n.risk.replace(/[.\s]+$/, "")}`;
+export const notRaisedGap = (n) => `Not raised as a flag, because its evidence didn't trace to anything this analysis found: ${n.risk.replace(/[.\s]+$/, "")}`;
 
 // What the tools actually checked, from their replies (ground truth for the card, beside the model's own list).
 export function checkedFrom(tool, input, out) {

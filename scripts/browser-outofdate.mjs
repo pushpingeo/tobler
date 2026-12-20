@@ -113,7 +113,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(200);
   let s = await strip();
-  check(s.shown && /^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
+  check(s.shown && /^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
   check(s.btn === "Re-run on the edited site", `${label}: a re-run button`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-card.png` });
   // Moved back where it was: current again.
@@ -133,7 +133,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const note = await rp.evaluate(() => document.querySelector(".outdated-note")?.textContent || "");
-  check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
+  check(/^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
   await closeReport(page);
 
   // Re-run from the card: R2 beside R1, with the same settings.
@@ -150,7 +150,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(after.r2?.replaces?.run === "R1" && /moved 0\.6 km east/.test(after.r2.replaces.why) && after.r2.stage === "concept" && after.r2.asset === "solar" && after.r2.same, `${label}: R2 replaces R1, same asset and stage, on the edited outline`);
   // The reply is written from the record, as for any run, and says what changed from R1 and why (25 Nov).
   // Both runs are screens from after package E: no decision word, so the change is the site and the flags.
-  check(/^Compared with R1: The site changed: /.test(after.reply) && !/Constraints screen of Area 1/.test(after.reply) && !/progress|major issue/i.test(after.reply), `${label}: under the new card the reply says only what changed from R1 (${after.reply.slice(0, 400)})`);
+  check(/^Compared with R1: The site changed: /.test(after.reply) && !/Constraints screening of Area 1/.test(after.reply) && !/progress|major issue/i.test(after.reply), `${label}: under the new card the reply says only what changed from R1 (${after.reply.slice(0, 400)})`);
   const line = await page.evaluate(() => document.getElementById("activity")?.textContent || "");
   check(!/Screening/.test(line), `${label}: the activity line is cleared after the re-run (${line.slice(0, 50)})`);
   s = await strip(0);
@@ -200,7 +200,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; p.card.querySelector('[data-op="delete"]').click(); });
   await page.waitForTimeout(300);
   s = await strip(1);
-  check(s.shown && /deleted after this screen/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);
+  check(s.shown && /deleted after this analysis/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);
   t = await tree();
   check(t.sites[0] === "Area 1 (removed)" && t.runs.length === 1, `${label}: a deleted site stays listed with its newest screen, marked removed (${t.sites.join()})`);
   // A new project (the library drawer, 19 Dec; was "Start a new project" in the switcher): the old one stays kept and

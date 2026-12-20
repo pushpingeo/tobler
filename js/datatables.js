@@ -89,7 +89,7 @@ export function dataTables(record) {
   const intro = el("div", null, "dt-intro");
   const when = r.finished_at ? new Date(r.finished_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "";
   intro.append(el("p", [r.id, r.site?.name, when && `screened ${when}`].filter(Boolean).join(" · "), "dt-print-head"));
-  intro.append(el("h2", "What this screen read"));
+  intro.append(el("h2", "What this analysis read"));
   const checks = checkTableRows(record);
   const sources = sourceTableRows(record);
   // No count of layers here: the card's "Sources read" counts each read, this table each layer once.
@@ -113,6 +113,6 @@ export function dataTables(record) {
     const rows = sources.map((s) => ({ layer: s.layer, publisher: s.publisher, licence: s.licence, cls: s.licence_class, positions: [s.positions, s.positions_accuracy_m != null ? `±${s.positions_accuracy_m} m` : ""].filter(Boolean).join(", "), used: s.used_by_checks }));
     out.push(table([["layer", "Layer"], ["publisher", "Publisher"], ["licence", "Licence"], ["cls", "Licence class"], ["positions", "Positions"], ["used", "Used by"]], rows, "dt-sources"));
   }
-  if (!checks.length && !sources.length) out.push(el("p", "This screen kept no table of what it read."));
+  if (!checks.length && !sources.length) out.push(el("p", "This analysis saved no table of what it read."));
   return out;
 }

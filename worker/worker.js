@@ -428,9 +428,9 @@ async function handle(request, env) {
       // The visitor's allowance first, then the day's total.
       const mine = await visitor.hit("claude", +env.PER_VISITOR_DAILY || 200);
       // code: which cap, so the page can say what still works (js/claude.js). Both reset at midnight UTC.
-      if (!mine.ok) return reply(429, { code: "visitor_daily", message: "You've used today's free analyst requests. They reset at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
+      if (!mine.ok) return reply(429, { code: "visitor_daily", message: "You've used today's free AI requests. They reset at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
       const all = await counter(env, `${day}:all`).hit("claude", +env.TOTAL_DAILY || 5000);
-      if (!all.ok) return reply(429, { code: "total_daily", message: "Tobler's analyst has used its allowance for today, across everyone. It resets at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
+      if (!all.ok) return reply(429, { code: "total_daily", message: "Tobler's AI has used its allowance for today, across everyone. It resets at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
     }
 
     let upstream;

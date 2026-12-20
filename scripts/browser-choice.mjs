@@ -131,9 +131,9 @@ await page.locator(".msg.analyst").last().screenshot({ path: "/tmp/choice-living
 const convBefore = sent.filter((b) => !/"kind":"(screen|study)"/.test(JSON.stringify(b.prompt || ""))).length;
 const placeAsks = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.proposed [data-op=\"accept\"]")].at(-1); return !!b && !b.hidden; });
 const planCard = await goPlan(page);
-check(/^Ready to screen /.test(planCard?.title || "") && /found from Livingston/.test(planCard?.lines.Site || "") && /^a warehouse or logistics site \(your words: “a warehouse location”\)\.$/.test(planCard?.lines.Planned || "") && /^A constraints screen: \d+ checks against public data/.test(planCard?.lines["What happens"] || ""),
+check(/^Ready to screen /.test(planCard?.title || "") && /found from Livingston/.test(planCard?.lines.Site || "") && /^a warehouse or logistics site \(your words: “a warehouse location”\)\.$/.test(planCard?.lines.Planned || "") && /^A constraints screening: \d+ checks against public data/.test(planCard?.lines["What happens"] || ""),
   `the plan card: the place and where it came from, what's planned in the person's words, what will run (${JSON.stringify(planCard?.lines).slice(0, 330)})`);
-check(planCard?.buttons.join("|") === "Run the screen|Change what's planned|Change how far|Not the right place" && !placeAsks, `one card asks: go, change what's planned or how far, or not the right place (${planCard?.buttons.join(", ")})`);
+check(planCard?.buttons.join("|") === "Screen it|Change what's planned|Change how far|Not the right place" && !placeAsks, `one card asks: go, change what's planned or how far, or not the right place (${planCard?.buttons.join(", ")})`);
 await page.waitForFunction(() => document.querySelectorAll(".run").length > 0 && !document.querySelector("#ask")?.classList.contains("busy"), null, { timeout: 30000 }).catch(() => {});
 await page.waitForTimeout(500);
 const ran = await page.evaluate(() => ({ runs: document.querySelectorAll(".run").length, reply: [...document.querySelectorAll(".msg.analyst")].at(-1)?.textContent || "", user: [...document.querySelectorAll(".msg.user")].at(-1)?.textContent || "",
@@ -143,7 +143,7 @@ check(ran.runs === 1 && convAfter === convBefore, `the card's yes runs the held 
 // Code's reading of the person's words wins over the analyst's (package E, Rob 27 Nov); the analyst's is kept.
 check(ran.input?.planned === "warehouse or logistics site" && ran.input?.asset_from?.model?.planned === "a warehouse" && /^Yes, screen /.test(ran.user), `what was asked is what ran (${JSON.stringify(ran.input)})`);
 const ranLog = await page.evaluate(() => window.toblerLog.at(-1).reply || "");
-check(/^\*\*Constraints screen of .*\(R1\)/.test(ranLog) && !/Constraints screen of/.test(ran.reply), `the reply after the run is written from the record, and the page doesn't repeat the card's headline under it (${ran.reply.slice(0, 120)})`);
+check(/^\*\*Constraints screening of .*\(R1\)/.test(ranLog) && !/Constraints screening of/.test(ran.reply), `the reply after the run is written from the record, and the page doesn't repeat the card's headline under it (${ran.reply.slice(0, 120)})`);
 
 // C16 (Tidy, 16 Dec): show_on_map with a place search's candidate ids shows them, not "nothing to show".
 let candId = null;

@@ -23,26 +23,26 @@ const screenRunSchema = (() => {
 })();
 const runId = { type: "object", properties: { run_id: { type: "string", description: "The run_id screen_place gave (22 characters)" } }, required: ["run_id"] };
 
-const RULE = "Tobler does all geometry and measuring in code: never work out distances, areas or positions yourself, and quote its figures as given.";
+const RULE = "Tobler does all geometry and measuring with its own tools: never work out distances, areas or positions yourself, and quote its figures as given.";
 export const TOOLS = [
   {
     name: "find_place",
     title: "Find a place",
-    description: `Search for a named place, asset or feature (OpenStreetMap, Wikidata, Natural Earth towns, a few fast offshore layers, and with kind and area the AI Living World Atlas catalogue of published map services). Typed coordinates (decimal degrees, degrees-minutes-seconds, a British National Grid reference) are read in code and come back as a candidate at that position. Returns candidates with ids (C1, C2…), type, source, licence, a centre and size. Candidates are kept for this key, so make_place can build a site from one in a later call. ${RULE}`,
+    description: `Search for a named place, asset or feature (OpenStreetMap, Wikidata, Natural Earth towns, a few fast offshore layers, and with kind and area the AI Living World Atlas catalogue of published map services). Typed coordinates (decimal degrees, degrees-minutes-seconds, a British National Grid reference) are read by Tobler and come back as a candidate at that position. Returns candidates with ids (C1, C2…), type, source, licence, a centre and size. Candidates are saved for this key, so make_place can build a site from one in a later call. ${RULE}`,
     inputSchema: pick(page.find_place),
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
     name: "make_place",
     title: "Make a site from a candidate",
-    description: `Build a site (a place Tobler can screen) from a candidate or an existing place, with a deterministic geometry tool: a point, a square, circle or rectangle of a given size, the candidate's own outline (shape "feature"), or a buffer around it, optionally offset and rotated. The place is kept for this key and is referred to by the name the reply gives. Show the person what was built (name, size and where) before screening it. If the person has given a boundary file, use site_from_file instead: never stand a shape in for their outline. ${RULE}`,
+    description: `Build a site (a place Tobler can screen) from a candidate or an existing place, with a deterministic geometry tool: a point, a square, circle or rectangle of a given size, the candidate's own outline (shape "feature"), or a buffer around it, optionally offset and rotated. The place is saved for this key and is referred to by the name the reply gives. Show the person what was built (name, size and where) before screening it. If the person has given a boundary file, use site_from_file instead: never stand a shape in for their outline. ${RULE}`,
     inputSchema: pick(page.make_place),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "site_from_file",
     title: "Make a site from the person's own file",
-    description: `Make the site from a boundary file the person has given you (a red line, a site outline, a cable route): GeoJSON, KML, KMZ, a zipped shapefile, or a shapefile's parts. Pass the file's contents exactly as they are, never converted, reprojected, simplified or summarised: text for GeoJSON, KML and .prj; base64 for a zip, KMZ, .shp, .shx and .dbf. If a zip holds more than the boundary (images, documents), send only the boundary layer's parts. Tobler reads the file, places it from its own coordinate system (choosing the datum transformation from the EPSG registry for where it is) and measures it, so you never work out its position, area or grid reference yourself. If the file holds several features, or its coordinates need a transformation chosen, or points and lines need a width, the reply says so and the file is kept: ask the person, then call again with features, transformation or width_m and without files. Through MCP the file is read by Tobler's server; the site made from it is kept for this key and in its runs (90 days). ${RULE}`,
+    description: `Make the site from a boundary file the person has given you (a red line, a site outline, a cable route): GeoJSON, KML, KMZ, a zipped shapefile, or a shapefile's parts. Pass the file's contents exactly as they are, never converted, reprojected, simplified or summarised: text for GeoJSON, KML and .prj; base64 for a zip, KMZ, .shp, .shx and .dbf. If a zip holds more than the boundary (images, documents), send only the boundary layer's parts. Tobler reads the file, places it from its own coordinate system (choosing the datum transformation from the EPSG registry for where it is) and measures it, so you never work out its position, area or grid reference yourself. If the file holds several features, or its coordinates need a transformation chosen, or points and lines need a width, the reply says so and the file is held: ask the person, then call again with features, transformation or width_m and without files. Through MCP the file is read by Tobler's server; the site made from it is saved for this key and in its analyses (90 days). ${RULE}`,
     inputSchema: {
       type: "object",
       properties: {
@@ -68,35 +68,35 @@ export const TOOLS = [
   {
     name: "list_places",
     title: "List sites",
-    description: "The sites kept for this key: name, its project (null if none), how each was made, its size, a centre and one line on where it is. Archived sites aren't listed and can't be used; with include_archived, their names, projects and when they were archived are listed apart. Places are kept for 90 days.",
+    description: "The sites saved for this key: name, its project (null if none), how each was made, its size, a centre and one line on where it is. Archived sites aren't listed and can't be used; with include_archived, their names, projects and when they were archived are listed apart. Places are saved for 90 days.",
     inputSchema: { type: "object", properties: { include_archived: { type: "boolean", description: "Also list archived sites (names, projects and dates only), when the person asks about sites they've archived" } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "find_features_near",
     title: "Find features near a place",
-    description: `Find features of a type (from the atlas catalogue and OpenStreetMap) within a radius of a candidate or a place (50 km at most), with each one's distance from the place's edge (0 = inside or touching), its source and licence. Reports how many were found and how many are listed; when the count is a sample it says "at least". Catalogue layers are matched by topic, so a search can return related layers as well as the thing itself (habitat inventories and land management agreements under "protected area", landscape character areas under "heritage site", statistical areas under "settlement"): read each one's type and source before calling it one. For designated sites, heritage assets and flood zones with their distances, use the screen (plan_screen, screen_place), which reads each from its named national layer. ${RULE}`,
+    description: `Find features of a type (from Tobler's data catalogue and OpenStreetMap) within a radius of a candidate or a place (50 km at most), with each one's distance from the place's edge (0 = inside or touching), its source and licence. Reports how many were found and how many are listed; when the count is a sample it says "at least". Catalogue layers are matched by topic, so a search can return related layers as well as the thing itself (habitat inventories and land management agreements under "protected area", landscape character areas under "heritage site", statistical areas under "settlement"): read each one's type and source before calling it one. For designated sites, heritage assets and flood zones with their distances, use the constraints screening (plan_screen, screen_place), which reads each from its named national layer. ${RULE}`,
     inputSchema: pick(page.find_features_near, ["theme"]),
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
     name: "measure",
     title: "Measure",
-    description: `Measure in code: with from alone, a thing's own size (area and perimeter, or length); with to as well, the shortest distance between the two, edge to edge, and for two points the bearing. Each is a place name or a candidate id; a candidate that came with a published outline (a town's boundary) is measured as that outline. ${RULE}`,
+    description: `Measure with Tobler's tools: with from alone, a thing's own size (area and perimeter, or length); with to as well, the shortest distance between the two, edge to edge, and for two points the bearing. Each is a place name or a candidate id; a candidate that came with a published outline (a town's boundary) is measured as that outline. ${RULE}`,
     inputSchema: page.measure,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "plan_screen",
     title: "Plan a constraints screen",
-    description: "What a constraints screen of a place would check and how far out, before it runs: every check by name with how far it looks, which are must-checks, which have no data for this place and why, and what the person's distances changed. Nothing is fetched and no model is called. Show this plan to the person, including what has no data, and get their yes before screen_place, which needs the plan_id it gives. Any change to the site, what's planned or the distances makes a new plan, to show again. It is what the page's plan card shows.",
+    description: "What a constraints screen of a place would check and how far out, before it runs: every check by name with how far it looks, which are required checks, which have no data for this place and why, and what the person's distances changed. Nothing is fetched and no model is called. Show this plan to the person, including what has no data, and get their yes before screen_place, which needs the plan_id it gives. Any change to the site, what's planned or the distances makes a new plan, to show again. It is what the page's plan card shows.",
     inputSchema: screenSchema,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "screen_place",
     title: "Screen a place for environmental constraints",
-    description: `Run Tobler's constraints screen on a place, as one sealed run: every check in its plan is measured against published data (protected sites, heritage, water, flood, homes, infrastructure and more, by country), then one judgement writes the flags. Takes 1 to 3 minutes. Returns the headline, the flags with where each is and its source, what was checked, what was NOT checked and why, and links to the full report and a narrated briefing anyone with the link can open (kept 90 days). Say what wasn't checked: "not checked" never means "none". Uses one of this key's daily screens. Needs the plan_id of a plan the person has seen and agreed to, made with these same inputs: if there's none, or the inputs differ, nothing runs and the plan comes back to show. ${RULE}`,
+    description: `Run Tobler's constraints screen on a place, as one sealed run: every check in its plan is measured against published data (protected sites, heritage, water, flood, homes, infrastructure and more, by country), then one judgement writes the flags. Takes 1 to 3 minutes. Returns the headline, the flags with where each is and its source, what was checked, what was NOT checked and why, and links to the full report and a narrated briefing anyone with the link can open (saved 90 days). Say what wasn't checked: "not checked" never means "none". Uses one of this key's daily screens. Needs the plan_id of a plan the person has seen and agreed to, made with these same inputs: if there's none, or the inputs differ, nothing runs and the plan comes back to show. ${RULE}`,
     inputSchema: screenRunSchema,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
@@ -109,15 +109,15 @@ export const TOOLS = [
   },
   {
     name: "get_briefing",
-    title: "Read a run's briefing",
-    description: "The narrated briefing of a stored run as text: its scenes and every sentence, written by code from the run (no model), and the link that plays it with a map and voice. Quote it rather than rewording its figures.",
+    title: "Read an analysis's briefing",
+    description: "The narrated briefing of a stored analysis as text: its scenes and every sentence, written by Tobler from the analysis (no model), and the link that plays it with a map and voice. Quote it rather than rewording its figures.",
     inputSchema: runId,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "send_feedback",
     title: "Send feedback to Tobler",
-    description: "Pass the person's feedback to the people who build Tobler: what they were trying to do, what they expected, and what happened instead. Use it only when the person asks to send feedback, or says yes when you offer (offer when Tobler didn't do what they expected). Write it in their words as far as you can, not your own judgement of Tobler. Show them what will be sent and send it after their yes. Leave out names, email addresses and other personal details unless they ask for them to be included. A person reads it in a weekly review; it changes nothing automatically and is kept 90 days.",
+    description: "Pass the person's feedback to the people who build Tobler: what they were trying to do, what they expected, and what happened instead. Use it only when the person asks to send feedback, or says yes when you offer (offer when Tobler didn't do what they expected). Write it in their words as far as you can, not your own judgement of Tobler. Show them what will be sent and send it after their yes. Leave out names, email addresses and other personal details unless they ask for them to be included. A person reads it in a weekly review; it changes nothing automatically and is saved for 90 days.",
     inputSchema: {
       type: "object",
       properties: {

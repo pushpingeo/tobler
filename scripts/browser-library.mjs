@@ -280,6 +280,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const w2 = await putRun({ db, bucket }, subj, ids.West, JSON.stringify(runOn(ids.West, "R2", 32, T2)));
   await putPlace({ db, bucket }, subj, ids.West, { version: 1, body: { ...snap(ids.West, 32, "West"), tags: [farms], runs: [w1.hash, w2.hash], screened_at: T2 } });
   await putWorkingSet({ db }, subj, [ids.North]);
+  // West's index row says no analyses (a row saved before the brief column, or by an older page): the drawer must go by
+  // the analyses it reads, not the brief (Rob, 20 Dec ~14:10: Houston Heights read "No analyses yet" over its R4).
+  sql.prepare("UPDATE places SET brief = ? WHERE id = ?").run(JSON.stringify({ kind: null, scale: null, screens: 0 }), ids.West);
   signedIn = true;
   await ctx.addCookies([{ name: COOKIE, value: token, url: BASE, httpOnly: true, secure: true, sameSite: "Lax" }]);
   await page.reload();
@@ -290,7 +293,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   L = await lib();
   check(L.where === "Saved in your account." && L.side.join() === "Farms:2,No project:1,Archive:0" && [...L.sites].sort().join() === "North(open),West" && !L.side.some((x) => /Lothian|Alpha|Gamma/.test(x)),
     `${label}, signed in: the drawer lists the account's projects, not the browser's (${L.side.join(" ")}; ${L.sites.join(", ")})`);
-  check(/2 analyses, newest/.test(await site("West").locator(".lib-meta").first().textContent()), `${label}, signed in: a closed site's screens and newest date come from the account's list`);
+  { const m = await site("West").locator(".lib-meta").first().textContent(); check(/2 analyses, newest/.test(m) && !/No analyses yet/.test(m), `${label}, signed in: a closed site's screens and newest date come from its analyses, even when its index row says none (${m})`); }
   const tagOf = (view) => page.locator(`#library .lib-pick[data-view="${view}"] .tag`).textContent().catch(() => "");
   check((await tagOf("none")) === "new sites go here" && !(await tagOf(farms)), `${label}, signed in: until a project is picked, new sites go into "Not in a project"`);
   await page.screenshot({ path: `/tmp/library-${label}-in.png` });

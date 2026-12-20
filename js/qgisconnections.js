@@ -58,7 +58,7 @@ export function qgisConnections(sourceRows) {
   for (const s of sourceRows || []) {
     const c = connectionOf(s);
     if (!c) {
-      if (s?.layer) skipped.push({ layer: s.layer, why: !s.atlas_id ? (s.service_lookup || "not from the atlas") : s.service_lookup || (s.service_url ? `no QGIS connection for ${s.service_type || "this kind of service"}` : "no service address") });
+      if (s?.layer) skipped.push({ layer: s.layer, why: !s.atlas_id ? (s.service_lookup || "not from Tobler's data catalogue") : s.service_lookup || (s.service_url ? `no QGIS connection for ${s.service_type || "this kind of service"}` : "no service address") });
       continue;
     }
     const key = `${c.kind}|${c.version || ""}|${c.url}`;
@@ -99,14 +99,14 @@ const FILE_OF = { arcgis: "qgis-connections-arcgis.xml", wfs: "qgis-connections-
 const WHERE = {"qgis-connections-arcgis.xml": "ArcGIS REST Servers", "qgis-connections-wfs.xml": "WFS / OGC API - Features", "qgis-connections-osm.xml": "XYZ Tiles" };
 export function connectionsReadme({ files, connections, skipped }, { osmAsOf = "" } = {}) {
   const names = Object.keys(files);
-  if (!names.length) return ["- None: no service the run read has a public address QGIS can connect to."];
+  if (!names.length) return ["- None: no service the analysis read has a public address QGIS can connect to."];
   const L = [];
   const n = connections.length;
-  L.push(`- ${n} connection${n === 1 ? "" : "s"} to the services the run read, for browsing them in QGIS and checking the run against them. In QGIS's Browser panel, right-click the type named below, choose Load Connections…, pick the file and select all. They're named "Tobler · …"; delete them the same way when you're done.`);
+  L.push(`- ${n} connection${n === 1 ? "" : "s"} to the services the analysis read, for browsing them in QGIS and checking the analysis against them. In QGIS's Browser panel, right-click the type named below, choose Load Connections…, pick the file and select all. They're named "Tobler · …"; delete them the same way when you're done.`);
   for (const f of names) L.push(`  - ${f}: under ${WHERE[f]} (${connections.filter((c) => FILE_OF[c.kind] === f).length}).`);
-  L.push("- Each connection is the whole service, so you'll see layers around the ones the run used; sources.csv names the layer each check read.");
-  L.push("- These are the services as they are now. A publisher may have changed a layer since the run, so a difference isn't necessarily an error in the run.");
-  if (connections.some((c) => c.kind === "xyz")) L.push(`- OpenStreetMap: Tobler reads its own copy${osmAsOf ? ` (data as of ${osmAsOf})` : ""}; the connection is OpenStreetMap's public standard map, as it is today. It's a picture to compare against; the features the run found are in the GeoPackage. Map data © OpenStreetMap contributors, ODbL 1.0; use the tiles under OpenStreetMap's tile usage policy.`);
+  L.push("- Each connection is the whole service, so you'll see layers around the ones the analysis used; sources.csv names the layer each check read.");
+  L.push("- These are the services as they are now. A publisher may have changed a layer since the analysis, so a difference isn't necessarily an error in it.");
+  if (connections.some((c) => c.kind === "xyz")) L.push(`- OpenStreetMap: Tobler reads its own copy${osmAsOf ? ` (data as of ${osmAsOf})` : ""}; the connection is OpenStreetMap's public standard map, as it is today. It's a picture to compare against; the features the analysis found are in the GeoPackage. Map data © OpenStreetMap contributors, ODbL 1.0; use the tiles under OpenStreetMap's tile usage policy.`);
   if (skipped.length) L.push(`- Not included: ${skipped.map((s) => `${s.layer} (${s.why})`).join("; ")}.`);
   return L;
 }

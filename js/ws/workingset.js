@@ -140,4 +140,4 @@ export function keptSites() {
     .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
 }
 /** The analyst's one line about them (names only, up to ten; js/workingset.js). "" when there are none. */
-export const keptLine = () => alsoKeptLine(keptSites(), W.openIds || [], { where: inAccount() ? "kept in the account" : "kept in this browser" });
+export const keptLine = () => alsoKeptLine(keptSites(), W.openIds || [], { where: inAccount() ? "saved in the account" : "saved in this browser" });

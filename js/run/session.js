@@ -270,8 +270,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     async budget(entry, sk, place, i = {}) {
       const label = entry.label.toLowerCase();
       const role = placeRole(place.origin || {}, place.feature.geometry);
-      if (!isArea(place.feature)) return { not_available: `The ${label} needs an outline, and ${place.name} is a ${place.feature.geometry.type === "Point" ? "point" : "line"}. Draw the site or bring in its boundary file.` };
-      if (role.role === "search_area") return { not_available: `${place.name} is a search area (${role.why}), not the site's outline, so an area budget on it would read as fact. Draw the site or bring in its boundary file, then ask again.` };
+      if (!isArea(place.feature)) return { not_available: `The ${label} needs an outline, and ${place.name} is a ${place.feature.geometry.type === "Point" ? "point" : "line"}. Draw the site or add its boundary file.` };
+      if (role.role === "search_area") return { not_available: `${place.name} is a search area (${role.why}), not the site's outline, so an area budget on it would read as fact. Draw the site or add its boundary file, then ask again.` };
       const d0 = await R.describe(host.ref, place.feature);
       if (d0.offshore) return { not_available: `The ${label} is for sites on land, and ${place.name} is offshore.` };
       const { said, plan, reachKm, asset, studyEntry } = await budgetSetup(entry, sk, place, i, d0);
@@ -314,10 +314,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         return read.length === 1 ? J.layerKey(read[0]) : null;
       };
       if (r.budget) return { ...WORKFLOWS.budget.headline(rec), rows: [...r.budget.rows, ...r.budget.soft].map((x) => ({ label: x.label, kind: x.kind, state: x.state, ha: x.ha, buffer_m: x.buffer_m, reason: x.reason, ...(x.why ? { why: x.why } : {}) })),
-        ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}) };
+        ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this analysis is out of date: the site was edited after it)` } : {}) };
       return {
         run: r.id, site: r.site.name, ...(CC.experimentalLine(r.config) ? { experimental: CC.experimentalLine(r.config) } : {}), scope: r.extent === "inside" ? "inside the area only" : "the site and its surroundings", asset: r.site.asset_label, stage: r.site.stage, distances: runDistancesLine(r), ...(r.reach?.changes?.length ? { your_changes: r.reach.changes.map((c) => c.line) } : {}), assessed_within_km: r.assessed_within_km,
-        ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this run is out of date: the site was edited after it)` } : {}),
+        ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this analysis is out of date: the site was edited after it)` } : {}),
         ...(r.decision ? { decision: r.decision } : {}), ...(isRelevanceRun(r) ? { headline: headlineFor(r) } : {}),
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f, { terms: true }) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),

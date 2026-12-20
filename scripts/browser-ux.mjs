@@ -62,9 +62,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const planCard = await page.evaluate(() => { const c = document.querySelector(".plan-card"); return { title: c.querySelector(".ptitle").textContent, lines: Object.fromEntries([...c.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling.textContent])), buttons: [...c.querySelectorAll(".plan-acts button")].map((b) => b.textContent),
     placeAsks: !document.querySelector(".shape [data-op=\"accept\"]").hidden }; });
   check(planCard.title === "Ready to screen Kettlestoun site" && /^Kettlestoun site, drawn on the map, a point\. It's a point, so a small area round it is treated as a search area/.test(planCard.lines.Site) && planCard.lines.Planned === "not said."
-    && /^A constraints screen: \d+ checks against public data\. Each looks out its own distance from the site's edge: /.test(planCard.lines["What happens"]),
+    && /^A constraints screening: \d+ checks against public data\. Each looks out its own distance from the site's edge: /.test(planCard.lines["What happens"]),
     `${label}: the plan says the site, that what's planned wasn't said, and what will run (${JSON.stringify(planCard.lines).slice(0, 260)})`);
-  check(planCard.buttons.join("|") === "Run a general screen|Change how far" && !planCard.placeAsks, `${label}: one button to go; the place card doesn't ask as well (${planCard.buttons.join(", ")})`);
+  check(planCard.buttons.join("|") === "Run a general screening|Change how far" && !planCard.placeAsks, `${label}: one button to go; the place card doesn't ask as well (${planCard.buttons.join(", ")})`);
   // U6 (Polish, 19 Dec): the drawing hint isn't on the map while the plan card asks, even with a drawing tool still on.
   const hintNow = await page.evaluate(() => { const h = document.getElementById("hint"); const was = h.hidden; h.hidden = false; const shown = getComputedStyle(h).display !== "none"; h.hidden = was; return shown; });
   check(!hintNow, `${label}: the drawing hint gives way while the plan card asks (${hintNow ? "would show" : "hidden"})`);

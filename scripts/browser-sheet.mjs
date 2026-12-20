@@ -350,7 +350,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   // Which version made the run (H6, 14 Dec), at the far end of the share link: method line, footer, printed footer, pack.
   const rel = await page.evaluate(() => ({ method: document.querySelector("section.method p")?.textContent || "", made: document.querySelector("main footer .made")?.textContent || "" }));
   const packAbout = Object.values(packText).find((t) => /preview 2026-12-14 a1b2c3d/.test(t));
-  check(/run by .* in Tobler preview 2026-12-14 a1b2c3d\./.test(rel.method) && /^Made with Tobler preview 2026-12-14 a1b2c3d \(asktobler\.com\)/.test(rel.made) && /^Tobler preview 2026-12-14 a1b2c3d ·/.test(pf.foot) && gj2.tobler_run?.release === "preview 2026-12-14 a1b2c3d",
+  check(/AI review by .* in Tobler preview 2026-12-14 a1b2c3d\./.test(rel.method) && /^Made with Tobler preview 2026-12-14 a1b2c3d \(asktobler\.com\)/.test(rel.made) && /^Tobler preview 2026-12-14 a1b2c3d ·/.test(pf.foot) && gj2.tobler_run?.release === "preview 2026-12-14 a1b2c3d",
     `${label}: the run's release is in the method line, the footer, the printed footer and the data pack (${rel.method.slice(0, 70)}… | ${rel.made.slice(0, 60)} | ${pf.foot.slice(0, 50)} | pack ${gj2.tobler_run?.release}${packAbout ? ", in its text files too" : ""})`);
   // The made-up surface water layer and ancient woodland state no licence: their three features go as links only, their
   // properties kept.

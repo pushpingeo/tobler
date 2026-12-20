@@ -30,7 +30,7 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   await page.setInputFiles("#site-file", FIX);
   await page.waitForSelector(".docread .question", { timeout: 60000 }).catch(() => {});
   const offer = await page.evaluate(() => document.querySelector(".docread")?.textContent || "");
-  check(/scoping-text\.pdf: 3 pages/.test(offer) && /Anthropic/.test(offer) && /nothing of the text is kept/.test(offer), `${label}: the offer says what goes where (${offer.slice(0, 90)})`);
+  check(/scoping-text\.pdf: 3 pages/.test(offer) && /Anthropic/.test(offer) && /The file stays here\. Only what.s read from it/.test(offer), `${label}: the offer says what goes where (${offer.slice(0, 90)})`);
   check(!reads.length, `${label}: nothing is sent before the yes`);
   await page.click(".docread button.primary");
   await page.waitForSelector(".docread.result", { timeout: 20000 }).catch(() => {});

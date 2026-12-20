@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~14:45): the result words to docs/words.md (U24); the library's "No analyses yet"
+
+- **Result words** (kickoff step 1, words only): the report, Figures, briefing and data pages, the data pack (README,
+  GeoPackage table descriptions, lineage and `ai_part` lines), the run card's replies and plan card, the headline's
+  checks-only lines, the stored summary when AI review is off or stopped, out-of-date notes, re-run notes, sheets, QGIS
+  connection notes, share-link errors, MCP tool descriptions (`mcp/tools.json`, from `mcp/build-tools.mjs` and
+  `js/placetools.js`), MCP's instructions and replies (`mcp/desk.mjs`, `mcp/engine.mjs`) and tobler-api's two daily-cap
+  messages: run/screen → analysis (or "constraints screening" on outputs), the analyst → AI review or Tobler's AI,
+  kept → saved, in/by code → by Tobler, bring in → add, must-check → required check, the atlas → Tobler's data
+  catalogue. "Constraints screen" → "Constraints screening" on the card's header, report, data pack and QGIS title.
+  The plan card's button "Run the screen" → **"Screen it"** (the place card's word); "Run a general screening".
+  **Kept as they are, on purpose:** words to the model inside a run (the judge's prompts in `js/ntrrun.js`,
+  `js/run/reassess.js`; changing them could move answers), tool names and ids (`screen_place`, `get_run`, `run_id`),
+  the data pack's column `what_the_analyst_wrote` (a schema others may read; the README names it), internal check
+  messages (`js/gridaudit.js`, `js/presentation.js` CRS mismatch), the help page title "Constraints screen" (the help
+  pass). Records change only in their stored summary when AI review was off or stopped, and in "Not raised as a flag…"
+  gap lines (goldens updated, words only). tobler-skills: the conversation prompt gets a words line (the page's
+  glossary) and "atlas layers" → layers from the data catalogue, "preview" → "beta". `scripts/words-scan.mjs` now also
+  scans the data pack, data page, headline, out-of-date, sheet, re-run, QGIS, share, attribution and MCP desk files;
+  `test/words.test.mjs`'s KNOWN keeps only the help pages and four deliberate lines.
+- **"No analyses yet" over a site with analyses** (Rob, ~14:10, Houston Heights with R4): signed in, the drawer's line
+  read the index's `brief`, which is missing for places saved before the column (19 Dec) and stale for ones saved by
+  older pages. Now the line counts the analyses `details()` reads; until then it says nothing (`siteMeta` with
+  `screens: null`); a project's delete count uses the same. `browser-library` sets West's brief to 0 analyses and
+  checks the line reads "2 analyses, newest" (76 of 76). The stale briefs stay in D1 until each place is saved again;
+  nothing shows them now.
+- Fixed on the way: `browser-docread` still looked for the old offer words ("nothing of the text is kept") from the
+  copy pass.
+
 ## 20 Dec 2026 (~13:30): the site header with nothing open
 
 - **Rob (~13:05, cards ~13:10):** with no site open the header read "No sites open" / "0 open". It now reads

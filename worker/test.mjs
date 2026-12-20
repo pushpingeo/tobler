@@ -186,7 +186,7 @@ try {
     assert.equal(codes.filter((c) => c === 200).length, 4, codes.join(","));
     assert.equal(codes.filter((c) => c === 429).length, 6);
     const j = await rs.find((r) => r.status === 429).json();
-    assert.match(j.message, /^You've used today's free analyst requests\. They reset at midnight UTC/);
+    assert.match(j.message, /^You've used today's free AI requests\. They reset at midnight UTC/);
     assert.equal(j.code, "visitor_daily");
   });
 

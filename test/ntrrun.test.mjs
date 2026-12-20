@@ -262,7 +262,7 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   assert.match(broken.why, /didn't answer/);
   assert.equal(r.checked.find((c) => c.dataset === "UKCS pipelines (WGS84)").count, 3);
   assert.deepEqual(r.data_gaps, ["Key Biodiversity Areas not checked", "Heritage Ship Wrecks not checked (service failed)",
-    "Not raised as a flag, because its evidence didn't trace to anything this run found: Seabird colonies on Shetland may be in spill reach"]);
+    "Not raised as a flag, because its evidence didn't trace to anything this analysis found: Seabird colonies on Shetland may be in spill reach"]);
   // The model saw the run's distances and the fence rule, and no place-making tools.
   const first = model.calls[0];
   assert.match(first.messages[0].content, /Search distances: each check looks out its own distance from the site's edge: [^\n]*\(defaults for an offshore oil or gas field\)\. The furthest any check looked is 50 km/);
@@ -389,7 +389,7 @@ await test("a place's own layers are read by every later screen and study (step 
   assert.equal(WORKFLOWS.budget.broughtIn, false);
   // The plan card's words.
   const words = planLines({ tool: "screen_site", place: "Area 1", made: "drawn on the map", will: { ...will, brought_in: [{ dataset: "Pipelines" }, { dataset: "Wrecks" }] } });
-  assert.match(words.lines.at(-1)[1], /checks against public data, and 2 layers you brought in: Pipelines and Wrecks\. Each/);
+  assert.match(words.lines.at(-1)[1], /checks against public data, and 2 layers you added: Pipelines and Wrecks\. Each/);
   assert.doesNotMatch(planLines({ tool: "screen_site", place: "Area 1", made: "drawn", will: { ...will, brought_in: undefined } }).lines.at(-1)[1], /brought in/);
 });
 
@@ -522,8 +522,8 @@ await test("out-of-date runs: undoing the edit clears it, a deleted site says so
   assert.equal(siteChange(rec, { id: "p1", feature: G.roundCoords(square) }), null);
   const gone = siteChange(rec, null);
   assert.equal(gone.deleted, true);
-  assert.match(outOfDateText(gone), /deleted after this screen/);
-  assert.match(outOfDateText({ text: "area 3 → 3.4 km²" }), /^Out of date: the site was edited after this screen \(area 3 → 3.4 km²\)/);
+  assert.match(outOfDateText(gone), /deleted after this analysis/);
+  assert.match(outOfDateText({ text: "area 3 → 3.4 km²" }), /^Out of date: the site was edited after this analysis \(area 3 → 3.4 km²\)/);
   assert.match(outOfDateText({ text: "x" }, { replacedBy: "R2" }), /^Replaced by R2/);
   // A run made before inputs were recorded still re-runs from its site fields.
   assert.deepEqual(rerunInput({ tobler_run: { id: "R4", extent: "inside", site: { asset_type: "solar", asset_assumed: false, capacity_mw: 20, tip_height_m: null } } }),
@@ -591,7 +591,7 @@ await test("evidence by id: code fills in names, distances and sources; a flag w
   assert.deepEqual(sac.evidence.map((e) => [e.name, e.distance_km, e.band, e.publisher]), [["Loch Fleet SAC", 3, "2–5 km", "NatureScot"]]);
   assert.equal(sac.nearest_km, 3, "from traced evidence only: the retyped 0.2 km is gone");
   assert.equal(sac.untraced, 2);
-  assert.deepEqual(sac.untraced_refs, ["E99 (not in this run)", "Nowhere (not cited by id)"]);
+  assert.deepEqual(sac.untraced_refs, ["E99 (not in this analysis)", "Nowhere (not cited by id)"]);
   const alc = flags.find((x) => x.risk === "Prime farmland");
   assert.equal(alc.evidence[0].check, "land.alc");
   assert.match(alc.evidence[0].name, /^Agricultural land class: on the site: Grade 2 \(60%\)/);
@@ -600,7 +600,7 @@ await test("evidence by id: code fills in names, distances and sources; a flag w
   assert.equal(alc.evidence[0].publisher, "Natural England");
   assert.deepEqual(not_raised.map((n) => n.risk), ["Floods", "Wind farms nearby"]);
   assert.deepEqual(not_raised[0].refs, ["water.flood-zones (the check came back not checked)", "bio.sac (the check came back none found)"], "a check that found nothing can't support a flag");
-  assert.equal(notRaisedGap(not_raised[1]), "Not raised as a flag, because its evidence didn't trace to anything this run found: Wind farms nearby");
+  assert.equal(notRaisedGap(not_raised[1]), "Not raised as a flag, because its evidence didn't trace to anything this analysis found: Wind farms nearby");
 });
 
 await test("findings get IDs in the order shown; without relevance (a study, an old run) severity sorts before confidence; a screen drops the decision word", async () => {
@@ -1235,8 +1235,8 @@ await test("the analyst off (Rob, 9 Dec): a screen is the checks alone, with no 
   assert.equal(r.analyst, "off");
   assert.equal(r.flags.length, 0);
   assert.ok(r.checks.length > 10, "the checks are all there");
-  assert.match(r.summary, /^Checks only: the analyst is switched off in Settings/);
-  assert.match(headlineFor(r), /Checks only: the analyst is off, so no flags were judged/);
+  assert.match(r.summary, /^Checks only: AI review is switched off in Settings/);
+  assert.match(headlineFor(r), /Checks only: AI review is off, so no flags were raised/);
   assert.doesNotMatch(headlineFor(r), /No flags raised/);
   // With the analyst on (the default), the same host calls the model.
   const on = await runScreening({ broughtIn: BROUGHT, host: { ...host(), analyst: () => "on" }, site: yard, asset: d, skill, callClaude: standardScript(), inputs: { asset_type: "solar", asset_label: "solar farm" } });
@@ -1247,22 +1247,22 @@ await test("a usage limit as the analyst is asked (9 Dec): the screen ends as ch
   const C = [-1.08, 53.9];
   const yard = { name: "York solar", feature: G.squareAround(C, 1, 0), origin: { method: "drawn" } };
   const d = chooseAsset(table, { asset_type: "solar", offshore: false, area_km2: 1 });
-  const capped = async () => { throw Object.assign(new Error("Tobler's analyst has reached its spending limit until 2027-01-01 00:00 UTC, so it can't take more requests for now."), { code: "spend_cap" }); };
+  const capped = async () => { throw Object.assign(new Error("Tobler's AI has reached its spending limit until 2027-01-01 00:00 UTC, so it can't take more requests for now."), { code: "spend_cap" }); };
   const rec = await runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: capped, inputs: { asset_type: "solar", asset_label: "solar farm" } });
   const r = rec.tobler_run;
   assert.equal(r.analyst, "off");
   assert.match(r.analyst_why, /spending limit until 2027-01-01/);
   assert.ok(r.checks.length > 10, "the checks measured before the cap are all kept");
   assert.equal(r.flags.length, 0);
-  assert.match(r.summary, /^Checks only: the analyst couldn't judge this screen\. Tobler's analyst has reached its spending limit/);
-  assert.match(headlineFor(r), /Checks only: a usage limit stopped the analyst/);
+  assert.match(r.summary, /^Checks only: AI review couldn't finish on this analysis\. Tobler's AI has reached its spending limit/);
+  assert.match(headlineFor(r), /Checks only: a usage limit stopped AI review/);
   // A model call past the time limit (cold-eyes review, 10 Dec) ends the same way, and says so, not "usage limit".
   const { modelTimeout } = await import("../js/modellimit.js");
   const slow = await runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: async () => { throw modelTimeout(180000); }, inputs: { asset_type: "solar", asset_label: "solar farm" } });
   assert.equal(slow.tobler_run.analyst, "off");
   assert.ok(slow.tobler_run.checks.length > 10);
   assert.match(slow.tobler_run.summary, /didn't answer within 3 minutes/);
-  assert.match(headlineFor(slow.tobler_run), /Checks only: the analyst didn't answer in time/);
+  assert.match(headlineFor(slow.tobler_run), /Checks only: AI review didn't answer in time/);
   const dropped = async () => { throw new Error("the connection to the analyst dropped (twice)"); };
   await assert.rejects(runScreening({ broughtIn: BROUGHT, host: host(), site: yard, asset: d, skill, callClaude: dropped, inputs: { asset_type: "solar", asset_label: "solar farm" } }), /dropped/);
 });
@@ -1632,7 +1632,7 @@ await test("the sealed screen (26 Nov): one judgement with no tools, then the at
   assert.equal(r2.brought_in[0].atlas_id, "wreck");
   assert.ok(shown[1].features.some((f) => f.properties.role === "evidence" && /Troldfos/i.test(f.properties.name)), "now part of the run's evidence");
   assert.ok(!r2.offer.items.some((x) => x.dataset.atlas_id === "wreck"), "not offered again");
-  assert.match(r2.replaces.diff.lines.join(" "), /This run also judged what you brought in: Worldwide wreck locations/);
+  assert.match(r2.replaces.diff.lines.join(" "), /This analysis also reviewed what you added: Worldwide wreck locations/);
   assert.ok(atlasCalls.slice(before).some(([tool, a]) => tool === "fetch_features" && a.id === "wreck" && a.limit === 500));
 });
 

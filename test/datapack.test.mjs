@@ -96,7 +96,7 @@ await test("the pack: a GeoPackage SQLite reads back, features in WGS 84 as stor
   const src = Object.fromEntries(one("SELECT layer, features_copied || '|' || ifnull(service_url,'') || '|' || ifnull(service_lookup,'') FROM sources"));
   assert.match(src["Listed buildings (Historic England)"], /^yes\|https:\/\/services\.arcgis\.com/);
   assert.match(src["Local wildlife sites (a council)"], /^no\|\|the atlas couldn't be asked/);
-  assert.match(one("SELECT value FROM about WHERE key = 'coordinates'")[0][0], /^Features: WGS 84 \(EPSG:4326\), as the run stores them\. QGIS project: OSGB36 \/ British National Grid \(EPSG:27700\)/);
+  assert.match(one("SELECT value FROM about WHERE key = 'coordinates'")[0][0], /^Features: WGS 84 \(EPSG:4326\), as the analysis stores them\. QGIS project: OSGB36 \/ British National Grid \(EPSG:27700\)/);
   db.close();
   assert.deepEqual(pack.summary.copied, 2); assert.deepEqual(pack.summary.notCopied, 2);
 });
@@ -114,12 +114,12 @@ await test("rich attributes: the check, the measured distance in the report's wo
   assert.match(b.description, /Found by the check "Listed buildings", which looked out to 1 km \(the check's default\)/);
   assert.doesNotMatch(b.description, /A listed barn nearby/, "the AI's words stay out of the code-written description");
   assert.match(b.lineage, /AI Living World Atlas id aaaa/); assert.match(b.lineage, /ArcGIS feature service https:\/\/services\.arcgis\.com/);
-  assert.match(b.lineage, /wording is written by the AI analyst/);
+  assert.match(b.lineage, /wording is written by AI review/);
   assert.match(b.ai_part, /^Only finding_words_ai/);
   const sch = row("found_community_health_areas_osm");
-  assert.equal(sch.ai_part, "None. Every field is measured or copied by code."); assert.match(sch.lineage, /Tobler's hosted copy of OpenStreetMap/);
+  assert.equal(sch.ai_part, "None. Every field is measured or copied by Tobler."); assert.match(sch.lineage, /Tobler's hosted copy of OpenStreetMap/);
   const site = row("site");
-  assert.match(site.ai_part, /AI analyst searched and proposed it/, "a site with no file, drawing or service behind it was found from words");
+  assert.match(site.ai_part, /AI searched and proposed it/, "a site with no file, drawing or service behind it was found from words");
   assert.match(row("distance_bands").lineage, /^Built by Tobler's code/);
   db.close();
   assert.match(pack.files[`${pack.name}/culham.qgs`], /<previewExpression>"summary"<\/previewExpression><mapTip>\[% "description" %\]<\/mapTip>/);
@@ -135,8 +135,8 @@ await test("step 2 (29 Nov): the pack shows the line with code's place words, an
   const b = row("found_heritage_points");
   assert.equal(b.finding_lines, "F-01: Listed barn, 400 m from the edge: setting of a Grade II building");
   assert.equal(b.finding_words_ai, "F-01: Listed barn: setting of a Grade II building");
-  assert.match(b.lineage, /place words\) is written by code from this measurement/);
-  assert.match(b.ai_part, /the place words in finding_lines are code's/);
+  assert.match(b.lineage, /place words\) is written by Tobler from this measurement/);
+  assert.match(b.ai_part, /the place words in finding_lines are Tobler's/);
   const f = row("findings");
   assert.equal(f.line, "Listed barn, 400 m from the edge: setting of a Grade II building");
   assert.equal(f.what_the_analyst_wrote, "Listed barn: setting of a Grade II building");
@@ -179,7 +179,7 @@ await test("with no projector the pack is WGS 84 as stored, and says why", () =>
   const db = new SQL.Database(p.files[`${p.name}/culham.gpkg`]);
   assert.equal(db.exec("SELECT srs_id FROM gpkg_geometry_columns WHERE table_name = 'site'")[0].values[0][0], 4326);
   db.close();
-  assert.match(p.files[`${p.name}/README.txt`], /QGIS project: WGS 84 \(EPSG:4326\)\. The run's map coordinate system couldn't be used: the coordinate registry didn't answer in time/);
+  assert.match(p.files[`${p.name}/README.txt`], /QGIS project: WGS 84 \(EPSG:4326\)\. The analysis's map coordinate system couldn't be used: the coordinate registry didn't answer in time/);
   assert.match(p.files[`${p.name}/culham.qgs`], /<authid>EPSG:4326<\/authid>/);
 });
 

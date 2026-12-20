@@ -57,20 +57,20 @@ const grow = (b, k, min = 0.004) => { const dx = Math.max((b[2] - b[0]) * k, min
 
 async function main() {
   const code = await pageCode();
-  if (!code) throw new Error("This page plays a briefing of a screen, from a run link. Open a report in Tobler and choose Briefing.");
+  if (!code) throw new Error("This page plays a briefing of a constraints screening, from a link. Open a report in Tobler and choose Briefing.");
   const { record, full } = await openRun(code, pageRef());
   const r = record.tobler_run;
   const units = U.setUnits(P.get("u") || store("units") || "metric");
   paintRunBar({ current: "briefing", record }); // the run bar, as on the report (Rob, 4 Dec)
   document.title = `Briefing · ${r.site?.name || "Tobler"}`;
-  if (!canBrief(record)) throw new Error(r.budget || r.kind === "developable-area" ? "An area budget has no briefing yet: briefings are for constraints screens." : "This run has no briefing: it was made before screens were ordered by where their findings are. Run the screen again to get one.");
+  if (!canBrief(record)) throw new Error(r.budget || r.kind === "developable-area" ? "An area budget has no briefing yet: briefings are for constraints screenings." : "This analysis has no briefing: it was made before screenings were ordered by where their findings are. Run it again to get one.");
 
   const made = await makeBriefing(record, { get, units });
   const { site, inCountry } = made;
-  if (!site) throw new Error("This run's link doesn't hold the site's outline, so there is nothing to show on the map.");
+  if (!site) throw new Error("This analysis's link doesn't hold the site's outline, so there is nothing to show on the map.");
   let { briefing, check: checked } = made;
   // A briefing that doesn't pass its own check isn't shown (it is the one promise this page makes).
-  if (!checked.ok) throw new Error(`The briefing for this run didn't pass its own check, so it isn't shown. First problem: ${checked.problems[0]}. The report has everything.`);
+  if (!checked.ok) throw new Error(`The briefing for this analysis didn't pass its own check, so it isn't shown. First problem: ${checked.problems[0]}. The report has everything.`);
 
   // ---- The voice (Kokoro, in this browser; js/voiceclient.js) ----
   // Lily unless the person picked Daniel or no voice. Clips already in this browser's store (voiced on the report page
@@ -441,9 +441,9 @@ async function main() {
       if (st.state === "failed") { show(`Playing silent with captions. ${st.reason}`, { warn: true }); return; }
       const speed = st.speed ? ` Voicing runs at ${st.speed < 1 ? `${(1 / st.speed).toFixed(1)}× faster than` : `${st.speed.toFixed(1)}× slower than`} real time on this device${st.threads > 1 ? ` (${st.threads} threads)` : ""}.` : "";
       if (got >= n) { show(`Voice ready: ${VOICES[voiceKey].name}.${speed}`); return; }
-      if (st.state === "loading") { show(st.total && st.loaded < st.total ? `Downloading the presenter's voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; kept in this browser).` : "Starting the voice…"); return; }
+      if (st.state === "loading") { show(st.total && st.loaded < st.total ? `Downloading the presenter's voice: ${Math.round((100 * st.loaded) / st.total)}% of ${MODEL_MB} MB (once; saved in this browser).` : "Starting the voice…"); return; }
       const left = madeCount >= 3 ? leftWords(secondsLeft(said.filter((x) => !clips.has(x.text)).map((x) => x.text), st)) : "";
-      show(`${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready${left ? `, ${left}` : ""}.${speed}${left ? " Each sentence is kept as it's made, so you can leave and come back." : ""}`);
+      show(`${holding ? "Waiting for the voice: " : "Voicing: "}${got} of ${n} sentences ready${left ? `, ${left}` : ""}.${speed}${left ? " Each sentence is saved as it's made, so you can leave and come back." : ""}`);
       return;
     }
     const name = VOICES[voiceKey].name;
@@ -571,7 +571,7 @@ async function main() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { wasPlaying = playing; if (playing) setPlaying(false); } else if (wasPlaying) setPlaying(true); });
 
   $("#sheet").hidden = false; $("#controls").hidden = false; $("#below").hidden = false;
-  $("#below-note").textContent = `Made in code from run ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags only."}`;
+  $("#below-note").textContent = `Made by Tobler from ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags only."}`;
   status(basemap ? "" : "The basemap didn't load, so the briefing plays on a plain background.");
   paint();
   Object.assign(window.__video, { render, settle, basemap, units, play: () => setPlaying(true), pause: () => setPlaying(false), time: () => t,

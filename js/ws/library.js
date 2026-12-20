@@ -96,7 +96,7 @@ async function readAccount() {
     const p = places.get(String(x.id)) || places.get(x.id);
     return { id: String(x.id), name: p?.name || x.name, project: (p ? p.tags : x.tags)?.[0] || null, kind: x.brief?.kind || p?.kind,
       size: p ? sizeOf(p) : (sizes.get(String(x.id)) || ""), archived_at: p ? p.archived_at : x.archived_at,
-      screens: x.brief?.screens ?? 0, newest: x.brief?.newest || null, updated_at: x.updated_at, open: !!p };
+      screens: x.brief ? x.brief.screens ?? 0 : null /* null: not known until details() reads it */, newest: x.brief?.newest || null, updated_at: x.updated_at, open: !!p };
   });
   W.projects = projects;
   return { account: true, projects, sites, active: newSitesProject(), kept: projects.length };

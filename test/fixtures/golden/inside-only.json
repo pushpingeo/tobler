@@ -622,8 +622,8 @@
   "data_gaps": [
    "Key Biodiversity Areas not checked",
    "Heritage Ship Wrecks not checked (service failed)",
-   "Not raised as a flag, because its evidence didn't trace to anything this run found: Wreck close to the field could need a survey and avoidance zone",
-   "Not raised as a flag, because its evidence didn't trace to anything this run found: Seabird colonies on Shetland may be in spill reach"
+   "Not raised as a flag, because its evidence didn't trace to anything this analysis found: Wreck close to the field could need a survey and avoidance zone",
+   "Not raised as a flag, because its evidence didn't trace to anything this analysis found: Seabird colonies on Shetland may be in spill reach"
   ],
   "not_raised": [
    {

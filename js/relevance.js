@@ -128,7 +128,7 @@ const kmText = (km, dist) => (km === 0 ? "the site itself" : dist(km));
 
 // The line under a flag: why it is in its class, from the check, never the model. dist formats a distance in km.
 export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) {
-  if (!rel) return "Not classed: none of its evidence traced to this run.";
+  if (!rel) return "Not classed: none of its evidence traced to this analysis.";
   const label = shortLabel(rel.label) || "This feature";
   const lower = inSentence(label);
   // Never "on the site": the outline wasn't found, so nothing is known to be there (browser-search-area checks it).
@@ -144,7 +144,7 @@ export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) 
     return `${label}: ${where}.`;
   }
   // Under the layer's precision (every OpenStreetMap layer, 50 m; Rob, 8 Dec) a distance reads "within 50 m".
-  const at = rel.distance_km == null ? "within the run's distances" : heldToPrecision(rel) ? distanceWords(rel, dist) : `${dist(rel.distance_km)} away`;
+  const at = rel.distance_km == null ? "within the analysis's distances" : heldToPrecision(rel) ? distanceWords(rel, dist) : `${dist(rel.distance_km)} away`;
   if (rel.class === "beyond_range") return `${label}: ${at}, beyond the ${kmText(rel.reach_km, dist)} this check usually looks.`;
   if (rel.class === "extended") return `${label}: ${at}, within the ${dist(rel.reach_km)} you asked for (the check's own range is ${dist(rel.reach_default_km)}).`;
   const range = rel.reach_km != null ? `, within the ${kmText(rel.reach_km, dist)} range for ${lower}` : "";
@@ -225,7 +225,7 @@ export function headlineFor(run, { dist = unitDist } = {}) {
   const nc = checks.filter((c) => c.state === "not_checked");
   const ncMust = nc.filter((c) => c.must).length;
   const notChecked = !checks.length ? "" : nc.length
-    ? `${nc.length} of ${checks.length} checks not checked${ncMust ? `, ${ncMust} of them ${ncMust === 1 ? "a must-check" : "must-checks"}` : ""}`
+    ? `${nc.length} of ${checks.length} checks not checked${ncMust ? `, ${ncMust} of them ${ncMust === 1 ? "a required check" : "required checks"}` : ""}`
     : `All ${checks.length} checks answered`;
   const gapFirst = checks.length && nc.length * 2 > checks.length;
   const direct = flags.filter((f) => isDirect(f.relevance?.class));
@@ -239,7 +239,7 @@ export function headlineFor(run, { dist = unitDist } = {}) {
   };
   const n = `${flags.length} flag${flags.length === 1 ? "" : "s"}`;
   const flagPart = h.analyst_off
-    ? (h.analyst_capped ? (h.analyst_capped === "timeout" ? "Checks only: the analyst didn't answer in time, so no flags were judged" : "Checks only: a usage limit stopped the analyst, so no flags were judged") : "Checks only: the analyst is off, so no flags were judged")
+    ? (h.analyst_capped ? (h.analyst_capped === "timeout" ? "Checks only: AI review didn't answer in time, so no flags were raised" : "Checks only: a usage limit stopped AI review, so no flags were raised") : "Checks only: AI review is off, so no flags were raised")
     : !flags.length ? "No flags"
     // A flag with no class (none in a screen since 27 Nov) isn't placed: the count alone, never "none on the site".
     : flags.some((f) => !f.relevance) ? n

@@ -100,10 +100,11 @@ export function whereKept({ account = false, projects = 0, cap = null } = {}) {
   return `Saved in this browser only: ${projects} of ${c.projects} projects, up to ${c.sites} sites each (archived ones count). Sign in to save more.`;
 }
 
-/** One site's meta line: size, screens (count and newest date), and whether it's open. */
+/** One site's meta line: size, screens (count and newest date), and whether it's open. screens null: not known yet
+ *  (signed in, before its details are read), so nothing is said rather than "No analyses yet" (Rob, 20 Dec ~14:10). */
 export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "")) {
-  const n = s.screens ?? 0;
-  const screens = n ? `${n} ${n === 1 ? "analysis" : "analyses"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "No analyses yet";
+  const n = s.screens;
+  const screens = n == null ? "" : n ? `${n} ${n === 1 ? "analysis" : "analyses"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "No analyses yet";
   return [s.size || "", screens].filter(Boolean).join(" · ");
 }
 

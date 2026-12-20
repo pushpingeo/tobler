@@ -76,12 +76,12 @@ test("names stay unique within a type; nothing to connect to gives no files", ()
   assert.deepEqual(load(two.files["qgis-connections-arcgis.xml"]).kids.map((k) => k.name), ["Tobler · P · Same", "Tobler · P · Same (2)"]);
   const none = qgisConnections([rows[7], rows[8]]);
   assert.deepEqual(none.files, {});
-  assert.match(connectionsReadme(none).join("\n"), /None: no service the run read/);
+  assert.match(connectionsReadme(none).join("\n"), /None: no service the analysis read/);
 });
 
 test("README lines: how to load, the counts per file, OSM as today's public map against the snapshot's date, what's left out", () => {
   const t = connectionsReadme(qgisConnections(rows), { osmAsOf: "2026-11-24" }).join("\n");
-  assert.match(t, /5 connections to the services the run read/);
+  assert.match(t, /5 connections to the services the analysis read/);
   assert.match(t, /Load Connections…/);
   assert.match(t, /qgis-connections-arcgis\.xml: under ArcGIS REST Servers \(2\)/);
   assert.match(t, /qgis-connections-wfs\.xml: under WFS \/ OGC API - Features \(2\)/);

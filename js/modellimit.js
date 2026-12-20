@@ -39,7 +39,7 @@ export function modelLimit(status, body, { ownKey = false } = {}) {
 // What still works when the analyst can't be reached, for the reader in front of it.
 export const STILL_WORKS = {
   page: "You can still draw sites and open earlier analyses and their reports.",
-  mcp: "plan_screen, find_place, the map and earlier runs still work.",
+  mcp: "plan_screen, find_place, the map and earlier analyses still work.",
 };
 
 // A model call that ran past CONFIG.modelTimeoutMs (cold-eyes review, 10 Dec). Coded so a screen ends as the checks

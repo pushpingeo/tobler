@@ -75,7 +75,7 @@ export function mapCredits(sources, { max = 4 } = {}) {
   if (names.length) parts.push(`Data: ${names.slice(0, max).join(", ")}${names.length > max ? ` and ${names.length - max} more` : ""}`);
   if (ogl) parts.push("contains public sector information licensed under the Open Government Licence v3.0");
   if (osm) parts.push("© OpenStreetMap contributors");
-  parts.push("sources and licences in each run's report");
+  parts.push("sources and licences in each analysis's report");
   return parts.join("; ");
 }
 

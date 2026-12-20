@@ -9,30 +9,18 @@ import { scan, scannedFiles, RULES, jsStrings, htmlStrings } from "../scripts/wo
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
 
-const RESULT = "main: result words and outputs (report, figures, briefing pages), with the counting words, through js/statement.js";
 const HELP = "help pass: the page read against docs/words.md and rewritten (any chat), then docs/words.md added to its watch";
 // file → { word: count } and why. Counts are what's left on 20 Dec after the settings and copy pass.
 const KNOWN = {
-  "report.html": { counts: { run: 3 }, why: RESULT },
-  "series.html": { counts: { run: 3 }, why: RESULT },
-  "video.html": { counts: { run: 4 }, why: RESULT },
-  "js/reportpage.js": { counts: { run: 5, kept: 3, screen: 6, analyst: 4, "in-code": 2, judge: 2 }, why: RESULT },
-  "js/seriespage.js": { counts: { run: 5, screen: 1 }, why: RESULT },
-  "js/videopage.js": { counts: { run: 4, screen: 2, kept: 2, "in-code": 1 }, why: RESULT },
-  "js/briefing.js": { counts: { run: 1 }, why: RESULT },
-  "js/runreply.js": { counts: { analyst: 2, "bring-in": 1, screen: 2 }, why: RESULT },
-  "mcp/tools.json": { counts: { kept: 8, "in-code": 9, atlas: 2, run: 5, screen: 5, "must-check": 1 }, why: "main: words other AIs read (tool names stay)" },
   "js/ws/accountsync.js": { counts: { kept: 1 }, why: "a console line for developers, not the page" },
   "js/ws/chat.js": { counts: { screen: 1, "bring-in": 1 }, why: "the tool trace (How I worked this out) names tools as they are, on purpose" },
-  "js/ws/workingset.js": { counts: { kept: 2 }, why: "words to the model (the also-kept line), not the page; with main's prompt change" },
-  "js/modellimit.js": { counts: { run: 1 }, why: "words to the model over MCP (what still works), with main's prompt change" },
   "help/checks.html": { counts: { screen: 1 }, why: HELP },
   "help/concepts.html": { counts: { analyst: 1, judge: 2, "bring-in": 2, kept: 1, screen: 2, run: 3 }, why: HELP },
   "help/constraints-screen.html": { counts: { screen: 6, "in-code": 3, run: 7, "must-check": 2, analyst: 6, judge: 4, kept: 1 }, why: HELP },
   "help/contamination.html": { counts: { run: 2, screen: 1 }, why: HELP },
   "help/countries.html": { counts: { screen: 4, run: 3, "must-check": 1 }, why: HELP },
   "help/developable-area.html": { counts: { run: 1 }, why: HELP },
-  "help/flags.html": { counts: { screen: 4, atlas: 1, run: 1, "must-check": 4, "in-code": 1, judge: 1 }, why: HELP },
+  "help/flags.html": { counts: { screen: 4, atlas: 1, run: 1, "must-check": 3, "in-code": 1, judge: 1 }, why: HELP },
   "help/geodesy.html": { counts: { screen: 2, "in-code": 1, run: 4, "must-check": 1 }, why: HELP },
   "help/gis.html": { counts: { kept: 1, "in-code": 3, run: 13, screen: 3, "bring-in": 3 }, why: HELP },
   "help/index.html": { counts: { screen: 3, kept: 1, run: 3 }, why: HELP },

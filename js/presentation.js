@@ -222,9 +222,9 @@ export const groupMetres = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?
 // The units a run's grid labels are in, or a thrown error that says why there are none. Outputs call this before
 // drawing a coordinate, so a run without recorded units (made before 3 Dec) or in units Tobler can't label shows none.
 export function gridUnits(pc) {
-  if (!pc?.code) throw new Error("This run has no presentation coordinate system, so no coordinates can be shown.");
-  if (!pc.axis_units) throw new Error("This run doesn't record its grid's units (it was made before 3 Dec). Run the screen again.");
-  if (pc.axis_units !== "metre") throw new Error(`This run's grid is in ${pc.axis_units}; Tobler labels grids in metres only so far.`);
+  if (!pc?.code) throw new Error("This analysis has no presentation coordinate system, so no coordinates can be shown.");
+  if (!pc.axis_units) throw new Error("This analysis doesn't record its grid's units (it was made before 3 Dec). Run it again.");
+  if (pc.axis_units !== "metre") throw new Error(`This analysis's grid is in ${pc.axis_units}; Tobler labels grids in metres only so far.`);
   return { name: "metre", plural: "metres", qgis: "meters", suffix: { e: "mE", n: "mN" } };
 }
 
@@ -255,7 +255,7 @@ const RULE_WORDS = {
   ranked: "Chosen from the EPSG registry's operations for the site's area, by area of use and then stated accuracy.",
   practice: "Chosen by Tobler's geodesy practice for this area",
   person: "Chosen by you.",
-  site: "The same operation the site's own file was brought in with.",
+  site: "The same operation the site's own file was added with.",
 };
 export function operationHow(op) {
   if (!op || op.kind !== "transformation") return "";

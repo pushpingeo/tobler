@@ -131,7 +131,7 @@ function askDeleteSite(s, screens) {
   if (confirm(deleteSiteWords({ name: s.name, screens, account: S.data.account }))) act(() => L.deleteSite(s));
 }
 function askDeleteProject(slot, p, sites) {
-  const screens = sites.reduce((a, s) => a + (s.screens || 0), 0);
+  const screens = sites.reduce((a, s) => a + (screensFor(s) || 0), 0);
   const ask = deleteProjectWords({ name: p.name, sites: sites.length, screens, account: S.data.account });
   if (!ask.typed) { if (confirm(`${ask.words}\n\n${ask.note}`)) act(() => L.deleteProject(p.id, { name: p.name })); return; }
   const keep = [...slot.childNodes];
@@ -237,7 +237,10 @@ function moveSelect(s) {
 function siteItem(s) {
   const d = S.data;
   const det = d.account ? S.details.get(s.id) : null;
-  const site = { ...s, size: s.size || det?.size || "" };
+  // Signed in, the count and newest date come from the analyses themselves once read (details), not the index's brief:
+  // a place saved before the brief column, or by an older page, has none or a stale one (Rob, 20 Dec ~14:10).
+  const live = det?.runs ? det.runs.filter((x) => !(det.away || []).includes(x.hash)) : null;
+  const site = { ...s, size: s.size || det?.size || "", ...(live ? { screens: live.length, newest: live.map((x) => x.at).filter(Boolean).sort().at(-1) || s.newest } : {}) };
   const li = el("li", null, `lib-site${s.open ? " open" : ""}`);
   li.dataset.site = s.id;
   const top = el("div", null, "lib-site-top");
@@ -256,7 +259,7 @@ function siteItem(s) {
   li.append(top, acts);
   const runs = d.account ? det?.runs : s.runs;
   if (runs?.length) li.append(screensList(s, runs, d.account ? det.away : s.away));
-  else if (d.account && !det && s.screens) li.append(el("p", "Reading its analyses…", "lib-meta"));
+  else if (d.account && !det && s.screens !== 0) li.append(el("p", "Reading its analyses…", "lib-meta"));
   return li;
 }
 

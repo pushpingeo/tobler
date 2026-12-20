@@ -169,7 +169,7 @@ export const TOWN_MAX_KM = 30; // further than this, "the nearest town" tells a 
 
 // `secondsOf` and `voiced`: when the voice has made every clip, the three-minute cap is checked on their real seconds.
 export function buildBriefing(record, { lines, units = "metric", country = null, version = null, secondsOf = null, voiced = false } = {}) {
-  if (!canBrief(record)) throw new Error("this run has no briefing: it isn't a constraints screen ordered by where its findings are");
+  if (!canBrief(record)) throw new Error("this analysis has no briefing: it isn't a constraints screening ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
   const r = record.tobler_run, L = lines, pick = wordings(L, `${r.id}|${r.site?.name || ""}`);
   const names = publishedNames(r);

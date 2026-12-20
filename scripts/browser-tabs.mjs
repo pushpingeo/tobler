@@ -350,13 +350,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(300);
   const od = await page.evaluate(() => ({ text: document.querySelector("#tabview .tv-outdated span")?.textContent || "", btn: document.querySelector('#tabview [data-op="tab-rerun"]')?.textContent || "" }));
-  check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(od.text) && od.btn === "Re-run on the edited site", `${label}: the Data tab says the screen is out of date, with what changed, and offers the re-run (${od.text.slice(0, 70)})`);
+  check(/^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(od.text) && od.btn === "Re-run on the edited site", `${label}: the Data tab says the screen is out of date, with what changed, and offers the re-run (${od.text.slice(0, 70)})`);
   await page.click('#tabs [data-tab="report"]');
   await page.waitForFunction(() => /moved 0\.6 km east/.test(document.querySelector("#tabview .tv-outdated")?.textContent || ""), null, { timeout: 5000 }).catch(() => {});
   const f2 = await (await page.$("#tabview .tv-report")).contentFrame();
   await f2.waitForFunction(() => window.__report?.ready && !!document.querySelector(".outdated-note"), null, { timeout: 45000 }).catch(() => {});
   const inner = await f2.evaluate(() => { const n = document.querySelector(".outdated-note"); return { text: n?.textContent || "", shown: n ? getComputedStyle(n).display !== "none" : null }; });
-  check(/^Out of date: the site was edited after this screen \(moved 0\.6 km east\)/.test(inner.text) && inner.shown === false,
+  check(/^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(inner.text) && inner.shown === false,
     `${label}: the report inside says so too (kept for print, not shown twice on screen) (${inner.text.slice(0, 60)}; shown ${inner.shown})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-4-outdated.png` });
 

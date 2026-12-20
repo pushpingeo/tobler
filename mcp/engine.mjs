@@ -262,7 +262,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
       if (checkOnly) return { result: { plan_ok: true } };
       await o.host.screening.screen(screenInputs(args), p);
       const record = o.record();
-      if (!record) throw new Error("The screen ended without a run.");
+      if (!record) throw new Error("The screening ended without a result.");
       const share = await shareCode(record);
       o.host.screening.restore?.(record);
       const detail = withRelease(forHost(o.host.screening.getRun(record.tobler_run.id, { placeId: record.tobler_run.place_id ?? null })), record);
@@ -270,14 +270,14 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
         when: record.tobler_run.finished_at || null };
     }
     if (name === "get_run" || name === "get_briefing") {
-      if (!code) throw new Error("No such run: it may have expired (runs are kept 90 days).");
+      if (!code) throw new Error("No such analysis: it may have expired (analyses are saved for 90 days).");
       const record = await decodeRun(code);
       if (name === "get_briefing") {
-        if (!canBrief(record)) return { result: { not_available: "This run has no briefing (only constraints screens have one)." } };
+        if (!canBrief(record)) return { result: { not_available: "This analysis has no briefing (only constraints screenings have one)." } };
         const b = buildBriefing(record, { lines: briefingLines(briefingSkill), version: skillVersion(briefingSkill) });
         // As on the page: a briefing that fails its read-back (js/briefingcheck.js) isn't given out.
         const ok = checkBriefing(b, record);
-        if (!ok.ok) return { result: { not_available: `This run's briefing didn't pass its check (${ok.problems.slice(0, 2).join("; ")}), so it isn't given.` } };
+        if (!ok.ok) return { result: { not_available: `This analysis's briefing didn't pass its check (${ok.problems.slice(0, 2).join("; ")}), so it isn't given.` } };
         // Scenes as text only: titles and sentences, no cards or map positions.
         return { result: { site: b.site, seconds: b.seconds, words: b.words, scenes: b.scenes.map((s) => ({ title: s.title, text: s.text })) } };
       }
@@ -380,7 +380,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
   const BASEMAP_HREF = "tobler:basemap";
   async function mapSheet(record, args = {}) {
     const pc = record.tobler_run?.presentation_crs;
-    if (!pc?.code) throw new Error("This run has no presentation coordinate system (made before 28 Nov), so it has no map sheet. Run the screen again to get one.");
+    if (!pc?.code) throw new Error("This analysis has no presentation coordinate system (made before 28 Nov), so it has no map sheet. Run it again to get one.");
     gridUnits(pc);
     const kind = SHEET_KINDS.includes(args.kind) && args.kind !== "topic" ? args.kind : "around";
     const projector = await projectorFor(pc, { grids: json("catalogue/grids.json"), epsg });

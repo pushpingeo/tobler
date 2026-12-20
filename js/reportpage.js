@@ -77,7 +77,7 @@ wireActions({ asset, page: window.__report, current: "report" });
 // the year the data was queried. Page text only: the statements' own words are otherwise as the publisher gives them.
 function paintAttribution(box, sources, attributions = null, year = "") {
   const lines = attributionLines(sources, { attributions }).map((l) => ({ ...l, text: withYear(l.text, year) }));
-  if (!lines.length) { box.replaceChildren(el("p", "No layers were read for this run.")); window.__report.attribution = []; return; }
+  if (!lines.length) { box.replaceChildren(el("p", "No layers were read for this analysis.")); window.__report.attribution = []; return; }
   const byWho = new Map(), loose = [];
   for (const l of lines) {
     // The licence's own lines (the OGL with its sources, OpenStreetMap) name their publishers already: said as they are.
@@ -123,13 +123,13 @@ async function attributionFor(record) {
 
 try {
   const code = await pageCode();
-  if (!code) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
+  if (!code) throw new Error("This page shows a constraints screening report from a link. Open an analysis card in Tobler and choose Report.");
   // The whole run when opened from Tobler (?p), else the link's run (js/runsource.js), as the sheets and the download.
   const { record, full, deleted } = await openRun(code, pageRef());
   window.__report.full = full;
   render(record);
   // Its site was deleted (20 Dec): this is only what the link itself carries.
-  if (deleted) main.prepend(el("p", "You deleted the site this screen was made for. This is the copy the link carries; it isn't kept in your account any more.", "note deleted-note"));
+  if (deleted) main.prepend(el("p", "You deleted the site this analysis was made for. This is the copy the link carries; it isn't saved in your account any more.", "note deleted-note"));
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation
   // CRS, not an area budget. ?p travels with it, so the series draws the whole run from this browser's project.
   // The run bar (Rob, 4 Dec): Map · Report · Briefing, then Map series, Copy link, Download data, the same on the
@@ -156,7 +156,7 @@ async function voiceAhead(record) {
   await new Promise((ok) => setTimeout(ok, 1500));
   const note = document.createElement("small");
   note.className = "voice-note";
-  const KEPT = " Each sentence is kept as it's made: close this tab and it carries on from there next time.";
+  const KEPT = " Each sentence is saved as it's made: close this tab and it carries on from there next time.";
   const watch = document.querySelector('#views [data-view="briefing"]');
   if (!watch) return;
   const say = (t, title) => { note.textContent = t; watch.title = title; if (!note.isConnected) watch.append(note); };
@@ -165,7 +165,7 @@ async function voiceAhead(record) {
     const get = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; });
     const { briefing, check } = await makeBriefing(record, { get, units: UNITS });
     if (!check.ok) return;
-    const voice = createVoice({ get, onState: (st) => { if (st.state === "loading" && st.total) { const pc = Math.round((100 * st.loaded) / st.total); say(`voice download ${pc}%`, `Downloading the briefing's voice (93 MB, once; kept in this browser).${KEPT}`); tab.show(`Voice download ${pc}%`); } } });
+    const voice = createVoice({ get, onState: (st) => { if (st.state === "loading" && st.total) { const pc = Math.round((100 * st.loaded) / st.total); say(`voice download ${pc}%`, `Downloading the briefing's voice (93 MB, once; saved in this browser).${KEPT}`); tab.show(`Voice download ${pc}%`); } } });
     const all = sentencesOf(briefing);
     let done = 0, made = 0;
     for (const x of all) {
@@ -183,7 +183,7 @@ async function voiceAhead(record) {
   } catch (e) {
     window.__report.voiceError = e.message || String(e);
     tab.reset();
-    note.remove(); watch.title = "A two-to-three-minute walk through this screen (captions; the voice couldn't be made here)";
+    note.remove(); watch.title = "A two-to-three-minute walk through this analysis (captions; the voice couldn't be made here)";
   }
 }
 
@@ -204,7 +204,7 @@ function tabTitle() {
 function render(record) {
   const r = record.tobler_run;
   const s = r.site;
-  const kindLabel = r.study?.label || "Constraints screen";
+  const kindLabel = r.study?.label || "Constraints screening";
   document.title = `${kindLabel}: ${s.name} · Tobler`;
   const title = el("h1", kindLabel);
   title.append(el("span", s.name, "site-name"));
@@ -218,7 +218,7 @@ function render(record) {
     document.createTextNode(" A measure with stated rules, not a judgement on whether the site is good."));
   else if (dec?.headline) { decision.append(document.createTextNode(dec.head)); if (dec.why) decision.append(el("b", ` ${dec.why}`)); }
   else if (dec) decision.append(el("b", dec.head), document.createTextNode(dec.why ? ` ${dec.why}` : ""));
-  else decision.append(el("span", "No overall decision was recorded for this run.", "none"));
+  else decision.append(el("span", "No overall decision was recorded for this analysis.", "none"));
   const searchArea = s.role === "search_area";
   const searchNote = searchArea ? el("p", U.localise(searchHeadline(s)), "search-note") : null;
   // NL, AU and the US are experimental (H1): the same line as the run card and MCP, from js/countryconfig.js.
@@ -227,8 +227,8 @@ function render(record) {
   // Out of date (js/outofdate.js): the site was edited after this run, or a later run replaced it. Said first.
   const od = r.out_of_date;
   const oldNote = od ? el("p", U.localise(od.replaced_by
-    ? `Replaced: the site was edited after this screen (${od.change}) and screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
-    : `Out of date: the site was edited after this screen (${od.change}). The findings are for the earlier outline.`), "outdated-note") : null;
+    ? `Replaced: the site was edited after this analysis (${od.change}) and screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
+    : `Out of date: the site was edited after this analysis (${od.change}). The findings are for the earlier outline.`), "outdated-note") : null;
   const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note")
     : r.follows ? el("p", `${r.follows.why.charAt(0).toUpperCase()}${r.follows.why.slice(1)}; ${r.follows.run} still stands.`, "replaces-note") : null;
   const summary = el("section", null, "summary");
@@ -287,7 +287,7 @@ function render(record) {
   const ckSec = cv ? el("section", null, "checks") : null;
   if (cv) {
     ckSec.append(el("h2", "Checks"));
-    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, run in code before the analyst started, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its theme can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
+    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, measured by Tobler before the AI review, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its theme can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
     const t = el("table", null, "checks");
     const hr = el("tr"); [["Check", ""], ["Result", ""], ["Source", "src"]].forEach(([h, c]) => hr.append(el("th", h, c)));
     t.append(el("thead"), el("tbody")); t.tHead.append(hr);
@@ -339,15 +339,15 @@ function render(record) {
   // 5. Method, change log, sources and licences.
   const meth = el("section", null, "method");
   meth.append(el("h2", "Method"));
-  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, run by ${r.model || "the analyst"}${releaseWords(r.release) ? ` in ${releaseWords(r.release)}` : ""}. ${r.method}`));
-  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No model judged this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), judged from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Each finding's class is set in code from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is the analyst's rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a screen, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
+  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, AI review by ${r.model || "the AI model"}${releaseWords(r.release) ? ` in ${releaseWords(r.release)}` : ""}. ${r.method}`));
+  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No AI reviewed this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), worked out by AI review from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Each finding's class is set by Tobler from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is an AI rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
   // The run's presentation CRS (invariant 10): the system this report's maps and coordinates are in.
   if (r.presentation_crs?.code) meth.append(el("p", `Coordinates shown in ${presentationLine(r.presentation_crs)}`));
   const held = precisionNote(record.features || [], km);
   if (held) meth.append(el("p", held));
   const log = changeLog(r);
   if (log.length) meth.append(el("p", `Changes: ${log.map((a) => `${a.at}, written for ${km(a.within_km) || "inside the area"}: ${a.flags} findings${a.decision ? `, ${a.decision}` : ""}`).join("; ")}. This report shows the latest.`));
-  if (r.shared) meth.append(el("p", `This link holds ${r.shared.evidence}. The full run (every feature found, ${r.evidence_total ?? "?"} in all) is in the run download from Tobler.`));
+  if (r.shared) meth.append(el("p", `This link holds ${r.shared.evidence}. The full analysis (every feature found, ${r.evidence_total ?? "?"} in all) is in its data download from Tobler.`));
   const src = el("section", null, "sources");
   src.append(el("h2", "Sources and licences"));
   const ul = el("ul");
@@ -422,7 +422,7 @@ function render(record) {
   const rh = el("header", null, "rh");
   const rhText = el("div");
   const area = String(s.summary || "").split(",")[0].trim();
-  rhText.append(el("p", `Site screening · ${kindLabel.toLowerCase()}`, "kicker"), el("h1", s.name || "Site"),
+  rhText.append(el("p", kindLabel, "kicker"), el("h1", s.name || "Site"),
     el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
   // Tobler's name, and on paper a small QR code to asktobler.com (Rob, 29 Nov: "nice and tidy, as small as practically
   // possible"). A fixed file (img/qr-asktobler.svg, made once with the qrcode package, checked to decode), no library.
@@ -443,7 +443,7 @@ function render(record) {
   // start on page 2 unless the summary is short; a long summary spilling over is accepted.
   const said = summary.querySelectorAll("p, ul").length ? summary : null;
   // Said plainly (Rob, 29 Nov): which parts are measured and which are written by the AI.
-  if (said) said.append(el("p", "This summary, and the words describing each finding, are written by Tobler's AI analyst from Tobler's measurements. What was found, where and how far away is measured by Tobler from the published data, and the maps and tables show those measurements as they are. If the two ever disagree, go by the measured figures.", "made ai-note"));
+  if (said) said.append(el("p", "This summary, and the words describing each finding, are written by Tobler's AI review from Tobler's measurements. What was found, where and how far away is measured by Tobler from the published data, and the maps and tables show those measurements as they are. If the two ever disagree, go by the measured figures.", "made ai-note"));
   const pageOneSec = el("section", null, "page-one");
   pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote.cloneNode(true)] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
   const listsSec = el("section", null, "page-one p1-lists");
@@ -634,7 +634,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
     const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
     try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }), late]); }
     catch (e) { why = e.message || String(e); }
-  } else why = "this run was made before runs recorded a coordinate system";
+  } else why = "this analysis was made before analyses recorded a coordinate system";
   if (!projector) {
     window.__report.engine = `fallback: ${why}`;
     const live = (f, opts) => {

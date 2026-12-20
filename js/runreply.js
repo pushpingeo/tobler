@@ -33,11 +33,11 @@ function decisionLines(r) {
 // doesn't say gets its own line: what changed from the run before, a search area, and layers offered.
 export function screenReply(record, { replaced = null } = {}) {
   const r = record.tobler_run;
-  const paras = [[header(r, "Constraints screen"), ...decisionLines(r)].join(" ")];
+  const paras = [[header(r, "Constraints screening"), ...decisionLines(r)].join(" ")];
   if (!isRelevanceRun(r)) paras.push(r.flags.length ? `${plural(r.flags.length, "flag")}.` : "No flags raised.");
   if (replaced) paras.push(replaced);
   if (r.site.role === "search_area") paras.push(SEARCH_LINE);
-  paras.push(r.parse_error ? "The analyst's result couldn't be read, so there are no structured flags; its write-up is on the card above."
+  paras.push(r.parse_error ? "AI review's result couldn't be read, so there are no structured flags; its write-up is on the card above."
     : r.flags.length ? "The card above has the flags, their evidence and what wasn't checked. Ask me about any flag." : "The card above has what was checked.");
   paras.push(...offerLines(r, { brief: true }));
   return paras.join("\n\n");
@@ -92,7 +92,7 @@ export function runShown(record) {
     paras.push("Tell me to change a buffer, leave something out or treat it as usable at a cost, and I'll run it again.");
     return paras.join("\n\n");
   }
-  if (r.parse_error) paras.push("The analyst's result couldn't be read, so there are no structured flags; its write-up is on the card above.");
+  if (r.parse_error) paras.push("AI review's result couldn't be read, so there are no structured flags; its write-up is on the card above.");
   paras.push(...offerLines(r, { brief: true }));
   return paras.join("\n\n");
 }
@@ -156,19 +156,19 @@ export function planLines(o) {
   const bi = w.brought_in || [];
   const names = bi.slice(0, 3).map((l) => l.dataset).filter(Boolean);
   const more = bi.length - names.length;
-  const brought = bi.length ? `, and ${bi.length} layer${bi.length === 1 ? "" : "s"} you brought in${names.length ? `: ${listed(more ? [...names, `${more} more`] : names)}` : ""}` : "";
+  const brought = bi.length ? `, and ${bi.length} layer${bi.length === 1 ? "" : "s"} you added${names.length ? `: ${listed(more ? [...names, `${more} more`] : names)}` : ""}` : "";
   const gaps = w.no_data ? ` ${w.no_data} of them ${w.no_data === 1 ? "has" : "have"} no data for this place yet and will be listed as not checked.` : "";
   const what = !o.will ? String(o.queued || `${an(label)}`)
     : study && o.study_kind === "budget"
     ? budgetPlan(w)
     : study ? `${an(label)}: ${w.checks} checks of open records${brought}, each looking out its own distance from the site's edge (${far}).${gaps}`
-    : w.inside ? `a constraints screen: ${w.checks} checks against public data${brought}, inside the area only.${gaps}`
-    : `a constraints screen: ${w.checks} checks against public data${brought}. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
+    : w.inside ? `a constraints screening: ${w.checks} checks against public data${brought}, inside the area only.${gaps}`
+    : `a constraints screening: ${w.checks} checks against public data${brought}. Each looks out its own distance from the site's edge: ${far}.${gaps}`;
   const general = !study && pl?.ask && pl.ask !== "guess";
   return {
     title: study ? `Ready to run the ${label} on ${o.place}` : `Ready to screen ${o.place}`,
     lines: [["Site", site], ...(planned ? [["Planned", planned]] : []), ["What happens", what.charAt(0).toUpperCase() + what.slice(1)]],
-    go: study ? `Run the ${o.study_kind === "budget" ? "developable area" : "study"}` : general ? "Run a general screen" : pl?.ask === "guess" ? `Screen as ${an(pl.guess)}` : "Run the screen",
+    go: study ? `Run the ${o.study_kind === "budget" ? "developable area" : "study"}` : general ? "Run a general screening" : pl?.ask === "guess" ? `Screen as ${an(pl.guess)}` : "Screen it",
     asks: !study && !!pl?.ask,
   };
 }
@@ -177,7 +177,7 @@ export function planLines(o) {
 export function heldReply(o, { cards = false } = {}) {
   if (o.held === "plan") {
     const p = planLines(o);
-    if (cards) return p.asks ? `The plan for **${o.place}** is on the card above. Pick what's planned there and the screen runs, or tell me in words.`
+    if (cards) return p.asks ? `The plan for **${o.place}** is on the card above. Pick what's planned there and the screening runs, or tell me in words.`
       : `The plan for **${o.place}** is on the card above. Run it from there, or tell me what to change.`;
     return [`**${p.title}.**`, ...p.lines.map(([k, v]) => `${k}: ${v}`), p.asks ? "Tell me what's planned, or say yes for a general screen." : "Say yes and I'll run it, or tell me what to change."].join("\n\n");
   }

@@ -28,7 +28,7 @@ test("real screens: flags by place, the rest of the site named, not checked in o
 });
 
 test("more than half not checked: the gap leads", () => {
-  assert.equal(headlineFor(run("bloco-6"), { dist: km }), "Little could be checked here: 13 of 16 checks not checked, 1 of them a must-check. 1 flag: elevation on the site.");
+  assert.equal(headlineFor(run("bloco-6"), { dist: km }), "Little could be checked here: 13 of 16 checks not checked, 1 of them a required check. 1 flag: elevation on the site.");
 });
 
 test("one or two flags on the site are named, with where they sit", () => {
@@ -49,7 +49,7 @@ test("no flags, none on the site, and the analyst off", () => {
   r.flags = [];
   assert.match(headlineFor(r), /^No flags\. Also found on the site, not raised as flags: Special Protection Areas, /);
   r.headline = { ...r.headline, analyst_off: true };
-  assert.match(headlineFor(r), /^Checks only: the analyst is off, so no flags were judged\./);
+  assert.match(headlineFor(r), /^Checks only: AI review is off, so no flags were raised\./);
 });
 
 test("what still needs checking counts checks, as the Checks line does", () => {

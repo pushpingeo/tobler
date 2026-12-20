@@ -11,14 +11,14 @@ export const SERVER = { name: "tobler", title: "Tobler", version: "1.0.0" };
 export const INSTRUCTIONS = [
   "Tobler screens a site for environmental constraints from published data and says where each finding came from.",
   "Usual flow: find_place (a name, or coordinates) → make_place (the site, from a candidate), or site_from_file when the person has given a boundary file → plan_screen (show the person what will be checked, and ask) → screen_place → get_run or get_briefing for follow-up.",
-  "Tobler does all geometry and measuring in code. Never work out distances, areas or positions yourself; quote Tobler's figures as given.",
+  "Tobler does all geometry and measuring with its own tools. Never work out distances, areas or positions yourself; quote Tobler's figures as given.",
   "\"Not checked\" means a source didn't answer or has no data for the place: it is never \"none\". Always tell the person what wasn't checked.",
   "Every finding names its source and licence; keep those with any figure you pass on.",
-  `Screens are limited per key per day. Runs and their links are kept for ${KEPT_DAYS} days; anyone with a link can open it.`,
+  `Screenings are limited per key per day. Analyses and their links are saved for ${KEPT_DAYS} days; anyone with a link can open it.`,
   "If something didn't do what the person expected, you may offer to pass it on with send_feedback. Send it only with their yes, in their words.",
 ].join("\n");
 // Added where the map view is offered (mcp/apps.mjs, uiOffered).
-export const MAP_INSTRUCTIONS = "This app can show Tobler's map in the conversation: show_map for a screen's site and findings, draw_site for the person to mark a site (draw it, or drop its file on the map). Offer them; don't open a map the person hasn't asked for. Figures come only from the tools' written results, never from the map.";
+export const MAP_INSTRUCTIONS = "This app can show Tobler's map in the conversation: show_map for a screening's site and findings, draw_site for the person to mark a site (draw it, or drop its file on the map). Offer them; don't open a map the person hasn't asked for. Figures come only from the tools' written results, never from the map.";
 
 // Feedback through MCP (5 Dec): what the person was trying to do, what they expected and what happened, kept as one
 // entry in tobler-api's session logs (the LogStore Durable Object, 90 days), so the weekly digest reads it beside the
@@ -228,7 +228,7 @@ export async function rpc(msg, { tools, callable = tools, callTool, resources = 
 function heldReply(out) {
   const why = out.held === "changed"
     ? "Nothing was run: what you asked to screen differs from the plan the person saw (the site, what's planned or the distances changed). Here is the new plan."
-    : "Nothing was run: a screen needs the plan_id of a plan the person has seen. Here is the plan.";
+    : "Nothing was run: a screening needs the plan_id of a plan the person has seen. Here is the plan.";
   return toolResult(`${why}\n\n${planText(out.result)}`, { held: out.held, ...out.result });
 }
 
@@ -253,13 +253,13 @@ export async function deskCall(name, args, key, deps) {
     if (f.error) return toolError(f.error);
     if (await count("feedback", 1) > FEEDBACK_PER_DAY) return toolError(`${whose(key)} has sent ${FEEDBACK_PER_DAY} pieces of feedback today; more can go tomorrow.`);
     await deps.feedback(f.entry);
-    return toolResult(`Sent to Tobler, thank you. A person reads it in the weekly review; it doesn't change anything automatically, and it's kept for ${KEPT_DAYS} days. Reference: ${f.ref}.`, { sent: true, ref: f.ref });
+    return toolResult(`Sent to Tobler, thank you. A person reads it in the weekly review; it doesn't change anything automatically, and it's saved for ${KEPT_DAYS} days. Reference: ${f.ref}.`, { sent: true, ref: f.ref });
   }
 
   if (name === "get_run" || name === "get_briefing") {
     const id = String(args.run_id || "").trim();
     const code = /^[A-Za-z0-9_-]{22}$/.test(id) ? await runs.get(id) : null;
-    if (!code) return toolError(`No run "${id}": it may have expired (runs are kept ${KEPT_DAYS} days) or the id was cut short.`);
+    if (!code) return toolError(`No analysis "${id}": it may have expired (analyses are saved for ${KEPT_DAYS} days) or the id was cut short.`);
     const out = await engine(name, args, { places: [] }, { code });
     if (name === "get_briefing") return toolResult(briefingText(out.result, { id, base }), { run_id: id, ...out.result });
     return toolResult(JSON.stringify(out.result), { run_id: id, ...out.result });
@@ -280,9 +280,9 @@ export async function deskCall(name, args, key, deps) {
     };
     // Which ceiling, in words (robustness pass, 9 Dec): spend or screens, shared by every tester, reset at midnight UTC.
     const spentOut = (await ledger.spent()) >= capUsd, screensOut = (await ledger.screens()) >= capScreens;
-    if (spentOut || screensOut) return (await held()) || toolError(`Tobler has reached its ${spentOut ? "spending limit" : `limit of ${capScreens} screens`} for today, shared by everyone testing it, so this screen didn't run and wasn't counted. It resets at midnight UTC. ${STILL_WORKS.mcp}`);
+    if (spentOut || screensOut) return (await held()) || toolError(`Tobler has reached its ${spentOut ? "spending limit" : `limit of ${capScreens} screenings`} for today, shared by everyone testing it, so this screening didn't run and wasn't counted. It resets at midnight UTC. ${STILL_WORKS.mcp}`);
     const used = await count("screens", 1);
-    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`${whose(key)} has used its ${key.screens_per_day} screens for today, so this screen didn't run and wasn't counted. They reset at midnight UTC. ${STILL_WORKS.mcp}`); }
+    if (used > key.screens_per_day) { await count("screens", -1); return (await held()) || toolError(`${whose(key)} has used its ${key.screens_per_day} screenings for today, so this screening didn't run and wasn't counted. They reset at midnight UTC. ${STILL_WORKS.mcp}`); }
     let out;
     try { out = await engine(name, args, desk, {}); }
     catch (e) { await count("screens", -1); throw e; }

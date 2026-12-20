@@ -281,9 +281,9 @@ export async function lookUpServices(sources, atlas, { n = 6, timeoutMs = 15000,
     while (i < ask.length) {
       const id = ask[i++];
       try {
-        const d = await Promise.race([atlas("get_dataset", { id }), new Promise((_, no) => setTimeout(() => no(new Error("the atlas didn't answer in time")), timeoutMs))]);
-        out.set(id, { ...(serviceOf(d) || { error: "the atlas lists no feature service for this layer" }), ...(d?.attribution ? { attribution: String(d.attribution).trim() } : {}), looked_up: now().slice(0, 10) });
-      } catch (e) { out.set(id, { error: `the atlas couldn't be asked (${String(e.message || e).slice(0, 120)})` }); }
+        const d = await Promise.race([atlas("get_dataset", { id }), new Promise((_, no) => setTimeout(() => no(new Error("Tobler's data catalogue didn't answer in time")), timeoutMs))]);
+        out.set(id, { ...(serviceOf(d) || { error: "Tobler's data catalogue lists no feature service for this layer" }), ...(d?.attribution ? { attribution: String(d.attribution).trim() } : {}), looked_up: now().slice(0, 10) });
+      } catch (e) { out.set(id, { error: `Tobler's data catalogue couldn't be asked (${String(e.message || e).slice(0, 120)})` }); }
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, ask.length) }, worker));
@@ -326,7 +326,7 @@ export function sourceTableRows(record, { sources = sourcesOfRun(record), more =
       service_crs: s.positions?.native_crs || (svc?.native_crs ? `EPSG:${svc.native_crs}` : ""),
       positions: s.positions?.status || "", positions_accuracy_m: s.positions?.accuracy_m ?? null,
       positions_operation: s.positions?.operation ? `${s.positions.operation.name} (EPSG:${s.positions.operation.code})` : "",
-      used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no atlas id in the run") };
+      used_by_checks: s.checks.join("; "), service_lookup: svc?.error || (s.atlas_id ? "" : s.tool ? `Tobler's own tool (${s.tool})` : osm ? "" : "no catalogue id in the analysis") };
   });
 }
 
@@ -374,7 +374,7 @@ export function buildPack(record, opts) {
             summary: `Distance band ${band} from the site's edge.`,
             description: `The ${band} reporting band round ${r.site?.name || "the site"}: features whose measured distance from the site's edge falls in this range are reported in it. Bands are for reporting only, not a measure of risk.`,
             lineage: `Built by Tobler's code ${now} from the site's outline: a buffer of ${distWords(km)} (buffered on the WGS 84 ellipsoid, 64 steps; drawn here, the distances themselves are measured per feature, along geodesics)${from > 0 ? `, less the ${distWords(from)} buffer` : ""}. The ladder of bands is Tobler's own. Run ${r.id}.`,
-            ai_part: "None. Built by code." } });
+            ai_part: "None. Built by Tobler." } });
         }
         inner = outer; from = km;
       } catch { /* a band that can't be built is left out; the checks still say what's in it */ }
@@ -444,7 +444,7 @@ export function buildPack(record, opts) {
   const KW = { point: "points", line: "lines", polygon: "areas" };
   for (const g of [...groups.values()].sort((a, b) => a.topic.localeCompare(b.topic) || a.kind.localeCompare(b.kind) || Number(a.osm) - Number(b.osm)))
     add(tableName(`found_${g.topic}_${KW[g.kind]}${g.osm ? "_osm" : ""}`), `${topicLabel(g.topic)}: ${KW[g.kind]} found${g.osm ? " (OpenStreetMap)" : ""}`,
-      g.osm ? `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}, from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence (ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/).` : `Features found by the screen, ${topicLabel(g.topic).toLowerCase()}.`,
+      g.osm ? `Features found by the screening, ${topicLabel(g.topic).toLowerCase()}, from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence (ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/).` : `Features found by the screening, ${topicLabel(g.topic).toLowerCase()}.`,
       g.kind, FEATURE_FIELDS, g.rows, g.topic);
   // An area budget's shapes: Tobler's arithmetic on the checks' features.
   const budget = (record.features || []).filter((f) => f.properties?.role === "budget" && f.geometry && kindOf(f.geometry) === "polygon");
@@ -460,11 +460,11 @@ export function buildPack(record, opts) {
       cites: [...new Set([...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.check).filter(Boolean)])].join("; ") };
   });
   const sourceRows = sourceTableRows(record, { sources, rule, services });
-  const partial = full ? "" : "From a shared link: only the features the findings cite. Open the run in Tobler, where it was screened, for everything found.";
-  const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the run stores them. QGIS project: ${presentationLine(pc)}`
-    : `Features and QGIS project: WGS 84 (EPSG:4326). The run's map coordinate system couldn't be used: ${opts.why_no_projector || "this run has no presentation coordinate system"}.`;
+  const partial = full ? "" : "From a shared link: only the features the findings cite. Open the analysis in Tobler, where it was made, for everything found.";
+  const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the analysis stores them. QGIS project: ${presentationLine(pc)}`
+    : `Features and QGIS project: WGS 84 (EPSG:4326). The analysis's map coordinate system couldn't be used: ${opts.why_no_projector || "this analysis has no presentation coordinate system"}.`;
   const aboutRows = [
-    ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", r.study?.label || "Constraints screen"], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
+    ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", r.study?.label || "Constraints screening"], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
     ...(r.screen_config ? [["screen_config", `${r.screen_config.id} ${r.screen_config.version}`]] : []),
     // Which version of Tobler made the run (H6, 14 Dec; js/release.js); a run from before the field has none.
     ...(r.release ? [["release", r.release]] : []),
@@ -473,10 +473,10 @@ export function buildPack(record, opts) {
   ].map(([key, value]) => ({ key, value: value ?? "" }));
   const tables = [
     { table: "about", title: "About this pack", fields: ABOUT_FIELDS, rows: aboutRows },
-    { table: "checks", title: "Checks", description: "Every check the screen ran, with its result as the report gives it.", fields: CHECK_FIELDS, rows: checkRows },
-    { table: "findings", title: "Findings", description: "The run's findings (F numbers as in the report).", fields: FINDING_FIELDS, rows: findingRows },
+    { table: "checks", title: "Checks", description: "Every check the screening ran, with its result as the report gives it.", fields: CHECK_FIELDS, rows: checkRows },
+    { table: "findings", title: "Findings", description: "The findings (F numbers as in the report).", fields: FINDING_FIELDS, rows: findingRows },
     ...(partRows.length ? [{ table: "entity_parts", title: "Parts of one thing", description: "Each part of a feature found in several parts (a site in parcels, a stream in several ways): its own id, distance and source. row_tobler_id is the row that holds its shape.", fields: PART_FIELDS, rows: partRows }] : []),
-    { table: "sources", title: "Sources and licences", description: "Each layer the run read: publisher, licence, service and whether its features are copied here.", fields: SOURCE_FIELDS, rows: sourceRows },
+    { table: "sources", title: "Sources and licences", description: "Each layer the analysis read: publisher, licence, service and whether its features are copied here.", fields: SOURCE_FIELDS, rows: sourceRows },
   ];
 
   const gpkg = writeGeoPackage(SQL, { srs: data, layers, tables, now });
@@ -486,7 +486,7 @@ export function buildPack(record, opts) {
   // The project opens on everything copied: the box of the layers, its edges taken into the grid.
   const ll = extentOf(layers);
   const extent = ll && grid ? boxInGrid(ll, grid.fwd) : ll;
-  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, title: `${r.study?.label || "Constraints screen"}: ${r.site?.name || "site"}` });
+  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, title: `${r.study?.label || "Constraints screening"}: ${r.site?.name || "site"}` });
   const wired = (qgs.match(/id="service_\d+"/g) || []).length;
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
@@ -527,8 +527,8 @@ function siteRow(r, now) {
     name: s.name, asset, how_found: how, area_ha: ha,
     summary: `${s.role === "search_area" ? "Search area" : "Site"}: ${s.name}${asset ? `, ${asset}` : ""}${ha != null ? `, ${ha} ha` : ""}.`,
     description: `${s.name}, screened ${String(r.finished_at || "").slice(0, 10)}${asset ? ` for ${asset}` : ""}. ${s.footprint ? `${s.footprint[0].toUpperCase()}${s.footprint.slice(1)}. ` : ""}How it was made: ${how}.`,
-    lineage: `${fromWords ? `Found from the person's words: the AI analyst searched for the place with Tobler's place tools and the person confirmed it on the map before the screen ran${s.anchor_source?.title ? `; outline from ${s.anchor_source.title} (${s.anchor_source.publisher || "publisher not recorded"}, ${s.anchor_source.licence || "licence not stated"})` : ""}.` : `Made by the person: ${how}.`} Stored in WGS 84. Area measured by Tobler's code in an equal-area projection. Copied into this pack ${now}. Run ${r.id}.`,
-    ai_part: fromWords ? "Which place was meant: the AI analyst searched and proposed it, and the person confirmed it. The outline and the area are not the AI's." : "None. The person made the outline; the area is measured by code.",
+    lineage: `${fromWords ? `Found from the person's words: Tobler's AI searched for the place with Tobler's place tools and the person confirmed it on the map before the analysis ran${s.anchor_source?.title ? `; outline from ${s.anchor_source.title} (${s.anchor_source.publisher || "publisher not recorded"}, ${s.anchor_source.licence || "licence not stated"})` : ""}.` : `Made by the person: ${how}.`} Stored in WGS 84. Area measured by Tobler in an equal-area projection. Copied into this pack ${now}. Analysis ${r.id}.`,
+    ai_part: fromWords ? "Which place was meant: Tobler's AI searched and proposed it, and the person confirmed it. The outline and the area are not the AI's." : "None. The person made the outline; the area is measured by Tobler.",
   };
 }
 
@@ -569,19 +569,19 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   const summary = `${p.name}: ${sameName ? "" : `${kindWord}${grade}, `}${where || "position not measured"}${p.band && km > 0 ? ` (${p.band} band)` : ""}.${fl.length ? ` Cited by ${fl.map((x) => x.id).join(", ")}.` : ""}`;
   const description = [
     `${p.name}${sameName ? "" : ` (${kindWord}${grade})`}: ${km > 0 && !onSite ? `${distWords(km)} from the site's edge, in the ${p.band} band` : where || "distance not measured"}.`,
-    c ? `Found by the check "${c.label}", which ${reachKm ? `looked out to ${distWords(reachKm)}` : "looked at the site itself"}${reachBy ? ` (${reachBy})` : ""}.` : "Brought into the run from a layer no standard check reads.",
+    c ? `Found by the check "${c.label}", which ${reachKm ? `looked out to ${distWords(reachKm)}` : "looked at the site itself"}${reachBy ? ` (${reachBy})` : ""}.` : "Added to the analysis from a layer no standard check reads.",
     fl.length ? `Cited by ${fl.map((x) => `${x.id}${clsOf(x) ? own(x) ? `, whose class (${clsOf(x).badge.toLowerCase()}: ${clsOf(x).words}) comes from this feature` : `, whose class (${clsOf(x).badge.toLowerCase()}) comes from its closest evidence, ${x.relevance.ref || "another feature"}` : ""}`).join("; ")}.` : "Not cited by a finding.",
     `Source: ${p.dataset || "not recorded"}${p.publisher && !String(p.dataset).includes(p.publisher) ? `, ${p.publisher}` : ""}; ${p.licence || "licence not stated"}; queried ${isoDay(p.checked_at) || "on an unrecorded date"}.`,
     "Distance and position measured by Tobler; nothing in this description is written by the AI.",
   ].join(" ");
   const lineage = [
-    `1. Fetched ${p.checked_at || "(time not recorded)"} from "${p.dataset}" (${p.publisher || "publisher not recorded"})${svc?.url ? `, ${SERVICE_WORDS[svc.protocol] || svc.protocol} ${svc.url}` : /^OpenStreetMap\b/i.test(p.dataset || "") ? ", Tobler's hosted copy of OpenStreetMap" : ""}${hit?.source?.atlas_id ? ` (AI Living World Atlas id ${hit.source.atlas_id})` : ""}, ${reachKm === 0 ? "on the site itself" : `within ${reachKm != null ? distWords(reachKm) : "the run's reach"} of the site`}${c ? `, by the check ${c.id}` : ""}.`,
+    `1. Fetched ${p.checked_at || "(time not recorded)"} from "${p.dataset}" (${p.publisher || "publisher not recorded"})${svc?.url ? `, ${SERVICE_WORDS[svc.protocol] || svc.protocol} ${svc.url}` : /^OpenStreetMap\b/i.test(p.dataset || "") ? ", Tobler's hosted copy of OpenStreetMap" : ""}${hit?.source?.atlas_id ? ` (AI Living World Atlas id ${hit.source.atlas_id})` : ""}, ${reachKm === 0 ? "on the site itself" : `within ${reachKm != null ? distWords(reachKm) : "the analysis's reach"} of the site`}${c ? `, by the check ${c.id}` : ""}.`,
     positionsLineage(hit?.source?.positions, p.position),
     `3. Distance (${km == null ? "not measured" : `${km2m(km)} m`}) measured by Tobler's code ${M.DISTANCE_WORDS} from WGS 84 coordinates, from the site's edge; relation (${p.relation || "not recorded"}) by its overlay rules; band (${p.band || "none"}) from Tobler's fixed ladder.`,
-    fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler's code from the distance and the check's reach; ${fl.some((x) => x.what) ? "where the finding says the thing is (its place words) is written by code from this measurement, and what the thing is and what it means by the AI analyst" : "the finding's wording is written by the AI analyst"} (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
+    fl.length ? `4. Cited by ${fl.map((x) => x.id).join(", ")}. The finding's class is set by Tobler from the distance and the check's reach; ${fl.some((x) => x.what) ? "where the finding says the thing is (its place words) is written by Tobler from this measurement, and what the thing is and what it means by AI review" : "the finding's wording is written by AI review"} (${r.model || "model not recorded"}, skill ${r.skill?.name || ""} ${r.skill?.version || ""}) from these measurements.` : "4. Not cited by a finding.",
     `5. Copied into this pack ${now} (${lr.class === "open" ? "open licence" : `licence class ${lr.class}, copied at the person's request`}); summary and description written by Tobler's code. Run ${r.id}.`,
   ].join(" ");
-  const ai_part = aiWords ? `Only finding_words_ai, and the same words inside finding_lines: the AI analyst's wording of ${fl.map((x) => x.id).join(", ")}${fl.some((x) => x.what) ? " (what the thing is and what it means; the place words in finding_lines are code's)" : ""}. Every other field is measured or copied by code.` : "None. Every field is measured or copied by code.";
+  const ai_part = aiWords ? `Only finding_words_ai, and the same words inside finding_lines: the AI review's wording of ${fl.map((x) => x.id).join(", ")}${fl.some((x) => x.what) ? " (what the thing is and what it means; the place words in finding_lines are Tobler's)" : ""}. Every other field is measured or copied by Tobler.` : "None. Every field is measured or copied by Tobler.";
   return {
     tobler_id: p.fid, name: p.name, summary, description, type: p.type, topic: topicLabel(topic), check_id: c?.id || "", check: c?.label || "",
     distance_m: km2m(km), on_site: onSite, where_in_report: where, band: p.band, relation: p.relation || "", on_edge_within_m: p.on_edge?.within_m ?? null,
@@ -683,19 +683,19 @@ ${maplayers}
 
 function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [], lookedUp = [] }) {
   const L = [];
-  L.push(`Tobler data pack: ${r.study?.label || "Constraints screen"}, ${r.site?.name || "site"}`);
+  L.push(`Tobler data pack: ${r.study?.label || "Constraints screening"}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
   L.push("");
   if (partial) { L.push(`PARTIAL. ${partial}`); L.push(""); }
   L.push("What's in it");
   L.push(`- ${slug}.gpkg: a GeoPackage. Layers: ${layers.map((l) => `${l.table} (${l.rows.length})`).join(", ") || "none"}. Tables: about, checks, findings, sources.`);
   L.push(`- ${slug}.qgs: a QGIS project (QGIS 3). Opens the GeoPackage's layers, styled${wired ? `, with ${wired} publisher's live service${wired === 1 ? "" : "s"} below them, switched off` : ""}. Keep it in the same folder as the GeoPackage.`);
-  L.push("- checks.csv: every check the screen ran and its result, worded as in the report.");
-  L.push("- findings.csv: the findings, F numbers as in the report. The \"what the analyst wrote\" column is the AI's wording; distances and classes are Tobler's measurements.");
-  L.push("- sources.csv: each layer the run read, its publisher, licence, service address, and whether its features are copied here.");
+  L.push("- checks.csv: every check the screening ran and its result, worded as in the report.");
+  L.push("- findings.csv: the findings, F numbers as in the report. The what_the_analyst_wrote column is the AI review's wording; distances and classes are Tobler's measurements.");
+  L.push("- sources.csv: each layer the analysis read, its publisher, licence, service address, and whether its features are copied here.");
   if (parts) L.push("- entity_parts.csv (and the entity_parts table): a feature found in several parts (a site in parcels, a stream in several ways) is one row in the found_ layers, its parts collected into one shape, as the checks count it; this lists each part, with the row that holds it.");
   L.push("- run.json: Tobler's run record (GeoJSON, WGS 84 as stored), with the geometry of layers not copied left out.");
-  if (connFiles.length) L.push(`- ${connFiles.join(", ")}: QGIS server connections to the services the run read (see "Services in QGIS" below).`);
+  if (connFiles.length) L.push(`- ${connFiles.join(", ")}: QGIS server connections to the services the analysis read (see "Services in QGIS" below).`);
   L.push("");
   L.push("Coordinates");
   L.push(`- ${crsLine}`);
@@ -730,7 +730,7 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
   // A run from before Tobler kept its layers' records (invariant 15): their addresses are the atlas's today, not the run's.
   if (failed.length || unwired || lookedUp.length) {
     L.push("Live services");
-    if (lookedUp.length) L.push(`- This run is older than Tobler's kept records, so its service addresses were looked up in the AI Living World Atlas on ${lookedUp.join(", ")}, when the pack was made, not at the run.`);
+    if (lookedUp.length) L.push(`- This analysis is older than Tobler's saved layer records, so its service addresses were looked up in the AI Living World Atlas on ${lookedUp.join(", ")}, when the pack was made, not when the analysis ran.`);
     if (unwired) L.push(`- ${unwired} service${unwired === 1 ? " isn't" : "s aren't"} in the QGIS project because ${unwired === 1 ? "its" : "their"} own coordinate system isn't known to Tobler yet, and QGIS needs it named to open a service as published. ${unwired === 1 ? "Its address is" : "Their addresses are"} in sources.csv and in the QGIS connection files below.`);
     if (failed.length) L.push(`- ${failed.length} layer${failed.length === 1 ? "'s" : "s'"} service address couldn't be looked up when the pack was made (see service_lookup in sources.csv).`);
     L.push("");

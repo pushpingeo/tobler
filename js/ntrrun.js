@@ -220,11 +220,11 @@ export async function runScreening(args) {
 // 3.5 s of fetching, 28 s of model). Made only when a host asks (the event carries a function), from a copy of the run,
 // so the gate, MCP and the finished record are untouched by it. A screen only: a study and a budget have their own shapes.
 const NO_JUDGEMENT = { json: { flags: [], data_gaps: [], checked: [] }, summary: "" };
-export const ANALYST_OFF_SUMMARY = "Checks only: the analyst is switched off in Settings, so nothing here was judged. Every check's answer is in the list and on the map, measured in code. Flags, what matters for this project and next steps come from the analyst.";
+export const ANALYST_OFF_SUMMARY = "Checks only: AI review is switched off in Settings, so nothing here was reviewed. Every check's answer is in the list and on the map, measured by Tobler. Flags, what matters for this project and next steps come from AI review.";
 // The caps a screen ends at as checks only (js/modellimit.js codes, and tobler-api's own): an error carrying one of these
 // as .code. "busy" isn't one: a minute's wait clears it, so it fails the turn and the person tries again.
 export const CAP_CODES = new Set(["visitor_daily", "total_daily", "daily", "spend_cap", "own_key_spend", "own_key_bad", "analyst_timeout"]);
-export const analystCappedSummary = (why) => `Checks only: the analyst couldn't judge this screen. ${why.replace(/\.?$/, ".")} Every check's answer is in the list and on the map, measured in code; flags, what matters for this project and next steps need the analyst.`;
+export const analystCappedSummary = (why) => `Checks only: AI review couldn't finish on this analysis. ${why.replace(/\.?$/, ".")} Every check's answer is in the list and on the map, measured by Tobler; flags, what matters for this project and next steps need AI review.`;
 export async function interimRecord(run) {
   const record = await settleRecord({ ...run, parsed: NO_JUDGEMENT, usage: { input_tokens: 0, output_tokens: 0 }, repaired: false, debug: {}, budgetOut: null });
   record.tobler_run.interim = true;
@@ -1011,7 +1011,7 @@ export async function settleRecord(run) {
       ...(Object.keys(layersRead).length ? { layers: layersRead } : {}),
       model_checked: Array.isArray(parsed.json?.checked) ? parsed.json.checked : [],
       ...(own.lookFor && readLookFor(parsed.json?.look_for).length ? { look_for: readLookFor(parsed.json.look_for) } : {}),
-      summary: parsed.summary, ...(parsed.json ? {} : { parse_error: "The analyst's result had no readable JSON block, so there are no structured flags. The summary is kept as written." }),
+      summary: parsed.summary, ...(parsed.json ? {} : { parse_error: "AI review's result had no readable JSON block, so there are no structured flags. The summary is shown as written." }),
       checks: checkResults, checks_scale: scale, checks_merge_shapes: mergeShapes, checks_version: catalogue.version || null, ...(noCheck.length ? { no_check_topics: noCheck } : {}),
       // Topic names travel with the run, so a share link can show them without the catalogue.
       topic_labels: Object.fromEntries((catalogue.topics || []).filter((t) => noCheck.includes(t.id) || checkResults.some((c) => c.topic === t.id)).map((t) => [t.id, t.label])),

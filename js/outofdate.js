@@ -42,8 +42,8 @@ export function rerunInput(record) {
 // The card's line for an out-of-date run.
 export function outOfDateText(change, { replacedBy = null } = {}) {
   if (replacedBy) return `Replaced by ${replacedBy}, screened after the site was edited (${change?.text || "changed"}).`;
-  if (change?.deleted) return "The site was deleted after this screen, so these findings no longer describe anything on the map.";
-  return `Out of date: the site was edited after this screen (${change.text}). The findings are for the earlier outline.`;
+  if (change?.deleted) return "The site was deleted after this analysis, so these findings no longer describe anything on the map.";
+  return `Out of date: the site was edited after this analysis (${change.text}). The findings are for the earlier outline.`;
 }
 
 // For the project summary the analyst reads each turn: one line per run, saying which are out of date.

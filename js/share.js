@@ -166,7 +166,7 @@ export async function decodeRun(code) {
     const bytes = await pipe(fromB64(c.slice(SHARE_PREFIX.length)), new DecompressionStream("deflate-raw"));
     rec = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new Error(`This link looks cut short or changed (${c.length.toLocaleString("en-GB")} characters after the #), so the run in it can't be read. Copy it again with Copy link, or open the report from the run card in Tobler.`);
+    throw new Error(`This link looks cut short or changed (${c.length.toLocaleString("en-GB")} characters after the #), so the analysis in it can't be read. Copy it again with Copy link, or open the report from the analysis card in Tobler.`);
   }
   if (!rec?.tobler_run?.flags) throw new Error("The link didn't hold a screening run.");
   return oneRowEach(rec);

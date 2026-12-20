@@ -59,6 +59,8 @@ test("words: where it's kept, and a site's line", () => {
   const day = (t) => t.slice(5, 10);
   assert.equal(siteMeta({ size: "12 ha", screens: 2, newest: T2 }, day), "12 ha · 2 analyses, newest 12-19");
   assert.equal(siteMeta({ screens: 0 }, day), "No analyses yet");
+  assert.equal(siteMeta({ size: "18.9 km²", screens: null }, day), "18.9 km²", "not known yet (no brief): says nothing, not \"No analyses yet\"");
+  assert.equal(siteMeta({}, day), "");
 });
 
 // ---- signed out: moving a site between two browser projects ----------------------------------------------------

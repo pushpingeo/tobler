@@ -99,7 +99,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // the 400 ms above, so wait for it rather than guess (4 Dec: the check failed here, the page was right).
   await page.waitForSelector(".shape .facts dd", { timeout: 15000 });
   const what = await page.evaluate(() => { const c = document.querySelector(".shape .facts"); const dts = [...c.querySelectorAll("dt")].map((e) => e.textContent); return { first: dts[0], text: c.querySelector("dd").textContent }; });
-  check(what.first === "What it is" && /^A search area \(built from clues round Bellochantuy\), standing in for an outline that wasn't found/.test(what.text), `${label}: the place card says what it is`);
+  check(what.first === "What it is" && /^A search area \(built from clues round Bellochantuy\), used because no outline was found/.test(what.text), `${label}: the place card says what it is`);
   await page.fill("#say", "Screen Cnoc Buidhe for environmental constraints, for a wind farm");
   await page.click("#ask button[type=submit]");
   await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button

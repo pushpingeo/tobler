@@ -31,12 +31,12 @@ wireActions({ asset, page: window.__series, current: "series" });
 
 try {
   const code = await pageCode();
-  if (!code) throw new Error("This page draws a run's map series from a run link. Open a run card in Tobler and choose Map series.");
+  if (!code) throw new Error("This page draws an analysis's map series from a link. Open an analysis card in Tobler and choose Map series.");
   const { record, full } = await openRun(code, pageRef());
   window.__series.full = full;
   paintRunBar({ current: "series", record });
   const pc = record.tobler_run.presentation_crs;
-  if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
+  if (!pc?.code) throw new Error("This analysis has no presentation coordinate system (it was made before 28 Nov). Run it again to get one.");
   gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason
   status("Working out the sheets…");
   const grids = await asset("catalogue/grids.json");
@@ -69,7 +69,7 @@ try {
   const renderer = basemapRenderer({ maplibregl: window.maplibregl, style: BASEMAP });
   try { for (let i = 0; i < list.length; i++) {
     const s = list[i];
-    status(`Drawing the basemaps in the run's grid: ${i + 1} of ${list.length} (${s.label})… The sheets can be printed now, without them.`);
+    status(`Drawing the basemaps in the analysis's grid: ${i + 1} of ${list.length} (${s.label})… The sheets can be printed now, without them.`);
     const bm = await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: s.plan.ground, frame: frameBox(s.plan.paper), inverse: projector.inverse, renderer });
     if (bm.error) failed.push(`${s.label} (${bm.error})`);
     s.el.innerHTML = sheetSvg(s.plan, { basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });

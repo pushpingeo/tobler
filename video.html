@@ -19,10 +19,10 @@
   "./js/arrays.js": "./js/arrays.js?v=11a60c17",
   "./js/atlasclient.js": "./js/atlasclient.js?v=d86d93ae",
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=08b1dc83",
-  "./js/attribution.js": "./js/attribution.js?v=41238331",
+  "./js/attribution.js": "./js/attribution.js?v=bf93c3f7",
   "./js/basemap.js": "./js/basemap.js?v=2e977efb",
   "./js/briefable.js": "./js/briefable.js?v=f63fe072",
-  "./js/briefing.js": "./js/briefing.js?v=23edf14f",
+  "./js/briefing.js": "./js/briefing.js?v=5b19e8c2",
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=19b47480",
   "./js/briefingsource.js": "./js/briefingsource.js?v=197191fa",
   "./js/checks.js": "./js/checks.js?v=d7987c2a",
@@ -30,7 +30,7 @@
   "./js/config.js": "./js/config.js?v=ac0ec318",
   "./js/coords.js": "./js/coords.js?v=7f6bb52e",
   "./js/copylink.js": "./js/copylink.js?v=26ffb9c9",
-  "./js/datapack.js": "./js/datapack.js?v=5573369c",
+  "./js/datapack.js": "./js/datapack.js?v=34b41c72",
   "./js/datatools.js": "./js/datatools.js?v=92e99b2a",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
@@ -58,20 +58,20 @@
   "./js/osmsnapshot.js": "./js/osmsnapshot.js?v=26bb7940",
   "./js/pins.js": "./js/pins.js?v=b1f6720f",
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
-  "./js/presentation.js": "./js/presentation.js?v=7cb1eeb5",
+  "./js/presentation.js": "./js/presentation.js?v=b94a6eb1",
   "./js/projectstore.js": "./js/projectstore.js?v=4162a235",
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
-  "./js/qgisconnections.js": "./js/qgisconnections.js?v=4ac5e7b6",
+  "./js/qgisconnections.js": "./js/qgisconnections.js?v=d99b7f03",
   "./js/query.js": "./js/query.js?v=b430d63f",
   "./js/reach.js": "./js/reach.js?v=0b972936",
   "./js/reference.js": "./js/reference.js?v=1fdb7539",
   "./js/regionfiles.js": "./js/regionfiles.js?v=a5414df7",
   "./js/relation.js": "./js/relation.js?v=ef793c24",
-  "./js/relevance.js": "./js/relevance.js?v=da8cc919",
+  "./js/relevance.js": "./js/relevance.js?v=b5470259",
   "./js/runbar.js": "./js/runbar.js?v=b47f1e9c",
   "./js/runnav.js": "./js/runnav.js?v=f2102c62",
   "./js/runsource.js": "./js/runsource.js?v=61cb37e9",
-  "./js/share.js": "./js/share.js?v=8170ac42",
+  "./js/share.js": "./js/share.js?v=4241a061",
   "./js/siterole.js": "./js/siterole.js?v=5b3822fd",
   "./js/statement.js": "./js/statement.js?v=e80a4e2f",
   "./js/storedruns.js": "./js/storedruns.js?v=3c1c628a",
@@ -82,7 +82,7 @@
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/geodesic.js": "./js/vendor/geodesic.js?v=e5fd7a53",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=6dfb9fc9",
-  "./js/videopage.js": "./js/videopage.js?v=1c06d760",
+  "./js/videopage.js": "./js/videopage.js?v=2fc3ff0a",
   "./js/voiceclient.js": "./js/voiceclient.js?v=634682f2",
   "./js/voicefiles.js": "./js/voicefiles.js?v=7af7fcbd",
   "./js/voiceworker.js": "./js/voiceworker.js?v=e31ea1b8",
@@ -145,16 +145,16 @@
 <body>
 <div class="bar">
   <a class="brand" href="./"><img src="img/tobler.svg" alt=""> Tobler</a>
-  <nav id="views" class="views" aria-label="This run"></nav>
+  <nav id="views" class="views" aria-label="This analysis"></nav>
   <span class="bar-actions">
-    <button type="button" id="series" class="pending" title="One map sheet per theme, in the run's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
+    <button type="button" id="series" class="pending" title="One map sheet per theme, in the analysis's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
     <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
-    <button type="button" id="data" title="Download this run's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
+    <button type="button" id="data" title="Download this analysis's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
   </span>
 </div>
 <p id="views-note" class="views-note" role="status" hidden></p>
 <main>
-  <p id="status" role="status">Making the briefing from the run…</p>
+  <p id="status" role="status">Making the briefing from the analysis…</p>
   <div id="frame" hidden>
     <div id="stage" aria-hidden="true">
       <div id="map"></div>
@@ -194,6 +194,6 @@
   </section>
   </div>
 </main>
-<script type="module" src="js/videopage.js?v=1c06d760"></script>
+<script type="module" src="js/videopage.js?v=2fc3ff0a"></script>
 </body>
 </html>

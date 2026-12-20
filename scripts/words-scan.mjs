@@ -34,6 +34,9 @@ export function scannedFiles() {
     "js/sitetree.js", "js/library.js", "js/workingset.js", "js/feedback.js", "js/runbar.js", "js/modellimit.js",
     "js/tabrules.js", "js/storedruns.js", "js/copylink.js", "js/reportpage.js", "js/seriespage.js", "js/videopage.js",
     "js/statement.js", "js/briefing.js", "js/statebadge.js", "js/runreply.js", "js/guide.js", "js/browsercap.js",
+    // The outputs (20 Dec, U24): data pack and its page, the headline, out-of-date notes, sheets, re-run notes, links.
+    "js/datapack.js", "js/datapage.js", "js/datatables.js", "js/relevance.js", "js/outofdate.js", "js/sheetpage.js",
+    "js/mapsheet.js", "js/rundiff.js", "js/qgisconnections.js", "js/share.js", "js/attribution.js", "mcp/desk.mjs",
     ...ls("help", /\.html$/),
     "mcp/tools.json",
   ];

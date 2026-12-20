@@ -150,7 +150,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     site: document.querySelector(".plan-card dd").textContent, acts: [...document.querySelectorAll(".plan-card .plan-acts button")].map((b) => b.textContent) }));
   check(chip.shown && chip.text === "Screen for environmental constraints" && chip.picks[0] === "Offshore wind" && chip.picks.length === 7 && chip.picks.at(-1) === "More…" && !chip.picks.includes("Just a general screen"),
     `${label}: one chip once there's a place; it asks what's planned, with picks for the sea (${chip.picks.join(", ")})`);
-  check(/^Ready to screen /.test(chip.title) && /found from Rosebank \(North Sea Transition Authority\), high confidence/.test(chip.site) && chip.acts.includes("Not the right place") && chip.acts[0] === "Run a general screen",
+  check(/^Ready to screen /.test(chip.title) && /found from Rosebank \(North Sea Transition Authority\), high confidence/.test(chip.site) && chip.acts.includes("Not the right place") && chip.acts[0] === "Run a general screening",
     `${label}: the plan card says where the place came from and offers "Not the right place" (${chip.site.slice(0, 110)} | ${chip.acts.join(", ")})`);
   c = await card();
   check(!c.accept, `${label}: while the plan asks, the place card doesn't ask as well`);
@@ -317,7 +317,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     const { planLines } = await import("/js/runreply.js");
     return { brought: (will.brought_in || []).map((l) => l.dataset), words: planLines({ tool: "screen_site", place: p.name, made: "drawn on the map", will }).lines.at(-1)[1] };
   });
-  check(plan.brought.join("|") === "Worldwide wreck locations (UK Hydrographic Office)" && /, and 1 layer you brought in: Worldwide wreck locations \(UK Hydrographic Office\)\. Each/.test(plan.words),
+  check(plan.brought.join("|") === "Worldwide wreck locations (UK Hydrographic Office)" && /, and 1 layer you added: Worldwide wreck locations \(UK Hydrographic Office\)\. Each/.test(plan.words),
     `${label}: the next run's plan lists the site's layer (${plan.words.slice(0, 160)})`);
   await page.screenshot({ path: `/tmp/ux-${label}-bring-in.png` });
   check(/^Next step: Agree crossing/.test(s.next), `${label}: a flag shows its next step (${s.next.slice(0, 40)})`);
@@ -381,7 +381,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     // The square's half-width is 5 km by 111.32 km a degree; on the ellipsoid at 61° N that's 5.01 km (12 Dec).
     crossing: /Rosebank 9 inch Production flowline 1 · crosses the site's edge, 5\.0\d km of it on site/.test(document.body.innerText),
   }));
-  check(!rep.error && rep.h1 === "Site screening · constraints screen|Area 1" && /^(One kind of constraint is|\w+ kinds of constraint are) on the site or right beside it: .*Nearby: /.test(rep.decision), `${label}: report opens from the link with the site and the headline in plain words (${rep.error || rep.h1}; ${rep.decision.slice(0, 160)}; ${rep.url} chars)`);
+  check(!rep.error && rep.h1 === "Constraints screening|Area 1" && /^(One kind of constraint is|\w+ kinds of constraint are) on the site or right beside it: .*Nearby: /.test(rep.decision), `${label}: report opens from the link with the site and the headline in plain words (${rep.error || rep.h1}; ${rep.decision.slice(0, 160)}; ${rep.url} chars)`);
   check(rep.rows.join(",") === "F-01,F-02" && /^Next step: Agree crossing/.test(rep.next), `${label}: report has one row per finding with its next step (${rep.rows.join(",")})`);
   // Step 2d: maps from the map engine in the run's grid (an SVG each: page 1 and one per topic), or, where the run's
   // grid can't be reached, live maps copied as pictures for print.
@@ -695,7 +695,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(500);
   const t = await page.evaluate(() => ({ flags: document.querySelectorAll(".run .flag:not(.note)").length, text: document.querySelector(".run").textContent }));
   check(judged === 0, `analyst off: no judging call to the model (${judged})`);
-  check(t.flags === 0 && /Checks only: the analyst is off/.test(t.text) && !/No flags raised/.test(t.text), `analyst off: no flags, and the card says it is the checks alone (${t.flags} flags; ${t.text.replace(/\s+/g, " ").slice(0, 400)})`);
+  check(t.flags === 0 && /Checks only: AI review is off/.test(t.text) && !/No flags raised/.test(t.text), `analyst off: no flags, and the card says it is the checks alone (${t.flags} flags; ${t.text.replace(/\s+/g, " ").slice(0, 400)})`);
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "/tmp/run-card-analyst-off.png" });
   check(errors.length === 0, `analyst off: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);

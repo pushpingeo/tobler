@@ -50,7 +50,7 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   // of it is from before, on the sphere.
   const how = (r) => r.measure || M.SPHERE_BEFORE;
   const remeasured = how(a).id !== how(b).id;
-  if (remeasured) lines.push(`Measured differently: ${a.id} measured on ${how(a).ellipsoid}, this run on ${how(b).ellipsoid}, so distances and areas can differ by up to about half a percent, and a feature near a band's edge can change band.`);
+  if (remeasured) lines.push(`Measured differently: ${a.id} measured on ${how(a).ellipsoid}, this analysis on ${how(b).ellipsoid}, so distances and areas can differ by up to about half a percent, and a feature near a band's edge can change band.`);
   // How coordinates on the outputs were reached (the presentation CRS's operation, and the registry it was read from).
   // It moves grid labels and tables by metres, never a decision.
   const op = (r) => r.presentation_crs?.operation;
@@ -64,7 +64,7 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   // Layers the person brought in after the earlier run, judged in this one (26 Nov).
   const had = new Set((a.brought_in || []).map((x) => x.atlas_id));
   const newly = (b.brought_in || []).filter((x) => !had.has(x.atlas_id)).map((x) => x.dataset);
-  if (newly.length) lines.push(`This run also judged what you brought in: ${list(newly)}.`);
+  if (newly.length) lines.push(`This analysis also reviewed what you added: ${list(newly)}.`);
   // The result.
   if (a.budget && b.budget) {
     const fa = netWords(a.budget, { ha: (v) => `${v} ha` }).figure, fb = netWords(b.budget, { ha: (v) => `${v} ha` }).figure;
@@ -85,7 +85,7 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
     // Nothing moved underneath, but the result did: say plainly where the difference comes from.
     const resultMoved = (byRel(a) === byRel(b) && dv(a) !== dv(b)) || added.length || dropped.length || a.flags.length !== b.flags.length;
     if (resultMoved && !asked.length && !siteChanged && !remeasured && sameChecks && !newly.length) {
-      lines.push("The checks came back the same, so the difference is in the analyst's judgement of them, not in the data.");
+      lines.push("The checks came back the same, so the difference is in AI review's reading of them, not in the data.");
     }
   }
   if (!lines.length) lines.push("Nothing changed: same request, same checks, same result.");

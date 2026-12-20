@@ -18,7 +18,7 @@ const short = (t) => { assert.ok(t.split(/\s+/).length < 90, `short: ${t}`); ass
 await test("screen: decision and why, the count, and the card above", () => {
   const t = screenReply(F.oracleSolar);
   clean(t); short(t);
-  assert.match(t, /^\*\*Constraints screen of Oracle campus, Linlithgow \(R1\)\*\*: \*\*progress with targeted investigation\*\*\./);
+  assert.match(t, /^\*\*Constraints screening of Oracle campus, Linlithgow \(R1\)\*\*: \*\*progress with targeted investigation\*\*\./);
   assert.match(t, /Heritage assets sit at the site's edge/);
   assert.match(t, /\n\n4 flags\.\n\n/);
   assert.match(t, /The card above has the flags, their evidence and what wasn't checked\. Ask me about any flag\.$/);
@@ -30,7 +30,7 @@ await test("screen ordered by relevance: the headline is the summary of what's o
     headline: { flags: 4, direct: 2, direct_names: ["Listed buildings", "Flood zones"], in_range: 2, beyond_range: 0, checks: 40, not_checked: 7, not_checked_must: 0 } });
   const t = screenReply(rec);
   clean(t); short(t);
-  assert.match(t, /^\*\*Constraints screen of Oracle campus, Linlithgow \(R1\)\.\*\* 4 flags\. 2 of 5 checks not checked, 1 of them a must-check\.\n\nThe card above/);
+  assert.match(t, /^\*\*Constraints screening of Oracle campus, Linlithgow \(R1\)\.\*\* 4 flags\. 2 of 5 checks not checked, 1 of them a required check\.\n\nThe card above/);
   // These stub flags carry no class, so the headline counts them and says nothing of where they sit (U14, 19 Dec).
   assert.ok(!/none on the site|further out/.test(t), t);
 });
@@ -83,7 +83,7 @@ await test("a result that couldn't be read says so", () => {
 await test("finishTurn: a run or a refusal ends the turn; anything else carries on", () => {
   const screening = { runs: new Map([["R1", F.oracleSolar]]) };
   const fin = finishTurn(screening);
-  assert.match(fin("screen_site", {}, { run: "R1" }), /Constraints screen of Oracle campus/);
+  assert.match(fin("screen_site", {}, { run: "R1" }), /Constraints screening of Oracle campus/);
   assert.equal(fin("run_study", {}, { not_available: "The developable area needs an outline, and Point 1 is a point" }), "The developable area needs an outline, and Point 1 is a point.");
   assert.equal(fin("find_place", {}, { candidates: [] }), null);
   assert.equal(fin("screen_site", {}, { run: "R9" }), null, "no record: let the model answer");
@@ -100,7 +100,7 @@ await test("runTurn: after screen_site the turn ends with the code's reply; the 
     exec: async () => ({ run: "R1", flags: 4 }), finish: finishTurn(screening) });
   assert.equal(calls, 1);
   assert.equal(res.stopReason, "finished_in_code");
-  assert.match(res.text, /^\*\*Constraints screen of Oracle campus/);
+  assert.match(res.text, /^\*\*Constraints screening of Oracle campus/);
   assert.ok(!/Screening it now/.test(res.text), "the model's own line before the call isn't the reply");
   // A failed run is an error, not an ending: the model is asked again and can say what failed.
   let n = 0;
@@ -158,20 +158,20 @@ await test("held runs: code asks, with what was found and what will run on a yes
   assert.equal(c, ["**Ready to screen Oracle campus, Linlithgow.**",
     "Site: Oracle campus, Linlithgow, found from Oracle (OpenStreetMap contributors), medium confidence, 12 ha.",
     "Planned: a solar farm (your words: “solar”).",
-    "What happens: A constraints screen: 31 checks against public data. Each looks out its own distance from the site's edge: 250 m to 5 km. 6 of them have no data for this place yet and will be listed as not checked.",
+    "What happens: A constraints screening: 31 checks against public data. Each looks out its own distance from the site's edge: 250 m to 5 km. 6 of them have no data for this place yet and will be listed as not checked.",
     "Say yes and I'll run it, or tell me what to change."].join("\n\n"));
   assert.equal(heldReply(plan, { cards: true }), "The plan for **Oracle campus, Linlithgow** is on the card above. Run it from there, or tell me what to change.");
   const lines = planLines(plan);
   assert.equal(lines.title, "Ready to screen Oracle campus, Linlithgow");
-  assert.equal(lines.go, "Run the screen");
+  assert.equal(lines.go, "Screen it");
   assert.equal(lines.asks, false);
   // Not said: the card asks, and its main button is a general screen; a guess is offered as the button.
   const unsaid = planLines({ ...plan, proposed: false, made: "drawn on the map", planned: { ask: "unsaid" } });
   assert.deepEqual(unsaid.lines[0], ["Site", "Oracle campus, Linlithgow, drawn on the map, 12 ha."]);
   assert.deepEqual(unsaid.lines[1], ["Planned", "not said."]);
-  assert.equal(unsaid.go, "Run a general screen");
+  assert.equal(unsaid.go, "Run a general screening");
   assert.equal(unsaid.asks, true);
-  assert.match(heldReply({ ...plan, planned: { ask: "unsaid" } }, { cards: true }), /Pick what's planned there and the screen runs, or tell me in words\.$/);
+  assert.match(heldReply({ ...plan, planned: { ask: "unsaid" } }, { cards: true }), /Pick what's planned there and the screening runs, or tell me in words\.$/);
   const guess = planLines({ ...plan, planned: { ask: "guess", guess: "office" } });
   assert.deepEqual(guess.lines[1], ["Planned", "not said. My guess is an office."]);
   assert.equal(guess.go, "Screen as an office");
@@ -180,7 +180,7 @@ await test("held runs: code asks, with what was found and what will run on a yes
   // A search area says so; inside-only says so; one gap is singular.
   const sa = planLines({ ...plan, place: "Linlithgow housing 5 ha", anchor: "Linlithgow", source: null, confidence: "low", role: "search_area", role_why: "built from clues round Linlithgow", area_km2: 0.05 });
   assert.match(sa.lines[0][1], /found from Linlithgow, low confidence, 5 ha\. It's a search area \(built from clues round Linlithgow\), not the site's own outline: findings in it may or may not be on the site\.$/);
-  assert.match(planLines({ ...plan, will: { checks: 12, no_data: 1, inside: true } }).lines.at(-1)[1], /^A constraints screen: 12 checks against public data, inside the area only\. 1 of them has no data/);
+  assert.match(planLines({ ...plan, will: { checks: 12, no_data: 1, inside: true } }).lines.at(-1)[1], /^A constraints screening: 12 checks against public data, inside the area only\. 1 of them has no data/);
   // The developable area and a study: no "planned" line of their own; the budget names its asset and its rules.
   const bud = planLines({ held: "plan", tool: "run_study", study: "developable-area", study_label: "Developable area", study_kind: "budget", place: "Area 1", made: "drawn on the map", role: "footprint", geometry: "Polygon", area_km2: 0.437,
     will: { checks: 16, no_data: 2, deductions: 13, asset_label: "solar farm", range: "0 m to 50 m" }, queued: "a developable area" });
@@ -217,7 +217,7 @@ await test("a rerun says what changed, and when nothing underneath did, that it'
   assert.deepEqual(same.lines, [
     "Decision: was progress with targeted investigation, now major issue.",
     "Flags: was 4, now 2; none now on biodiversity or community and health.",
-    "The checks came back the same, so the difference is in the analyst's judgement of them, not in the data.",
+    "The checks came back the same, so the difference is in AI review's reading of them, not in the data.",
   ]);
   const ev = runDiff(F.evoraFirst, F.evoraSecond);
   assert.deepEqual(ev.lines, [

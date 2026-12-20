@@ -31,13 +31,13 @@ paintViews($("views"), { current: "sheet", briefing: "pending", note: $("views-n
 
 try {
   const code = await pageCode();
-  if (!code) throw new Error("This page draws a map sheet from a run link. Open a run card in Tobler and choose Report, then change report.html to sheet.html in the address.");
+  if (!code) throw new Error("This page draws a map sheet from a link. Open an analysis card in Tobler and choose Report, then change report.html to sheet.html in the address.");
   // The whole run when opened from the run in Tobler (?p=), else the link's cited shapes (js/runsource.js).
   const { record, full } = await openRun(code, pageRef());
   window.__sheet.full = full;
   paintViews($("views"), { current: "sheet", briefing: canBrief(record), note: $("views-note") });
   const pc = record.tobler_run.presentation_crs;
-  if (!pc?.code) throw new Error("This run has no presentation coordinate system (it was made before 28 Nov). Run the screen again to get one.");
+  if (!pc?.code) throw new Error("This analysis has no presentation coordinate system (it was made before 28 Nov). Run it again to get one.");
   gridUnits(pc); // a run must record its grid's units before any label is drawn (invariant 11); throws with the reason
   fillPicker(record);
   status("Working out the sheet…");
@@ -51,7 +51,7 @@ try {
   window.__sheet.plan = plan;
   // A plain sheet first, so something is there while the basemap draws.
   $("sheet").innerHTML = sheetSvg(plan, { basemap: null });
-  status("Drawing the basemap in the run's grid…");
+  status("Drawing the basemap in the analysis's grid…");
   const bm = await drawBasemap({ maplibregl: window.maplibregl, style: BASEMAP, ground: plan.ground, frame: frameBox(plan.paper), inverse: projector.inverse });
   window.__sheet.warp = bm.error ? { error: bm.error } : { zoom: bm.plan.zoom, cssW: bm.plan.cssW, cssH: bm.plan.cssH, widthPx: bm.plan.widthPx, heightPx: bm.plan.heightPx };
   $("sheet").innerHTML = sheetSvg(plan, { basemap: bm.error ? { missing: bm.error } : { href: bm.href, attribution: ATTRIBUTION } });

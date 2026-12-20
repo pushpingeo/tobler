@@ -1097,7 +1097,7 @@
    }
   ],
   "model_checked": [],
-  "summary": "Checks only: the analyst is switched off in Settings, so nothing here was judged. Every check's answer is in the list and on the map, measured in code. Flags, what matters for this project and next steps come from the analyst.",
+  "summary": "Checks only: AI review is switched off in Settings, so nothing here was reviewed. Every check's answer is in the list and on the map, measured by Tobler. Flags, what matters for this project and next steps come from AI review.",
   "checks": [
    {
     "id": "bio.sac",
