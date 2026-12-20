@@ -25,6 +25,12 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   `browser-signin` 134 of 134 (the code box after Email me a link; a wrong code says "4 tries left"; the right one
   signs the window in and reloads), `browser-cap`, `browser-welcome`; `npm test`, `web/` tests. **Not tested:** a
   real email and a real private window (Rob's to try).
+- **The deploy:** tobler-web-beta's staged check failed twice on `6e08c99`: the new version answered 500 ("Worker threw
+  exception") on every path at its preview address, so it never served and beta stayed on `68ff422` (the staged
+  deploy did its job). The same code ran under `wrangler dev`, and nothing in the change runs on load. Not reproduced:
+  the next push (`5007007`, which only wraps the fetch handler so a thrown error answers 500 with its message in an
+  `x-tobler-error` header) passed every check and serves. If it recurs, the header now says what threw. Live on beta:
+  `/auth/code` answers from D1 with the new columns.
 
 ## 20 Dec 2026 (~18:30): towards v3, step 2: robustness and the health review's leftovers
 
