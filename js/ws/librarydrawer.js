@@ -3,7 +3,7 @@
 // Rob's cards, the header opens it directly, and "On the map" at the top of the side list switches between the open
 // sites, shows each one's newest analysis, closes them and starts a new site), a drawer
 // over the map in the frame the tabs use (the map stays loaded under it); on a phone a full-screen sheet. Projects down
-// the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Put away, Move to
+// the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Close, Move to
 // project, Rename, Archive and Delete (20 Dec), and each site's screens with Archive. Where things are kept is said at the top.
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
 import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch } from "../library.js";
@@ -156,7 +156,8 @@ const sitesOf = (id) => S.data.sites.filter((s) => String(s.project) === String(
 const screensFor = (s) => { const det = S.data.account ? S.details.get(s.id) : null; return (S.data.account ? det?.runs?.length : s.runs?.length) ?? s.screens ?? 0; };
 
 // On the map (Rob, 20 Dec ~11:50): the sites on the page, the one in focus marked, each with its newest analysis; Show
-// brings a site (or that analysis) onto the map and closes the dialog; Close takes a site off the page, still saved.
+// brings a site (or that analysis) onto the map and closes the dialog; Close takes a site off the page, still saved;
+// Move to and the project's name come from the library's own record of the site, as in a project's list.
 function onMapView() {
   const open = onMapSites();
   const head = el("div", null, "lib-head");
@@ -172,7 +173,10 @@ function onMapView() {
     const name = el("div", null, "lib-site-name");
     name.append(el("strong", s.name), ...(s.focus ? [el("span", "In focus", "lib-open")] : []), ...(s.proposed ? [el("span", "suggested", "lib-open")] : []));
     const n = s.newest;
-    const meta = [s.size, n ? `${n.id} · ${n.state}` : "No analyses yet", s.count > 1 ? `${s.count} analyses` : ""].filter(Boolean).join(" · ");
+    // The library's own record of the site (its project), for where it is and Move to; none for a deleted site.
+    const rec = s.id != null ? S.data?.sites?.find((x) => String(x.id) === String(s.id)) : null;
+    const where = rec ? (S.data.projects.find((p) => String(p.id) === String(rec.project))?.name || "No project") : "";
+    const meta = [where, s.size, n ? `${n.id} · ${n.state}` : "No analyses yet", s.count > 1 ? `${s.count} analyses` : ""].filter(Boolean).join(" · ");
     top.append(name, el("p", meta, `lib-meta${n?.stale ? " stale" : ""}`));
     const acts = el("div", null, "lib-acts");
     if (s.id != null) acts.append(button("Show", s.focus ? "chip" : "chip primary", "lib-show-site", () => { if (showSite(s.id)) close(); }, `Show ${s.name} on the map`));
@@ -182,6 +186,8 @@ function onMapView() {
       acts.append(b);
     }
     if (s.id != null) acts.append(button("Close", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Close ${s.name} (it stays saved)`));
+    const sel = rec && moveSelect(rec);
+    if (sel) acts.append(sel);
     li.append(top, acts);
     ul.append(li);
   }
@@ -214,6 +220,20 @@ function projectView() {
   return [head, ul];
 }
 
+// Move to project: the live projects other than the site's own (signed in, also out of any project); null when there's
+// nowhere to move it. One control for a project's list and On the map.
+function moveSelect(s) {
+  const d = S.data;
+  const sel = document.createElement("select");
+  sel.className = "lib-move";
+  sel.setAttribute("aria-label", `Move ${s.name} to a project`);
+  sel.append(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }));
+  for (const p of d.projects) if (!p.archived_at && String(p.id) !== String(s.project)) sel.append(Object.assign(document.createElement("option"), { value: p.id, textContent: p.name }));
+  if (d.account && s.project) sel.append(Object.assign(document.createElement("option"), { value: NONE, textContent: "No project" }));
+  sel.addEventListener("change", () => { const to = sel.value; if (to) act(() => L.moveTo(s, to)); });
+  return sel.options.length > 1 ? sel : null;
+}
+
 function siteItem(s) {
   const d = S.data;
   const det = d.account ? S.details.get(s.id) : null;
@@ -227,15 +247,8 @@ function siteItem(s) {
   const acts = el("div", null, "lib-acts");
   if (s.open) acts.append(button("Close", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Close ${s.name} (it stays saved)`));
   else acts.append(button("Open", "chip primary", "lib-open-site", async () => { const r = await act(() => L.open(s.id)); if (r?.ok) { close(); if (phone()) setSheet(false); } }, `Open ${s.name}`));
-  // Move to project: the live projects other than this one (signed in, also out of any project).
-  const sel = document.createElement("select");
-  sel.className = "lib-move";
-  sel.setAttribute("aria-label", `Move ${s.name} to a project`);
-  sel.append(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }));
-  for (const p of d.projects) if (!p.archived_at && String(p.id) !== String(s.project)) sel.append(Object.assign(document.createElement("option"), { value: p.id, textContent: p.name }));
-  if (d.account && s.project) sel.append(Object.assign(document.createElement("option"), { value: NONE, textContent: "No project" }));
-  sel.addEventListener("change", () => { const to = sel.value; if (to) act(() => L.moveTo(s, to)); });
-  if (sel.options.length > 1) acts.append(sel);
+  const sel = moveSelect(s);
+  if (sel) acts.append(sel);
   acts.append(
     button("Rename", "chip", "lib-rename", () => askName(top, s.name, `New name for ${s.name}`, (n) => act(() => L.rename(s, n))), `Rename ${s.name}`),
     button("Archive", "chip", "lib-archive", () => act(() => L.archiveSite(s, true)), `Archive ${s.name}`),

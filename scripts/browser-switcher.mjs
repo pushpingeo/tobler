@@ -185,6 +185,22 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(await page.evaluate(() => /Closed Alpha\. It's saved in this browser/.test(document.querySelector("#conversation").textContent)), `${label}, signed out: a short note says it's kept and how to open it`);
   check(await page.evaluate(() => window.__ws.host.screening.runs?.size ?? [...window.__ws.runs.keys()].length) === 1, `${label}, signed out: the session holds only the open site's screen`);
 
+  // Move to… on the map: Gamma (P2) into Linlithgow (P1) and back, named on its row each time.
+  await onMap();
+  const mv = async (to) => { await page.locator(`#library .lib-site[data-site="${C}"] select.lib-move`).selectOption({ label: to }); await page.waitForTimeout(900); };
+  const gRow = () => page.evaluate((id) => { const li = document.querySelector(`#library .lib-site[data-site="${id}"]`); return { meta: li?.querySelector(".lib-meta")?.textContent || "", opts: [...(li?.querySelectorAll("select.lib-move option") || [])].map((o) => o.textContent) }; }, C);
+  let g0 = await gRow();
+  await mv("Linlithgow");
+  let g1 = await gRow();
+  pr = await projects();
+  check(g0.meta.startsWith("Gamma ·") && g0.opts.join() === "Move to…,Linlithgow" && g1.meta.startsWith("Linlithgow ·") && pr.p1.places.includes("Gamma") && !(pr.p2?.places || []).includes("Gamma") && pr.p1.runs.some((r) => r.endsWith(":R1") && r.startsWith(C.slice(-2))),
+    `${label}, signed out: On the map names each site's project and Move to… moves Gamma into Linlithgow with its R1 ("${g0.meta}" → "${g1.meta}")`);
+  await mv("Gamma");
+  pr = await projects();
+  check((await gRow()).meta.startsWith("Gamma ·") && pr.p2.places.includes("Gamma") && !pr.p1.places.includes("Gamma"), `${label}, signed out: and back again`);
+  await page.evaluate(() => window.__toblerLibrary.close());
+  await page.waitForTimeout(400);
+
   // Above three: the page asks, and puts nothing away by itself.
   await page.evaluate((fs) => { for (const [i, f] of fs.entries()) window.__ws.host.addPlace({ feature: f, name: ["Epsilon", "Zeta"][i], origin: { method: "drawn" }, status: "accepted" }); }, [square(5), square(6)]);
   await page.waitForTimeout(1200);
