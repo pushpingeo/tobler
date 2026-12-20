@@ -384,13 +384,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const oldLayers = (bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).layers || []).map((l) => `${l.dataset}|${l.from_run}`);
   check(oldLayers.join() === "Worldwide wreck locations|R90", `${label}: the older site's brought-in layer is kept on the site in the account once its screen is opened (${oldLayers.join("; ") || "none"})`);
   await closeReport(page).catch(() => {});
-  // Where it's kept is said once, in the library's header (Rob, 20 Dec: not in the switcher).
-  await page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); document.querySelector("#sitetree [data-op='open-library']").click(); });
-  await page.waitForFunction(() => /Kept in your account\./.test(document.querySelector(".library .lib-where")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
-  const where = await page.evaluate(() => ({ lib: document.querySelector(".library .lib-where")?.textContent || "", sw: /Kept/.test(document.getElementById("sitetree").textContent) }));
+  // Where it's saved is said once, in the library's header (Rob, 20 Dec: not in the site header, which opens it).
+  await page.evaluate(() => document.querySelector("#sitetree .sw-trigger").click());
+  await page.waitForFunction(() => /Saved in your account\./.test(document.querySelector(".library .lib-where")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const where = await page.evaluate(() => ({ lib: document.querySelector(".library .lib-where")?.textContent || "", sw: /Saved|Kept/.test(document.getElementById("sitetree").textContent) }));
   check(where.lib === "Saved in your account." && !where.sw, `${label}: signed in, the library's header says the work is kept in the account; the switcher doesn't repeat it (${where.lib})`);
   await page.keyboard.press("Escape");
-  check(await page.evaluate(() => document.querySelector(".library")?.hidden && document.activeElement?.classList.contains("sw-trigger")), `${label}: closing the library sends focus back to the switcher's button`);
+  check(await page.evaluate(() => document.querySelector(".library")?.hidden && document.activeElement?.classList.contains("sw-trigger")), `${label}: closing the library sends focus back to the site header`);
   await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
 
   // The working set (19 Dec): an account of 12 places opens only the 2 in its working set; the other 10 are listed in
@@ -404,15 +404,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.reload();
   await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
   await page.waitForTimeout(1200);
-  const twelve = await page.evaluate(() => {
-    const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click();
-    return { names: [...window.__ws.places.values()].map((p) => p.name).sort(), kept: document.querySelectorAll("#sitetree .recent .open-site").length,
-      lib: document.querySelector("#sitetree [data-op='open-library']")?.textContent || "",
-      current: document.querySelector("#sitetree .sw-sub")?.textContent || "", count: document.querySelector("#sitetree .sw-project")?.textContent || "" };
-  });
   const openReq = sent.slice(twelveAt).filter((r) => r.url.startsWith(`${BASE}/places?open=1`));
-  check(accountPlaces(uid).length >= 12 && twelve.names.join() === "Desk site,Older site" && twelve.kept === Math.min(5, accountPlaces(uid).length - 2) && twelve.lib.includes(`(${accountPlaces(uid).length})`) && openReq.length === 1 && openReq[0].url.split("ids=")[1].split(",").length === 2,
-    `${label}: an account of ${accountPlaces(uid).length} places opens only its 2 open sites; the newest five are under Recent and the library row counts them all (${twelve.names.join(", ")}; ${twelve.kept} recent, ${twelve.lib}; "${twelve.current}", ${twelve.count})`);
+  await page.evaluate(() => document.querySelector("#sitetree .sw-trigger").click());
+  await page.waitForSelector("#library:not([hidden]) .lib-pick[data-view='on-map']", { timeout: 20000 });
+  const twelve = await page.evaluate(() => ({ names: [...window.__ws.places.values()].map((p) => p.name).sort(), all: window.__toblerLibrary.state().data.sites.length,
+    onMap: document.querySelector("#library .lib-pick[data-view='on-map'] .n")?.textContent || "",
+    current: document.querySelector("#sitetree .sw-sub")?.textContent || "", count: document.querySelector("#sitetree .sw-project")?.textContent || "" }));
+  await page.evaluate(() => window.__toblerLibrary.close());
+  check(accountPlaces(uid).length >= 12 && twelve.names.join() === "Desk site,Older site" && twelve.onMap === "2" && twelve.all >= 12 && openReq.length === 1 && openReq[0].url.split("ids=")[1].split(",").length === 2,
+    `${label}: an account of ${accountPlaces(uid).length} places opens only its 2 open sites; All sites and projects lists them all, 2 on the map (${twelve.names.join(", ")}; ${twelve.all} listed, ${twelve.onMap} on the map; "${twelve.current}", ${twelve.count})`);
   await page.screenshot({ path: `/tmp/signin-${label}-twelve.png` });
   // Back to the four, for what follows.
   await putWorkingSet({ db }, `user:${uid}`, openFour);

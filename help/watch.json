@@ -116,7 +116,6 @@
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
         "js/browsermove.js#moveProject": "68c942eb2f86",
         "js/sitetree.js#switcherHead": "042a4b42ffea",
-        "js/sitetree.js#RECENT": "bca5bdfbf93c",
         "js/browsermove.js#pending": "d683ec03a8ad",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
         "js/reference.js#landFromRegions": "9598e357247a",
@@ -130,7 +129,7 @@
         "js/browsercap.js#CAP": "bfa45c21d5a9",
         "js/browsercap.js#capWords": "bdee569ddf40",
         "js/library.js#archiveSites": "8b28853b360f",
-        "js/ws/librarydrawer.js#archiveView": "bbdcdb61ba7d",
+        "js/ws/librarydrawer.js#archiveView": "f761594e6740",
         "js/library.js#deleteNote": "67e5e89c9e11",
         "js/library.js#deleteProjectWords": "de82a95f3746",
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb"
@@ -230,7 +229,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "a17989c48d81",
+        "CLAUDE.md": "c3b3676e65b4",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -250,7 +249,6 @@
     "projects.html": {
       "sources": {
         "js/workingset.js#pastCap": "30e902a2a943",
-        "js/sitetree.js#RECENT": "bca5bdfbf93c",
         "js/sitetree.js#switcherHead": "042a4b42ffea",
         "js/library.js#newSitesInto": "cb232fa0668e",
         "js/library.js#archiveSites": "8b28853b360f",
@@ -261,7 +259,8 @@
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb",
         "web/accounts/places.mjs#LIMITS": "cce48361e571",
         "js/workingset.js#alsoKeptLine": "61da6f49d7f2",
-        "docs/words.md": "4934b0492cf2"
+        "docs/words.md": "4934b0492cf2",
+        "js/ws/librarydrawer.js#onMapView": "db96d8948dce"
       },
       "reviewed": "2026-12-20"
     },

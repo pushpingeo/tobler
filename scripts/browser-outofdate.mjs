@@ -92,11 +92,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(contam.length === 1 && new Set(cav).size === cav.length, `${label}: the contamination caveat shows once on the card, and no caveat twice (${cav.length}: ${cav.map((t) => t.slice(0, 30)).join(" | ")})`);
   await page.evaluate(() => { const c = document.querySelector(".run .checks"); if (c) c.open = true; });
   await page.locator(".run .checks").first().screenshot({ path: `/tmp/outofdate-${label}-checks.png` }).catch(() => {});
-  const tree = () => page.evaluate(() => {
-    const t = document.querySelector("#sitetree");
-    return { hidden: t.hidden, count: (t.querySelector(".sw-sub")?.textContent || "").split(" · ").at(-1), sites: [...t.querySelectorAll(".site-row .name")].map((e) => e.textContent),
-      runs: [...t.querySelectorAll(".run-row")].map((e) => `${e.querySelector(".rid").textContent}|${e.querySelector(".state").textContent}|${e.classList.contains("stale") ? "stale" : ""}|${e.classList.contains("shown") ? "shown" : ""}`) };
-  });
+  // The site header and All sites and projects' On the map view (20 Dec ~11:50: the header opens the dialog).
+  const tree = async () => {
+    const head = await page.evaluate(() => { const t = document.querySelector("#sitetree"); return { hidden: t.hidden, count: (t.querySelector(".sw-sub")?.textContent || "").split(" · ").at(-1) }; });
+    if (head.hidden) return { ...head, sites: [], runs: [] };
+    if (await page.evaluate(() => !window.__toblerLibrary.state().open)) await page.locator("#sitetree .sw-trigger").click();
+    await page.waitForSelector("#library:not([hidden]) .lib-pick[data-view='on-map']", { timeout: 20000 });
+    await page.locator("#library .lib-pick[data-view='on-map']").click();
+    await page.waitForTimeout(200);
+    const rows = await page.evaluate(() => [...document.querySelectorAll("#library .lib-site.open")].map((li) => ({ name: li.querySelector("strong").textContent, d: { ...li.dataset } })));
+    await page.evaluate(() => window.__toblerLibrary.close());
+    return { ...head, sites: rows.map((r) => r.name), runs: rows.filter((r) => r.d.run).map((r) => `${r.d.run}|${r.d.state}|${r.d.stale === "true" ? "stale" : ""}|${r.d.shown === "true" ? "shown" : ""}`) };
+  };
   // Sites and screens (24 Nov): the run sits under its site, the newest shown.
   let t = await tree();
   check(!t.hidden && t.count === "1 open" && t.sites[0] === "Area 1" && /^R1\|\d+ flags?/.test(t.runs[0] || "") && /\|shown$/.test(t.runs[0]),
@@ -151,19 +158,25 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!(await strip(1)).shown, `${label}: R2 is current`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-rerun.png` });
   t = await tree();
-  // The switcher shows a site's newest screen only (Rob, 20 Dec); R1 is in the screen list on the tabs.
+  // On the map shows a site's newest analysis only (Rob, 20 Dec); R1 is in the screen list on the tabs.
   check(t.count === "1 open" && t.runs.length === 1 && /^R2\|/.test(t.runs[0]) && !/stale/.test(t.runs[0]),
     `${label}: the site's row carries its newest screen, R2, alone (${t.runs.join(" ; ")})`);
   // Opening the strip and picking R1 puts it on the map and scrolls to its card.
   if (label === "phone") await page.evaluate(() => document.querySelector("#handle").getAttribute("aria-expanded") === "false" && document.querySelector("#handle").click());
-  // Show R1 from its card, then pick R2's line in the switcher: R2 goes on the map and the switcher closes.
+  // Show R1 from its card, then Show R2 in All sites and projects' On the map: R2 goes on the map and the dialog closes.
   await page.evaluate(() => window.__ws.runById("R1")?.card?.querySelector("header")?.click());
-  await page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); });
-  await page.locator('#sitetree .run-row[data-run="R2"]').click({ timeout: 5000 }).catch(() => {});
+  await page.locator("#sitetree .sw-trigger").click();
+  await page.waitForSelector("#library:not([hidden]) .lib-pick[data-view='on-map']", { timeout: 20000 });
+  await page.locator("#library .lib-pick[data-view='on-map']").click();
+  // Show R2 is offered only when R2 isn't already the one on the map; either way the dialog ends closed with R2 shown.
+  const offered = await page.locator('#library [data-op="lib-show-analysis"]').count();
+  if (offered) await page.locator('#library [data-op="lib-show-analysis"]').first().click();
   await page.waitForTimeout(400);
+  const libShut = offered ? await page.evaluate(() => !window.__toblerLibrary.state().open) : true;
+  await page.evaluate(() => window.__toblerLibrary.close());
   t = await tree();
-  check(/^R2\|.*\|shown$/.test(t.runs[0] || "") && await page.evaluate(() => !document.querySelector("#sitetree .switcher")?.classList.contains("open")),
-    `${label}: picking R2's line in the switcher shows it on the map and closes the switcher (${t.runs.join(" ; ")})`);
+  check(/^R2\|.*\|shown$/.test(t.runs[0] || "") && libShut,
+    `${label}: Show R2 in On the map puts it on the map and closes the dialog (${t.runs.join(" ; ")})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-tree.png` });
   // Kept in this browser (24 Nov): reload, and the site, both screens and their states come back.
   await page.waitForTimeout(1200);
@@ -199,7 +212,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.locator("#library .lib-name input").fill("Fresh");
   await page.locator("#library .lib-name [type='submit']").click();
   await page.waitForTimeout(900);
-  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick .name")].map((x) => x.textContent));
+  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick:not([data-view='on-map']) .name")].map((x) => x.textContent));
   check(side.length === 3 && side[0] === "Fresh" && side.at(-1) === "Archive", `${label}: New project in the library: listed first, the earlier one kept beside it (${side.join(", ")})`);
   await page.evaluate(() => window.__toblerLibrary.close());
   // Reload: the new project is the active one and empty, so nothing is offered; the earlier project is still kept.

@@ -1,8 +1,9 @@
-// The working set and the site switcher (19 Dec, steps 2 and 3; design: the claude.ai project's
-// claude/working-set-design-2026-12-19.md, Rob's decisions). Desktop and phone, signed out and signed in:
+// The working set and the site header (19 Dec, steps 2 and 3; design: the claude.ai project's
+// claude/working-set-design-2026-12-19.md, Rob's decisions; since 20 Dec ~11:50 the header opens All sites and projects,
+// whose "On the map" view replaced the floating list). Desktop and phone, signed out and signed in:
 //   - a fresh load opens only the working set, never a whole project or the whole account;
-//   - the switcher names the site in focus and how many are open, lists the open sites (with Put away), New site, and the
-//     sites kept but not open (with Open);
+//   - the header names the project of the site in focus, the site and how many are open, and opens All sites and
+//     projects on that project; On the map lists the open sites (Show, Close, New site);
 //   - Open brings a kept site in with its screens, with no reload, even one from another project holding its own R1;
 //   - Put away saves first and takes the site off the page; nothing is deleted from its project or the account;
 //   - above three open sites the page asks, and never puts one away by itself;
@@ -80,38 +81,42 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await ctx.route(`${BASE}/**`, files);
   const panel = () => (label === "phone" ? page.evaluate(() => { const p = document.getElementById("panel"); p.classList.remove("collapsed"); p.classList.add("tall"); }) : null);
   const ready = async (n = 0) => { await page.waitForFunction((k) => window.__ws?.draw && window.__ws.places.size >= k, n, { timeout: 40000 }); await page.waitForTimeout(800); await panel(); };
-  const openSwitcher = () => page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); });
+  // The header opens All sites and projects (Rob, 20 Dec ~11:50); On the map is the side list's first pick.
+  const openLib = async () => {
+    if (await page.evaluate(() => !window.__toblerLibrary?.state().open)) await page.locator("#sitetree .sw-trigger").click();
+    await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+    await page.waitForTimeout(300);
+  };
+  const onMap = async () => { await openLib(); await page.locator("#library .lib-pick[data-view='on-map']").click(); await page.waitForTimeout(200); };
+  // Open a saved site from its project in the dialog.
+  const openFromLib = async (id) => {
+    await openLib();
+    const pid = await page.evaluate((x) => { const s = window.__toblerLibrary.state().data.sites.find((k) => k.id === x); return s?.project != null ? String(s.project) : "none"; }, id);
+    await page.locator(`#library .lib-pick[data-view="${pid}"]`).click();
+    await page.locator(`#library .lib-site[data-site="${id}"] [data-op='lib-open-site']`).click();
+  };
   const head = () => page.evaluate(() => ({ project: document.querySelector("#sitetree .sw-project")?.firstChild?.textContent || "", sub: document.querySelector("#sitetree .sw-sub")?.textContent || "" }));
-  // Rob's five decisions (20 Dec): it floats over the chat, Esc and a click outside close it with focus back on the button,
-  // one row leads to the library, the header names the project, the shown site has a neutral mark, newest screen only.
-  const floatChecks = async (who) => {
-    await openSwitcher();
+  const libChecks = async (who) => {
+    await openLib();
     const g = await page.evaluate(() => {
-      const box = document.querySelector("#sitetree .switcher"), pop = box.querySelector(".sw-pop"), trig = box.querySelector(".sw-trigger");
-      const conv = document.getElementById("conversation").getBoundingClientRect(), r = pop.getBoundingClientRect(), cs = getComputedStyle(pop);
-      const cur = box.querySelector(".site-row.current");
-      return { expanded: trig.getAttribute("aria-expanded"), popup: trig.getAttribute("aria-haspopup"), position: cs.position, shadow: cs.boxShadow !== "none" || innerWidth <= 720,
-        overChat: r.bottom > conv.top + 20, slotH: document.getElementById("sitetree").getBoundingClientRect().height,
-        libs: box.querySelectorAll("[data-op='open-library']").length, libText: box.querySelector("[data-op='open-library']")?.textContent || "",
-        kept: /Kept/.test(box.textContent), nested: box.querySelectorAll("details").length, curBg: cur ? getComputedStyle(cur).backgroundColor : "", tick: !!cur?.querySelector(".ic-check"),
-        runsPerSite: [...box.querySelectorAll(".site-node")].map((n) => n.querySelectorAll(".run-row").length), focusIn: pop.contains(document.activeElement),
-        scrim: !box.querySelector(".sw-scrim").hidden };
+      const box = document.getElementById("library"), focus = (document.querySelector("#sitetree .sw-sub")?.textContent || "").split(" · ")[0];
+      const view = window.__toblerLibrary.state().view, data = window.__toblerLibrary.state().data;
+      const focusSite = data.sites.find((x) => x.name === focus);
+      return { open: !box.hidden, dialog: box.getAttribute("role"), view: String(view), want: focusSite?.project != null ? String(focusSite.project) : "none",
+        pop: !!document.querySelector(".sw-pop"), onMapN: document.querySelector("#library .lib-pick[data-view='on-map'] .n")?.textContent || "" };
     });
-    check(g.expanded === "true" && g.popup === "dialog" && g.position === "absolute" && g.shadow && g.overChat && g.slotH < 70 && g.focusIn,
-      `${who}: the switcher opens as a panel over the chat, not in the flow (slot ${Math.round(g.slotH)}px, focus inside, ${g.position})`);
-    check(g.libs === 1 && /^All sites and projects \(\d+\)$/.test(g.libText.trim()) && !g.kept && !g.nested,
-      `${who}: one row to the library ("${g.libText.trim()}"), no "Kept", no nested disclosure`);
-    check(g.tick && !/251, 233, 231/.test(g.curBg) && g.runsPerSite.every((n) => n <= 1), `${who}: the shown site has a tick and a neutral wash (${g.curBg}); one screen line a site at most (${g.runsPerSite.join()})`);
+    check(g.open && g.dialog === "dialog" && !g.pop && g.view === g.want, `${who}: the header opens All sites and projects on the focused site's project (${g.view}), no floating list`);
+    await page.locator("#library .lib-pick[data-view='on-map']").click();
+    await page.waitForTimeout(200);
+    const m = await page.evaluate(() => ({ rows: [...document.querySelectorAll("#library .lib-site.open")].map((li) => ({ name: li.querySelector("strong").textContent, focus: li.classList.contains("focus"), tag: li.querySelector(".lib-open")?.textContent || "", meta: li.querySelector(".lib-meta").textContent })),
+      newSite: !!document.querySelector("#library [data-op='lib-new-site']"), shows: document.querySelectorAll("#library [data-op='lib-show-site']").length, closes: document.querySelectorAll("#library [data-op='lib-put-away']").length,
+      count: document.querySelector("#library .lib-pick[data-view='on-map'] .n")?.textContent || "" }));
+    check(m.rows.length && +m.count === m.rows.length && m.rows.filter((r) => r.focus && r.tag === "In focus").length === 1 && m.shows === m.rows.length && m.closes === m.rows.length && m.newSite,
+      `${who}: On the map lists the open sites (${m.rows.map((r) => `${r.name}${r.focus ? "*" : ""}: ${r.meta}`).join("; ")}), one in focus, each with Show and Close, and New site`);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(150);
-    const esc = await page.evaluate(() => ({ open: document.querySelector("#sitetree .switcher").classList.contains("open"), focus: document.activeElement?.classList.contains("sw-trigger") }));
-    check(!esc.open && esc.focus, `${who}: Esc closes it and focus goes back to the button`);
-    await openSwitcher();
-    // A click outside: on the scrim over the chat (desktop) or on the map (phone, where the panel fills the sheet).
-    if (innerW() > 720) await page.mouse.click(200, 780); else await page.evaluate(() => document.querySelector("#map canvas, #map").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
-    await page.waitForTimeout(150);
-    const out = await page.evaluate(() => ({ open: document.querySelector("#sitetree .switcher").classList.contains("open"), focus: document.activeElement?.classList.contains("sw-trigger") }));
-    check(!out.open && (out.focus || innerW() <= 720), `${who}: a click outside closes it${innerW() > 720 ? ", focus back on the button" : ""}`);
+    const esc = await page.evaluate(() => ({ open: !document.getElementById("library").hidden, focus: document.activeElement?.classList.contains("sw-trigger") }));
+    check(!esc.open && esc.focus, `${who}: Esc closes it and focus goes back to the header`);
   };
   const innerW = () => viewport.width;
   const state = () => page.evaluate(() => ({
@@ -119,8 +124,6 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     cards: [...document.querySelectorAll(".run")].map((c) => c.dataset.run),
     current: (document.querySelector("#sitetree .sw-sub")?.textContent || "").split(" · ")[0],
     count: (document.querySelector("#sitetree .sw-sub")?.textContent || "").split(" · ").at(-1),
-    kept: [...document.querySelectorAll("#sitetree .recent .open-site .name")].map((e) => e.textContent),
-    putAway: document.querySelectorAll("#sitetree .put-away").length,
     ids: JSON.parse(localStorage.getItem("tobler.working-set") || "null"),
   }));
   const projects = () => page.evaluate(async () => (await import("/js/projectstore.js")).allProjects().then((l) => Object.fromEntries(l.map((p) => [p.id, { places: p.places.map((x) => x.name).sort(), runs: p.runs.map((r) => `${r.tobler_run.place_id.slice(-2)}:${r.tobler_run.id}`).sort() }]))));
@@ -145,15 +148,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   let h = await head();
   check(h.project === "Linlithgow" && h.sub === "Alpha · 1 open", `${label}, signed out: the header names the project, then the site and how many are open ("${h.project}" / "${h.sub}")`);
   check(await page.evaluate(() => { const t = document.querySelector("#sitetree .sw-trigger"), c = t.querySelector(".chev").getBoundingClientRect(), r = document.getElementById("sitetree").getBoundingClientRect(); return t.getBoundingClientRect().width > r.width - 2 && r.right - c.right < 30; }), `${label}: the chevron sits at the right-hand end of the button`);
-  await floatChecks(`${label}, signed out`);
-  await openSwitcher();
-  s = await state();
-  check(s.kept.join() === "Gamma,Beta" && s.putAway === 1, `${label}, signed out: Recent lists the kept sites, newest project first, each one row that opens it (${s.kept.join(", ")})`);
+  await libChecks(`${label}, signed out`);
+  await onMap();
   await page.screenshot({ path: `/tmp/switcher-${label}-out-open.png` });
 
   // Open Gamma from P2: on the page with its own R1, beside Alpha's, with no reload.
   const navs = []; page.on("framenavigated", (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
-  await page.locator(`#sitetree .open-site[data-site="${C}"]`).click();
+  await openFromLib(C);
   await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
   await page.waitForTimeout(600);
   s = await state();
@@ -172,9 +173,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // Put away Alpha: off the page; P1 still holds it and its screen.
   await panel();
-  await openSwitcher();
-  await page.locator(`#sitetree .put-away[data-site="${A}"]`).click();
+  await onMap();
+  await page.locator(`#library .lib-site[data-site="${A}"] [data-op='lib-put-away']`).click();
   await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
+  await page.evaluate(() => window.__toblerLibrary.close());
   await page.waitForTimeout(1600);
   s = await state();
   pr = await projects();
@@ -210,10 +212,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await ready(3);
   s = await state();
   check(s.open.join() === "Delta,Epsilon,Gamma" && s.cards.join() === "R1", `${label}, signed out: a reload opens the same sites (${s.open.join()}; ${s.cards.join()})`);
-  await openSwitcher();
-  await page.waitForTimeout(300);
+  await onMap();
   await page.screenshot({ path: `/tmp/switcher-${label}-out-reload.png` });
-  await page.locator("#sitetree").screenshot({ path: `/tmp/switcher-${label}-out-menu.png` }).catch(() => {});
+  await page.keyboard.press("Escape");
 
   // ---- signed in ------------------------------------------------------------------------------------------------
   // An account with four places; the working set is North and East; West has two screens.
@@ -240,17 +241,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(800);
   s = await state();
   check(s.open.join() === "East,North" && sent.filter((r) => r.url.startsWith("/places?open=1")).length === 1, `${label}, signed in: only the account's working set opens (${s.open.join()}; ${sent.map((r) => r.url.slice(0, 40)).join(", ")})`);
-  await openSwitcher();
-  s = await state();
-  check(s.kept.includes("West") && s.kept.includes("South") && !s.kept.includes("North") && s.count === "2 open", `${label}, signed in: Recent lists West and South, not open (${s.kept.join(", ")}; ${s.count})`);
   h = await head();
   check(h.project === "Garvary" && / · 2 open$/.test(h.sub), `${label}, signed in: the header names the account project the focused site is in ("${h.project}" / "${h.sub}")`);
-  await floatChecks(`${label}, signed in`);
-  await openSwitcher();
+  await libChecks(`${label}, signed in`);
+  await onMap();
   await page.screenshot({ path: `/tmp/switcher-${label}-in-open.png` });
-  await page.locator("#sitetree").screenshot({ path: `/tmp/switcher-${label}-in-menu.png` }).catch(() => {});
+  await page.keyboard.press("Escape");
   // Open West: its newest screen with a card, the earlier one held (slim); no reload.
-  await page.locator(`#sitetree .open-site[data-site="${ids.West}"]`).click();
+  await openFromLib(ids.West);
   await page.waitForFunction(() => window.__ws.places.size === 3, null, { timeout: 15000 });
   await page.waitForTimeout(1600);
   s = await state();
@@ -262,9 +260,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Put away North: no DELETE reaches the account, North is still there, the set no longer names it.
   sent.length = 0;
   await panel();
-  await openSwitcher();
-  await page.locator(`#sitetree .put-away[data-site="${ids.North}"]`).click();
+  await onMap();
+  await page.locator(`#library .lib-site[data-site="${ids.North}"] [data-op='lib-put-away']`).click();
   await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
+  await page.evaluate(() => window.__toblerLibrary.close());
   await page.waitForTimeout(2500);
   const kept = sql.prepare("SELECT id FROM places WHERE deleted_at IS NULL").all().map((r) => r.id);
   check(!sent.some((r) => r.method === "DELETE") && kept.includes(ids.North) && !(await getWorkingSet(db, subj)).places.includes(ids.North),

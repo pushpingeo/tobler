@@ -106,8 +106,9 @@ isn't built.
   once `/auth/me` says signed in), older `?p=` links still work. Figures is `series.html?embed=1` the same way (19 Dec, U8), and Share beside the strip copies the open tab's link (U9). The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
   tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
   the voice inside it gets threads (Safari ignores it: one thread, as always there). **The page opens only the working set** (19 Dec; `js/workingset.js` the rules,
-  `ws/workingset.js` the list, Put away, Open, the nudge above three and the analyst's "also kept" line; the switcher in
-  the panel header is `js/sitetree.js`; its "All sites and projects" opens the library drawer, step 4: `ws/librarydrawer.js`
+  `ws/workingset.js` the list, Put away, Open, the nudge above three and the analyst's "also kept" line; the site header in
+  the panel is `js/sitetree.js`, one button that opens the library drawer (20 Dec; its "On the map" view switches between
+  open sites, from `onMapSites`, `showSite`, `showAnalysis` in `ws/runcard.js`), step 4: `ws/librarydrawer.js`
   draws, `ws/library.js` reads and acts over the account or this browser behind one adapter, `js/library.js` the rules;
   signed out a project is still one browser record and a move between two is one transaction, `moveBetween`, leaving a
   `left` mark that `mergeProject` honours): signed out, ids in `localStorage` and each site saved back to its own browser

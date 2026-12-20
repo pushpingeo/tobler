@@ -94,7 +94,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const lib = () => page.evaluate(() => {
     const b = document.getElementById("library");
     return { shown: !!b && !b.hidden, where: b?.querySelector(".lib-where")?.textContent || "", status: b?.querySelector(".lib-status")?.hidden ? "" : b?.querySelector(".lib-status")?.textContent || "",
-      side: [...(b?.querySelectorAll(".lib-pick") || [])].map((x) => `${x.querySelector(".name").textContent}:${x.querySelector(".n").textContent}`),
+      side: [...(b?.querySelectorAll(".lib-pick:not([data-view='on-map'])") || [])].map((x) => `${x.querySelector(".name").textContent}:${x.querySelector(".n").textContent}`),
       title: b?.querySelector(".lib-head h3")?.textContent || "",
       sites: [...(b?.querySelectorAll(".lib-main .lib-site") || [])].map((x) => x.querySelector("strong").textContent + (x.classList.contains("open") ? "(open)" : "")) };
   });

@@ -19,7 +19,7 @@ export const GUIDE = [
   {
     id: "work", title: "How your work is saved", more: { file: "concepts.html", label: "How Tobler works" },
     lines: [
-      "A project holds your sites, and each site holds the analyses you've run on it. The site list under the header shows the sites on the map; All sites and projects, at its foot, has the rest.",
+      "A project holds your sites, and each site holds the analyses you've run on it. The site header under the panel's title opens All sites and projects: On the map, first in its list, switches between the open sites; the projects hold the rest.",
       "Each site, plan and result arrives as a card in the conversation. Tap a card's header to fold it away or open it again.",
       "A results card is the record of that analysis and doesn't change; edit the site or run it again and it's marked out of date.",
     ],
@@ -64,7 +64,7 @@ export const GUIDE = [
   {
     id: "settings", title: "Projects and settings",
     lines: [
-      "Signed out, projects are saved in this browser only. New project, Rename and Archive are in All sites and projects, from the site list.",
+      "Signed out, projects are saved in this browser only. New project, Rename and Archive are in All sites and projects, from the site header.",
       "The gear opens Settings: units, shape colour, licences, whether conversations are saved, and your own API key.",
     ],
   },

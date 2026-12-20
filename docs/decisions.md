@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~12:30): the site header opens All sites and projects; "On the map" replaces the floating list
+
+- **Rob's cards (~11:50):** the header ("No project · BeeCraigs Windfarm · 1 open") opens All sites and projects on the
+  focused site's project; the floating list it opened is gone (it repeated the library: open sites, five recent, a row
+  to the library). A new first pick in the dialog's side list, **On the map**, lists the open sites (the focused one
+  marked "In focus", each with its newest analysis and state), with Show (site, or that analysis), Close and + New
+  site. A deleted site whose analyses are still on the page stays listed, with Show for the analysis only.
+- **Code:** `js/sitetree.js` `buildTree` is the button alone (`RECENT`, the panel, its keys and `wireSwitcherClose` gone);
+  `paintTree` in `js/ws/runcard.js` draws it, and `onMapSites`, `showSite`, `showAnalysis` there serve the dialog;
+  `onMapView` in `js/ws/librarydrawer.js`. The popover's CSS and the `--scrim-pop` token are gone. Help:
+  `projects.html` and the guide say how to switch; `help/watch.json` drops `RECENT`, watches `onMapView`.
+- **Also (~11:45):** the library's Delete… buttons were red on red after the settings change (filled danger now only in
+  a confirm, `.dlg`), "Screens (2)" in the drawer read "Analyses (2)", and the words scan checks short labels.
+- **Tested:** `browser-switcher` rewritten for the dialog (58 of 58), `browser-outofdate` and `browser-signin` read On the
+  map instead of the list. No answer changes.
+
 ## 20 Dec 2026 (~13:30): Settings in four tabs; the words people read (docs/words.md)
 
 Review and Rob's cards: the claude.ai project's `claude/settings-review-2026-12-20.md` (a cold UX review, claims

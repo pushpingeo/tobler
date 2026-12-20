@@ -69,7 +69,6 @@ function nudge() {
   card.append(row);
   $("conversation").append(card);
   nudgeCard = card;
-  document.querySelector("#sitetree .switcher.open")?.setOpen(false); // the question is in the chat: nothing over it
   expandSheet();
 }
 

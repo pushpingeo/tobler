@@ -28,8 +28,7 @@ import { feedbackRow } from "../feedback.js";
 import { shareCode } from "../share.js";
 import { copyRunLink } from "../copylink.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
-import { buildTree, RECENT, wireSwitcherClose } from "../sitetree.js";
-import { siteMeta } from "../library.js";
+import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
@@ -38,9 +37,9 @@ import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
-import { setSheet, expandSheet } from "./sheet.js";
+import { setSheet } from "./sheet.js";
 import { fullRun, whenFull, isSlim } from "./accountsync.js";
-import { reconcile, putAwaySite, openSite, newSite, keptSites } from "./workingset.js";
+import { reconcile, newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -50,7 +49,6 @@ const fmtKm = (km) => (km == null ? "" : km > 0 ? U.dist(km) : "on or touching t
 
 // ---- sites and screens (js/sitetree.js): the places and the runs on each, like a GIS project's folders ----------
 // Under the header, closed until there's a place; it keeps itself open or closed as the person left it.
-let treeOpen = false;
 function treeModel() {
   const size = (p) => {
     if (p.kind === "Point") return "";
@@ -81,63 +79,52 @@ function treeModel() {
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
-  wireSwitcherClose();
   reconcile(); // the working set follows the page (js/ws/workingset.js)
   const model = treeModel();
   const kept = W.openIds ? keptSites() : [];
-  // Recent (Rob, 20 Dec): the newest kept sites, with the drawer's own meta line; the rest are in the library.
-  const recent = kept.slice(0, RECENT).map((k) => ({ id: k.id, name: k.name, meta: siteMeta({ screens: k.screens, newest: k.newest }) }));
-  // Shown once there's a site on the page or one kept to open (the switcher is the way back to a site put away).
+  // Shown once there's a site on the page or one saved to open (the header is the way back to a site closed).
   slot.hidden = !model.length && !kept.length;
   // Signed in, an emptied page is still a change for the account (the last site deleted); signed out, an empty
-  // tree saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
-  if (!model.length && !kept.length) { slot.replaceChildren(); treeOpen = false; if (signedIn()) saveSoon(); return; }
+  // header saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
+  if (!model.length && !kept.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
   if (model.length || signedIn()) saveSoon();
-  // A repaint while it's open keeps focus where it was (the same row, by what it's for).
-  const was = slot.contains(document.activeElement) ? focusKey(document.activeElement) : null;
-  const shut = () => tree.setOpen(false);
-  const tree = buildTree(model, {
-    site: (id) => {
-      const p = places.get(id);
-      if (!p) return;
-      shut();
-      focusPlace(p);
-      if (innerWidth <= 720) setSheet(false);
-      fitTo(p.feature, { maxZoom: p.kind === "Point" ? 13 : 15 });
-    },
-    run: (id) => {
-      const e = runs.get(id);
-      if (!e) return;
-      shut();
-      if (!e.card) { openHeld(e); return; }
-      showRunOnMap(e.record);
-      e.card.scrollIntoView({ block: "start", behavior: "smooth" });
-      paintTree();
-    },
-    putAway: (id) => { putAwaySite(id); },
-    open: (id) => { tree.setOpen(false, { refocus: true }); if (innerWidth <= 720) setSheet(false); openSite(id); },
-    newSite: () => { shut(); if (innerWidth <= 720) setSheet(false); newSite(); },
-    // Closed first, focus on the button, so the drawer hands focus back to it when it closes.
-    library: () => { tree.setOpen(false, { refocus: true }); openLibrary(); },
-    toggle: (v) => {
-      treeOpen = v;
-      if (!v) return;
-      // The scrim starts where the switcher ends (the panel's own coordinates); on a phone the sheet stands tall.
-      $("panel")?.style.setProperty("--sw-top", `${slot.offsetTop + slot.offsetHeight}px`);
-      if (innerWidth <= 720) expandSheet({ tall: true });
-    },
-  }, { open: treeOpen, current: W.focusName, recent, total: model.filter((s) => !s.orphan).length + kept.length });
-  slot.replaceChildren(tree);
-  if (treeOpen) $("panel")?.style.setProperty("--sw-top", `${slot.offsetTop + slot.offsetHeight}px`);
-  if (was) slot.querySelector(was)?.focus();
+  const had = slot.contains(document.activeElement);
+  // One button (Rob, 20 Dec ~11:50): it opens All sites and projects; switching is in its "On the map" view.
+  slot.replaceChildren(buildTree(model, { library: () => openLibrary(slot.querySelector(".sw-trigger")) }, { current: W.focusName }));
+  if (had) slot.querySelector(".sw-trigger")?.focus();
 }
-// What a focused control in the switcher is for, as a selector that finds it again after a repaint.
-function focusKey(e) {
-  const cls = [...e.classList].find((c) => ["sw-trigger", "site-row", "put-away", "run-row", "open-site", "open-library", "new-site"].includes(c));
-  if (!cls) return null;
-  const id = e.dataset.key ? `[data-key="${CSS.escape(e.dataset.key)}"]` : e.dataset.site ? `[data-site="${CSS.escape(e.dataset.site)}"]` : "";
-  return `.${cls}${id}`;
+
+// ---- the open sites, for All sites and projects' "On the map" view (js/ws/librarydrawer.js) -----------------------
+/** The sites on the page, each with its newest analysis as people read it (js/sitetree.js runLine), the one in focus
+ *  marked. */
+export function onMapSites() {
+  const all = treeModel();
+  const live = all.filter((s) => !s.orphan);
+  const focus = live.find((s) => s.name === W.focusName) || live[0];
+  // A deleted site whose analyses are still on the page stays listed (id null), so they can still be shown.
+  return all.map((s) => ({ id: s.id, name: s.name, size: s.size, proposed: s.proposed, focus: s === focus, count: s.runs.length,
+    newest: s.runs[0] ? { ...runLine(s.runs[0]), key: s.runs[0].key ?? s.runs[0].id, shown: !!s.runs[0].shown } : null }));
 }
+/** Bring a site into focus and onto the map. */
+export function showSite(id) {
+  const p = places.get(id);
+  if (!p) return false;
+  focusPlace(p);
+  if (innerWidth <= 720) setSheet(false);
+  fitTo(p.feature, { maxZoom: p.kind === "Point" ? 13 : 15 });
+  return true;
+}
+/** Put an analysis on the map, by the page's run key, and bring its card into view (a held one opens in full first). */
+export function showAnalysis(key) {
+  const e = runs.get(key);
+  if (!e) return false;
+  if (!e.card) { openHeld(e); return true; }
+  showRunOnMap(e.record);
+  e.card.scrollIntoView({ block: "start", behavior: "smooth" });
+  paintTree();
+  return true;
+}
+export { newSite };
 
 // ---- put away (the working set, 19 Dec) ---------------------------------------------------------------------------
 /** A site's screens leave the page: their cards (and an early one), the session's copies, their reach shapes and offer

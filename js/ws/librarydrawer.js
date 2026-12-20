@@ -1,5 +1,7 @@
 // The library drawer (the working set, step 4; design: the claude.ai project's claude/working-set-design-2026-12-19.md,
-// "The library", mock-up B; Rob's pick 19 Dec ~06:45): opened from the site switcher's "All sites and projects", a drawer
+// "The library", mock-up B; Rob's pick 19 Dec ~06:45): opened from the site header in the panel (since 20 Dec ~11:50,
+// Rob's cards, the header opens it directly, and "On the map" at the top of the side list switches between the open
+// sites, shows each one's newest analysis, closes them and starts a new site), a drawer
 // over the map in the frame the tabs use (the map stays loaded under it); on a phone a full-screen sheet. Projects down
 // the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Put away, Move to
 // project, Rename, Archive and Delete (20 Dec), and each site's screens with Archive. Where things are kept is said at the top.
@@ -8,12 +10,13 @@ import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCH
 import { W, places } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
-import { paintTree } from "./runcard.js";
+import { paintTree, onMapSites, showSite, showAnalysis, newSite } from "./runcard.js";
 import * as L from "./library.js";
 
 const phone = () => innerWidth <= 720;
 const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const ON_MAP = "on-map"; // the side list's first pick: the sites on the page
 const S = { view: null, data: null, details: new Map(), working: false, opener: null };
 let box, whereLine, movedLine, side, main, status;
 
@@ -44,7 +47,7 @@ async function act(fn) {
 
 async function load() {
   S.data = await L.readAll();
-  const ids = new Set([...S.data.projects.map((p) => String(p.id)), NONE, ARCHIVE]);
+  const ids = new Set([...S.data.projects.map((p) => String(p.id)), NONE, ARCHIVE, ON_MAP]);
   if (!S.view || !ids.has(String(S.view))) {
     const focus = [...places.values()].find((p) => p.name === W.focusName);
     const ofFocus = focus && S.data.sites.find((s) => s.id === String(focus.id))?.project;
@@ -58,6 +61,7 @@ async function load() {
 
 // Signed in: sizes and screens for the view's sites, read once per opening (one request).
 async function fillDetails() {
+  if (S.view === ON_MAP) return;
   const v = inView(S.view, S.data);
   const ids = [...v.sites, ...v.projects.flatMap((p) => p.sites)].map((s) => s.id).filter((id) => !S.details.has(id));
   if (!ids.length) return;
@@ -81,7 +85,7 @@ function paint() {
     const b = button(null, `lib-pick${String(S.view) === String(id) ? " on" : ""}`, "lib-view", () => {
       S.view = id; say("");
       // Signed in, the project picked here is where new sites go (Rob's card, 19 Dec ~21:10); the archive isn't a pick.
-      if (d.account && id !== ARCHIVE) { L.pick(id); d.active = L.newSitesProject(); }
+      if (d.account && id !== ARCHIVE && id !== ON_MAP) { L.pick(id); d.active = L.newSitesProject(); }
       paint(); if (d.account) fillDetails();
     });
     b.dataset.view = id;
@@ -92,6 +96,7 @@ function paint() {
     return li;
   };
   const here = "new sites go here";
+  nav.append(navItem(ON_MAP, "On the map", onMapSites().length));
   for (const p of list.projects) nav.append(navItem(p.id, p.name, p.count, d.active && String(d.active) === String(p.id) ? here : ""));
   if (d.account || list.none) nav.append(navItem(NONE, "No project", list.none, d.account && !d.active ? here : ""));
   nav.append(navItem(ARCHIVE, "Archive", list.archive));
@@ -101,7 +106,7 @@ function paint() {
     if (r?.ok && r.id) { S.view = r.id; paint(); }
   })));
   side.replaceChildren(nav, adder);
-  main.replaceChildren(...(S.view === ARCHIVE ? archiveView() : projectView()));
+  main.replaceChildren(...(S.view === ARCHIVE ? archiveView() : S.view === ON_MAP ? onMapView() : projectView()));
 }
 
 // A name asked inline (no prompt()): an input with Save and Cancel in place of `slot`'s contents.
@@ -149,6 +154,39 @@ function askDeleteProject(slot, p, sites) {
 // A project's sites, live and archived, as the confirm counts them.
 const sitesOf = (id) => S.data.sites.filter((s) => String(s.project) === String(id));
 const screensFor = (s) => { const det = S.data.account ? S.details.get(s.id) : null; return (S.data.account ? det?.runs?.length : s.runs?.length) ?? s.screens ?? 0; };
+
+// On the map (Rob, 20 Dec ~11:50): the sites on the page, the one in focus marked, each with its newest analysis; Show
+// brings a site (or that analysis) onto the map and closes the dialog; Close takes a site off the page, still saved.
+function onMapView() {
+  const open = onMapSites();
+  const head = el("div", null, "lib-head");
+  head.append(el("h3", "On the map"), el("div", null, "lib-acts"));
+  head.lastChild.append(button("+ New site", "chip", "lib-new-site", () => { close(); if (phone()) setSheet(true); newSite(); }));
+  const ul = el("ul", null, "lib-sites");
+  if (!open.length) ul.append(el("li", "No sites are open. Open one from its project, or start a new one.", "none"));
+  for (const s of open) {
+    const li = el("li", null, `lib-site open${s.focus ? " focus" : ""}`);
+    if (s.id != null) li.dataset.site = s.id;
+    if (s.newest) Object.assign(li.dataset, { run: s.newest.id, state: s.newest.state, stale: String(!!s.newest.stale), shown: String(s.newest.shown) });
+    const top = el("div", null, "lib-site-top");
+    const name = el("div", null, "lib-site-name");
+    name.append(el("strong", s.name), ...(s.focus ? [el("span", "In focus", "lib-open")] : []), ...(s.proposed ? [el("span", "suggested", "lib-open")] : []));
+    const n = s.newest;
+    const meta = [s.size, n ? `${n.id} · ${n.state}` : "No analyses yet", s.count > 1 ? `${s.count} analyses` : ""].filter(Boolean).join(" · ");
+    top.append(name, el("p", meta, `lib-meta${n?.stale ? " stale" : ""}`));
+    const acts = el("div", null, "lib-acts");
+    if (s.id != null) acts.append(button("Show", s.focus ? "chip" : "chip primary", "lib-show-site", () => { if (showSite(s.id)) close(); }, `Show ${s.name} on the map`));
+    if (n && !n.shown) {
+      const b = button(`Show ${n.id}`, "chip", "lib-show-analysis", () => { if (showAnalysis(n.key)) close(); }, `Show ${n.id} of ${s.name} on the map`);
+      b.dataset.key = n.key;
+      acts.append(b);
+    }
+    if (s.id != null) acts.append(button("Close", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Close ${s.name} (it stays saved)`));
+    li.append(top, acts);
+    ul.append(li);
+  }
+  return [head, ul];
+}
 
 function projectView() {
   const d = S.data;
@@ -242,7 +280,7 @@ function archiveView() {
   const v = inView(ARCHIVE, d);
   const head = el("div", null, "lib-head");
   head.append(el("h3", "Archive"));
-  const intro = el("p", "Archived projects and sites are saved but left out of the lists and the site switcher. Restore brings them back; Delete removes them for good.", "lib-meta");
+  const intro = el("p", "Archived projects and sites are saved but left out of the lists and On the map. Restore brings them back; Delete removes them for good.", "lib-meta");
   const out = [head, intro];
   if (!v.projects.length && !v.sites.length) out.push(el("p", "Nothing archived.", "none"));
   if (v.projects.length) {
@@ -285,8 +323,9 @@ function archiveView() {
 }
 
 // ---- open and close ---------------------------------------------------------------------------------------------------
-export async function openLibrary() {
-  S.opener = document.activeElement;
+/** opener: where focus goes back to on close (the site header's button, or whatever had focus). */
+export async function openLibrary(opener = null) {
+  S.opener = opener || document.activeElement;
   S.details = new Map();
   box.hidden = false;
   document.body.classList.add("library-open");
@@ -299,7 +338,7 @@ export function close() {
   if (box.hidden) return;
   box.hidden = true;
   document.body.classList.remove("library-open");
-  // The switcher repaints while the drawer is open, so its button may be a new one: focus goes to that.
+  // The site header repaints while the drawer is open, so its button may be a new one: focus goes to that.
   const back = S.opener?.isConnected ? S.opener : S.opener?.classList?.contains("sw-trigger") ? document.querySelector("#sitetree .sw-trigger") : null;
   back?.focus();
 }

@@ -152,7 +152,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   await page.evaluate(() => window.__toblerLibrary.open());
   await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
-  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick .name")].map((x) => x.textContent));
+  const side = await page.evaluate(() => [...document.querySelectorAll("#library .lib-pick:not([data-view='on-map']) .name")].map((x) => x.textContent));
   check(side.length === 6 && side.at(-1) === "Archive", `${label}: the library lists the five projects and the archive (${side.join(", ")})`);
   check(await page.evaluate(() => window.__toblerLibrary.state().data.sites.some((x) => x.screens === 1 && x.newest)), `${label}: a site's screen count and newest date are in the library`);
   await page.evaluate(() => window.__toblerLibrary.close());
