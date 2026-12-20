@@ -137,7 +137,7 @@ function budgetPlan(w) {
 }
 export function planLines(o) {
   const study = o.tool === "run_study";
-  const label = study ? String(o.study_label || "study").toLowerCase() : "constraints screen";
+  const label = study ? String(o.study_label || "study").toLowerCase() : "constraints screening";
   const found = o.proposed ? `found from ${[o.anchor ? `${o.anchor}${o.source ? ` (${o.source})` : ""}` : "your description", o.confidence ? `${o.confidence} confidence` : null].filter(Boolean).join(", ")}` : o.made;
   const role = o.role === "search_area" || (o.role === "point" || o.geometry === "Point")
     ? o.geometry === "Point" ? " It's a point, so a small area round it is treated as a search area: findings in it may or may not be on the site."

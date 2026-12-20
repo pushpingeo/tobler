@@ -9,25 +9,12 @@ import { scan, scannedFiles, RULES, jsStrings, htmlStrings } from "../scripts/wo
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
 
-const HELP = "help pass: the page read against docs/words.md and rewritten (any chat), then docs/words.md added to its watch";
 // file → { word: count } and why. Counts are what's left on 20 Dec after the settings and copy pass.
 const KNOWN = {
   "js/ws/accountsync.js": { counts: { kept: 1 }, why: "a console line for developers, not the page" },
   "js/ws/chat.js": { counts: { screen: 1, "bring-in": 1 }, why: "the tool trace (How I worked this out) names tools as they are, on purpose" },
-  "help/checks.html": { counts: { screen: 1 }, why: HELP },
-  "help/concepts.html": { counts: { analyst: 1, judge: 2, "bring-in": 2, kept: 1, screen: 2, run: 3 }, why: HELP },
-  "help/constraints-screen.html": { counts: { screen: 6, "in-code": 3, run: 7, "must-check": 2, analyst: 6, judge: 4, kept: 1 }, why: HELP },
-  "help/contamination.html": { counts: { run: 2, screen: 1 }, why: HELP },
-  "help/countries.html": { counts: { screen: 4, run: 3, "must-check": 1 }, why: HELP },
-  "help/developable-area.html": { counts: { run: 1 }, why: HELP },
-  "help/flags.html": { counts: { screen: 4, atlas: 1, run: 1, "must-check": 3, "in-code": 1, judge: 1 }, why: HELP },
-  "help/geodesy.html": { counts: { screen: 2, "in-code": 1, run: 4, "must-check": 1 }, why: HELP },
-  "help/gis.html": { counts: { kept: 1, "in-code": 3, run: 13, screen: 3, "bring-in": 3 }, why: HELP },
-  "help/index.html": { counts: { screen: 3, kept: 1, run: 3 }, why: HELP },
-  "help/mcp.html": { counts: { screen: 7, analyst: 3, judge: 1, kept: 1, run: 1 }, why: HELP },
-  "help/method.html": { counts: { "in-code": 2, run: 9, "bring-in": 1, kept: 3, atlas: 6, screen: 3, analyst: 1 }, why: HELP },
-  "help/outputs.html": { counts: { screen: 10, run: 11, "in-code": 3, kept: 2 }, why: HELP },
-  "help/places.html": { counts: { "in-code": 4, analyst: 2, screen: 3, kept: 3, run: 1, preview: 1 }, why: HELP },
+  "help/outputs.html": { counts: { screen: 1 }, why: "\"the top of the screen\": the phone's screen, not a result" },
+  "help/places.html": { counts: { run: 1 }, why: "\"a red line that runs off the map\": the verb" },
 };
 
 const found = scan();

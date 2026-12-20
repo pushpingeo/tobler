@@ -152,7 +152,7 @@ await test("held runs: code asks, with what was found and what will run on a yes
   // The plan before a run (1 Dec): the place, what's planned and what will be checked, in code. With no card to
   // show it on (a replay), the reply carries the lines; on the page the card does and the reply points to it.
   const plan = { held: "plan", tool: "screen_site", place: "Oracle campus, Linlithgow", made: "built from your description", proposed: true, anchor: "Oracle", source: "OpenStreetMap contributors", confidence: "medium",
-    role: "footprint", geometry: "Polygon", area_km2: 0.121, planned: { label: "solar farm", words: "solar" }, will: { checks: 31, no_data: 6, range: "250 m to 5 km", furthest_km: 5 }, queued: "a constraints screen for a solar farm" };
+    role: "footprint", geometry: "Polygon", area_km2: 0.121, planned: { label: "solar farm", words: "solar" }, will: { checks: 31, no_data: 6, range: "250 m to 5 km", furthest_km: 5 }, queued: "a constraints screening for a solar farm" };
   const c = heldReply(plan);
   clean(c);
   assert.equal(c, ["**Ready to screen Oracle campus, Linlithgow.**",
@@ -197,15 +197,15 @@ await test("held runs: code asks, with what was found and what will run on a yes
   assert.equal(st.go, "Run the study");
   // A building is a few hundred square metres, not "0 ha" (Shell House, Perth, replay 26 Nov).
   assert.match(planLines({ ...plan, place: "Shell House", anchor: "Shell House", source: null, area_km2: 0.000437 }).lines[0][1], /found from Shell House, medium confidence, 440 m²\./);
-  const w = heldReply({ held: "which_part", place: "Lake Tekapo", kind: "water", what: "a lake or other water body", area_km2: 83, geometry: "Polygon", queued: "a constraints screen for an onshore oil or gas field" });
+  const w = heldReply({ held: "which_part", place: "Lake Tekapo", kind: "water", what: "a lake or other water body", area_km2: 83, geometry: "Polygon", queued: "a constraints screening for an onshore oil or gas field" });
   clean(w);
   assert.match(w, /^\*\*Lake Tekapo\*\* is a lake or other water body \(83 km²\), so it isn't a site yet\. Which part of it is the site\?/);
-  assert.match(w, /use the whole of Lake Tekapo as a rough first look\. Then I'll run a constraints screen for an onshore oil or gas field\.$/);
-  const nz = heldReply({ held: "which_part", place: "New Zealand", kind: "region", what: "a whole country", area_km2: 268021, geometry: "Polygon", queued: "a constraints screen" });
+  assert.match(w, /use the whole of Lake Tekapo as a rough first look\. Then I'll run a constraints screening for an onshore oil or gas field\.$/);
+  const nz = heldReply({ held: "which_part", place: "New Zealand", kind: "region", what: "a whole country", area_km2: 268021, geometry: "Polygon", queued: "a constraints screening" });
   assert.match(nz, /is a whole country \(268,021 km²\)/);
-  const town = heldReply({ held: "which_part", place: "Kelso", kind: "settlement", geometry: "Point", queued: "a constraints screen for an onshore wind farm" });
+  const town = heldReply({ held: "which_part", place: "Kelso", kind: "settlement", geometry: "Point", queued: "a constraints screening for an onshore wind farm" });
   assert.match(town, /^\*\*Kelso\*\* is a town or village, so it isn't a site yet\. What's on the map is its centre point\. Where in or around it is the site\?/);
-  const road = heldReply({ held: "which_part", place: "Linlithgow Road", kind: "line", what: "a road", geometry: "Point", queued: "a constraints screen" });
+  const road = heldReply({ held: "which_part", place: "Linlithgow Road", kind: "line", what: "a road", geometry: "Point", queued: "a constraints screening" });
   assert.match(road, /is a road, so it isn't a site yet\. Where along it is the site\?/);
   assert.match(heldReply({ held: "skills", place: "Area 1" }), /Which analysis would you like/);
   assert.equal(finishTurn({ runs: new Map() })("screen_site", {}, { held: "skills", place: "Area 1" }), heldReply({ held: "skills", place: "Area 1" }));

@@ -17,7 +17,7 @@
 <main>
 <h1>Contamination desk study</h1>
 <p class="lead">An early contaminated-land look at a site on land: the open records on and around it, set out as sources, pathways and receptors, with the possible links between them and what a full desk study would add.</p>
-<p class="note"><strong>Early.</strong> This skill is newer and less tested than the constraints screen, and it leans on records that are thin in most places. In Great Britain it reads what old Ordnance Survey maps labelled, but only the labels: a real desk study has someone read every edition of the maps. Read its result as "what open records show", not "what's in the ground".</p>
+<p class="note"><strong>Early.</strong> This skill is newer and less tested than the constraints screening, and it leans on records that are thin in most places. In Great Britain it reads what old Ordnance Survey maps labelled, but only the labels: a real desk study has someone read every edition of the maps. Read its result as "what open records show", not "what's in the ground".</p>
 
 <div class="scroll"><table class="wrap">
   <tr><td>Use it for</td><td>A first view of whether contamination is likely to be a question for a site, before paying for a search.</td></tr>
@@ -35,11 +35,11 @@
   <li><strong>The plan.</strong> One card says what will be checked. Nothing runs until you say go.</li>
   <li><strong>The checks.</strong> Code runs the checks below, grouped as sources, pathways and receptors, and measures each from the site's edge. Each is found, none found or not checked.</li>
   <li><strong>The judgement.</strong> One sealed AI step, with no tools, reads the results and looks for plausible chains: a source, a route, and something at the end of it. Each chain it can support from the evidence becomes one flag.</li>
-  <li><strong>The tracing.</strong> Code checks every flag cites evidence the run holds, and fills in names, distances and sources from the record. A linkage that can't be traced isn't raised.</li>
+  <li><strong>The tracing.</strong> Code checks every flag cites evidence the analysis holds, and fills in names, distances and sources from the record. A linkage that can't be traced isn't raised.</li>
 </ol>
 
 <h2 id="checks">What it checks</h2>
-<p>Read from the configuration a run uses. Not every check has a layer everywhere: <a href="checks.html">what's checked, by country</a> shows which do.</p>
+<p>Read from the configuration an analysis uses. Not every check has a layer everywhere: <a href="checks.html">what's checked, by country</a> shows which do.</p>
 <div id="groups"><p class="quiet">Loading the checks… (this list needs JavaScript)</p></div>
 <p><strong>Radon</strong> is natural background, not contamination. It's reported as something to consider for buildings, not as a linkage.</p>
 
@@ -54,7 +54,7 @@
 
 <h3>The conclusion</h3>
 <div id="decisions"><p class="quiet">Loading…</p></div>
-<p class="rule"><strong>This is where it differs from the constraints screen.</strong> The screen gives no verdict and the AI rates nothing. Here the AI does choose the conclusion from the fixed list, rates each linkage as likely or possible, and gives it a severity and a confidence. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
+<p class="rule"><strong>This is where it differs from the constraints screening.</strong> The screening gives no verdict and the AI rates nothing. Here the AI does choose the conclusion from the fixed list, rates each linkage as likely or possible, and gives it a severity and a confidence. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
 <p><strong>Insufficient evidence</strong> is for when the source checks that matter here couldn't be answered: a service failed, or there's no layer for the region.</p>
 
 <h3>What a full desk study adds</h3>
@@ -79,7 +79,7 @@
   <dt>Contaminant linkage</dt><dd>A source, a pathway and a receptor that plausibly connect. All three are needed.</dd>
 </dl>
 
-<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="checks.html">what's checked, by country</a>.</p>
+<p class="next">Next: <a href="constraints-screen.html">the constraints screening</a>, or <a href="checks.html">what's checked, by country</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

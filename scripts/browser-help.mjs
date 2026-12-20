@@ -52,7 +52,7 @@ for (const [size, vp] of Object.entries(sizes)) {
   if (size === "phone") await page.click("#docs-nav summary");
   await page.click('#docs-nav a[href="constraints-screen.html"]');
   await page.waitForSelector("h1");
-  ok((await page.textContent("h1")).trim() === "Constraints screen", `${size}: the list leads to a page`);
+  ok((await page.textContent("h1")).trim() === "Constraints screening", `${size}: the list leads to a page`);
   ok(errors.length === 0, `${size}: no console errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await ctx.close();
 }

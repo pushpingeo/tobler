@@ -18,15 +18,15 @@
 <nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>How Tobler works</h1>
-<p class="lead">You mark a site and say what you need. An AI analyst works out which job that is, code does the GIS, and the result comes back with its sources.</p>
-<p class="rule"><strong>The AI talks and judges. Code measures. You decide.</strong></p>
+<p class="lead">You mark a site and say what you need. Tobler's AI works out which job that is, code does the GIS, and the result comes back with its sources.</p>
+<p class="rule"><strong>The AI talks and reviews. Code measures. You decide.</strong></p>
 
 <h2 id="who">Who does what</h2>
 <div class="scroll"><table class="wrap">
   <tr><th>Who</th><th>Does</th><th>Never does</th></tr>
   <tr><td>You</td><td>Say where and what. Confirm the site. Approve the plan. Say yes or no to extra data. Make the call.</td><td></td></tr>
   <tr><td>The conversation</td><td>An AI model. Understands your words, finds the place, picks the skill, turns "look out to 5 km" into a setting.</td><td>Measure anything. Handle shapes: it's given names, sizes and at most a centre point, never an outline or your files.</td></tr>
-  <tr><td>Code</td><td>All geometry: distances, overlaps, areas, coordinates, units. Runs the checks. Writes every figure you read.</td><td>Judge.</td></tr>
+  <tr><td>Code</td><td>All geometry: distances, overlaps, areas, coordinates, units. Runs the checks. Writes every figure you read.</td><td>Review.</td></tr>
   <tr><td>The judgement</td><td>The same AI model in a separate, sealed step. Reads the checks' results and says what they could mean for the project.</td><td>Fetch data, use tools, or state where something is or how far away.</td></tr>
 </table></div>
 
@@ -34,9 +34,9 @@
 <div class="scroll"><table class="wrap">
   <tr><th>Part</th><th>What it is</th></tr>
   <tr><td>Site</td><td>The shape you're asking about. It records how it was made: from a name, drawn, from a file or from a map service. If no outline can be found, Tobler screens a search area that stands in for it, and says so on every result.</td></tr>
-  <tr><td>Data</td><td>Published map layers, found through Tobler's catalogue (the AI Living World Atlas), plus anything you bring in. Each layer keeps its publisher, licence and date.</td></tr>
+  <tr><td>Data</td><td>Published map layers, found through Tobler's catalogue (the AI Living World Atlas), plus anything you add. Each layer keeps its publisher, licence and date.</td></tr>
   <tr><td>Check</td><td>One line of a desk study: one question to one layer. "Special Areas of Conservation within 10 km?" "What share of the site is in each flood zone?"</td></tr>
-  <tr><td>Skill</td><td>The written method for a job: which checks matter, what the result means and how it's set out. The <a href="constraints-screen.html">constraints screen</a> is a skill.</td></tr>
+  <tr><td>Skill</td><td>The written method for a job: which checks matter, what the result means and how it's set out. The <a href="constraints-screen.html">constraints screening</a> is a skill.</td></tr>
   <tr><td>Analysis</td><td>One skill on one site, once (R1, R2 and so on). It records everything it read and every setting it used, so it can be opened, shared and checked later.</td></tr>
 </table></div>
 
@@ -64,19 +64,19 @@
 <div class="scroll"><table class="wrap">
   <tr><th>Kind</th><th>The question</th><th>Set by</th></tr>
   <tr><td>Search</td><td>How far does this check look?</td><td>The check, with its reason</td></tr>
-  <tr><td>Protection</td><td>What gap is kept from something once it's found?</td><td>The skill (a developable-area deduction, for example)</td></tr>
-  <tr><td>Impact pathway</td><td>Could an effect get from here to there, by water, ground, sight or flight?</td><td>Not a number. The skill judges it, and so do you.</td></tr>
+  <tr><td>Protection</td><td>What gap is left round something once it's found?</td><td>The skill (a developable-area deduction, for example)</td></tr>
+  <tr><td>Impact pathway</td><td>Could an effect get from here to there, by water, ground, sight or flight?</td><td>Not a number. The skill reviews it, and so do you.</td></tr>
 </table></div>
 <p>A search distance decides whether to look. It isn't a prediction of how far an effect travels, and Tobler never turns distance into "low", "medium" or "high" risk.</p>
 
 <h3>Where a search distance comes from</h3>
 <ol>
-  <li><strong>Tobler's default</strong> for the check, at the screen's scale (local, regional or global, picked from what's planned and how big the site is).</li>
+  <li><strong>Tobler's default</strong> for the check, at the screening's scale (local, regional or global, picked from what's planned and how big the site is).</li>
   <li><strong>The country's practice</strong>, where it differs and has a source.</li>
   <li><strong>What's being built</strong>, where there's a stated reason to look further: an onshore wind farm's landscape checks, for example.</li>
   <li><strong>You.</strong> "Look out to 5 km" sets every count check, and the result says what changed and what it replaced.</li>
 </ol>
-<p>Each step is recorded on the run. The distances and their reasons for any country are on <a href="checks.html">what's checked, by country</a>.</p>
+<p>Each step is recorded on the analysis. The distances and their reasons for any country are on <a href="checks.html">what's checked, by country</a>.</p>
 
 <h3>Distance bands</h3>
 <p>Every check reports on one ladder: within the site, 0–100 m, 100–250 m, 250–500 m, 500 m–1 km, 1–2 km, 2–5 km, 5–10 km, 10–20 km, 20–30 km and 30–50 km, always with the actual nearest distance. Bands are for reporting, not for scoring. Nothing is fetched beyond 50 km.</p>
@@ -95,7 +95,7 @@
   <li>Check the licence before using a result commercially. The data pack lists them all.</li>
 </ul>
 
-<h2 id="run">What happens in a run</h2>
+<h2 id="run">What happens in an analysis</h2>
 <ol>
   <li><strong>The site.</strong> Found or drawn, and shown to you before anything else happens.</li>
   <li><strong>The plan.</strong> One card: the site, what's planned, which checks will run and how far each looks. Nothing runs until you say go.</li>
@@ -109,14 +109,14 @@
 <dl class="terms">
   <dt>AI review</dt><dd>The step where Tobler's AI reads every check and raises the flags that matter for this project. Everything it reads was measured by Tobler first; the AI doesn't measure.</dd>
   <dt>Catalogue</dt><dd>The AI Living World Atlas: an index of public map services, layer by layer, with publisher, licence and a health check.</dd>
-  <dt>Flag</dt><dd>Something a screen thinks you should look at. See <a href="flags.html">how the flags work</a>.</dd>
-  <dt>Must-check</dt><dd>A check its topic can't be called clear without, such as SACs or flood zones.</dd>
+  <dt>Flag</dt><dd>Something a screening thinks you should look at. See <a href="flags.html">how the flags work</a>.</dd>
+  <dt>Required check</dt><dd>A check its topic can't be called clear without, such as SACs or flood zones.</dd>
   <dt>Reach</dt><dd>A check's search distance.</dd>
-  <dt>Sealed</dt><dd>One request to the AI model with everything it needs and no tools, so it can't bring in anything that isn't in the run.</dd>
+  <dt>Sealed</dt><dd>One request to the AI model with everything it needs and no tools, so it can't add anything that isn't in the analysis.</dd>
   <dt>Topic</dt><dd>The heading a check sits under: biodiversity, water, heritage and so on. Thirteen, the same in every country.</dd>
 </dl>
 
-<p class="next">Next: <a href="method.html">why you can check an answer</a>, or <a href="constraints-screen.html">the constraints screen</a>.</p>
+<p class="next">Next: <a href="method.html">why you can check an answer</a>, or <a href="constraints-screen.html">the constraints screening</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

@@ -26,7 +26,7 @@
   <tr><td>A drawing</td><td>Point, area or rectangle on the map.</td><td>The outline as drawn.</td></tr>
   <tr><td>A boundary file</td><td>Drop it on the map, or use "Use a site file". GeoJSON, KML, KMZ, a shapefile (zipped, or its parts together), or a GeoPDF map from an EIA or planning document.</td><td>The outline in the file. Read in your browser; never uploaded.</td></tr>
   <tr><td>A map service</td><td>Paste an ArcGIS REST address and pick the feature on the map.</td><td>That feature's outline. The site keeps the geometry and where it came from, and lets go of the service.</td></tr>
-  <tr><td>Coordinates</td><td>Decimal degrees, degrees minutes seconds, or a British National Grid reference, typed into the conversation.</td><td>A point, read by code, not by the AI.</td></tr>
+  <tr><td>Coordinates</td><td>Decimal degrees, degrees minutes seconds, or a British National Grid reference, typed into the conversation.</td><td>A point, read by Tobler, not by the AI.</td></tr>
 </table></div>
 
 <h2 id="words">How a place is found from words</h2>
@@ -34,7 +34,7 @@
 <ol>
   <li><strong>It reads the request for clues:</strong> names, what kind of thing it is, sizes, distances and bearings ("10 km north of"), and the country.</li>
   <li><strong>It looks for the thing itself first,</strong> not the nearest town. Sources: published layers in the catalogue (licence blocks, fields, protected areas, official boundaries), OpenStreetMap, Wikidata, and a gazetteer of towns. While it searches, what each source finds drops onto the map as that source answers.</li>
-  <li><strong>Find a place by name</strong> (the magnifier in the box). The box becomes a place search for one pick: as you type, up to five suggestions from OpenStreetMap appear above the box and as rings on the map (three on a phone). Pick one, or press Enter for the first, and it goes straight on the map with its outline, without waiting for the analyst. The last row sends what you typed as an ordinary message instead. What you type there is sent to komoot's Photon service; nothing typed in the ordinary chat box is.</li>
+  <li><strong>Find a place by name</strong> (the magnifier in the box). The box becomes a place search for one pick: as you type, up to five suggestions from OpenStreetMap appear above the box and as rings on the map (three on a phone). Pick one, or press Enter for the first, and it goes straight on the map with its outline, without waiting for AI review. The last row sends what you typed as an ordinary message instead. What you type there is sent to komoot's Photon service; nothing typed in the ordinary chat box is.</li>
   <li><strong>If the name isn't found,</strong> it finds the town or feature the site is described from and looks for the right kind of feature near it.</li>
   <li><strong>It checks the result against every clue.</strong> "The village is 25 km east of the mine" is measured from the place found. A clue that doesn't fit is reported, not argued away.</li>
   <li><strong>Code builds the shape</strong> from the anchor it found: the feature's own outline, a square, circle or rectangle of a given size, a buffer along a line, or any of these offset by a distance and bearing.</li>
@@ -43,7 +43,7 @@
 <p>The AI never moves a pin to where a site "probably is". A place has to come from something that was found.</p>
 
 <h2 id="confidence">Confidence</h2>
-<p>The rating is worked out in code from the evidence. The AI doesn't choose it and can't raise it.</p>
+<p>The rating is worked out by Tobler from the evidence. The AI doesn't choose it and can't raise it.</p>
 <div class="scroll"><table class="wrap">
   <tr><th>Starts at</th><th>When</th></tr>
   <tr><td>High</td><td>An authoritative published layer matched the name, or you named the place itself ("5 km round Linlithgow Palace").</td></tr>
@@ -58,13 +58,13 @@
 </ul>
 
 <h2 id="roles">What the shape stands for</h2>
-<p>Each site has a role, set in code from how it was made. The role changes how results are worded.</p>
+<p>Each site has a role, set by Tobler from how it was made. The role changes how results are worded.</p>
 <div class="scroll"><table class="wrap">
   <tr><th>Role</th><th>It is</th><th>Results say</th></tr>
   <tr><td>Footprint</td><td>The real outline: drawn, from a file, or a published outline of the thing itself.</td><td>"On the site".</td></tr>
   <tr><td>Area</td><td>An area you asked for by size and position: "3 km² round the platform", "a 1 km² site 5 km west of Évora".</td><td>"On the site".</td></tr>
   <tr><td>Search area</td><td>A shape standing in for an outline nobody found: where the site probably is.</td><td>"In the search area", with the share of it each finding covers. Never "on site". The <a href="developable-area.html">developable area</a> refuses it.</td></tr>
-  <tr><td>Point</td><td>A location with no extent.</td><td>A screen gives it a footprint sized for what's planned, and says so.</td></tr>
+  <tr><td>Point</td><td>A location with no extent.</td><td>A screening gives it a footprint sized for what's planned, and says so.</td></tr>
 </table></div>
 <p>If you have the real outline, draw it or drop its file. A search area is replaced, and the wording follows.</p>
 <p class="note"><strong>A place that isn't a site.</strong> A whole country, a lake, a town's centre point or a road is asked about before anything runs on it: which part is the site?</p>
@@ -73,18 +73,18 @@
 <ul>
   <li><strong>Coordinate system.</strong> Read from the file (<code>.prj</code>, or a GeoJSON <code>crs</code>). Without one, Tobler makes a stated guess from the numbers, or asks. See <a href="gis.html#crs">coordinates</a>.</li>
   <li><strong>Datum.</strong> The transformation to WGS 84 is chosen from the EPSG registry for where the data is, and recorded. Where the choice matters and can't be made for you, the file waits for your answer.</li>
-  <li><strong>Picking the site.</strong> A panel over the map steps through the file's layers one at a time (‹ ›, or pick one from the list), showing each on the map. A layer named as a boundary (red line, site or application boundary) comes first and is picked already, with the reason; otherwise nothing is picked for you. Pick a whole layer, tick shapes in a short layer's list, or tap shapes on the map; then use them as one site, or as separate sites (one per shape, asked again over 50). Only the sites are kept; the rest of the file is forgotten.</li>
+  <li><strong>Picking the site.</strong> A panel over the map steps through the file's layers one at a time (‹ ›, or pick one from the list), showing each on the map. A layer named as a boundary (red line, site or application boundary) comes first and is picked already, with the reason; otherwise nothing is picked for you. Pick a whole layer, tick shapes in a short layer's list, or tap shapes on the map; then use them as one site, or as separate sites (one per shape, asked again over 50). Only the sites are saved; the rest of the file is forgotten.</li>
   <li><strong>Points and lines</strong> need a width to become an area. You choose it.</li>
   <li><strong>Very detailed outlines</strong> (over 5,000 corners) are simplified, and the site records by how much the edge could have moved.</li>
   <li><strong>GeoPDF maps</strong> (a PDF exported from ArcGIS or QGIS with its georeferencing, common for EIA figures). Each map frame's control points place the page; each layer the PDF names (red line, turbines, tracks) is offered, boundary first, and an overview inset's copy of a layer is marked as the rougher one. A map layout's own furniture (legend, north arrow, text, annotation) isn't offered. A red line that runs off the map is closed along the map frame, and the card says so. Turbine symbols become points, good to about half a symbol (around 30 m at 1:20,000). Everything read from a plan is marked as derived from the plan, not an official boundary. A scanned or plain PDF has no georeferencing, so nothing is read from it as a map.</li>
-  <li><strong>Documents</strong> (a scoping report, an EIA chapter, a non-technical summary). Tobler offers to read a PDF's text for the site and what's proposed. Nothing is sent until you say yes: then the text goes once, through Tobler's server, to the analyst at Anthropic, and isn't kept; the PDF itself stays in your browser. You get what it proposes, where, how big and what it says it will assess, each with its page. Coordinates it prints (a turbine table, say) are kept only if code finds them on the page. A grid the document names (British National Grid, the Irish grids, a UTM or MGA zone with its datum, or an EPSG code) is used only if the numbers fit it; if the grid isn't named, British National Grid is assumed from six-figure eastings and northings, and the card says so. Where the document leaves the datum or the hemisphere open ("UTM zone 30N" alone), or the numbers don't fit what it names, nothing is guessed: the card says why, and you find or draw the site instead. Pick a width (100, 250 or 500 m round each point) to make the site, and the screen is planned from what the document proposes. A scanned PDF has no text to read.</li>
+  <li><strong>Documents</strong> (a scoping report, an EIA chapter, a non-technical summary). Tobler offers to read a PDF's text for the site and what's proposed. Nothing is sent until you say yes: then the text goes once, through Tobler's server, to Anthropic's AI, and isn't saved; the PDF itself stays in your browser. You get what it proposes, where, how big and what it says it will assess, each with its page. Coordinates it prints (a turbine table, say) are saved only if code finds them on the page. A grid the document names (British National Grid, the Irish grids, a UTM or MGA zone with its datum, or an EPSG code) is used only if the numbers fit it; if the grid isn't named, British National Grid is assumed from six-figure eastings and northings, and the card says so. Where the document leaves the datum or the hemisphere open ("UTM zone 30N" alone), or the numbers don't fit what it names, nothing is guessed: the card says why, and you find or draw the site instead. Pick a width (100, 250 or 500 m round each point) to make the site, and the screening is planned from what the document proposes. A scanned PDF has no text to read.</li>
   <li><strong>Holes are filled.</strong> A boundary with a hole cut out is treated as solid, for now. The site records how many holes and how much area that added.</li>
 </ul>
 
 <h2 id="services">Sites from a map service</h2>
 <ul>
   <li><strong>Public ArcGIS REST services:</strong> paste the address, pick a layer, click the feature.</li>
-  <li><strong>Secured services:</strong> sign in with ArcGIS. The sign-in stays in the browser tab, isn't saved, and goes only to ArcGIS. The address never reaches Tobler's server, the catalogue or the AI. If you're signed in to Tobler (on the preview for now), it asks once whether to keep a site made from a secured service in your account: only its outline and the layer's name, never the service's address. Say no and it stays in this browser. A screen that read a secured layer always stays in this browser.</li>
+  <li><strong>Secured services:</strong> sign in with ArcGIS. The sign-in stays in the browser tab, isn't saved, and goes only to ArcGIS. The address never reaches Tobler's server, the catalogue or the AI. If you're signed in to Tobler (on beta for now), it asks once whether to keep a site made from a secured service in your account: only its outline and the layer's name, never the service's address. Say no and it stays in this browser. A screening that read a secured layer always stays in this browser.</li>
   <li><strong>Tobler converts the coordinates.</strong> The feature is fetched in the service's own coordinate system and goes through the same steps as a dropped file: the datum transformation is chosen from the EPSG registry for where the site is, never the server's. That works for WGS 84, Web Mercator, British National Grid, the Irish grids, UTM, and the national grids Tobler shows outputs in (Dutch RD, Australia's MGA2020). For any other system the server's own WGS 84 is used instead, and the site says so. The site records the service's own coordinate system so you can check.</li>
   <li><strong>A point or line feature</strong> is given a width you choose.</li>
 </ul>
@@ -96,7 +96,7 @@
   <tr><td>"How big is it?"</td><td>Area and perimeter, or length for a line.</td></tr>
   <tr><td>"How far is it from Bonar Bridge?"</td><td>The shortest distance, edge to edge, and for two points the bearing.</td></tr>
   <tr><td>"What substations are within 5 km?"</td><td>Features of that kind from the catalogue and OpenStreetMap, each with its distance from the site's edge, source and licence, and whether the list is complete.</td></tr>
-  <tr><td>"Make it 5 km²", "move it 2 km east", "rotate it 30°"</td><td>The shape rebuilt by code, replacing the old one.</td></tr>
+  <tr><td>"Make it 5 km²", "move it 2 km east", "rotate it 30°"</td><td>The shape rebuilt by Tobler, replacing the old one.</td></tr>
 </table></div>
 
 <h2 id="kept">Where your sites are saved</h2>
@@ -112,7 +112,7 @@
   <li><strong>Sites at sea</strong> aren't matched to a country yet.</li>
 </ul>
 
-<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="gis.html#own">using your own layers</a>.</p>
+<p class="next">Next: <a href="constraints-screen.html">the constraints screening</a>, or <a href="gis.html#own">using your own layers</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

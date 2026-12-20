@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tobler documentation: the constraints screen</title>
+<title>Tobler documentation: the constraints screening</title>
 <link rel="icon" href="../img/tobler.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/help.css">
@@ -18,7 +18,7 @@
 <div class="docs">
 <nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
-<h1>Constraints screen</h1>
+<h1>Constraints screening</h1>
 <p class="lead">A desk-based first look at a site: what's on it and around it that could raise a concern, a consent issue or a delay, with the evidence and a plain list of what couldn't be checked.</p>
 
 <div class="scroll"><table class="wrap">
@@ -32,20 +32,20 @@
 <div class="scroll"><table class="wrap">
   <tr><th>Input</th><th>Notes</th></tr>
   <tr><td>A site</td><td>An outline is best: drawn, from a boundary file, or a published outline Tobler found. A point gets a footprint sized for what's planned, and the result says so.</td></tr>
-  <tr><td>What's planned</td><td>In your words: "a 30 MW solar farm", "200 homes". It sets the screen's scale and, for some developments, how far certain checks look. If you don't say, general defaults for the site's size are used.</td></tr>
-  <tr><td>Your own distances</td><td>Optional. See <a href="#change">changing a screen</a>.</td></tr>
+  <tr><td>What's planned</td><td>In your words: "a 30 MW solar farm", "200 homes". It sets the screening's scale and, for some developments, how far certain checks look. If you don't say, general defaults for the site's size are used.</td></tr>
+  <tr><td>Your own distances</td><td>Optional. See <a href="#change">changing a screening</a>.</td></tr>
 </table></div>
 
 <h2 id="how">How it works</h2>
 
 <h3>1. The plan</h3>
-<p>Before a first run on a site, Tobler shows one card: the site, what's planned, how many checks will run, how many have no data there, and the distances. It's worked out in code from the same preview the run uses. Nothing is fetched and no AI is called until you press go.</p>
+<p>Before a first run on a site, Tobler shows one card: the site, what's planned, how many checks will run, how many have no data there, and the distances. It's worked out by Tobler from the same preview the analysis uses. Nothing is fetched and no AI is called until you press go.</p>
 
 <h3>2. Which checks apply</h3>
 <p>The checks come from one configuration, split three ways:</p>
 <ul>
   <li><strong>The check</strong> says what's being asked and is the same everywhere: "Special Areas of Conservation", a count by distance.</li>
-  <li><strong>Practice</strong> says how far to look and whether it's a must-check, by the country the site is in, with a source.</li>
+  <li><strong>Practice</strong> says how far to look and whether it's a required check, by the country the site is in, with a source.</li>
   <li><strong>The layer</strong> says who answers it in each region: NatureScot in Scotland, Natural England in England.</li>
 </ul>
 <p>A check applies where the site, grown by the check's distance, touches the layer's real coverage. That's tested against actual boundaries (nations, councils, provinces, states), not boxes. A layer that doesn't cover a place never answers for it.</p>
@@ -73,35 +73,35 @@
 
 <h3>5. The judgement</h3>
 <p>One sealed AI step reads the checks' results, with no tools, and raises flags: anything that might become a risk, a concern or a cause of delay, with what it could mean for this project and a next step. When in doubt it's told to flag and say the evidence is weak.</p>
-<p>This is the slow part of a run, so on the page you don't wait for it with nothing to look at. As soon as the checks are read, what they found goes on the map, ring by ring outwards from the site, and the progress card says how many checks found something, found nothing or weren't checked. The run's card appears at the same time with every check's answer open to read; its flags part says the analyst is still judging. The flags fill in when the judgement comes back, and only then can the run be reported, shared or re-run.</p>
-<p>If a usage limit stops the analyst (the day's allowance, or Tobler's spending limit), or it hasn't answered after three minutes, the screen isn't lost: it ends as the checks alone, as if the analyst were switched off, and the card says why.</p>
-<p>Code then checks every flag traces to evidence in the run, writes where it is from the measurement, and gives it a badge and a place in the list. <a href="flags.html">How the flags work</a> covers this in full.</p>
+<p>This is the slow part of an analysis, so on the page you don't wait for it with nothing to look at. As soon as the checks are read, what they found goes on the map, ring by ring outwards from the site, and the progress card says how many checks found something, found nothing or weren't checked. The analysis's card appears at the same time with every check's answer open to read; its flags part says AI review is still reviewing. The flags fill in when the judgement comes back, and only then can the analysis be reported, shared or re-run.</p>
+<p>If a usage limit stops AI review (the day's allowance, or Tobler's spending limit), or it hasn't answered after three minutes, the screening isn't lost: it ends as the checks alone, as if AI review were switched off, and the card says why.</p>
+<p>Code then checks every flag traces to evidence in the analysis, writes where it is from the measurement, and gives it a badge and a place in the list. <a href="flags.html">How the flags work</a> covers this in full.</p>
 
 <h3>6. The gaps</h3>
-<p>Anything not checked is listed with its reason. That includes the unchecked part of a check that found something elsewhere (a site near the Scottish border has Scotland's local landscape areas but none of England's), so the list can hold more than the "not checked" count; the card says how many found checks were only partly checked. A register that exists but isn't open (AHIMS in New South Wales, the Tasmanian Aboriginal Heritage Register) is a gap that says who to ask, and the analyst names surveys a desk screen can't replace (nests, places known only to the people who use them) as next steps. Tobler searches its catalogue for layers that might fill each gap, looks inside each one, and offers only those with something in range, saying what they hold. A layer you accept goes on the map, kept apart from the run's own evidence, and is judged only when you re-run.</p>
+<p>Anything not checked is listed with its reason. That includes the unchecked part of a check that found something elsewhere (a site near the Scottish border has Scotland's local landscape areas but none of England's), so the list can hold more than the "not checked" count; the card says how many found checks were only partly checked. A register that exists but isn't open (AHIMS in New South Wales, the Tasmanian Aboriginal Heritage Register) is a gap that says who to ask, and AI review names surveys a desk screen can't replace (nests, places known only to the people who use them) as next steps. Tobler searches its catalogue for layers that might fill each gap, looks inside each one, and offers only those with something in range, saying what they hold. A layer you accept goes on the map, held apart from the analysis's own evidence, and is reviewed only when you re-run.</p>
 
 <h2 id="get">What you get</h2>
 <div class="scroll"><table class="wrap">
   <tr><th>Output</th><th>Holds</th></tr>
-  <tr><td>Headline</td><td>One sentence, written in code from the flags and checks: how many flags, which are on the site or at its edge and how many further out; what else was found on the site, not raised as flags; and how many checks weren't checked. No counts of features (they're in the Data tab and the map's key).</td></tr>
+  <tr><td>Headline</td><td>One sentence, written by Tobler from the flags and checks: how many flags, which are on the site or at its edge and how many further out; what else was found on the site, not raised as flags; and how many checks weren't checked. No counts of features (they're in the Data tab and the map's key).</td></tr>
   <tr><td>Flags</td><td>Up to 12, numbered F-01 onwards, each with its badge, evidence and source. The numbers are the same on every output.</td></tr>
   <tr><td>Checks</td><td>Every check that ran, by topic, with its answer, distance and layers.</td></tr>
   <tr><td>Gaps</td><td>What wasn't checked and why.</td></tr>
   <tr><td>Map</td><td>The site, the distance rings and every feature found, coloured by topic. Only things with a name of their own are named on the map, at most twenty, starting with what the flags cite. Tap anything else to see what it is. Zoomed out, points close together gather into a circle with a number, in their topic's colour if they share one; tap it to zoom in. What a flag cites and anything named always stays a dot of its own. Radon, farmland grade and peat describe the ground of the site itself, so they aren't drawn on this map: their answer is on the card, and they're drawn on their topic's map in the report, on the site's own sheet and in the data pack. Open their check and choose "Show these on the map" to see them.</td></tr>
   <tr><td>Report, briefing, data pack</td><td>The same run as a printable report, a narrated briefing, and a zip for your own GIS. See <a href="outputs.html">results</a>.</td></tr>
 </table></div>
-<p>A screen gives no verdict. The one exception: if every must-check for a topic came back not checked, that topic reads <strong>insufficient evidence</strong>.</p>
+<p>A screening gives no verdict. The one exception: if every required check for a topic came back not checked, that topic reads <strong>insufficient evidence</strong>.</p>
 
-<h2 id="change">Changing a screen</h2>
+<h2 id="change">Changing a screening</h2>
 <p>Mostly, say it in the conversation. Code makes the change and the result says what was changed and what it replaced.</p>
 <div class="scroll"><table class="wrap">
   <tr><th>You say</th><th>What happens</th></tr>
   <tr><td>"Look out to 5 km"</td><td>Every count check looks to 5 km, further or nearer than its default. Zone checks don't change.</td></tr>
   <tr><td>"It's a wind farm, not solar"</td><td>The scale and any extended distances are set again for the new development.</td></tr>
-  <tr><td>Settings: "Judge the checks with AI"</td><td>Off, a screen is the checks alone: every answer, count and distance, measured in code and on the map, with no flags and no model call. It takes a few seconds. Use it to see what the analyst adds. Studies always use the analyst.</td></tr>
+  <tr><td>Settings: "AI review"</td><td>Off, a screening is the checks alone: every answer, count and distance, measured by Tobler and on the map, with no flags and no model call. It takes a few seconds. Use it to see what AI review adds. Studies always use AI review.</td></tr>
   <tr><td>Settings: "My use is non-commercial"</td><td>A switch, not something to say. Layers licensed for non-commercial use only are then read. Each result still carries its licence.</td></tr>
   <tr><td>Settings: "Use share-alike data"</td><td>On unless you switch it off. Layers under share-alike licences (CC BY-SA), such as the Dutch water boards' protection zones, are read; maps and data made from them must be shared under the same licence.</td></tr>
-  <tr><td>Yes to an offered layer, then "run it again"</td><td>The re-run judges that layer with the rest.</td></tr>
+  <tr><td>Yes to an offered layer, then "run it again"</td><td>The re-run reviews that layer with the rest.</td></tr>
 </table></div>
 <p>A re-run on the same outline goes straight through without a new plan card.</p>
 
@@ -118,14 +118,14 @@
 
 <h2 id="ref">Reference</h2>
 <dl class="terms">
-  <dt>Must-checks</dt>
+  <dt>Required checks</dt>
   <dd>Special Areas of Conservation, Special Protection Areas, Ramsar sites, nationally designated sites (SSSI and equivalents), the Dutch nature network (NNN, provincial policy), marine and coastal protected areas, scheduled monuments, listed buildings, World Heritage Sites, National Parks, National Landscapes (with NSAs and AONBs), and flood zones.</dd>
   <dt>Scales</dt>
   <dd>Local, regional or global, picked from what's planned and the site's size. A site of 100 km² or more, or a large wind farm, mine or plant, is screened at global scale and keeps the checks of the scale it had.</dd>
   <dt>Furthest fetch</dt>
   <dd>50 km.</dd>
   <dt>Version</dt>
-  <dd>Every run names the configuration and the skill version it used, so two results can be told apart.</dd>
+  <dd>Every analysis names the configuration and the skill version it used, so two results can be told apart.</dd>
 </dl>
 
 <p class="next">Next: <a href="flags.html">how the flags work</a>, or <a href="checks.html">what's checked, by country</a>.</p>

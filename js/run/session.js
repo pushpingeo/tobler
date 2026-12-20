@@ -246,7 +246,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       if (!catalogue()?.checks?.length) throw new Error(`The checks for the ${entry.label.toLowerCase()} haven't loaded yet; try again in a moment, or reload the page if this keeps happening.`);
       if (entry.kind === "budget") return this.budget(entry, sk, place, i);
       const d0 = await R.describe(host.ref, place.feature);
-      if (entry.setting === "land" && d0.offshore) return { not_available: `The ${entry.label.toLowerCase()} is for sites on land, and ${place.name} is offshore. A constraints screen works at sea.` };
+      if (entry.setting === "land" && d0.offshore) return { not_available: `The ${entry.label.toLowerCase()} is for sites on land, and ${place.name} is offshore. A constraints screening works at sea.` };
       // A study has no asset: it runs at its own scale (site scale for the desk study: records on and close to the site
       // matter most), each check to its own reach, with the person's distances if they gave any.
       const { asset, said } = studySetup(entry, i);

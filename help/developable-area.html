@@ -38,7 +38,7 @@
   <tr><td>Use it for</td><td>Early site finding and comparing sites: "the field is 40 ha, how much is usable?"</td></tr>
   <tr><td>Not for</td><td>Layout or capacity. Access tracks, spacing, substations and drainage take more off later.</td></tr>
   <tr><td>Where</td><td>The web app. Not yet available through Claude or ChatGPT.</td></tr>
-  <tr><td>Tested in</td><td>Automated tests of the arithmetic and the rules. It isn't yet covered by the replay of real projects that tests the constraints screen.</td></tr>
+  <tr><td>Tested in</td><td>Automated tests of the arithmetic and the rules. It isn't yet covered by the replay of real projects that tests the constraints screening.</td></tr>
 </table></div>
 
 <h2 id="needs">What it needs</h2>
@@ -53,14 +53,14 @@
 <p>There's no AI judgement in the figures. The conversation reads what you asked for; code does everything after that.</p>
 <ol>
   <li><strong>The rules are settled.</strong> For each deduction: the skill's default buffer for what's planned, replaced by a sourced distance where one applies to the place, replaced by yours if you gave one.</li>
-  <li><strong>The data is fetched.</strong> Each deduction reads the same checks as the <a href="constraints-screen.html">constraints screen</a>, out to its buffer. A deduction whose data didn't come back is <strong>not checked</strong>, never zero.</li>
+  <li><strong>The data is fetched.</strong> Each deduction reads the same checks as the <a href="constraints-screen.html">constraints screening</a>, out to its buffer. A deduction whose data didn't come back is <strong>not checked</strong>, never zero.</li>
   <li><strong>Features are buffered</strong> on the WGS 84 ellipsoid, then overlaid on the site in a Lambert azimuthal equal-area projection centred on it.</li>
   <li><strong>Deductions come off in a fixed order:</strong> can't build, then keep clear, then avoided by default. Each takes only what's still left, so ground under two constraints is counted once, against the first.</li>
   <li><strong>Soft constraints are measured on what's left</strong> and not taken off. They're usable at a cost.</li>
 </ol>
 
 <h2 id="deductions">The deductions</h2>
-<p>Read from the rules a run uses<span id="version"></span>. A dash means the deduction doesn't apply to that kind of development.</p>
+<p>Read from the rules an analysis uses<span id="version"></span>. A dash means the deduction doesn't apply to that kind of development.</p>
 <div class="scroll"><table class="wrap">
   <tr><th>Kind</th><th>Means</th></tr>
   <tr><td><span class="kind k-hard">Can't build</span></td><td>The land itself is taken off, with a buffer where one is given.</td></tr>
@@ -127,7 +127,7 @@
   <dt>Class matching</dt><dd>A deduction that reads classes keeps a class with the same name, or that name followed by a space: "Flood Zone 3" keeps "Flood Zone 3 (rivers)"; "Grade 3" doesn't keep "Grade 3a".</dd>
 </dl>
 
-<p class="next">Next: <a href="constraints-screen.html">the constraints screen</a>, or <a href="gis.html#measure">how areas are measured</a>.</p>
+<p class="next">Next: <a href="constraints-screen.html">the constraints screening</a>, or <a href="gis.html#measure">how areas are measured</a>.</p>
 </main>
 </div>
 <script type="module" src="nav.js"></script>

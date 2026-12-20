@@ -278,7 +278,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "run_study",
-      description: "Run a study other than the constraints screen on a place that's on the map, as its own sealed run with a card. \"contamination-desk-study\": an early contaminated-land look from open records set out as sources, pathways and receptors, for sites on land; use it when the person asks about contamination, past land use, landfill, pollution or ground conditions (20 to 40 seconds). \"developable-area\": an area budget on the site's outline (gross area, each deduction with its reason, the net developable area, soft constraints), for an outline on land, not a point or a search area; use it when the person asks for the developable, net or usable area, area discounting or how many hectares they can use (10 to 30 seconds). Either study also runs when the person picks it from the skills. As with screen_site, call it as soon as the place is on the map: Tobler asks the person first if they haven't seen the place.",
+      description: "Run a study other than the constraints screening on a place that's on the map, as its own sealed run with a card. \"contamination-desk-study\": an early contaminated-land look from open records set out as sources, pathways and receptors, for sites on land; use it when the person asks about contamination, past land use, landfill, pollution or ground conditions (20 to 40 seconds). \"developable-area\": an area budget on the site's outline (gross area, each deduction with its reason, the net developable area, soft constraints), for an outline on land, not a point or a search area; use it when the person asks for the developable, net or usable area, area discounting or how many hectares they can use (10 to 30 seconds). Either study also runs when the person picks it from the skills. As with screen_site, call it as soon as the place is on the map: Tobler asks the person first if they haven't seen the place.",
       input_schema: { type: "object", properties: {
         place: { type: "string", description: "Place name" },
         study: { type: "string", enum: ["contamination-desk-study", "developable-area"] },
@@ -429,7 +429,7 @@ export function createPlaceTools(host) {
     }
     const what = (i.planned && String(i.planned).replace(/^(a|an|the)\s+/i, "")) || (i.asset_type && i.asset_type !== "other" ? host.screening?.assetLabel?.(i.asset_type) || i.asset_type.replace(/-/g, " ") : null);
     const words = i.asset_from?.by === "words" && i.asset_from.words && !i.asset_from.general ? ` (your words: “${i.asset_from.words}”)` : "";
-    return `a constraints screen${what ? ` for ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}${words}` : i.asset_from?.general ? ", a general one" : ""}`;
+    return `a constraints screening${what ? ` for ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}${words}` : i.asset_from?.general ? ", a general one" : ""}`;
   };
   // Before a run: hold it if the place isn't a site (a lake, a country, a town, a road). Returns the held result, or
   // null. Whether the person has seen the place is the plan's to ask now (holdPlan).

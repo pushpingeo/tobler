@@ -27,8 +27,8 @@
 <h2 id="where">Where positions live</h2>
 <ul>
   <li><strong>Stored in WGS 84</strong>, as longitude and latitude. Every place, feature and finding.</li>
-  <li><strong>Web Mercator is for the screen only.</strong> The map draws in it. Nothing is measured in it.</li>
-  <li><strong>One presentation CRS per run.</strong> Reports, map sheets, coordinate tables and the data pack all show one system, picked in code from where the site is: British National Grid, Irish Transverse Mercator, Dutch RD or Australia's MGA2020, and WGS 84 / UTM elsewhere. The run records it, with the transformation that reaches it. No output picks its own.</li>
+  <li><strong>Web Mercator is for display only.</strong> The map draws in it. Nothing is measured in it.</li>
+  <li><strong>One presentation CRS per run.</strong> Reports, map sheets, coordinate tables and the data pack all show one system, picked by Tobler from where the site is: British National Grid, Irish Transverse Mercator, Dutch RD or Australia's MGA2020, and WGS 84 / UTM elsewhere. The analysis records it, with the transformation that reaches it. No output picks its own.</li>
   <li><strong>Grid labels are whole metres</strong> in that system, and an output that can't label in metres says why rather than guessing.</li>
 </ul>
 
@@ -48,8 +48,8 @@
 <ul>
   <li><strong>Your files</strong> are read in their own coordinate system and converted by Tobler. A .prj's own built-in shift is ignored, on purpose.</li>
   <li><strong>A site from a map service</strong> is fetched in the service's own coordinates and goes the same way as a file: British National Grid, the Irish grids, UTM, Dutch RD and MGA2020. Anything else falls back to the server's WGS 84, and the site says so.</li>
-  <li><strong>Layers a screen reads</strong> are fetched in their own coordinates too, from the publisher's own service (through the catalogue only when the publisher fails, and the run says so), and taken to WGS 84 by Tobler. The catalogue's own hosted copies arrive in WGS 84 as the catalogue converted them; reading those in their source coordinates is a later step. One operation is chosen at the site and applied to every feature in a layer, so a layer is never split between two shifts. A feature outside that operation's area of use is still shifted with it, and marked. A good conversion doesn't make a boundary better drawn, so a layer is still held to 5 m on the site's edge; only a rougher conversion (OSTN15's fill, 7 m) widens that. A grid like OSTN15 has no values past its file's edge, so a layer that reaches beyond it (far offshore) is shifted with the best parameter-based operation covering the site instead, and the record says why.</li>
-  <li><strong>Where a layer can't be read that way</strong> (a service that won't give its own coordinates, or a system Tobler can't define), its positions are as the publisher's server converted them, and the run says so for that layer. Layers published in WGS 84, and OpenStreetMap, are WGS 84 by declaration.</li>
+  <li><strong>Layers a screening reads</strong> are fetched in their own coordinates too, from the publisher's own service (through the catalogue only when the publisher fails, and the analysis says so), and taken to WGS 84 by Tobler. The catalogue's own hosted copies arrive in WGS 84 as the catalogue converted them; reading those in their source coordinates is a later step. One operation is chosen at the site and applied to every feature in a layer, so a layer is never split between two shifts. A feature outside that operation's area of use is still shifted with it, and marked. A good conversion doesn't make a boundary better drawn, so a layer is still held to 5 m on the site's edge; only a rougher conversion (OSTN15's fill, 7 m) widens that. A grid like OSTN15 has no values past its file's edge, so a layer that reaches beyond it (far offshore) is shifted with the best parameter-based operation covering the site instead, and the record says why.</li>
+  <li><strong>Where a layer can't be read that way</strong> (a service that won't give its own coordinates, or a system Tobler can't define), its positions are as the publisher's server converted them, and the analysis says so for that layer. Layers published in WGS 84, and OpenStreetMap, are WGS 84 by declaration.</li>
 </ul>
 <p>Files, service sites, fetched layers and Tobler's own cross-check all go through one shared route, so a site and the features measured against it can't be shifted two different ways. Each layer's record says how its positions were reached, with the accuracy and the operation; the report's method line counts them, and the data pack's sources.csv gives them per layer.</p>
 
@@ -63,10 +63,10 @@
 <h2 id="accuracy">On the site, or along its boundary</h2>
 <p>The maths is exact. The positions aren't. A red line digitised from a plan and a council boundary traced from an old map can sit metres apart where they're meant to be the same hedge.</p>
 <p>So whether a feature is on the site is held to how well both shapes are known. Each source's positional accuracy is what it states. Where it states nothing, Tobler assumes 2 m for a site and 5 m for a published layer, and combines the two: about 6 m.</p>
-<p>A feature that only touches the site within that band of the boundary, inside or out, reads "along the site boundary, within about 6 m, so not clear whether on the site". It isn't counted on the site. It isn't cleared either, so a must-check can't read as clear on it. Look at it against the source.</p>
+<p>A feature that only touches the site within that band of the boundary, inside or out, reads "along the site boundary, within about 6 m, so not clear whether on the site". It isn't counted on the site. It isn't cleared either, so a required check can't read as clear on it. Look at it against the source.</p>
 
 <h2 id="record">What the record says</h2>
-<p>Every run keeps the coordinate system, the transformation (its EPSG code, accuracy, the rule that chose it, and the registry version), how it measured, and the accuracy band. The report's method line, the map sheet's coordinate panel, the data pack's README and Claude or ChatGPT all say the same.</p>
+<p>Every analysis keeps the coordinate system, the transformation (its EPSG code, accuracy, the rule that chose it, and the registry version), how it measured, and the accuracy band. The report's method line, the map sheet's coordinate panel, the data pack's README and Claude or ChatGPT all say the same.</p>
 
 <h2 id="tested">How it's tested</h2>
 <ul>

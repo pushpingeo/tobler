@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~17:00): the help pages to docs/words.md (Rob's card ~15:20: before v3)
+
+- All 16 help pages: run → analysis, screen → screening (these pages are mostly about the constraints screening, so
+  the skill's word, rule 4), the analyst → AI review or Tobler's AI, judge → review, kept → saved (held, where it
+  meant apart), in/by code → by Tobler, bring in → add, must-check → required check, the atlas → Tobler's data
+  catalogue (the AI Living World Atlas by name stays where the page names it). The help page "Constraints screen" is
+  now "Constraints screening" (its file name stays `constraints-screen.html`; the guide's link and `help/nav.js` say
+  the same). Done by a script over the pages' text (tags, code and scripts left alone), then every changed sentence
+  read and corrected where the script was wrong: the phone's screen and Web Mercator "for display", "a red line that
+  runs off the map" (the verb), "kept apart". Those two left on `test/words.test.mjs`'s KNOWN with why. Every help
+  page now watches `docs/words.md`. Also the words still saying "constraints screen" on the plan card's queued line,
+  MCP's plan and screen tool titles, and the offshore note.
+- **The gate** on `e311694` (the result words and the conversation prompt): 65 of 65 must facts surfaced, no
+  regressions (`words-u24-2026-12-20`, tobler-skills). The first dispatch failed at checkout: the gate needs a full
+  commit id, not a short one.
+- **Tested:** `npm test` 142 of 142; `browser-help` 170, `browser-guide`, `browser-choice`, `browser-run-card` 265,
+  `browser-study`, `browser-ux`, `browser-welcome`. Not read word by word: unchanged sentences on the help pages.
+
 ## 20 Dec 2026 (~16:00): step 1's sweep, Rob's cards (~15:20)
 
 - **One confirm for every delete:** a site (the drawer, the card's bin, the map toolbar's), an empty project and a

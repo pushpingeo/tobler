@@ -741,10 +741,10 @@ await test("a place found from words isn't screened in the same turn: shown and 
   assert.equal(held.held, "plan");
   assert.equal(held.proposed, true, "found from words this turn: the plan says where it came from");
   assert.equal(held.place, name);
-  assert.match(held.queued, /^a constraints screen for a platform/);
+  assert.match(held.queued, /^a constraints screening for a platform/);
   assert.ok(!("next" in held) && !("not_yet" in held), "no instructions to the model: code writes the question");
   assert.equal(screened.length, 0);
-  assert.match(t.pendingLines()[0], /constraints screen .* is waiting for the person's go-ahead on the plan/);
+  assert.match(t.pendingLines()[0], /constraints screening .* is waiting for the person's go-ahead on the plan/);
   assert.match(t.pendingLines()[0], /stay on screen, and the person was told about it when it was held/);
   // Asked again in the same message (the analyst retrying): still held.
   assert.equal((await t.exec("screen_site", { place: name, asset_type: "platform" })).held, "plan");
@@ -896,7 +896,7 @@ await test("a place that isn't a site is asked about first: which part? (plan it
   const held = await t.exec("screen_site", { place: "Lake Tekapo", asset_type: "oil-gas-onshore" });
   assert.equal(held.held, "which_part");
   assert.equal(held.kind, "water");
-  assert.match(held.queued, /constraints screen for an onshore oil or gas field/);
+  assert.match(held.queued, /constraints screening for an onshore oil or gas field/);
   assert.equal(screened.length, 0);
   assert.equal(t.pendingFor(host.list[0]).held, "which_part");
   assert.equal((await t.exec("screen_site", { place: "Lake Tekapo", whole: true })).run, "R1", "all of it, when the person says so");
@@ -1010,7 +1010,7 @@ await test("a place built from words: one yes for the place and the asset read f
   const held = await t.exec("screen_site", { place: host.list[0].name, asset_type: "platform" });
   assert.equal(held.held, "plan");
   assert.equal(held.proposed, true);
-  assert.match(held.queued, /^a constraints screen for an offshore platform or installation \(your words: “a platform site”\)/);
+  assert.match(held.queued, /^a constraints screening for an offshore platform or installation \(your words: “a platform site”\)/);
   assert.deepEqual(held.planned, { label: "offshore platform or installation", words: "a platform site" });
   // Nothing said about what's planned: one stop still, the same card asking for the place and the asset together.
   said.length = 0; said.push("find the Jackdaw platform and screen it");

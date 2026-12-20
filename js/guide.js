@@ -32,7 +32,7 @@ export const GUIDE = [
     ],
   },
   {
-    id: "screen", title: "Screen it", more: { file: "constraints-screen.html", label: "Constraints screen" },
+    id: "screen", title: "Screen it", more: { file: "constraints-screen.html", label: "Constraints screening" },
     lines: [
       "Press \"Screen for environmental constraints\" above the box, or ask (\"screen it for a solar farm\").",
       "A plan card comes first: what will be checked and how far out. Press its button to run, or change it.",
