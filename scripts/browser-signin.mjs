@@ -222,7 +222,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: signed out, sharing on: only the session log carries the outline, as made (${carriers.length} requests, all to /logs), with no account id`);
 
   // 2. Sign in from the settings dialog.
-  const openSettings = async () => { await panel(); await page.click("#gear"); await page.waitForSelector("#settings[open]"); };
+  const openSettings = async () => { await panel(); await page.click("#gear"); await page.waitForSelector("#settings[open]"); await page.click('#settings [data-tab="privacy"]'); }; // the Account box is on Privacy and account (20 Dec)
   await openSettings();
   check(await page.locator("#account").isVisible(), `${label}: the dialog shows the Account box where accounts are available`);
   await page.fill("#account-email", `rob+${label}@example.com`);
@@ -360,7 +360,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Slim-first: the older screen came slim, is held without a card and is said; the request asked for slim.
   check(opens.some((r) => r.url.startsWith(`${BASE}/places?open=1&slim=1&ids=`)), `${label}: the page opens the working set slim-first (?open=1&slim=1&ids=)`);
   const heldNow = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
-  check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is kept with its site: open the Report tab and pick it from the screen list/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
+  check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier analysis is saved with its site: open the Report tab and pick it from the list/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
     `${label}: the older screen arrives slim and is held without a card, and the note says where it is (${JSON.stringify(heldNow)})`);
   const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
   const runPostsBefore = sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length;
@@ -388,7 +388,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); document.querySelector("#sitetree [data-op='open-library']").click(); });
   await page.waitForFunction(() => /Kept in your account\./.test(document.querySelector(".library .lib-where")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
   const where = await page.evaluate(() => ({ lib: document.querySelector(".library .lib-where")?.textContent || "", sw: /Kept/.test(document.getElementById("sitetree").textContent) }));
-  check(where.lib === "Kept in your account." && !where.sw, `${label}: signed in, the library's header says the work is kept in the account; the switcher doesn't repeat it (${where.lib})`);
+  check(where.lib === "Saved in your account." && !where.sw, `${label}: signed in, the library's header says the work is kept in the account; the switcher doesn't repeat it (${where.lib})`);
   await page.keyboard.press("Escape");
   check(await page.evaluate(() => document.querySelector(".library")?.hidden && document.activeElement?.classList.contains("sw-trigger")), `${label}: closing the library sends focus back to the switcher's button`);
   await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
@@ -627,7 +627,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: after the reload the page is signed out, with nothing from the account on it and one line saying so (${shown5.names.join(", ") || "no places"}; ${shown5.notes.slice(0, 160)}${sent.slice(delAt).filter((r) => r.url.startsWith(`${BASE}/places`)).map((r) => `; ${r.method} ${r.url.slice(BASE.length)}`).join("")})`);
   await page.screenshot({ path: `/tmp/signin-${label}-deleted.png` });
   const projs5 = await projOf();
-  const kept5 = projs5.find((p) => p.name === "Kept from your deleted account");
+  const kept5 = projs5.find((p) => p.name === "Saved from your deleted account");
   const unc5 = projs5.find((p) => p.id === "p-unconfirmed");
   check(kept5 && kept5.places.some((p) => p.name === "Org browser") && !projs5.some((p) => p.id === "account-local")
     && unc5 && !unc5.moved && unc5.places.every((p) => !p.moved_at) && projs5.every((p) => !p.offered?.[`user:${uid}`]),

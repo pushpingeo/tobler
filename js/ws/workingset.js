@@ -59,9 +59,9 @@ function nudge() {
   nudged = away.join();
   nudgeCard?.remove();
   const card = el("div", null, "msg analyst ws-nudge");
-  card.append(el("p", `${W.openIds.length} sites are open. Put away ${oldest.name}, the one you've used least lately? It stays kept, and the site list opens it again.`));
+  card.append(el("p", `${W.openIds.length} sites are open. Close ${oldest.name}, the one you've used least lately? It stays saved.`));
   const row = el("div", null, "picks");
-  const yes = el("button", `Put away ${oldest.name}`, "chip primary"); yes.type = "button"; yes.dataset.op = "nudge-away";
+  const yes = el("button", `Close ${oldest.name}`, "chip primary"); yes.type = "button"; yes.dataset.op = "nudge-away";
   const no = el("button", "Keep them all open", "chip"); no.type = "button"; no.dataset.op = "nudge-keep";
   yes.addEventListener("click", async () => { card.remove(); nudgeCard = null; await putAwaySite(oldest.id); });
   no.addEventListener("click", () => { card.remove(); nudgeCard = null; });
@@ -80,15 +80,15 @@ export async function putAwaySite(id, { quiet = false } = {}) {
   const p = places.get(id);
   if (!p || moving) return false;
   // A turn or a screen may be about this site: a screen landing for a site that's gone would never be saved.
-  if (W.busy) { note(`Tobler is still working, so ${p.name} stays open for now. Put it away once it has answered.`); return false; }
+  if (W.busy) { note(`Tobler is still working on ${p.name}. Close it when it's done.`); return false; }
   moving = true;
   try {
     let ok;
     if (inAccount()) {
-      if (keptOnlyHere(id)) { note(`${p.name} is kept only in this browser (you chose not to keep it in your account), so it stays open.`); return false; }
+      if (keptOnlyHere(id)) { note(`${p.name} is saved in this browser only, so it stays open.`); return false; }
       ok = await flushAccount(id);
     } else ok = await flushSave();
-    if (!ok) { note(`${p.name} couldn't be saved just now, so it stays open and nothing was lost. Try again in a moment.`); return false; }
+    if (!ok) { note(`${p.name} couldn't be saved just now, so it stays open. Try again in a moment.`); return false; }
     if (!places.has(id) || W.busy) return false; // changed while saving: leave it as it is
     // In one go after the save (architect): stop tracking, then take its screens and the site off the page.
     if (inAccount()) { forgetPut(id); remember(p); }
@@ -96,7 +96,7 @@ export async function putAwaySite(id, { quiet = false } = {}) {
     takeOffPlace(id);
     W.openIds = without(W.openIds || [], id);
     keep();
-    if (!quiet) note(`Put away ${p.name}. It's kept ${inAccount() ? "in your account" : "in this browser"}; the site list opens it again.`);
+    if (!quiet) note(`Closed ${p.name}. It's saved ${inAccount() ? "in your account" : "in this browser"}.`);
     paintTree();
     return true;
   } finally { moving = false; }
@@ -113,7 +113,7 @@ function remember(p) {
 export async function openSite(id) {
   if (places.has(id)) { const p = places.get(id); focusPlace(p); return true; }
   if (moving) return false;
-  if (W.busy) { note("Tobler is still working; open the site once it has answered."); return false; }
+  if (W.busy) { note("Tobler is still working; open the site when it's done."); return false; }
   moving = true;
   try {
     const ok = inAccount() ? await openFromAccount(id) : await openFromBrowser(id);

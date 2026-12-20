@@ -198,10 +198,10 @@ export function usePicked(combine, { force = false } = {}) {
   if (!W.siteFile) return;
   const { file, picked, width, card, panel } = W.siteFile;
   const err = (t) => { const e = panel.querySelector(".fp-error"); e.hidden = !t; e.textContent = t || ""; };
-  if (W.busy && !force) { err("The analyst is busy; try again in a moment."); return; }
+  if (W.busy && !force) { err("Tobler is still working; try again in a moment."); return; }
   if (combine === "separate" && picked.size > MANY_SITES && !panel.dataset.confirmMany) {
     panel.dataset.confirmMany = "1";
-    err(`That makes ${picked.size} sites. Press again to go ahead.`);
+    err(`That's ${picked.size} sites. Press again to make them all.`);
     return;
   }
   let built;
@@ -231,7 +231,7 @@ export function closeSiteFile(why) {
   const result = card.querySelector(".result");
   if (why !== "used" || result.hidden) {
     result.hidden = false;
-    result.textContent = why === "cancelled" ? "Cancelled; nothing was kept." : why === "replaced" ? "Replaced by the next file you dropped." : "Used: see the reply below.";
+    result.textContent = why === "cancelled" ? "Cancelled. Nothing saved." : why === "replaced" ? "Replaced by the next file you dropped." : "Used: see the reply below.";
   }
 }
 

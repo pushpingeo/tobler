@@ -1,4 +1,4 @@
-// Projects kept in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
+// Projects saved in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
 import { runKey, sameKeyKind } from "../runkey.js";
 import { listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, updateProject } from "../projectstore.js";
 import { mergeProject, projectSites } from "../projectmerge.js";
@@ -12,7 +12,7 @@ import { host } from "./host.js";
 import { paintTree, showRun, checkRuns, holdRun, openHeld } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
-import { expandSheet } from "./sheet.js";
+import { expandSheet, openSettings } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn, accountsHere } from "./account.js";
 import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount } from "./accountsync.js";
@@ -56,8 +56,8 @@ function showCapCard(c, adding) {
   const card = el("div", null, "msg analyst cap-card");
   card.append(el("p", capWords(c, adding)));
   const row = el("div", null, "picks");
-  const go = el("button", "Sign in to keep more", "chip primary"); go.type = "button"; go.dataset.op = "cap-signin";
-  go.addEventListener("click", () => { $("gear").click(); document.getElementById("account")?.scrollIntoView({ block: "nearest" }); });
+  const go = el("button", "Sign in to save more", "chip primary"); go.type = "button"; go.dataset.op = "cap-signin";
+  go.addEventListener("click", () => openSettings("privacy", "#account-email"));
   row.append(go);
   card.append(row);
   $("conversation").append(card);
@@ -204,7 +204,7 @@ export const browserKept = () => browserSites().map(({ snap, record, ...x }) => 
 export async function openFromBrowser(id) {
   await readHeld();
   const hit = browserSites().find((x) => x.id === String(id));
-  if (!hit) { note("That site isn't kept in this browser any more."); return false; }
+  if (!hit) { note("That site isn't saved in this browser any more."); return false; }
   const rs = (hit.record.runs || []).filter((r) => r?.tobler_run?.place_id === hit.snap.id);
   return applyRestore(await dropArchived({ places: [hit.snap], runs: rs, counts: hit.record.counts }), { homes: new Map([[hit.id, hit.record.id]]), adding: true });
 }
@@ -237,7 +237,7 @@ export async function restoreProject() {
   // ?place= (a report's or briefing's Map, js/runnav.js): that site opens first, at once.
   if (project.openPlace) {
     if (kept.has(project.openPlace)) { ids = startingSet({ saved: ids, library: [...kept.values()], asked: project.openPlace }); project.openNow = true; }
-    else note("That site isn't kept in this browser. Sign in if it's in your account.");
+    else note("That site isn't saved in this browser. Sign in if it's in your account.");
   }
   try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { project.earlier = []; }
   const chosen = ids.map((id) => kept.get(id));
@@ -283,7 +283,7 @@ async function restoreFromAccount() {
   }
   catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); paintTree(); return; }
   if (saved.places.length || saved.runs.length) {
-    const more = saved.total > saved.shown ? `; ${saved.total - saved.shown} more ${saved.total - saved.shown === 1 ? "is" : "are"} kept there, and the site list opens ${saved.total - saved.shown === 1 ? "it" : "them"}` : "";
+    const more = saved.total > saved.shown ? `; ${saved.total - saved.shown} more ${saved.total - saved.shown === 1 ? "is" : "are"} saved there, and the site list opens ${saved.total - saved.shown === 1 ? "it" : "them"}` : "";
     applyRestore(saved, { where: `from your account${more}`, order: saved.order });
     baselineRestored();
     if (fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
@@ -296,7 +296,7 @@ function offerResume(saved) {
   const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
   const card = el("div", null, "msg analyst resume");
   const when = saved.updated_at ? new Date(saved.updated_at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  card.append(el("p", `Pick up where you left off? ${saved.name || "Your last sites"}${nSites > 1 ? ` and ${nSites - 1} more` : ""}: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? `, ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}${when ? `, last changed ${when}` : ""}.`));
+  card.append(el("p", `Pick up where you left off? ${saved.name || "Your last sites"}${nSites > 1 ? ` and ${nSites - 1} more` : ""}: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? `, ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}${when ? `, last changed ${when}` : ""}.`));
   const row = el("div", null, "picks");
   const resume = el("button", "Resume", "chip primary"); resume.type = "button"; resume.dataset.op = "resume";
   const fresh = el("button", "Start new", "chip"); fresh.type = "button"; fresh.dataset.op = "fresh";
@@ -325,7 +325,7 @@ function startFresh() {
 // adding (the working set's Open): one site joins the page as it is, without the "picked up" note or moving the view
 // for anything else. homes (signed out): which browser project each site and screen belongs to. order: the working
 // set's ids, most recent first. Returns whether anything came onto the page.
-function applyRestore(saved, { where = "kept in this browser", homes = null, order = null, adding = false } = {}) {
+function applyRestore(saved, { where = "saved in this browser", homes = null, order = null, adding = false } = {}) {
   project.restoring = true;
   if (!adding) project.created_at = saved.created_at;
   const notShown = [];
@@ -364,13 +364,13 @@ function applyRestore(saved, { where = "kept in this browser", homes = null, ord
     if (adding) {
       const snap = (saved.places || [])[0];
       const p = snap && places.get(snap.id);
-      if (!p) { if (notShown.length) note(`${notShown[0]} couldn't be shown on the map. It's still kept.`); return false; }
+      if (!p) { if (notShown.length) note(`${notShown[0]} couldn't be shown on the map. It's still saved.`); return false; }
       const mine = [...runs.entries()].filter(([k, e]) => !before.has(k) && e.record.tobler_run.place_id === p.id);
       const newest = mine.map(([, e]) => e).filter((e) => !e.held).at(-1);
       focusPlace(p, { scroll: false });
       if (newest) showRunOnMap(newest.record); else fitTo(p.feature, { maxZoom: 14 });
       const n = mine.length;
-      note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its screen" : `its ${n} screens`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier screens open from the screen list on the Report tab." : ""}`);
+      note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its analysis" : `its ${n} analyses`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier analyses open from the list on the Report tab." : ""}`);
       return true;
     }
     // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
@@ -389,10 +389,10 @@ function applyRestore(saved, { where = "kept in this browser", homes = null, ord
     back();
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
-    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier screen is" : `${held} earlier screens are`} kept with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the screen list.` : ""}`);
-    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two screens called ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still kept${project.account ? " in your account" : ""}.`);
+    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier analysis is" : `${held} earlier analyses are`} saved with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the list.` : ""}`);
+    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two analyses called ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still saved${project.account ? " in your account" : ""}.`);
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
-    if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still kept, and its screens load" : "They're still kept, and their screens load"} as usual.`);
+    if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still saved, and its analyses load" : "They're still saved, and their analyses load"} as usual.`);
   } finally {
     project.restoring = false;
   }

@@ -220,7 +220,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       said: [...document.querySelectorAll("#conversation .msg")].some((m) => /Kept test layer is taken off/.test(m.textContent)) }; });
   await page.click('#tabview .dt-kept [data-op="layer-restore"]');
   const kept2 = await page.evaluate(async () => { const { liveLayers } = await import("./js/placelayers.js"); return liveLayers([...window.__ws.places.values()].at(-1)).length; });
-  check(kept0.head === "Layers kept for this site" && kept0.rows === 1 && kept0.op === "Remove" && kept1.live === 0 && kept1.removed && kept1.op === "Put back" && kept1.struck && kept1.said && kept2 === 1,
+  check(kept0.head === "Layers added to this site" && kept0.rows === 1 && kept0.op === "Remove" && kept1.live === 0 && kept1.removed && kept1.op === "Put back" && kept1.struck && kept1.said && kept2 === 1,
     `${label}: the Data tab lists the site's kept layers with Remove; removed, it stays listed with Put back and later screens leave it out; put back, it's live again (${JSON.stringify({ kept0, kept1, kept2 })})`);
   if (label === "desktop") {
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="tab-download"]')]);

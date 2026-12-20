@@ -102,10 +102,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   // The welcome card's note about saving sessions, and its link into settings at the switch.
   const note = await page.evaluate(() => document.querySelector(".welcome .note")?.textContent || "");
-  check(/Conversations are saved so we can improve it\. You can turn this off in settings\./.test(note), `${label}: welcome card says sessions are saved, with a way to turn it off`);
+  check(/Conversations are saved to help improve it\. You can turn this off in settings\./.test(note), `${label}: welcome card says sessions are saved, with a way to turn it off`);
   await page.click(".welcome [data-open-settings]");
   await page.waitForSelector("#settings[open]");
-  check(await page.evaluate(() => document.activeElement?.name === "shareSessions" && document.activeElement.checked), `${label}: "settings" in the note opens the dialog at the switch, on by default`);
+  check(await page.evaluate(() => document.activeElement?.name === "shareSessions" && document.activeElement.checked && document.getElementById("set-tab-privacy").getAttribute("aria-selected") === "true"), `${label}: "settings" in the note opens the dialog on Privacy and account, at the switch, on by default`);
   await page.click("#settings .close");
   // Drawing tools: a tray by the input; the hint has Cancel while drawing and stays clear of the panel.
   const rect = (sel) => page.evaluate((q) => { const e = document.querySelector(q); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, sel);
@@ -190,7 +190,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => !window.__ws.building(), null, { timeout: 15000 });
   await page.waitForSelector('.progress-list [data-step="judge"].on', { timeout: 5000 });
   // The gap search has started while the model is still analysing (9 Dec): the atlas has been asked for the checks' gaps.
-  check(atlasLog.slice(log0).some((x) => x.tool === "find_datasets") && await page.evaluate(() => /^Analysing what was found$/.test(document.querySelector('.progress-list [data-step="judge"]').textContent) && document.querySelector('.progress-list [data-step="gaps"]').className === ""),
+  check(atlasLog.slice(log0).some((x) => x.tool === "find_datasets") && await page.evaluate(() => /^Reviewing what was found$/.test(document.querySelector('.progress-list [data-step="judge"]').textContent) && document.querySelector('.progress-list [data-step="gaps"]').className === ""),
     `${label}: while the model analyses, the atlas is already being searched for what wasn't checked (${atlasLog.slice(log0).filter((x) => x.tool === "find_datasets").length} searches so far)`);
   // The names (js/maplabels.js): one point each, each name once, and never a dataset's title or a bare kind of thing.
   const nm = await page.evaluate(() => { const ws = window.__ws; const L = (ws.map.getSource("find-labels")?._data?.features || []); const F = ws.map.getSource("findings")?._data?.features || [];
@@ -201,12 +201,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const im = await page.evaluate(() => { const ws = window.__ws; const i = ws.interim(); const box = document.querySelector(".progress").getBoundingClientRect(); const pane = document.getElementById("conversation").getBoundingClientRect();
     return { interim: !!i, flags: i?.record.tobler_run.flags.length, evidence: i ? i.record.features.filter((f) => f.properties.role === "evidence").length : 0, onMap: (ws.map.getSource("findings")?._data?.features || []).length,
       draw: document.querySelector('.progress-list [data-step="draw"]').textContent, step: document.querySelector(".progress-step")?.textContent || "", card: !!document.querySelector(".run:not(.interim)"),
-      early: ((c) => c && { checksOpen: c.querySelector(".checks").open, checkLines: c.querySelectorAll(".checks li.check").length, judging: /analyst is judging these checks/.test(c.querySelector(".flags").textContent),
+      early: ((c) => c && { checksOpen: c.querySelector(".checks").open, checkLines: c.querySelectorAll(".checks li.check").length, judging: /AI review is in progress/.test(c.querySelector(".flags").textContent),
         lead: c.querySelector(".decision").textContent, hidden: ["report", "share", "rerun", "reassess"].every((op) => { const b = c.querySelector(`[data-op="${op}"]`); return !b || getComputedStyle(b).display === "none"; }), feedback: !!c.querySelector(".feedback") })(document.querySelector(".run.interim")), inView: box.bottom <= pane.bottom + 2 || Math.abs(box.top - pane.top - 8) <= 4, box: [Math.round(box.top), Math.round(box.bottom)], pane: [Math.round(pane.top), Math.round(pane.bottom)] }; });
   check(im.inView, `${label}: the progress card is in view after it grew: all of it, or its top when it's taller than the space (card ${im.box}, pane ${im.pane})`);
   check(im.interim && im.flags === 0 && im.evidence > 0 && im.onMap > 0 && !im.card, `${label}: before the judgement, the checks' findings are on the map and no finished run card yet (${im.evidence} evidence rows, ${im.onMap} drawn)`);
   // The early run card (9 Dec): the checks readable now, the flags part saying they're being judged, nothing to share.
-  check(im.early && im.early.checksOpen && im.early.checkLines > 5 && im.early.judging && /^Checks read; the analyst is judging them\.$/.test(im.early.lead) && im.early.hidden && !im.early.feedback,
+  check(im.early && im.early.checksOpen && im.early.checkLines > 5 && im.early.judging && /^Checks done; AI review in progress\.$/.test(im.early.lead) && im.early.hidden && !im.early.feedback,
     `${label}: the early run card shows the checks open and says the flags are being judged; no report, share or re-run yet (${JSON.stringify(im.early)})`);
   check(/^\d+ findings? on the map\.$/.test(im.draw) && /^\d+\u00a0s so far/.test(im.step), `${label}: the card says how many findings are on the map and that the judging is in hand (${im.draw} | ${im.step})`);
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.add("collapsed"));
@@ -303,7 +303,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const rel = await page.evaluate(() => ({ run: window.__ws.host.screening.resolve("R1").record.tobler_run.release, about: document.getElementById("release-line")?.textContent || "" }));
   check(rel.run === "local" && rel.about === "This is a local copy of Tobler.", `${label}: the run records the page's release, and settings' About names it (${JSON.stringify(rel)})`);
   check(await page.evaluate(() => window.__ws.host.screening.resolve("R1").record.tobler_run.added?.[0]?.count === 2), `${label}: the wreck layer came in on the yes (2 features on the record)`);
-  check(/^Brought in after the run \(1\)/.test(got.added) && /made without these/.test(got.added) && got.done, `${label}: the run card lists what came in, apart from the run's own evidence; the offer is closed (${got.added.slice(0, 80)})`);
+  check(/^Added after the analysis \(1\)/.test(got.added) && /made without these/.test(got.added) && got.done, `${label}: the run card lists what came in, apart from the run's own evidence; the offer is closed (${got.added.slice(0, 80)})`);
   // Step 2 (19 Dec): what came in belongs to the site: kept on the place, marked with the run, and saved with it.
   const onPlace = await page.evaluate(() => { const pid = window.__ws.host.screening.resolve("R1").record.tobler_run.place_id; return (window.__ws.places.get(pid)?.layers || []).map((l) => `${l.dataset}|${l.from_run}|${l.publisher}|${l.licence}`); });
   check(onPlace.length === 1 && /^Worldwide wreck locations \(UK Hydrographic Office\)\|R1\|EMODnet Human Activities\|CC BY 4\.0$/.test(onPlace[0]), `${label}: the layer brought in is kept on the site, marked with the run (${onPlace.join("; ")})`);
@@ -350,7 +350,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // The card (Rob, 29 Nov): no Map series button (it's on the report's toolbar); Zoom to this run is an icon in the
   // header and brings the run back to the map; the report button reads "Open report" with its icon.
   const cardBits = await page.evaluate(() => { const c = document.querySelector(".run"), z = c.querySelector('header [data-op="show"]');
-    return { series: !!c.querySelector('[data-op="series"]'), zoom: !!z && z.checkVisibility() && z.getAttribute("aria-label") === "Zoom to this run",
+    return { series: !!c.querySelector('[data-op="series"]'), zoom: !!z && z.checkVisibility() && z.getAttribute("aria-label") === "Zoom to this analysis",
       report: c.querySelector('[data-op="report"]').innerText.trim(), icon: !!c.querySelector('[data-op="report"] .ic-report') }; });
   check(!cardBits.series && cardBits.zoom && cardBits.report === "Open report" && cardBits.icon, `${label}: the card has Open report (with its icon) and a Zoom to this run icon, and no Map series button`);
   const runCentre = await page.evaluate(() => window.__ws.map.getCenter().toArray());
@@ -593,24 +593,37 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/settings-${label}.png` });
   await page.check('#settings input[name="units"][value="imperial"]');
   await page.click('#settings [data-colour="#00a0b0"]');
+  await page.click('#settings [data-tab="data"]');
   await page.check('#settings input[name="esri"]');
   // Counting the same shape once across layers: on by default (Rob, 24 Nov); switching it off is saved and reaches the host.
+  await page.click('#settings [data-tab="advanced"]');
   check(await page.evaluate(() => document.querySelector('#settings input[name="mergeShapes"]').checked && window.__ws.host.mergeShapes() === true), `${label}: "count the same site once" is on by default`);
   await page.uncheck('#settings input[name="mergeShapes"]');
   check(await page.evaluate(() => localStorage.getItem("tobler.mergeShapes") === "no" && window.__ws.host.mergeShapes() === false), `${label}: switching it off is saved`);
   await page.check('#settings input[name="mergeShapes"]');
   // Share-alike data (Rob, 13 Dec): on by default; off is saved and reaches the host.
+  await page.click('#settings [data-tab="data"]');
   check(await page.evaluate(() => document.querySelector('#settings input[name="shareAlike"]').checked && window.__ws.host.shareAlike() === true), `${label}: share-alike data is on by default`);
   await page.uncheck('#settings input[name="shareAlike"]');
   check(await page.evaluate(() => localStorage.getItem("tobler.shareAlike") === "no" && window.__ws.host.shareAlike() === false), `${label}: switching share-alike off is saved`);
   await page.check('#settings input[name="shareAlike"]');
-  // The analyst (Rob, 9 Dec): on by default; off is saved and reaches the host.
+  // AI review (the analyst setting, Rob, 9 Dec): on by default; off is saved and reaches the host.
+  await page.click('#settings [data-tab="general"]');
   check(await page.evaluate(() => document.querySelector('#settings input[name="analyst"]').checked && window.__ws.host.analyst() === "on"), `${label}: the analyst is on by default`);
   await page.uncheck('#settings input[name="analyst"]');
   check(await page.evaluate(() => localStorage.getItem("tobler.analyst") === "off" && window.__ws.host.analyst() === "off"), `${label}: switching the analyst off is saved`);
   await page.check('#settings input[name="analyst"]');
-  check(await page.evaluate(() => !document.querySelector("#settings .advanced").open), `${label}: the key and sharing sit under a closed Advanced section`);
-  await page.click("#settings .advanced > summary");
+  // Four tabs (20 Dec): the gear opens on General; arrows move along the tabs; sharing is on Privacy and account.
+  await page.keyboard.press("Escape");
+  await page.click("#gear");
+  await page.waitForSelector("#settings[open]");
+  check(await page.evaluate(() => document.activeElement?.id === "set-tab-general" && !document.getElementById("set-general").hidden && document.getElementById("set-advanced").hidden), `${label}: Settings opens on General, focused on its tab`);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  check(await page.evaluate(() => document.activeElement?.id === "set-tab-privacy" && !document.getElementById("set-privacy").hidden), `${label}: arrows move along the tabs and show each`);
+  await page.keyboard.press("End");
+  check(await page.evaluate(() => document.activeElement?.id === "set-tab-advanced"), `${label}: End goes to Advanced`);
+  await page.click('#settings [data-tab="privacy"]');
   await page.uncheck('#settings input[name="shareSessions"]');
   const set = await page.evaluate(() => ({
     out: document.querySelector(".run .reach output").textContent, dists: document.querySelector(".run .dists").textContent,

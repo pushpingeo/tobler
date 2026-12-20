@@ -813,7 +813,7 @@ function popupBody(p) {
   const fid = p.fid ?? null;
   const counted = fid && p.run ? (runs.get(p.run)?.record.tobler_run.checks || []).filter((c) => c.features?.some((x) => x.fid === fid)).map((c) => c.label) : [];
   if (counted.length) out.push(el("span", `Counted in: ${counted.join("; ")}`, "counted"));
-  if (p.added === true || p.added === "true") out.push(el("span", "Brought in after the run; not part of its judgement", "counted"));
+  if (p.added === true || p.added === "true") out.push(el("span", "Added after the analysis; not part of its AI review", "counted"));
   return out;
 }
 

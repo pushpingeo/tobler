@@ -111,23 +111,27 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(await page.evaluate(() => window.__ws.places.size) === 7 && /more than that already \(it keeps them all\)/.test(await (async () => { await drawMode(); return cardText(); })()),
     `${label}: a project already over the cap opens with all 7 sites and keeps them; a new one isn't added`);
 
-  // Making room (the library drawer, 19 Dec): a project is archived, then deleted from the archive, asked first. A live
-  // project has no Delete.
+  // Making room (the library drawer, 19 Dec): a project is archived, then deleted from the archive, asked first. Since
+  // 20 Dec (Rob's cards, delete for good) a live project has Delete too, asked first.
   await panel();
   await page.evaluate(() => window.__toblerLibrary.open());
   await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
-  check(!(await page.locator("#library [data-op='lib-delete-project']").count()), `${label}: a live project has no Delete in the library`);
+  check(await page.locator("#library [data-op='lib-delete-project']").count() > 0, `${label}: a live project has Delete in the library too (20 Dec)`);
   await page.locator("#library .lib-pick:has(.name:text-is('Project b'))").click();
   await page.locator("#library [data-op='lib-archive-project']").click();
   await page.waitForTimeout(900);
   check((await projects()).length === 5, `${label}: archiving a project keeps it (it still counts towards the five)`);
   await page.locator("#library .lib-pick[data-view='archive']").click();
-  page.once("dialog", (d) => d.dismiss());
+  // A project that holds sites asks for its name to be typed (20 Dec, Rob's cards): Cancel deletes nothing.
   await page.locator("#library [data-op='lib-delete-project']").click();
+  const typed = page.locator("#library [data-op='lib-delete-confirm']");
+  await typed.locator("button", { hasText: "Cancel" }).click();
   await page.waitForTimeout(400);
   check((await projects()).length === 5, `${label}: saying no to Delete deletes nothing`);
-  page.once("dialog", (d) => { check(/can't be undone/.test(d.message()), `${label}: the confirm says what goes and that it can't be undone (${d.message()})`); d.accept(); });
   await page.locator("#library [data-op='lib-delete-project']").click();
+  check(/can't be undone/.test(await typed.textContent()), `${label}: the confirm says what goes and that it can't be undone`);
+  await typed.locator("input").fill("Project b");
+  await typed.locator("button.danger").click();
   await page.waitForTimeout(900);
   check((await projects()).length === 4, `${label}: saying yes deletes that project from this browser`);
   await page.screenshot({ path: `/tmp/cap-${label}-tree.png` });

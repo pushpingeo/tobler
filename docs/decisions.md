@@ -4,6 +4,38 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~13:30): Settings in four tabs; the words people read (docs/words.md)
+
+Review and Rob's cards: the claude.ai project's `claude/settings-review-2026-12-20.md` (a cold UX review, claims
+checked) and `claude/copy-pass-2026-12-20.md` (the copy pass, a consultant's cold read, Rob's picks).
+
+- **Settings:** four tabs, General (industry, AI review, units, shape colour), Data and licences, Privacy and account
+  (Share my sessions first, then sign-in; Delete account in its own row, apart from Sign out), Advanced (own key, count
+  shared sites once, background map, About). 640 × 600 on a desktop so a tab change doesn't jump, a full-screen sheet on
+  a phone; header, tabs and footer fixed, only the panel scrolls. A tablist with a roving tabindex (arrows, Home, End);
+  it opens on General every time, focused on its tab. `openSettings(tab, field)` in `js/ws/sheet.js` is the one way
+  in: the welcome card's link opens Privacy and account at the sharing switch (it used to open a collapsed Advanced),
+  the cap card's Sign in opens it at the email box, and Keep my account goes back to Delete account. Switches are real
+  (`role="switch"`) in 44 px rows; the colours a named radio group with arrows; the defaults are unchanged
+  (share-alike stays on: Rob's card).
+- **Alignment:** one dialog base `.dlg` (settings and the account-delete confirm), `--scrim-modal` and `--scrim-pop`
+  tokens (the switcher uses the latter), the 36/44 px close button the library uses, one `.overline` section head,
+  `--alert` for danger (was a second red, #a3261c), and one `.chip.primary` for the page (was defined five times).
+- **Words:** `docs/words.md` (voice rules and a glossary from code nouns to page words; the code keeps its names),
+  linked from `docs/conceptual-model.md` and `CLAUDE.md`. Rob's picks: "the analyst" retired (AI review for the step,
+  Tobler for the voice; the header is "Your geospatial analyst"); a result is an *analysis*, or the skill's own name
+  where known, and outputs say constraints or desk screening (not read as an EIA screening opinion); kept → saved;
+  put away → close (tooltip: it stays saved); the atlas → Tobler's data catalogue; bring in → add. Applied to the page,
+  the guide, the drawer, the delete words, `help/projects.html`, `help/account.html` and the small help lines that
+  named the Data tab and where sites are saved; `help/concepts.html` defines AI review and analysis.
+- **`test/words.test.mjs`** with `scripts/words-scan.mjs` (string literals, not comments; HTML text and labels; JSON
+  values): a retired word beyond `KNOWN` fails, and so does a count that's gone down without `KNOWN` coming down.
+  `KNOWN` holds the report, figures and briefing pages, `js/runreply.js` and `mcp/tools.json` (main's, with the
+  counting words), most help pages (a help pass), the tool trace and words sent to the model. The scanner can't tell
+  words to the model from words on the page; those are listed by name.
+- **Not changed:** answers, checks, the catalogue, skills, prompts. Stored project names stay as they were
+  ("Kept from your deleted account" in an existing browser stays; new ones say "Saved").
+
 ## 20 Dec 2026 (~12:00): Help for the working set (step 8)
 
 - `help/projects.html` (open sites, the site list, All sites and projects, archive, Delete, the 5 x 5 cap) and

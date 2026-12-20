@@ -4,7 +4,7 @@
 // can be tested without the map.
 //
 // Closed, a button: the project of the site in focus on the first line (with "+N" when the open sites span more
-// projects, "Not in a project" when it has none), the site in focus and "N open" under it. Open, a panel over the chat
+// projects, "No project" when it has none), the site in focus and "N open" under it. Open, a panel over the chat
 // (a light scrim over the chat only; Esc, the scrim or a click outside closes it and focus goes back to the button):
 //   - On the map: one row per open site, the shown one marked with an ink bar and a tick (never pole red, which is the
 //     site's on the map), its newest screen as a second line ("R9 · 12 flags"), and × to put it away. Older screens are
@@ -27,7 +27,7 @@ export const RECENT = 5;
 
 export function treeSummary(model) {
   const runs = model.reduce((a, s) => a + s.runs.length, 0);
-  return `${plural(model.length, "site")}${runs ? ` · ${plural(runs, "screen")}` : ""}`;
+  return `${plural(model.length, "site")}${runs ? ` · ${runs} ${runs === 1 ? "analysis" : "analyses"}` : ""}`;
 }
 
 // One line for a run: id, time, then its state (out of date first, because that's what the person must notice).
@@ -38,7 +38,7 @@ export function runLine(run) {
   return { id: run.id, time: run.time, state, stale: !!(run.replacedBy || run.outdated) };
 }
 
-/** The closed button's two lines. Line one: the focused site's project ("Not in a project" when none), with "+N
+/** The closed button's two lines. Line one: the focused site's project ("No project" when none), with "+N
  *  projects" when the open sites span more (sites in no project count as one more). Line two: the site, and N open. */
 export function switcherHead(model, current = null) {
   const live = model.filter((s) => !s.orphan);
@@ -46,7 +46,7 @@ export function switcherHead(model, current = null) {
   if (!cur) return { project: "No sites open", extra: "", site: "", count: "0 open" };
   const key = (s) => (s.project?.id != null ? String(s.project.id) : "");
   const others = new Set(live.filter((s) => key(s) !== key(cur)).map(key)).size;
-  return { project: cur.project?.name || "Not in a project", extra: others ? `+${plural(others, "project")}` : "", site: cur.name, count: `${live.length} open` };
+  return { project: cur.project?.name || "No project", extra: others ? `+${plural(others, "project")}` : "", site: cur.name, count: `${live.length} open` };
 }
 
 const icon = (name) => Object.assign(document.createElement("span"), { className: `ic ic-${name}` });
@@ -103,8 +103,8 @@ export function buildTree(model, on = {}, { open = false, current = null, recent
       if (on.putAway && s.id != null && !s.orphan) {
         const pa = btn("put-away icon-btn", icon("x"));
         pa.dataset.site = s.id;
-        pa.setAttribute("aria-label", `Put away ${s.name}`);
-        pa.title = `Put away ${s.name} (it stays kept)`;
+        pa.setAttribute("aria-label", `Close ${s.name}`);
+        pa.title = `Close ${s.name} (it stays saved)`;
         pa.addEventListener("click", () => on.putAway(s.id));
         headRow.append(pa);
       }
@@ -118,10 +118,10 @@ export function buildTree(model, on = {}, { open = false, current = null, recent
         rb.dataset.run = r.id; // the number people read
         if (r.key) rb.dataset.key = r.key; // the page's key (js/runkey.js: site and number)
         if (r.shown) rb.setAttribute("aria-current", "true");
-        rb.setAttribute("aria-label", `${r.id} of ${s.name}: ${line.state || "screen"}${s.runs.length > 1 ? `, the newest of ${s.runs.length}` : ""}`);
+        rb.setAttribute("aria-label", `${r.id} of ${s.name}: ${line.state || "analysis"}${s.runs.length > 1 ? `, the newest of ${s.runs.length}` : ""}`);
         rb.addEventListener("click", () => on.run?.(r.key ?? r.id));
         li.append(rb);
-      } else li.append(span("none", "Not screened yet"));
+      } else li.append(span("none", "No analyses yet"));
       ul.append(li);
     }
     list.append(ul);

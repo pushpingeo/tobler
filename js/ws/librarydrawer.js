@@ -66,7 +66,7 @@ async function fillDetails() {
     for (const [id, d] of got) S.details.set(id, d);
     for (const id of ids) if (!S.details.has(id)) S.details.set(id, { size: "", runs: [], away: [] });
     paint();
-  } catch (e) { say(`Your account's screens didn't load: ${e.message}`, true); }
+  } catch (e) { say(`Your account's analyses didn't load: ${e.message}`, true); }
 }
 
 function paint() {
@@ -93,7 +93,7 @@ function paint() {
   };
   const here = "new sites go here";
   for (const p of list.projects) nav.append(navItem(p.id, p.name, p.count, d.active && String(d.active) === String(p.id) ? here : ""));
-  if (d.account || list.none) nav.append(navItem(NONE, "Not in a project", list.none, d.account && !d.active ? here : ""));
+  if (d.account || list.none) nav.append(navItem(NONE, "No project", list.none, d.account && !d.active ? here : ""));
   nav.append(navItem(ARCHIVE, "Archive", list.archive));
   const adder = el("div", null, "lib-new");
   adder.append(button("+ New project", "lib-link", "lib-new-project", () => askName(adder, "", "Name the new project", async (name) => {
@@ -154,7 +154,7 @@ function projectView() {
   const d = S.data;
   const proj = d.projects.find((p) => String(p.id) === String(S.view));
   const head = el("div", null, "lib-head");
-  const title = el("h3", proj ? proj.name : "Not in a project");
+  const title = el("h3", proj ? proj.name : "No project");
   const acts = el("div", null, "lib-acts");
   if (proj) {
     // "Open all" (Rob's card, 19 Dec ~21:10): every live site of the project not open yet; above three the nudge asks.
@@ -187,7 +187,7 @@ function siteItem(s) {
   name.append(el("strong", s.name || "An unnamed site"), ...(s.open ? [el("span", "Open", "lib-open")] : []));
   top.append(name, el("p", siteMeta(site, day), "lib-meta"));
   const acts = el("div", null, "lib-acts");
-  if (s.open) acts.append(button("Put away", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Put away ${s.name}`));
+  if (s.open) acts.append(button("Close", "chip", "lib-put-away", () => act(() => L.putAway(s.id)), `Close ${s.name} (it stays saved)`));
   else acts.append(button("Open", "chip primary", "lib-open-site", async () => { const r = await act(() => L.open(s.id)); if (r?.ok) { close(); if (phone()) setSheet(false); } }, `Open ${s.name}`));
   // Move to project: the live projects other than this one (signed in, also out of any project).
   const sel = document.createElement("select");
@@ -195,7 +195,7 @@ function siteItem(s) {
   sel.setAttribute("aria-label", `Move ${s.name} to a project`);
   sel.append(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }));
   for (const p of d.projects) if (!p.archived_at && String(p.id) !== String(s.project)) sel.append(Object.assign(document.createElement("option"), { value: p.id, textContent: p.name }));
-  if (d.account && s.project) sel.append(Object.assign(document.createElement("option"), { value: NONE, textContent: "Not in a project" }));
+  if (d.account && s.project) sel.append(Object.assign(document.createElement("option"), { value: NONE, textContent: "No project" }));
   sel.addEventListener("change", () => { const to = sel.value; if (to) act(() => L.moveTo(s, to)); });
   if (sel.options.length > 1) acts.append(sel);
   acts.append(
@@ -205,7 +205,7 @@ function siteItem(s) {
   li.append(top, acts);
   const runs = d.account ? det?.runs : s.runs;
   if (runs?.length) li.append(screensList(s, runs, d.account ? det.away : s.away));
-  else if (d.account && !det && s.screens) li.append(el("p", "Reading its screens…", "lib-meta"));
+  else if (d.account && !det && s.screens) li.append(el("p", "Reading its analyses…", "lib-meta"));
   return li;
 }
 
@@ -214,7 +214,7 @@ function screensList(s, runs, away) {
   const wrap = el("div", null, "lib-screens");
   const row = (r, on) => {
     const li = el("li");
-    li.append(el("b", r.id || "A screen"), el("span", day(r.at), "time"));
+    li.append(el("b", r.id || "An analysis"), el("span", day(r.at), "time"));
     li.append(button(on ? "Archive" : "Restore", "lib-link", on ? "lib-archive-screen" : "lib-restore-screen", () => act(() => L.archiveScreen(s, r, on)), `${on ? "Archive" : "Restore"} ${r.id} of ${s.name}`));
     return li;
   };
@@ -228,7 +228,7 @@ function screensList(s, runs, away) {
   }
   if (archived.length) {
     const dl = el("details", null, "lib-archived-screens");
-    dl.append(el("summary", `Archived screens (${archived.length})`));
+    dl.append(el("summary", `Archived analyses (${archived.length})`));
     const ul = el("ul");
     for (const r of archived) ul.append(row(r, false));
     dl.append(ul);
@@ -242,7 +242,7 @@ function archiveView() {
   const v = inView(ARCHIVE, d);
   const head = el("div", null, "lib-head");
   head.append(el("h3", "Archive"));
-  const intro = el("p", "Archived projects and sites are kept, but left out of the lists and the site switcher. Restore brings them back; Delete removes them for good.", "lib-meta");
+  const intro = el("p", "Archived projects and sites are saved but left out of the lists and the site switcher. Restore brings them back; Delete removes them for good.", "lib-meta");
   const out = [head, intro];
   if (!v.projects.length && !v.sites.length) out.push(el("p", "Nothing archived.", "none"));
   if (v.projects.length) {
@@ -291,7 +291,7 @@ export async function openLibrary() {
   box.hidden = false;
   document.body.classList.add("library-open");
   say("");
-  main.replaceChildren(el("p", "Reading what's kept…", "lib-meta"));
+  main.replaceChildren(el("p", "Reading what's saved…", "lib-meta"));
   box.querySelector(".lib-close").focus();
   try { await load(); } catch (e) { main.replaceChildren(el("p", `The library didn't load: ${e.message}. Try again in a moment.`, "tv-error")); }
 }

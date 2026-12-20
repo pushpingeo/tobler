@@ -12,7 +12,7 @@ t("the account's spending limit: Tobler's words, with the date it lifts", () => 
   assert.equal(l.code, "spend_cap");
   assert.equal(l.retry, false);
   assert.equal(l.until, "2027-01-01 00:00");
-  assert.equal(l.message, "Tobler's analyst has reached its spending limit until 2027-01-01 00:00 UTC, so it can't take more requests for now.");
+  assert.equal(l.message, "AI review isn't available right now: Tobler's AI has reached its spending limit until 2027-01-01 00:00 UTC.");
   assert.doesNotMatch(l.message, /API|try again/);
 });
 

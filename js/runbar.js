@@ -15,8 +15,8 @@ const $ = (id) => document.getElementById(id);
 
 const DIALOG = `<form method="dialog">
     <h2 id="pack-title">Download data</h2>
-    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the run record; and a README.</p>
-    <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite are to hand. Open the run in Tobler, where it was screened, for everything found.</p>
+    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the analysis record; and a README.</p>
+    <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite are to hand. Open the analysis in Tobler, where it was made, for everything found.</p>
     <label class="pack-more"><input type="checkbox" id="pack-more"> Also copy layers whose licence isn't confirmed for commercial use. They're marked in the pack; check their terms before any commercial use.</label>
     <p class="pack-small">Otherwise only openly licensed layers are copied; the rest are listed with their service address.</p>
     <p id="pack-status" class="pack-status" role="status"></p>
@@ -58,7 +58,7 @@ export function wireActions({ asset, page = {}, current }) {
     page.copied = r;
     const label = $("copy").querySelector(".label");
     label.textContent = r.how === "copied" ? (r.why === "secured" ? "Long link copied" : "Link copied") : "Copy from the address bar";
-    $("copy").title = r.stored ? "A short link: the run is kept on Tobler's server for 90 days" : r.why === "secured" ? "Runs with a secured service's data aren't stored: the link holds the run itself" : "The link holds the run itself";
+    $("copy").title = r.stored ? "A short link: the analysis is saved on Tobler's server for 90 days" : r.why === "secured" ? "Analyses with a secured service's data aren't stored: the link holds the analysis itself" : "The link holds the analysis itself";
     $("copy").classList.remove("icon-only"); // the result shows in words, even on a phone
     setTimeout(() => { label.textContent = "Copy link"; $("copy").classList.add("icon-only"); }, 2500);
   });
@@ -79,7 +79,7 @@ export function wireActions({ asset, page = {}, current }) {
     const status = (t) => { $("pack-status").textContent = t; };
     $("pack-go").disabled = true;
     try {
-      status("Reading the run…");
+      status("Reading the analysis…");
       const { record, full } = await openRun(await pageCode(), pageRef());
       page.pack = await savePack(record, { full, more: $("pack-more").checked, asset, status });
     } catch (e) {
@@ -101,7 +101,7 @@ export async function savePack(record, { full = false, more = false, asset, stat
   if (r.presentation_crs?.code) {
     const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
     try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids, epsg: epsgViaWorker }), late]); } catch (e) { why = e.message || String(e); }
-  } else why = "this run was made before runs recorded a coordinate system";
+  } else why = "this analysis was made before analyses recorded a coordinate system";
   status("Writing the GeoPackage…");
   const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
   const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more });

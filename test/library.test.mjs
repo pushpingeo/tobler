@@ -54,11 +54,11 @@ test("screens: live and archived, newest first; archive and restore by hash", ()
 });
 
 test("words: where it's kept, and a site's line", () => {
-  assert.equal(whereKept({ account: true }), "Kept in your account.");
+  assert.equal(whereKept({ account: true }), "Saved in your account.");
   assert.match(whereKept({ projects: 3 }), /this browser only: 3 of 5 projects, up to 5 sites each/);
   const day = (t) => t.slice(5, 10);
-  assert.equal(siteMeta({ size: "12 ha", screens: 2, newest: T2 }, day), "12 ha · 2 screens, newest 12-19");
-  assert.equal(siteMeta({ screens: 0 }, day), "Not screened yet");
+  assert.equal(siteMeta({ size: "12 ha", screens: 2, newest: T2 }, day), "12 ha · 2 analyses, newest 12-19");
+  assert.equal(siteMeta({ screens: 0 }, day), "No analyses yet");
 });
 
 // ---- signed out: moving a site between two browser projects ----------------------------------------------------
@@ -111,12 +111,12 @@ test("Open all: a project's live sites not open, oldest first so the newest ends
 
 test("delete (20 Dec): the confirm words, the typed name, and a site dropped from its browser record", () => {
   const a = deleteSiteWords({ name: "Linlithgow North", screens: 3, account: true });
-  assert.match(a, /^Delete Linlithgow North and its 3 screens from your account\? This can't be undone\./);
+  assert.match(a, /^Delete Linlithgow North and its 3 analyses from your account\? This can't be undone\./);
   assert.match(a, /stop working/); assert.match(a, /Long links/); assert.match(a, /90 days/);
   assert.match(deleteSiteWords({ name: "West field", screens: 0 }), /^Delete West field from this browser\?/);
-  assert.match(deleteSiteWords({ name: "W", screens: 1 }), /its 1 screen from/);
+  assert.match(deleteSiteWords({ name: "W", screens: 1 }), /its 1 analysis from/);
   const p = deleteProjectWords({ name: "Garvary", sites: 2, screens: 5, account: false });
-  assert.equal(p.typed, true); assert.match(p.words, /with its 2 sites and 5 screens\? This can't be undone\. Type the project's name/);
+  assert.equal(p.typed, true); assert.match(p.words, /with its 2 sites and 5 analyses\? This can't be undone\. Type the project's name/);
   assert.equal(deleteProjectWords({ name: "Empty", sites: 0 }).typed, false);
   assert.ok(namesMatch(" garvary  ", "Garvary")); assert.ok(!namesMatch("Garv", "Garvary")); assert.ok(!namesMatch("", ""));
   const rec = { id: "p1", places: [{ id: "a" }, { id: "b" }], runs: [{ tobler_run: { place_id: "a", id: "R1" } }, { tobler_run: { place_id: "b", id: "R1" } }] };

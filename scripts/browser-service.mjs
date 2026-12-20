@@ -111,7 +111,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: provenance: layer, feature id, native EPSG:27700, not secured, licence unknown, when (${JSON.stringify(site.svc).slice(0, 160)})`);
   check(site.crs?.epsg === 27700 && /EPSG:\d+/.test(site.crs.how || ""), `${label}: converted from the service's own coordinates by the registry's transformation (${(site.crs?.how || "").slice(0, 90)})`);
   check(Math.abs(site.first[0] - -3.6) > 0.0005 || Math.abs(site.first[1] - 55.98) > 0.0005, `${label}: not the server's own WGS84 copy (${site.first})`);
-  check(/The service isn't kept/.test(site.reply) && /Field 7/.test(site.reply), `${label}: the reply says what came in (${site.reply.slice(0, 120)})`);
+  check(/The service isn't saved/.test(site.reply) && /Field 7/.test(site.reply), `${label}: the reply says what came in (${site.reply.slice(0, 120)})`);
   const after = serviceCalls.length;
   await page.waitForTimeout(500);
   check(serviceCalls.length === after, `${label}: the service isn't asked again once the site is in`);

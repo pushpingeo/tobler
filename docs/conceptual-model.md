@@ -205,6 +205,11 @@ A skill states its shape and which frameworks fit; a framework is offered only w
 
 ## Wording
 
+**The words people read** (the page, help, what Tobler writes) are set in `docs/words.md` (20 Dec 2026): the voice
+rules, and a glossary from these nouns to what people see (a run is an *analysis*, or the skill's own name such as
+*constraints screening*; the model's judging step is *AI review*; Tobler is the one voice). The code keeps its names.
+`test/words.test.mjs` keeps retired words out.
+
 Relevance classes are facts, set in code: direct interaction, within the check's screening range, within an extended
 range the person asked for, pathway-dependent, outside the typical range. They read the same for every user. A line
 reads "Scheduled monument, 4.2 km: within the 5 km range used for nationally important heritage (reason, source)",

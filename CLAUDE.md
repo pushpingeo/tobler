@@ -492,6 +492,11 @@ The dated history and reasons are in `docs/decisions.md` (before 14 Dec: `docs/d
   workspace on a desktop; report.html and video.html are cross-origin isolated by tobler-web's
   headers (`web/_headers`) so the voice can use threads (3 Dec; `coi-sw.js` and `js/isolate.js` retired 5 Dec, both
   deleted since; local checks get the same headers via `scripts/web-headers.mjs`). Anything cross-origin those two pages load must allow CORS.
+- **Words people read** (Rob, 20 Dec): `docs/words.md` sets the voice and the glossary (a run is an *analysis*, or the
+  skill's name where known; *AI review*, not "the analyst"; *saved*, not kept; *close*, not put away; *Tobler's data
+  catalogue*, not the atlas). Code keeps its own names. `test/words.test.mjs` fails on a retired word in the page, help,
+  result words or MCP descriptions beyond its `KNOWN` list, which only shrinks; a help page rewritten to it watches
+  `docs/words.md` in `help/watch.json`.
 - **Scope:** three skills stay visible, an early one marked. Quality means trust in the process, not scoring Tobler's
   decisions against a consultant's. New ideas go on `claude/enhancements.md`, not into the plan.
 

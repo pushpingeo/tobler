@@ -279,11 +279,11 @@ export function onDeleted(id, by = null) {
   W.deleted.add(id); // a tombstone: the save takes it out of its project or the account (absent alone never does)
   p.card.classList.add("gone");
   p.card.classList.remove("active");
-  p.card.querySelector(".summary").textContent = by ? `Removed by the analyst${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
+  p.card.querySelector(".summary").textContent = by ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
   p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
   places.delete(id);
   paintChips();
-  if (by) logEdit(p, `removed by the analyst: ${by.reason || "no reason given"}`);
+  if (by) logEdit(p, `removed by Tobler: ${by.reason || "no reason given"}`);
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
   checkRuns();

@@ -40,7 +40,7 @@ const statusLine = Object.assign(document.createElement("p"), { className: "tv-s
 statusLine.setAttribute("role", "status");
 function say(text, error = false) { statusLine.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
 // The tabs that show a page of the run in a frame: which page, and the frame (made in initTabs).
-const FRAMES = { report: { page: "report", title: "The screen's report", cls: "tv-report" }, briefing: { page: "video", title: "The screen's briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The screen's map figures", cls: "tv-figures" } };
+const FRAMES = { report: { page: "report", title: "The analysis report", cls: "tv-report" }, briefing: { page: "video", title: "The analysis briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The analysis map figures", cls: "tv-figures" } };
 const pageOf = (tab) => FRAMES[tab]?.page || (tab === "data" ? "data" : "report");
 
 // The run's pages, by place (js/runnav.js): embed for the Report and Briefing tabs, without it for a page of its own.
@@ -70,7 +70,7 @@ export function paintTabs() {
   const visible = TABS.filter((t) => has[t.id]);
   strip.hidden = visible.length < 2;
   shareBtn.hidden = !entry;
-  if (entry) shareBtn.title = `Share this screen (${entry.record.tobler_run.id} · ${entry.record.tobler_run.site?.name || "site"}): copies its link`;
+  if (entry) shareBtn.title = `Share ${entry.record.tobler_run.id} · ${entry.record.tobler_run.site?.name || "site"}: copies a link`;
   document.body.classList.toggle("has-tabs", !strip.hidden);
   for (const b of strip.querySelectorAll("[data-tab]")) {
     b.hidden = !has[b.dataset.tab];
@@ -83,7 +83,7 @@ export function paintTabs() {
     const was = TABS.find((t) => t.id === T.current)?.label;
     choose("map");
     const site = focusPlace();
-    note(`${was} closed: ${entry ? "this screen has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose a screen of ${site.name} to see its ${was.toLowerCase()}` : "there's no screen to show any more"}.`);
+    note(`${was} closed: ${entry ? "this analysis has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
     return;
   }
   T.shown = entry ? runKey(entry.record) : null;
@@ -99,7 +99,7 @@ function paintHead(entry) {
   const same = runsOfPlace([...runs.values()], entry);
   if (same.length > 1) {
     const pick = el("select", null, "tv-pick");
-    pick.setAttribute("aria-label", "Which screen of this site");
+    pick.setAttribute("aria-label", "Which analysis of this site");
     for (const e of same) {
       const x = e.record.tobler_run;
       const o = el("option", `${x.id} · ${x.study?.label || x.site?.asset_label || "screen"} · ${new Date(x.finished_at).toLocaleDateString([], { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
@@ -249,7 +249,7 @@ async function share() {
   try {
     const s = entry.shareReady || await entry.share;
     // The same rule as the card's Share (the health review, 19 Dec): a run too big for a link isn't shared as one.
-    if (s.tooLong) { say("Too big for a link", 4000); note("This run is too big to share as a link. Use Report and save it as a PDF instead."); return; }
+    if (s.tooLong) { say("Too big for a link", 4000); note("This analysis is too big to share as a link. Save the report as a PDF instead."); return; }
     const u = new URL(await pageUrl(entry, { page: FRAMES[T.current] ? pageOf(T.current) : "report" }));
     for (const k of ["p", "place", "embed"]) u.searchParams.delete(k);
     const r = await copyRunLink(u.href, s.code, { record: entry.record });
@@ -260,8 +260,8 @@ async function share() {
       catch (e) { T.shared = { ...r, sheet: e?.name || "refused" }; } // closed, or no activation left after storing
     }
     if (r.how === "copied") say(r.why === "secured" ? "Long link copied" : "Link copied");
-    else { say("Link in the chat", 4000); note(`Copy this link to share the screen: ${r.link}`); }
-  } catch (e) { say("Couldn't share"); note(`The screen's link couldn't be made: ${e.message || e}`); }
+    else { say("Link in the chat", 4000); note(`Copy this link to share this analysis: ${r.link}`); }
+  } catch (e) { say("Couldn't share"); note(`The link couldn't be made: ${e.message || e}`); }
 }
 
 /** Open a tab, optionally on a run (the run card's Report button). */
@@ -280,12 +280,12 @@ export function initTabs() {
   }
   // The strip holds the tab list (the pill) and Share beside it (mock-up B): the list is the tablist.
   list = el("div", null, "tabs-list");
-  list.setAttribute("role", "tablist"); list.setAttribute("aria-label", strip.getAttribute("aria-label") || "Views of the screen");
+  list.setAttribute("role", "tablist"); list.setAttribute("aria-label", strip.getAttribute("aria-label") || "Views of the analysis");
   strip.removeAttribute("role"); strip.removeAttribute("aria-label");
   shareBtn = el("button", null, "share-pill"); shareBtn.type = "button"; shareBtn.dataset.op = "share"; shareBtn.hidden = true;
   shareBtn.append(el("span", null, "ic ic-share"), el("span", "Share", "label"));
   shareBtn.querySelector(".label").setAttribute("aria-live", "polite"); // "Link copied" is read out (on a phone it's shown as a tick)
-  shareBtn.setAttribute("aria-label", "Share this screen");
+  shareBtn.setAttribute("aria-label", "Share this analysis");
   shareBtn.addEventListener("click", share);
   strip.replaceChildren(list, shareBtn);
   list.replaceChildren(...TABS.map((t) => {

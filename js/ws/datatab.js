@@ -25,15 +25,15 @@ function keptLayers(box, entry) {
   const layers = place?.layers || [];
   if (!layers.length) return null;
   const sec = el("section", null, "dt-kept");
-  sec.append(el("h3", "Layers kept for this site"));
-  sec.append(el("p", `Brought in for ${place.name} and read by every later screen and study of it. Remove one and later screens leave it out; screens already run keep what they read.`));
+  sec.append(el("h3", "Layers added to this site"));
+  sec.append(el("p", `Added to ${place.name} and used by every later analysis. Removing one doesn't change analyses already done.`));
   const ul = el("ul", null, "kept-layers");
   const live = layers.filter((l) => !l.removed_at), gone = layers.filter((l) => l.removed_at);
   for (const l of [...live, ...gone]) {
     const li = el("li", null, l.removed_at ? "removed" : "");
     const what = el("div", null, "kl-what");
     what.append(el("b", l.dataset || l.atlas_id), el("span", [l.publisher, l.licence || "licence unknown"].filter(Boolean).join(" · "), "kl-src"),
-      el("span", l.removed_at ? `Removed ${day(l.removed_at)}` : `Brought in ${day(l.brought_at)}${l.from_run ? ` (${l.from_run})` : ""}`, "kl-when"));
+      el("span", l.removed_at ? `Removed ${day(l.removed_at)}` : `Added ${day(l.brought_at)}${l.from_run ? ` (${l.from_run})` : ""}`, "kl-when"));
     const b = el("button", l.removed_at ? "Put back" : "Remove", "chip kl-op");
     b.type = "button"; b.dataset.op = l.removed_at ? "layer-restore" : "layer-remove"; b.dataset.layer = l.atlas_id;
     b.setAttribute("aria-label", `${l.removed_at ? "Put back" : "Remove"} ${l.dataset || "this layer"} ${l.removed_at ? "on" : "from"} ${place.name}`);
@@ -41,7 +41,7 @@ function keptLayers(box, entry) {
       const putBack = !!l.removed_at; // read before the change: removing sets it
       const changed = putBack ? restoreLayer(place, l.atlas_id) : removeLayer(place, l.atlas_id);
       if (!changed) return;
-      note(putBack ? `${l.dataset} is kept for ${place.name} again; the next screen reads it.` : `${l.dataset} is taken off ${place.name}: later screens and studies won't read it. Put it back from the Data tab.`);
+      note(putBack ? `${l.dataset} is back on ${place.name}; the next analysis uses it.` : `${l.dataset} is taken off ${place.name}: later analyses won't use it. Put it back from the Data tab.`);
       saveSoon();
       paintData(box, entry);
     });

@@ -1,5 +1,5 @@
 // Sign-in, on the preview only for now (accounts step 3, 17 Dec; tobler-web's /auth/*, web/accounts/auth.mjs).
-// The settings dialog's Account box appears only where tobler-web says accounts are available; everywhere else (the
+// The settings dialog's Account box (Privacy and account tab) appears only where tobler-web says accounts are available; everywhere else (the
 // release, github.io, a local check) the page asks nothing and works exactly as before. Signing in decides
 // whether the page keeps places in this browser or in the account (js/ws/accountsync.js, step 5, 18 Dec).
 // Session logs (js/sharelog.js) go to tobler-web's own /logs where accounts are open (logsUrl), so the server can put
@@ -31,8 +31,8 @@ function paint() {
   if (!box) return;
   box.hidden = !me.available;
   if (!me.available) return;
-  box.querySelector(".signed-out").hidden = me.signed_in;
-  box.querySelector(".signed-in").hidden = !me.signed_in;
+  box.querySelectorAll(".signed-out").forEach((e) => { e.hidden = me.signed_in; });
+  box.querySelectorAll(".signed-in").forEach((e) => { e.hidden = !me.signed_in; });
   if (me.signed_in) box.querySelector(".who").textContent = me.email;
 }
 
@@ -52,13 +52,13 @@ async function askLink() {
   try {
     const r = await fetch("/auth/link", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
     const j = await r.json().catch(() => ({}));
-    say(r.ok ? `A sign-in link is on its way to ${j.sent_to}. It works once, for ${j.minutes} minutes.` : (j.error || `That didn't work (${r.status}).`));
-  } catch { say("That didn't work: Tobler's server didn't answer."); }
+    say(r.ok ? `A sign-in link is on its way to ${j.sent_to}. It works once, for ${j.minutes} minutes.` : (j.error || `That didn't work. Try again (error ${r.status}).`));
+  } catch { say("Couldn't reach Tobler. Try again in a moment."); }
 }
 
 async function signOut() {
   try { await fetch("/auth/signout", { method: "POST", credentials: "same-origin" }); } catch { /* refreshed below */ }
-  say("Signed out. Reloading: this page now keeps places in this browser.");
+  say("Signed out. Reloading…");
   await refresh();
   // The account's places were on this page; signed out, they mustn't stay on it or be saved into the browser.
   setTimeout(() => location.reload(), 600);

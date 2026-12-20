@@ -160,7 +160,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await site("Gamma").locator("[aria-label='Archive R1 of Gamma']").click();
   await settle();
   pr = await projects();
-  check(pr.p2.away === 1 && pr.p2.runs.includes("R1") && /Archived screens \(1\)/.test(await site("Gamma").textContent()), `${label}, signed out: archiving a screen marks it and keeps it (${JSON.stringify(pr.p2)})`);
+  check(pr.p2.away === 1 && pr.p2.runs.includes("R1") && /Archived analyses \(1\)/.test(await site("Gamma").textContent()), `${label}, signed out: archiving a screen marks it and keeps it (${JSON.stringify(pr.p2)})`);
   // Open Gamma: only R2 comes onto the page; the drawer closes.
   await site("Gamma").locator("[data-op='lib-open-site']").click();
   await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
@@ -233,7 +233,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await site("Gamma").locator("[data-op='lib-delete']").click();
   await settle();
   pr = await projects();
-  check(pr.p2.places.join() === "Alpha" && pr.p2.runs.join() === "R1" && /and its 2 screens/.test(asked[1] || ""),
+  check(pr.p2.places.join() === "Alpha" && pr.p2.runs.join() === "R1" && /and its 2 analyses/.test(asked[1] || ""),
     `${label}, signed out: Delete on a kept site takes its screens with it, none left orphaned (${JSON.stringify(pr.p2)}; "${(asked[1] || "").split("\n")[0]}")`);
   await page.locator("#library .lib-close").click();
   await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Delta"); p.card.querySelector('[data-op="delete"]').click(); });
@@ -250,7 +250,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const offWhenWrong = await typed.locator("button.danger").isDisabled();
   await page.screenshot({ path: `/tmp/library-${label}-out-delete-project.png` });
   await typed.locator("input").fill(" fife FARMS ");
-  check(offWhenWrong && !(await typed.locator("button.danger").isDisabled()) && /with its 1 site and 1 screen\? This can't be undone\. Type the project's name/.test(await typed.textContent()),
+  check(offWhenWrong && !(await typed.locator("button.danger").isDisabled()) && /with its 1 site and 1 analysis\? This can't be undone\. Type the project's name/.test(await typed.textContent()),
     `${label}, signed out: a project with sites asks for its name; Delete stays off until it matches (case and spacing aside)`);
   await typed.locator("button.danger").click();
   await settle();
@@ -288,15 +288,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await openDrawer();
   await page.waitForSelector("#library .lib-site:has(strong:text-is('West')) .lib-screens", { timeout: 15000 });
   L = await lib();
-  check(L.where === "Kept in your account." && L.side.join() === "Farms:2,Not in a project:1,Archive:0" && [...L.sites].sort().join() === "North(open),West" && !L.side.some((x) => /Lothian|Alpha|Gamma/.test(x)),
+  check(L.where === "Saved in your account." && L.side.join() === "Farms:2,No project:1,Archive:0" && [...L.sites].sort().join() === "North(open),West" && !L.side.some((x) => /Lothian|Alpha|Gamma/.test(x)),
     `${label}, signed in: the drawer lists the account's projects, not the browser's (${L.side.join(" ")}; ${L.sites.join(", ")})`);
-  check(/2 screens, newest/.test(await site("West").locator(".lib-meta").first().textContent()), `${label}, signed in: a closed site's screens and newest date come from the account's list`);
+  check(/2 analyses, newest/.test(await site("West").locator(".lib-meta").first().textContent()), `${label}, signed in: a closed site's screens and newest date come from the account's list`);
   const tagOf = (view) => page.locator(`#library .lib-pick[data-view="${view}"] .tag`).textContent().catch(() => "");
   check((await tagOf("none")) === "new sites go here" && !(await tagOf(farms)), `${label}, signed in: until a project is picked, new sites go into "Not in a project"`);
   await page.screenshot({ path: `/tmp/library-${label}-in.png` });
   const body = (id) => JSON.parse(objects.get(sql.prepare("SELECT body_key FROM places WHERE id = ?").get(id).body_key));
   // Move South into Farms; rename West (closed); archive West's R1.
-  await pick("Not in a project");
+  await pick("No project");
   await site("South").locator(".lib-move").selectOption({ label: "Farms" });
   await settle();
   await pick("Farms");

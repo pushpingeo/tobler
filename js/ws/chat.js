@@ -460,7 +460,7 @@ export function showOffer(record) {
   const card = el("div", null, "msg analyst layer-offer");
   card.dataset.run = r.id;
   card.dataset.key = runKey(record);
-  card.append(el("p", `Bring in from the atlas, for ${r.id}?`));
+  card.append(el("p", `Add data from Tobler's catalogue to ${r.id}?`));
   const row = el("div", null, "picks");
   const go = (layers, words) => {
     if (W.busy) return;
@@ -472,11 +472,11 @@ export function showOffer(record) {
   };
   const button = (label, layers, words, cls = "chip") => { const b = el("button", label, cls); b.type = "button"; b.addEventListener("click", () => go(layers, words)); return b; };
   for (const x of open) {
-    const b = button(x.dataset.title, [x.id], `Bring in ${x.dataset.title}`);
+    const b = button(x.dataset.title, [x.id], `Add ${x.dataset.title}`);
     b.title = `${x.dataset.publisher || "Publisher not stated"} · ${x.dataset.licence_short} · for ${lowerLabel(x.label)}`;
     row.append(b);
   }
-  if (open.length > 1) row.append(button("All of them", ["all"], "Bring in all of them", "chip primary"));
+  if (open.length > 1) row.append(button("Add all", ["all"], "Add all of them", "chip primary"));
   row.append(button("No thanks", [], "No thanks, leave them out", "chip general"));
   card.append(row);
   offerCards.set(runKey(record), card);
@@ -507,10 +507,10 @@ export function paintAdded(entry) {
   const added = r.added || [];
   box.hidden = !added.length;
   if (!added.length) return;
-  box.querySelector("summary").textContent = `Brought in after the run (${added.length})`;
+  box.querySelector("summary").textContent = `Added after the analysis (${added.length})`;
   const ul = box.querySelector("ul");
   ul.replaceChildren(...added.map((a) => el("li", `${a.dataset} (${a.publisher || "publisher not stated"}; ${a.licence_class === "unknown" ? "licence not stated" : a.licence}; checked ${String(a.checked_at).slice(0, 10)}): ${a.not_checked ? `not checked (${a.not_checked})` : a.count ? `${a.count} within ${U.dist(a.within_km)}${a.nearest?.[0] ? `, nearest ${a.nearest[0].name} ${U.dist(a.nearest[0].distance_km)}` : ""}` : `none within ${U.dist(a.within_km)}`}. For ${lowerLabel(a.for)}.`)));
-  box.querySelector(".added-note").textContent = "Fetched after the run, at your request. The decision and flags above were made without these; a re-run includes them.";
+  box.querySelector(".added-note").textContent = "Added after the analysis, at your request. The decision and flags above were made without these; a re-run includes them.";
 }
 
 // The plan before a run (plan step 2, 1 Dec): one card that says the site, what's planned, and what will be checked and
@@ -558,7 +558,7 @@ export function showPlanCard(o) {
     const text = held.tool === "run_study" ? `Yes, run the ${String(o.study_label || "study").toLowerCase()} on ${p.name}.` : input.asset_type === "other" && !input.planned && o.planned?.ask ? pickMessage(p.name, null).text : `Yes, screen ${p.name}.`;
     send(text, text, { name: held.tool, input });
   });
-  if (o.tool === "screen_site" && !words.asks) btn("Change what's planned", "chip", () => askAssetType(p.name, `What's planned at ${p.name} instead? A pick runs the screen.`, { into: card }));
+  if (o.tool === "screen_site" && !words.asks) btn("Change what's planned", "chip", () => askAssetType(p.name, `What's planned at ${p.name} instead? A pick runs the screening.`, { into: card }));
   if (o.tool === "screen_site") btn("Change how far", "chip", () => { say.value = `Screen ${p.name}, looking out to `; grow(); say.focus(); say.setSelectionRange(say.value.length, say.value.length); });
   if (o.proposed) btn("Not the right place", "chip", () => { foldPlan(card, "not the right place"); p.status = "revising"; paintStatus(p); send(`${p.name} isn't quite right.`); });
   card.append(acts);
@@ -569,7 +569,7 @@ export function showPlanCard(o) {
   // main button (the cold UX review, 1 Dec; Rob: yes). With a guess, the guess stays the main button.
   if (words.asks) {
     if (o.planned?.ask !== "guess") acts.querySelector(".go").className = "chip general go";
-    const done = askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screen.`, { first: o.first || [], into: card, general: false });
+    const done = askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screening.`, { first: o.first || [], into: card, general: false });
     done.then(() => card.append(acts), () => {});
   }
   // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
@@ -617,7 +617,7 @@ export async function askAssetType(name, question, { first = [], into = null, ge
   const card = into || el("div", null, "msg analyst asset-pick");
   card.querySelector(".picks")?.remove(); card.querySelector(".pick-q")?.remove();
   card.classList.add("asset-pick"); // the plan card with the picks on it is the asset pick too
-  card.append(el("p", question || `What's planned at ${p.name}? It sets how far the screen looks.`, "pick-q"));
+  card.append(el("p", question || `What's planned at ${p.name}? It sets how far the screening looks.`, "pick-q"));
   const row = el("div", null, "picks");
   const go = (pick) => {
     if (W.busy) return;

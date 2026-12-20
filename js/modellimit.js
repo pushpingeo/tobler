@@ -26,26 +26,26 @@ export function modelLimit(status, body, { ownKey = false } = {}) {
       ? { code: "own_key_spend", retry: false, ...(until ? { until } : {}),
           message: `Your Anthropic key has reached its spending limit or has no credit left${when}. Check its billing in the Anthropic Console, or remove the key in Settings to use Tobler's own allowance.` }
       : { code: "spend_cap", retry: false, ...(until ? { until } : {}),
-          message: `Tobler's analyst has reached its spending limit${when}, so it can't take more requests for now.` };
+          message: `AI review isn't available right now: Tobler's AI has reached its spending limit${when}.` };
   }
   if (ownKey && (status === 401 || status === 403 || type === "authentication_error" || type === "permission_error")) {
     return { code: "own_key_bad", retry: false, message: "Anthropic didn't accept your key. Check it in Settings, or remove it to use Tobler's own allowance." };
   }
-  if (status === 429 || type === "rate_limit_error") return { code: "busy", retry: true, message: "The analyst has too many requests at once just now. Wait a minute and try again." };
+  if (status === 429 || type === "rate_limit_error") return { code: "busy", retry: true, message: "Tobler's AI has too many requests at once just now. Wait a minute and try again." };
   if (status === 529 || type === "overloaded_error") return { code: "busy", retry: true, message: "Anthropic's service is overloaded just now. Wait a minute and try again." };
   return null;
 }
 
 // What still works when the analyst can't be reached, for the reader in front of it.
 export const STILL_WORKS = {
-  page: "You can still draw and edit places and open earlier runs and their reports.",
+  page: "You can still draw sites and open earlier analyses and their reports.",
   mcp: "plan_screen, find_place, the map and earlier runs still work.",
 };
 
 // A model call that ran past CONFIG.modelTimeoutMs (cold-eyes review, 10 Dec). Coded so a screen ends as the checks
 // alone (js/ntrrun.js CAP_CODES) instead of hanging or losing them; elsewhere it's an ordinary error.
 export function modelTimeout(ms) {
-  const e = new Error(`The analyst didn't answer within ${Math.round(ms / 60000)} minutes, so it was stopped.`);
+  const e = new Error(`The AI didn't answer within ${Math.round(ms / 60000)} minutes, so it was stopped. Try again.`);
   e.code = "analyst_timeout";
   return e;
 }

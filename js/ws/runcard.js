@@ -189,7 +189,7 @@ export async function openHeld(entry) {
       activity("");
     } catch (e) {
       activity("");
-      note(`That screen didn't open from your account: ${e.message}. Try again in a moment.`);
+      note(`That analysis didn't open from your account: ${e.message}. Try again in a moment.`);
     } finally { entry.opening = null; }
   })();
   return entry.opening;
@@ -247,7 +247,7 @@ export function showRun(record, { interim = false } = {}) {
       a.hidden = !!r.study || !!r.budget || !f;
       const an = (t) => `${/^[aeiou]/i.test(t) ? "an" : "a"} ${t}`;
       if (f) a.querySelector("span").textContent = f.general ? `A general screen, as you asked (“${f.words}”).` : f.by === "words" ? `Screened as ${an(r.site.asset_label)}, from your words: “${f.words}”.` : `Screened as ${an(r.site.asset_label)}, as you picked.`;
-      a.querySelector("button").onclick = () => { const q = places.get(r.place_id); if (q && !W.busy) askAssetType(q.name, `Screen ${q.name} as something else? Picking one re-runs the screen.`); };
+      a.querySelector("button").onclick = () => { const q = places.get(r.place_id); if (q && !W.busy) askAssetType(q.name, `Screen ${q.name} as something else? Picking one re-runs the screening.`); };
     } }
   // A search area says so first: the site's outline wasn't found, so nothing on this card is "on site".
   if (r.site.role === "search_area") {
@@ -327,14 +327,14 @@ export function showRun(record, { interim = false } = {}) {
       // The link is made when the card is drawn, so copying happens inside the click: browsers (and the desktop
       // app's) refuse the clipboard once a click has turned into a wait (Rob, 20 Nov).
       const s = entry.shareReady || await entry.share;
-      if (s.tooLong) { shareNote.textContent = "This run is too big to share as a link. Use Report and save it as a PDF instead."; return; }
+      if (s.tooLong) { shareNote.textContent = "This analysis is too big to share as a link. Save the report as a PDF instead."; return; }
       // On tobler-web the run is stored and a short link copied (B5); elsewhere, or if that fails, the long link.
       const c = await copyRunLink(s.url, s.code, { record: entry.record });
       sessionLog.push({ at: new Date().toISOString(), share: r.id, place: r.place_id ?? null, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
       if (c.how === "shown") { showLinkToCopy(shareNote, c.link); return; }
       shareNote.textContent = c.stored
-        ? "Link copied. It opens this run's report. The run is kept on Tobler's server for 90 days, and anyone with the link can open it."
-        : `Link copied. It opens this run's report and holds the run itself, so nothing is stored online.${c.why === "secured" ? " (A run with data from a secured service is never stored.)" : ""}${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
+        ? "Link copied. It opens this analysis's report. The analysis is saved on Tobler's server for 90 days, and anyone with the link can open it."
+        : `Link copied. It opens this analysis's report and holds the analysis itself, so nothing is stored online.${c.why === "secured" ? " (An analysis with data from a secured service is never stored.)" : ""}${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
     } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
   });
   // Nothing on the early card shares, re-runs or reports a run that isn't finished.
@@ -410,7 +410,7 @@ async function rerun(entry) {
   const place = places.get(r.place_id);
   const btn = entry.card.querySelector('[data-op="rerun"]');
   if (!place || r.replaced_by || btn.disabled) return;
-  if (W.busy) { activity("The analyst is busy; re-run once it has answered."); return; }
+  if (W.busy) { activity("Tobler is still working; re-run when it's done."); return; }
   W.busy = true; btn.disabled = true; btn.textContent = "Re-running…";
   $("ask").classList.add("busy");
   const reply = el("div", null, "msg analyst");
@@ -427,7 +427,7 @@ async function rerun(entry) {
     const head = studyEntry ? await host.screening.study(studyEntry, place, { ...(r.inputs || {}), replaces: r.id }) : await host.screening.screen(input, place);
     // The same reply as any run, written from the record, with what changed from the run it replaces (25 Nov).
     const rec = runs.get(runKeyOf(place.id, head.run))?.record;
-    const text = rec ? runReply(rec) : `${head.run || "The re-run"} didn't return a run.`;
+    const text = rec ? runReply(rec) : `${head.run || "The re-run"} didn't return an analysis.`;
     const shown = rec ? runShown(rec) : text;
     if (shown) reply.replaceChildren(renderText(shown)); else reply.remove();
     turnLog.reply = text;
@@ -545,11 +545,11 @@ export function paintRun(entry) {
   // An area budget (the developable area): a table instead of flags, and no distance slider.
   card.classList.toggle("is-budget", !!r.budget);
   if (r.budget) { paintBudget(entry); list.replaceChildren(); }
-  else if (r.interim) list.replaceChildren(el("li", "The analyst is judging these checks now. Flags and what matters for this project will fill in here; every check below is measured already.", "flag note judging"));
-  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? (r.analyst_why ? `The analyst couldn't judge this screen: ${r.analyst_why} Every check's answer is below and on the map.` : "The analyst is switched off in Settings, so no flags were judged. Every check's answer is below and on the map.") : "No flags raised. See what still needs checking below.", "flag note"));
+  else if (r.interim) list.replaceChildren(el("li", "AI review is in progress. Flags and what matters for this project will fill in here; every check below is measured already.", "flag note judging"));
+  else if (!r.flags.length && !r.parse_error) list.replaceChildren(el("li", r.study ? "No contaminant linkages identified in the open records. See what a full desk study would add below." : r.analyst === "off" ? (r.analyst_why ? `AI review couldn't be done for this screening: ${r.analyst_why} Every check's answer is below and on the map.` : "AI review is off in Settings, so no flags were raised. Every check's answer is below and on the map.") : "No flags raised. See what still needs checking below.", "flag note"));
   // What a folded card keeps under its header: the headline, the budget's summary or the decision.
   { const fl = card.querySelector(".fold-line");
-    const line = r.interim ? "Checks read; the analyst is judging them." : r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineFor(r, { dist: U.dist }) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
+    const line = r.interim ? "Checks done; AI review in progress." : r.budget ? U.localise(r.summary || "") : isRelevanceRun(r) ? headlineFor(r, { dist: U.dist }) : r.decision ? `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.` : `${r.flags.length} flag${r.flags.length === 1 ? "" : "s"}.`;
     fl.textContent = line; fl.hidden = !line; }
   // The decision first (from the ESIA read, 20 Nov): what the screen suggests, in the analyst's words, and why.
   const dec = card.querySelector(".decision");
@@ -558,19 +558,19 @@ export function paintRun(entry) {
   // The early card's lead: what's known now, never "no flags raised" (nothing has been judged yet).
   if (r.interim) {
     dec.hidden = false;
-    dec.replaceChildren(document.createTextNode("Checks read; the analyst is judging them."));
-    dec.title = "Measured in code. The flags come from the analyst and arrive when it's done.";
+    dec.replaceChildren(document.createTextNode("Checks done; AI review in progress."));
+    dec.title = "Measured by Tobler. Flags follow when the AI review is done.";
   } else if (isRelevanceRun(r)) {
     dec.hidden = false;
     dec.replaceChildren(document.createTextNode(headlineFor(r, { dist: U.dist })),
       ...(r.decision ? [el("span", ` ${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}: ${r.decision.why}`, "changed")] : []));
-    dec.title = "Written in code from how each flag's evidence sits against the site. A screen, not a decision to build: see the disclaimer.";
+    dec.title = "Based on how far each flag's evidence is from the site. A desk screening, not a decision to build: see the disclaimer.";
   } else {
   dec.hidden = !r.decision;
   if (r.decision) {
     dec.replaceChildren(el("b", `${r.decision.value.charAt(0).toUpperCase()}${r.decision.value.slice(1)}.`), document.createTextNode(r.decision.why ? ` ${r.decision.why}` : ""),
       ...(r.decision.changed ? [el("span", ` Set by Tobler's rules, ${r.decision.changed}.`, "changed")] : []));
-    dec.title = "The analyst's overall reading of this screen. A screen, not a decision to build: see the disclaimer.";
+    dec.title = "The AI review's overall summary. A desk screening, not a decision to build: see the disclaimer.";
   }
   }
   // Distances in one line; the reasons open under it.

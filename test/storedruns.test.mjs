@@ -57,7 +57,7 @@ await test("a page reads its # first, else the stored run, and says plainly when
   assert.equal(asked, `https://asktobler.com/runs/${id}`);
   assert.equal(await linkedCode({ ...web, hash: "", search: "" }, { fetchFn }), null);
   await assert.rejects(linkedCode({ ...web, hash: "", search: "?run=short" }, { fetchFn }), /isn't complete/);
-  await assert.rejects(linkedCode({ ...web, hash: "", search: `?run=${"B".repeat(22)}` }, { fetchFn }), /expired or never existed\. Shared runs are kept for 90 days/);
+  await assert.rejects(linkedCode({ ...web, hash: "", search: `?run=${"B".repeat(22)}` }, { fetchFn }), /expired or never existed\. Shared analyses are saved for 90 days/);
   await assert.rejects(linkedCode({ ...web, hash: "", search: `?run=${id}` }, { fetchFn: async () => { throw new TypeError("Failed to fetch"); } }), /couldn't reach/);
 });
 

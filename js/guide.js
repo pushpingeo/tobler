@@ -5,7 +5,7 @@
 // Since 9 Dec the documentation (help/, asktobler.com/help/) explains how Tobler works; the guide only says where
 // things are. A section's `more` names the docs page that carries on from it (a file in help/nav.js; a test checks).
 export const GUIDE_DOCS = { file: "index.html", label: "Documentation" };
-export const GUIDE_INTRO = "Where things are, in brief. How Tobler works, what each screen checks and how to read a report are in the";
+export const GUIDE_INTRO = "Where things are, in brief. How Tobler works, what each analysis checks and how to read a report are in the";
 export const HELP_BASE = "asktobler.com/help/";
 
 export const GUIDE = [
@@ -17,11 +17,11 @@ export const GUIDE = [
     ],
   },
   {
-    id: "work", title: "How your work is kept", more: { file: "concepts.html", label: "How Tobler works" },
+    id: "work", title: "How your work is saved", more: { file: "concepts.html", label: "How Tobler works" },
     lines: [
-      "A project holds your sites, and each site holds the screens you've run on it. The site list under the header shows the sites on the map; All sites and projects, at its foot, has the rest.",
+      "A project holds your sites, and each site holds the analyses you've run on it. The site list under the header shows the sites on the map; All sites and projects, at its foot, has the rest.",
       "Each site, plan and result arrives as a card in the conversation. Tap a card's header to fold it away or open it again.",
-      "A results card is the record of that screen and doesn't change; edit the site or screen again and it's marked out of date.",
+      "A results card is the record of that analysis and doesn't change; edit the site or run it again and it's marked out of date.",
     ],
   },
   {
@@ -42,30 +42,30 @@ export const GUIDE = [
   {
     id: "results", title: "Read the results", more: { file: "flags.html", label: "How the flags work" },
     lines: [
-      "The run card shows the headline, then findings you can open, then what was checked and what wasn't.",
+      "The results card shows the headline, then findings you can open, then what was checked and what wasn't.",
       "The slider sets how far out findings are shown; the key on the map turns themes on and off.",
     ],
   },
   {
     id: "outputs", title: "Reports, data and sharing", more: { file: "outputs.html", label: "Report, briefing and data pack" },
     lines: [
-      "Open report on the run card: the full report, with Save as PDF, Map series and Download data.",
+      "Open report on the results card: the full report, with Save as PDF, Map series and Download data.",
       "Map, Report and Briefing at the top of the report move between the map, the report and a short briefing.",
-      "The link button on the run card copies a link anyone can open.",
+      "The link button on the results card copies a link anyone can open.",
     ],
   },
   {
     id: "more", title: "Other things to ask",
     lines: [
       "\"What's within 5 km?\", \"show substations near the site\", \"how far is the school from the site?\", \"how high is it?\"",
-      "\"Find data on flood zones here\": I'll look in the atlas of public map services and say what I found and on what licence.",
+      "\"Find data on flood zones here\": I'll look in Tobler's data catalogue of public map services and say what I found and on what licence.",
     ],
   },
   {
     id: "settings", title: "Projects and settings",
     lines: [
       "Signed out, projects are saved in this browser only. New project, Rename and Archive are in All sites and projects, from the site list.",
-      "The gear opens Settings: units, the site's colour, your own API key and whether conversations are saved.",
+      "The gear opens Settings: units, shape colour, licences, whether conversations are saved, and your own API key.",
     ],
   },
 ];

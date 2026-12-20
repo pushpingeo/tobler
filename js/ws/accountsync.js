@@ -55,7 +55,7 @@ export function fullRun(record) {
   if (!fetching.has(s.hash)) {
     fetching.set(s.hash, (async () => {
       const r = await api.getRun(s.place, s.hash);
-      if (r.status !== 200 || !r.body?.tobler_run) throw new Error(r.body?.error || `the screen didn't load (HTTP ${r.status})`);
+      if (r.status !== 200 || !r.body?.tobler_run) throw new Error(r.body?.error || `the analysis didn't load (error ${r.status})`);
       T.runSent(r.body, s.hash);
       return r.body;
     })().finally(() => fetching.delete(s.hash)));
@@ -197,7 +197,7 @@ async function syncOnce() {
     for (const rec of byPlace.get(p.id) || []) {
       // A slim screen is already in the account under its hash; it's never sent back (only the full record is kept).
       if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
-      if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `A screen of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
+      if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `An analysis of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
       const h = await T.saveRun(api, p.id, rec);
       if (!h) failed.add(p.id);
       if (h && !hashes.includes(h)) hashes.push(h);
@@ -218,7 +218,7 @@ async function syncOnce() {
   if (local.places.length || local.runs.length) {
     try {
       await updateProject(LOCAL, (cur) => mergeProject(cur, { pid: LOCAL, snaps: new Map(local.places.map((p) => [String(p.id), p])),
-        deleted: W.deleted, pageRuns: local.runs, name: "Kept in this browser while signed in" }));
+        deleted: W.deleted, pageRuns: local.runs, name: "Saved in this browser while signed in" }));
     } catch { /* no browser store: it lives in this page only */ }
   }
 }
@@ -269,7 +269,7 @@ export async function settled() { await syncAccount(); while (busy) await busy; 
 function handle(p, out) {
   if (out.saved || out.unchanged) return true;
   if (out.conflict) {
-    if (!out.already) note(`${p.name} was changed somewhere else (another tab, or through Claude or ChatGPT) since this page opened it. Your account keeps that version; changes to it here aren't saved. Reload to see the kept version.`);
+    if (!out.already) note(`${p.name} was changed somewhere else (another tab, or through Claude or ChatGPT) since this page opened it. Your account has that version; changes to it here aren't saved. Reload to see it.`);
     return false;
   }
   tellOnce(`refused:${p.id}`, `${p.name} couldn't be saved to your account: ${out.error}`);
@@ -301,7 +301,8 @@ export function syncAccount() {
 // A "no" is remembered per account on each project and not asked again; Settings → Account keeps a line with the
 // projects still in this browser and a button that asks again (Rob's points, 18 Dec ~08:00).
 let moveCard = null, moveWired = false;
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n, w, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
+const analyses = (n) => plural(n, "analysis", "analyses");
 
 function paintMoveLine(n) {
   const line = document.querySelector("#account .move-line");
@@ -338,13 +339,13 @@ export async function offerMove({ all = false } = {}) {
   const sites = sums.reduce((a, x) => a + x.sites, 0), screens = sums.reduce((a, x) => a + x.screens, 0);
   const card = el("div", null, "msg analyst move-offer");
   moveCard = card;
-  card.append(el("p", `This browser holds ${list.length === 1 ? "a project" : plural(list.length, "project")} from before you signed in (${plural(sites, "site")}${screens ? `, ${plural(screens, "screen")}` : ""}). Move ${list.length === 1 ? "it" : "them"} into your account? ${list.length === 1 ? "It" : "They"}'ll open from your account wherever you sign in. This browser keeps a marked copy and stops using it.`));
+  card.append(el("p", `This browser holds ${list.length === 1 ? "a project" : plural(list.length, "project")} from before you signed in (${plural(sites, "site")}${screens ? `, ${analyses(screens)}` : ""}). Move ${list.length === 1 ? "it" : "them"} into your account? ${list.length === 1 ? "It" : "They"}'ll open from your account wherever you sign in. This browser keeps a marked copy and stops using it.`));
   const box = el("div", null, "move-list");
   for (const x of sums) {
     const lab = el("label", null, "move-project");
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.dataset.project = x.id;
     const away = x.project_archived ? " (an archived project; it stays archived)" : x.archived ? ` (${x.archived} archived; ${x.archived === 1 ? "it stays" : "they stay"} archived)` : "";
-    lab.append(cb, el("span", `${x.name}: ${plural(x.sites, "site")}${x.screens ? `, ${plural(x.screens, "screen")}` : ""}${away}`));
+    lab.append(cb, el("span", `${x.name}: ${plural(x.sites, "site")}${x.screens ? `, ${analyses(x.screens)}` : ""}${away}`));
     box.append(lab);
     const plan = plans.get(x.id);
     if (plan?.clash) {
@@ -412,9 +413,9 @@ export async function offerMove({ all = false } = {}) {
     }
     finish();
     const parts = [];
-    if (moved.length) parts.push(`Moved ${plural(moved.length, "site")}${runsMoved ? ` and ${plural(runsMoved, "screen")}` : ""} into your account.`);
+    if (moved.length) parts.push(`Moved ${plural(moved.length, "site")}${runsMoved ? ` and ${analyses(runsMoved)}` : ""} into your account.`);
     for (const s of stayed) parts.push(`${s.name} stays in this browser (${s.why}).`);
-    if (runsStayed) parts.push(`${plural(runsStayed, "screen")} stayed in this browser.`);
+    if (runsStayed) parts.push(`${analyses(runsStayed)} stayed in this browser.`);
     if (failed) parts.push(`The move stopped: ${failed}. What moved is in your account; the rest stays here, and Settings → Account can try again.`);
     note(parts.join(" ") || "Nothing needed moving.");
     // Reload so the page shows what the account and this browser now hold (and step 5's sync, which rewrites LOCAL from
@@ -437,7 +438,7 @@ async function keepLocal({ places: ps, runs: rs }) {
   const have = new Set((cur?.places || []).map((p) => p.id));
   const runText = new Set((cur?.runs || []).map((r) => JSON.stringify(r)));
   const t = new Date().toISOString();
-  await saveProject({ id: LOCAL, name: "Kept in this browser while signed in", created_at: cur?.created_at || t, updated_at: t, counts: cur?.counts || {},
+  await saveProject({ id: LOCAL, name: "Saved in this browser while signed in", created_at: cur?.created_at || t, updated_at: t, counts: cur?.counts || {},
     places: [...(cur?.places || []), ...ps.filter((p) => !have.has(p.id)).map(({ moved_at, moved_to, ...p }) => p)],
     runs: [...(cur?.runs || []), ...rs.filter((r) => !runText.has(JSON.stringify(r)))] });
 }

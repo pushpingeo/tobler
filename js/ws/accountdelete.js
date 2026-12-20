@@ -15,11 +15,12 @@ import { haltSync } from "./accountsync.js";
 import { allProjects, saveProject, deleteProject, loadProject, newProjectId } from "../projectstore.js";
 import { LOCAL } from "../browsermove.js";
 import { note } from "./chat.js";
+import { openSettings } from "./sheet.js";
 
 const DONE_FLAG = "tobler-account-deleted";
 let dlg, wired = false, me = null;
 
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n, w, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
 const say = (t) => { $("account-delete-status").textContent = t; };
 
 /** The browser's side, once the server has deleted the account. Exported for the tests. */
@@ -41,7 +42,7 @@ export async function forgetAccountInBrowser(account, { clearLocal = false } = {
   if (local) {
     if (!clearLocal && (local.places?.length || local.runs?.length)) {
       const t = new Date().toISOString();
-      await saveProject({ ...local, id: newProjectId(), name: "Kept from your deleted account", created_at: local.created_at || t, updated_at: t });
+      await saveProject({ ...local, id: newProjectId(), name: "Saved from your deleted account", created_at: local.created_at || t, updated_at: t });
     }
     await deleteProject(LOCAL);
   }
@@ -61,7 +62,7 @@ async function open() {
     const r = await fetch("/account/summary", { credentials: "same-origin", cache: "no-store" });
     if (r.ok) {
       const s = await r.json();
-      dlg.querySelector(".del-counts").textContent = `Your ${plural(s.places, "site")} and their screens, kept in your account.`;
+      if (Number.isFinite(s.places)) dlg.querySelector(".del-counts").textContent = `Your ${plural(s.places, "site")} and their analyses, saved in your account.`;
       dlg.querySelector(".del-links").textContent = s.links
         ? `The ${plural(s.links, "share link")} you made while signed in.`
         : "The share links you made while signed in (none so far).";
@@ -75,7 +76,7 @@ async function open() {
   const line = dlg.querySelector(".local-line");
   line.hidden = !(n || m);
   line.querySelector("input").checked = false;
-  line.querySelector(".local-count").textContent = ` ${n ? plural(n, "site") : ""}${n && m ? " and " : ""}${m ? plural(m, "screen") : ""} kept only in this browser while you were signed in (from secured services). Unticked, ${n + m === 1 ? "it stays" : "they stay"} here as an ordinary project you can open signed out.`;
+  line.querySelector(".local-count").textContent = ` ${n ? plural(n, "site") : ""}${n && m ? " and " : ""}${m ? plural(m, "analysis", "analyses") : ""} saved only in this browser while you were signed in (from secured services). Unticked, ${n + m === 1 ? "it stays" : "they stay"} here as an ordinary project you can open signed out.`;
   input.focus();
 }
 
@@ -91,7 +92,7 @@ async function go() {
     out = await r.json().catch(() => null);
   } catch { /* below */ }
   if (status !== 200 || !out?.deleted) {
-    say(out?.error || "Tobler's server didn't answer, so nothing was deleted. Try again.");
+    say(out?.error || "Couldn't reach Tobler, so nothing was deleted. Try again.");
     btn.disabled = false;
     return;
   }
@@ -108,7 +109,7 @@ export function initAccountDelete() {
   let done = null;
   try { done = sessionStorage.getItem(DONE_FLAG); sessionStorage.removeItem(DONE_FLAG); } catch { /* none */ }
   // After the page has asked who's signed in, so the line lands below anything the page puts up first.
-  if (done) accountState().then(() => note(`Your account was deleted: its sites, screens, keys and the share links it made. ${done === "logs" ? "Its session logs follow within days. " : ""}You're signed out; Tobler works as before, keeping sites in this browser.`));
+  if (done) accountState().then(() => note(`Your account was deleted. ${done === "logs" ? "Its session logs follow within a few days. " : ""}You're signed out, and Tobler saves sites in this browser again.`));
   if (!dlg || wired) return;
   wired = true;
   document.querySelector('#account [data-op="account-delete"]')?.addEventListener("click", open);
@@ -117,4 +118,9 @@ export function initAccountDelete() {
   input.addEventListener("input", () => { btn.disabled = input.value.trim().toLowerCase() !== me?.email.toLowerCase(); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!btn.disabled) go(); } });
   btn.addEventListener("click", go);
+  // Keeping the account goes back to where it was asked: Settings, Privacy and account, at Delete account.
+  dlg.addEventListener("close", () => {
+    if (/Deleted/.test($("account-delete-status")?.textContent || "")) return;
+    openSettings("privacy", '[data-op="account-delete"]');
+  });
 }

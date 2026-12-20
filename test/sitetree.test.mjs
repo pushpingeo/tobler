@@ -5,7 +5,7 @@ let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log(`ok ${name}`); };
 test("the strip counts sites and screens", () => {
   assert.equal(treeSummary([{ runs: [] }]), "1 site");
-  assert.equal(treeSummary([{ runs: [{}, {}] }, { runs: [{}] }]), "2 sites · 3 screens");
+  assert.equal(treeSummary([{ runs: [{}, {}] }, { runs: [{}] }]), "2 sites · 3 analyses");
 });
 test("a current run says its flags and decision", () => {
   assert.deepEqual(runLine({ id: "R2", time: "14:05", flags: 2, decision: "proceed with conditions" }), { id: "R2", time: "14:05", state: "2 flags · Proceed with conditions", stale: false });

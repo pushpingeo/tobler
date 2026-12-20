@@ -171,7 +171,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Ask first (Rob, 24 Nov): the page opens empty with the offer to resume, and restores on Resume.
   await page.waitForSelector(".resume [data-op='resume']", { timeout: 30000 }).catch(() => {});
   const offer = await page.evaluate(() => ({ text: document.querySelector(".resume p")?.textContent || "", cards: document.querySelectorAll(".run").length, places: window.__ws?.places.size }));
-  check(/^Pick up where you left off\? .*1 site, 2 screens/.test(offer.text) && offer.cards === 0 && offer.places === 0, `${label}: on reload the page asks before restoring (${offer.text}; ${offer.cards} cards)`);
+  check(/^Pick up where you left off\? .*1 site, 2 analyses/.test(offer.text) && offer.cards === 0 && offer.places === 0, `${label}: on reload the page asks before restoring (${offer.text}; ${offer.cards} cards)`);
   if (label === "phone") await page.screenshot({ path: `/tmp/outofdate-${label}-resume-offer.png` });
   await page.click(".resume [data-op='resume']");
   await page.waitForFunction(() => window.__ws?.draw && document.querySelectorAll(".run").length === 2, null, { timeout: 30000 }).catch(() => {});
@@ -179,7 +179,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tree();
   const back = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".run")].map((c) => c.dataset.run), note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).find((x) => /Picked up/.test(x)) || "",
     place: [...window.__ws.places.values()].map((p) => `${p.name}|${p.status}|${p.edits.length}`)[0] || "" }));
-  check(back.cards.join() === "R1,R2" && t.count === "1 open" && t.runs.length === 1 && /^R2\|/.test(t.runs[0] || "") && /^Picked up where you left off: 1 site and 2 screens/.test(back.note) && /^Area 1\|/.test(back.place),
+  check(back.cards.join() === "R1,R2" && t.count === "1 open" && t.runs.length === 1 && /^R2\|/.test(t.runs[0] || "") && /^Picked up where you left off: 1 site and 2 analyses/.test(back.note) && /^Area 1\|/.test(back.place),
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.

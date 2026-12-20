@@ -137,7 +137,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.reload();
   await ready();
   await page.waitForSelector(".resume [data-op='resume']", { timeout: 20000 });
-  check(/Pick up where you left off\? Alpha: 1 site, 1 screen/.test(await page.locator(".resume p").textContent()), `${label}, signed out: the resume card offers the working set, not the whole project (${await page.locator(".resume p").textContent()})`);
+  check(/Pick up where you left off\? Alpha: 1 site, 1 analysis/.test(await page.locator(".resume p").textContent()), `${label}, signed out: the resume card offers the working set, not the whole project (${await page.locator(".resume p").textContent()})`);
   await page.click(".resume [data-op='resume']");
   await ready(1);
   let s = await state();
@@ -158,8 +158,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(600);
   s = await state();
   h = await head();
-  check(h.project === "Not in a project" && /\+1 project/.test(await page.locator("#sitetree .sw-extra").textContent().catch(() => "")) && h.sub === "Gamma · 2 open",
-    `${label}, signed out: with Gamma (an unnamed browser project) in focus beside Alpha, "Not in a project +1 project" ("${h.project}" / "${h.sub}")`);
+  check(h.project === "No project" && /\+1 project/.test(await page.locator("#sitetree .sw-extra").textContent().catch(() => "")) && h.sub === "Gamma · 2 open",
+    `${label}, signed out: with Gamma (an unnamed browser project) in focus beside Alpha, "No project +1 project" ("${h.project}" / "${h.sub}")`);
   check(s.open.join() === "Alpha,Gamma" && s.cards.filter((x) => x === "R1").length === 2 && !navs.length && s.ids?.[0] === C,
     `${label}, signed out: Open brings Gamma in with its own R1 beside Alpha's, no reload, first in the set (${s.cards.join()}; ${JSON.stringify(s.ids?.map((x) => x.slice(-1)))})`);
   check(await page.evaluate(() => [...window.__ws.runs.keys()].length) === 2, `${label}, signed out: two screens called R1 on the page, kept apart (two run keys)`);
@@ -180,7 +180,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   pr = await projects();
   check(s.open.join() === "Delta,Gamma" && !s.ids.includes(A) && s.cards.join() === "R1" && pr.p1.places.includes("Alpha") && pr.p1.runs.length === 1,
     `${label}, signed out: Put away takes Alpha and its screen off the page; its project still holds both (${s.open.join()}; ${JSON.stringify(pr.p1)})`);
-  check(await page.evaluate(() => /Put away Alpha\. It's kept in this browser/.test(document.querySelector("#conversation").textContent)), `${label}, signed out: a short note says it's kept and how to open it`);
+  check(await page.evaluate(() => /Closed Alpha\. It's saved in this browser/.test(document.querySelector("#conversation").textContent)), `${label}, signed out: a short note says it's kept and how to open it`);
   check(await page.evaluate(() => window.__ws.host.screening.runs?.size ?? [...window.__ws.runs.keys()].length) === 1, `${label}, signed out: the session holds only the open site's screen`);
 
   // Above three: the page asks, and puts nothing away by itself.
@@ -188,7 +188,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   s = await state();
   const nudge = await page.locator(".ws-nudge").last().textContent().catch(() => "");
-  check(s.open.length === 4 && /4 sites are open\. Put away (Gamma|Delta)/.test(nudge), `${label}, signed out: with four open, the page asks about the oldest (${nudge.slice(0, 70)})`);
+  check(s.open.length === 4 && /4 sites are open\. Close (Gamma|Delta)/.test(nudge), `${label}, signed out: with four open, the page asks about the oldest (${nudge.slice(0, 70)})`);
   await page.locator(".ws-nudge [data-op='nudge-keep']").last().click();
   await page.waitForTimeout(400);
   check((await state()).open.length === 4 && !(await page.locator(".ws-nudge").count()), `${label}, signed out: "Keep them all open" keeps all four (no hard cap)`);

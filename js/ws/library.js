@@ -143,7 +143,7 @@ async function editSnap(pid, id, change) {
     const places = (rec.places || []).map((s) => { if (String(s.id) !== String(id)) return s; found = true; return change({ ...s }) || s; });
     return found ? { ...rec, places, updated_at: now() } : null;
   });
-  return found ? done("") : no("That site isn't kept in this browser any more.");
+  return found ? done("") : no("That site isn't saved in this browser any more.");
 }
 const recOf = (id) => home.get(id) || home.get(String(id)) || recs.find((r) => (r.places || []).some((s) => String(s.id) === String(id)))?.id || null;
 const busyNo = () => no("Tobler is still working; try again once it has answered.");
@@ -158,7 +158,7 @@ export async function openAll(ids = []) {
   let n = 0;
   for (const id of ids) if (await openSite(id)) n++;
   if (!ids.length) return done("");
-  return n === ids.length ? done("") : no(n ? `Opened ${n} of ${ids.length}; the rest stay kept. Try again in a moment.` : "Nothing opened just now. Try again in a moment.");
+  return n === ids.length ? done("") : no(n ? `Opened ${n} of ${ids.length}; the rest stay saved. Try again in a moment.` : "Nothing opened just now. Try again in a moment.");
 }
 export async function putAway(id) { return (await putAwaySite(id)) ? done("") : no(""); }
 
@@ -184,7 +184,7 @@ export async function moveTo(site, pid) {
   if (!pid || pid === NONE) return no("Without an account every site is in a project.");
   const from = recOf(site.id);
   const target = recs.find((r) => r.id === pid);
-  if (!target) return no("That project isn't kept in this browser any more.");
+  if (!target) return no("That project isn't saved in this browser any more.");
   // The 5 x 5 cap (H28): the project it goes to needs room.
   const c = capFor({ accounts: accountsHere(), signedIn: false, held: recs, projectId: pid, sites: projectSites(target), adding: 1 });
   if (c) return no(capWords(c));
@@ -210,7 +210,7 @@ export async function archiveSite(site, on = true) {
   if (!on && p) { delete p.archived_at; saveSoon(); return done(`Restored ${site.name}.`); }
   const change = (b) => { if (on) return b.archived_at ? null : { ...b, archived_at: t }; if (!b.archived_at) return null; const { archived_at, ...rest } = b; return rest; };
   const r = inAccount() ? await editBody(site.id, change) : await editSnap(recOf(site.id), site.id, change);
-  return r.ok ? done(on ? `Archived ${site.name}.` : `Restored ${site.name}. It's kept, not open; Open puts it on the map.`) : r;
+  return r.ok ? done(on ? `Archived ${site.name}.` : `Restored ${site.name}. Open it to put it on the map.`) : r;
 }
 
 /** Archive (or restore) one screen of a site, by its hash. An open site's screen leaves the page (its number stays
@@ -261,7 +261,7 @@ export async function deleteSite(site) {
   let out = null;
   const pid = recOf(site.id);
   if (pid) await updateProject(pid, (rec) => (!rec || movedOut(rec) ? null : (out = dropSite(rec, site.id, now()))));
-  return out ? done(`Deleted ${site.name} from this browser.`) : no("That site isn't kept in this browser any more.");
+  return out ? done(`Deleted ${site.name} from this browser.`) : no("That site isn't saved in this browser any more.");
 }
 
 // ---- projects -------------------------------------------------------------------------------------------------------
@@ -339,7 +339,7 @@ export async function deleteProject(id, { name = "the project" } = {}) {
     W.projects = (W.projects || []).filter((p) => p.id !== id);
     return done(`Deleted ${name} and its ${r.body.places} site${r.body.places === 1 ? "" : "s"}.`);
   }
-  if (!recs.some((r) => r.id === id)) return no("That project isn't kept in this browser any more.");
+  if (!recs.some((r) => r.id === id)) return no("That project isn't saved in this browser any more.");
   markProjectDeleted(id); // before the record goes: a tab still holding one of its sites can't write it back
   if (project.id === id) setActiveProject(null);
   for (const [sid, pid] of home) if (pid === id) home.delete(sid);

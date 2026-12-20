@@ -52,7 +52,7 @@ export async function loadIndustry(stored) {
   W.industries = core.industries;
   W.profile = core.profile;
   // A skill that didn't load is lost alone (js/core.js loadProfile): say which, so a missing study isn't a mystery.
-  if (core.skills_failed?.length) note(`Part of the analyst's method didn't load (${core.skills_failed.map((f) => f.skill.replace(/-/g, " ")).join(", ")}); the rest works. Reload the page to try again.`);
+  if (core.skills_failed?.length) note(`Part of Tobler's method didn't load (${core.skills_failed.map((f) => f.skill.replace(/-/g, " ")).join(", ")}); the rest works. Reload the page to try again.`);
   const chip = document.querySelector(".chip[data-screen]");
   if (chip && W.profile.wording?.screen_chip) chip.textContent = W.profile.wording.screen_chip;
   paintExamples();
@@ -208,5 +208,5 @@ export function initHost() {
   Promise.all([
     loadCore(read, { data: core, withProfile: false }),
     loadIndustry(store.get("industry")),
-  ]).catch((e) => note(`Something the analyst needs didn't load: ${e.message}`));
+  ]).catch((e) => note(`Something Tobler needs didn't load (${e.message}). Reload the page.`));
 }

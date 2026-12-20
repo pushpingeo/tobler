@@ -26,7 +26,7 @@ export function offerReading(doc, { noMap = false } = {}) {
     $("conversation").append(card); showCard(card); return;
   }
   card.append(el("p", `${doc.name}: ${doc.pages} pages${noMap ? ", with no map in it that Tobler can place (a GeoPDF exported from GIS has one)" : ""}. Shall I read it for the site and what's proposed?`, "question"));
-  card.append(el("p", `Its text (about ${send0.chars > 0 ? D.tokensFor(send0.chars).toLocaleString("en-GB") : "a few"} tokens${send0.skipped ? `; pages 1 to ${send0.last}, as the rest won't fit in one reading` : ""}) goes once to the analyst, through Tobler's server, to Anthropic. The file itself stays here, and nothing of the text is kept: only what's read from it.`, "quiet"));
+  card.append(el("p", `Its text${send0.skipped ? ` (pages 1 to ${send0.last}, as the rest won't fit in one reading)` : ""} is sent once to Anthropic's AI through Tobler's server. The file stays here. Only what's read from it (the site, what's planned) is saved with the site.`, "quiet"));
   const row = el("div", null, "row");
   const go = el("button", "Read it", "primary"); go.type = "button";
   const no = el("button", "Not now"); no.type = "button";
@@ -73,7 +73,7 @@ function showReading(doc, sent, r) {
   list("What it says it will assess", d.assessments, (a) => `${a.topic}${a.study_area ? `: ${a.study_area}` : ""}${pageWord(a.page)}`);
   list("Places it names", d.named_features, (f) => `${f.name}${f.said ? `: ${f.said}` : ""}${pageWord(f.page)}`);
   list("Scoped out", d.scoped_out, (s) => `${s.topic}${pageWord(s.page)}`);
-  card.append(el("p", `Read by the analyst with Tobler's ${r.skill.replace("@", " method, version ")}. Figures are as the document prints them; Tobler measures the site itself.`, "quiet"));
+  card.append(el("p", `Read with Tobler's ${r.skill.replace("@", " method, version ")}. Figures are as the document prints them; Tobler measures the site itself.`, "quiet"));
   if (pts.length && crs.code) {
     card.append(el("p", `Make the site from the ${pts.length} ${p.unit_word || "points"}, this far round each:`, "question"));
     const btns = el("div", null, "row");

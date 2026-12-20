@@ -62,7 +62,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(c.n === 1 && c.open.join() === "outputs", `${label}: "where do I download the data?" shows the guide at Reports, data and sharing (${c.open})`);
   const toolResult = sent[1]?.messages?.at(-1)?.content?.find?.((x) => x.type === "tool_result");
   const resultText = typeof toolResult?.content === "string" ? toolResult.content : JSON.stringify(toolResult?.content || "");
-  check(/Download data/.test(resultText) && /How your work is kept/.test(resultText) && /guide card is on screen/.test(resultText) && /asktobler\.com\/help\/outputs\.html/.test(resultText), "the analyst is given the guide's text with the card");
+  check(/Download data/.test(resultText) && /How your work is saved/.test(resultText) && /guide card is on screen/.test(resultText) && /asktobler\.com\/help\/outputs\.html/.test(resultText), "the analyst is given the guide's text with the card");
   await page.waitForTimeout(900);
   const seen = await page.evaluate(() => { const d = document.querySelector('.guide-card details[open]').getBoundingClientRect(), v = document.getElementById("conversation").getBoundingClientRect(); return d.top < v.bottom && d.bottom > v.top; });
   check(seen, `${label}: the opened section is in view in the conversation`);

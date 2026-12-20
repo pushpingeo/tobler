@@ -34,7 +34,7 @@ export async function openServicePanel(svc) {
   const S = { svc, state, info: null, layer: null, picked: new Map(), buffer: null, map: null, shown: null };
   svcOpen = S;
   panel.hidden = false;
-  svcEl(".svc-title").textContent = `${svc.host} · ${svc.url.split("/rest/services/")[1] || svc.url}${svc.token ? " (the token in the address is used here, not kept)" : ""}`;
+  svcEl(".svc-title").textContent = `${svc.host} · ${svc.url.split("/rest/services/")[1] || svc.url}${svc.token ? " (the token in the address is used here, not saved)" : ""}`;
   svcEl(".svc-signin").hidden = true; svcEl(".svc-layers").hidden = true; svcEl(".svc-picked").hidden = true;
   svcEl('[data-op="svc-use"]').disabled = true;
   const status = (t) => { svcEl(".svc-status").textContent = t; };
@@ -128,8 +128,8 @@ async function paintServicePicks(S) {
   svcEl(".svc-buffer").hidden = !thin;
   svcEl(".svc-buffer").querySelectorAll("[data-b]").forEach((b) => b.classList.toggle("on", +b.dataset.b === S.buffer));
   svcEl('[data-op="svc-use"]').disabled = !picks.length || (thin && !S.buffer);
-  svcEl('[data-op="svc-use"]').textContent = picks.length > 1 ? `Bring in ${picks.length} features as the site` : "Bring in as the site";
-  svcEl(".svc-status").textContent = picks.length ? "Click more to add them, or bring them in." : "Click a feature to pick it.";
+  svcEl('[data-op="svc-use"]').textContent = picks.length > 1 ? `Use ${picks.length} features as the site` : "Use as the site";
+  svcEl(".svc-status").textContent = picks.length ? "Click more to add them, or use them as the site." : "Click a feature to pick it.";
   // Drawn from the server's WGS84 copy: for the highlight only.
   try {
     const shown = picks.length ? await SV.featuresWgs84(S.svc, S.layer, picks.map((p) => p.id), S.state) : [];
@@ -189,7 +189,7 @@ async function useServicePicks() {
   if (!picks.length) return;
   const btn = svcEl('[data-op="svc-use"]');
   btn.disabled = true;
-  svcEl(".svc-status").textContent = "Bringing it in…";
+  svcEl(".svc-status").textContent = "Making the site…";
   const meta = { url: S.svc.url, host: S.svc.host, kind: S.svc.kind, layer: S.layer.name, layerId: S.layer.id, ids: picks.map((p) => p.id), at: new Date().toISOString(),
     wkid: picks[0].wkid || S.layer.wkid || null, secured: !!S.state.secured, licence: "unknown", ...(S.state.proxy ? { via: "Tobler's server, because the service doesn't let web pages read it" } : {}) };
   // The service's own coordinates through the file pipeline; if Tobler can't convert them, the server's WGS84 copy.
@@ -201,7 +201,7 @@ async function useServicePicks() {
       const w = await SV.featuresWgs84(S.svc, S.layer, meta.ids, S.state);
       file = await readFiles([SV.asFile(S.layer, w.map((f) => ({ attributes: f.attributes, geojson: f.geometry })), 4326, S.layer.name)], {});
       meta.serverConverted = true;
-    } catch (e) { svcEl(".svc-status").textContent = `It couldn't be brought in: ${e.message}`; btn.disabled = false; return; }
+    } catch (e) { svcEl(".svc-status").textContent = `That couldn't be used: ${e.message}`; btn.disabled = false; return; }
   }
   file.name = `${S.layer.name} (from the service)`;
   for (const f of file.features) f.label = f.props?._label || f.label;
@@ -216,7 +216,7 @@ async function useServicePicks() {
   const made = built.map((b) => host.addPlace({ ...b, origin: SV.serviceOrigin(b.origin, meta), status: "accepted" }));
   const p = made[0];
   const reply = el("div", null, "msg analyst");
-  reply.append(el("p", `Site set from ${meta.secured ? "your organisation's service" : S.svc.host}, layer ${meta.layer}: ${p.name} (${/Polygon/.test(p.feature.geometry.type) ? U.area(M.areaKm2(p.feature)) : "a point"}${picks.length > 1 ? `, ${picks.length} features joined` : ""}${p.origin.buffer_m ? `, ${p.origin.buffer_m} m round ${picks.length > 1 ? "them" : "it"}` : ""}). Coordinates: ${p.origin.crs?.how || "as given"}${meta.serverConverted ? "; converted to WGS 84 by the service itself, because Tobler couldn't convert its own coordinates: check the outline against the map" : ""}. The service isn't kept. Ask me to screen it when you're ready.`));
+  reply.append(el("p", `Site set from ${meta.secured ? "your organisation's service" : S.svc.host}, layer ${meta.layer}: ${p.name} (${/Polygon/.test(p.feature.geometry.type) ? U.area(M.areaKm2(p.feature)) : "a point"}${picks.length > 1 ? `, ${picks.length} features joined` : ""}${p.origin.buffer_m ? `, ${p.origin.buffer_m} m round ${picks.length > 1 ? "them" : "it"}` : ""}). Coordinates: ${p.origin.crs?.how || "as given"}${meta.serverConverted ? "; converted to WGS 84 by the service itself, because Tobler couldn't convert its own coordinates: check the outline against the map" : ""}. The service isn't saved. Ask me to screen it when you're ready.`));
   $("conversation").append(reply);
   expandSheet();
   reply.scrollIntoView({ block: "end", behavior: "smooth" });

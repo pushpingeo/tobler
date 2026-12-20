@@ -64,7 +64,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   r = await open(viewport);
   await r.page.evaluate(() => document.getElementById("gear").click());
   const box = r.page.locator('#settings input[name="openfreemap"]');
-  await r.page.evaluate(() => { document.querySelector("#settings details.advanced").open = true; });
+  await r.page.click('#settings [data-tab="advanced"]'); // the choice is on Settings' Advanced tab (20 Dec)
   check(!(await box.isChecked()), `${label}: the OpenFreeMap choice starts off`);
   await box.check();
   const savedNow = await r.page.evaluate(() => localStorage.getItem("tobler.basemap"));

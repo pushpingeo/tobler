@@ -180,7 +180,7 @@ function paintOrigin(p, card = p.card) {
     body.append(el("p", `Features: ${o.features.map((f) => f.label).join(", ")}${o.buffer_m ? `, ${o.buffer_m} m wide` : ""}.`));
     body.append(el("p", `Coordinates: ${o.crs?.how || "as given"}.`, o.crs?.warning || o.crs?.guessed ? "warn" : "quiet"));
     if (o.steps?.length) body.append(el("p", `Built: ${o.steps.join(", then ")}.`, "quiet"));
-    body.append(el("p", "Read in your browser; the file wasn't uploaded or kept.", "quiet"));
+    body.append(el("p", "Read in your browser; the file wasn't uploaded or saved.", "quiet"));
     return;
   }
   if (o?.method === "service") {
@@ -192,7 +192,7 @@ function paintOrigin(p, card = p.card) {
     if (sv.read_through) body.append(el("p", `Read through ${sv.read_through}.`, "quiet"));
     body.append(el("p", `Source: ${sv.host}, layer ${sv.layer}${sv.feature_ids?.length ? `, feature ${sv.feature_ids.length > 1 ? "ids" : "id"} ${sv.feature_ids.join(", ")}` : ""}; fetched ${String(sv.retrieved_at || "").slice(0, 16).replace("T", " ")}. Licence: ${sv.licence}.`, "quiet"));
     if (o.steps?.length) body.append(el("p", `Built: ${o.steps.join(", then ")}.`, "quiet"));
-    body.append(el("p", "The outline was copied into this project; the service isn't kept or asked again.", "quiet"));
+    body.append(el("p", "The outline was saved in this project; the service isn't saved or asked again.", "quiet"));
     return;
   }
   if (o?.method !== "words") { box.remove(); return; }
@@ -234,7 +234,7 @@ export async function refreshCard(p) {
     const [lon, lat] = d.centroid;
     const role = placeRole(p.origin || {}, p.feature.geometry);
     const rows = [
-      role.role === "search_area" && ["What it is", `A search area (${role.why}), standing in for an outline that wasn't found. A screen of it says how much of it each finding covers, not "on site". If you have the real outline, draw it.`],
+      role.role === "search_area" && ["What it is", `A search area (${role.why}), used because no outline was found. Results say how much of it each finding covers, not "on site". Draw the real outline if you have it.`],
       [p.kind === "Point" ? "Location" : "Centre", `${lat.toFixed(4)}, ${lon.toFixed(4)}`],
       d.area_km2 != null && ["Area", U.area(d.area_km2)],
       d.perimeter_km != null && ["Perimeter", U.dist(d.perimeter_km)],

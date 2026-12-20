@@ -95,15 +95,15 @@ export function withScreen(away = [], hash, archived) {
 
 /** What the drawer's top line says about where things are kept. */
 export function whereKept({ account = false, projects = 0, cap = null } = {}) {
-  if (account) return "Kept in your account.";
+  if (account) return "Saved in your account.";
   const c = cap || { projects: 5, sites: 5 };
-  return `Kept in this browser only: ${projects} of ${c.projects} projects, up to ${c.sites} sites each (archived ones count). Sign in to keep more.`;
+  return `Saved in this browser only: ${projects} of ${c.projects} projects, up to ${c.sites} sites each (archived ones count). Sign in to save more.`;
 }
 
 /** One site's meta line: size, screens (count and newest date), and whether it's open. */
 export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "")) {
   const n = s.screens ?? 0;
-  const screens = n ? `${n} screen${n === 1 ? "" : "s"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "Not screened yet";
+  const screens = n ? `${n} ${n === 1 ? "analysis" : "analyses"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "No analyses yet";
   return [s.size || "", screens].filter(Boolean).join(" · ");
 }
 
@@ -116,7 +116,7 @@ export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString([],
  *  { error }. Screens without a site id can't follow (they stay). */
 export function moveSite(from, to, id, now = new Date().toISOString()) {
   const sid = String(id);
-  if (!from || !to) return { error: "That project isn't kept in this browser any more." };
+  if (!from || !to) return { error: "That project isn't saved in this browser any more." };
   if (String(from.id) === String(to.id)) return { error: "It's in that project already." };
   const snap = (from.places || []).find((p) => String(p.id) === sid);
   if (!snap) return { error: "That site isn't in the project any more." };
@@ -135,20 +135,20 @@ export function moveSite(from, to, id, now = new Date().toISOString()) {
 }
 
 // ---- deleting (20 Dec; design: the claude.ai project's claude/delete-design-2026-12-20.md; Rob's cards) ------------
-const many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 /** What can't be called back, said in every delete confirm (the architect's review: long links, session logs). */
 export function deleteNote({ account = false } = {}) {
   return account
-    ? "Share links made from its screens while you were signed in stop working. Long links, and links made while signed out, can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days."
+    ? "Share links made from its analyses while you were signed in stop working. Long links, and links made while signed out, can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days."
     : "Links already shared can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days.";
 }
 /** A site's plain confirm (Rob's card: plain for a site, naming its screens). */
 export function deleteSiteWords({ name, screens = 0, account = false }) {
-  return `Delete ${name || "this site"}${screens ? ` and its ${many(screens, "screen")}` : ""} from ${account ? "your account" : "this browser"}? This can't be undone.\n\n${deleteNote({ account })}`;
+  return `Delete ${name || "this site"}${screens ? ` and its ${many(screens, "analysis", "analyses")}` : ""} from ${account ? "your account" : "this browser"}? This can't be undone.\n\n${deleteNote({ account })}`;
 }
 /** A project's confirm: the words, and whether its name must be typed (Rob's card: when it holds sites). */
 export function deleteProjectWords({ name, sites = 0, screens = 0, account = false }) {
-  const what = sites ? `, with its ${many(sites, "site")}${screens ? ` and ${many(screens, "screen")}` : ""}` : "";
+  const what = sites ? `, with its ${many(sites, "site")}${screens ? ` and ${many(screens, "analysis", "analyses")}` : ""}` : "";
   return { typed: sites > 0, words: `Delete ${name} from ${account ? "your account" : "this browser"}${what}? This can't be undone.${sites ? " Type the project's name to confirm." : ""}`, note: deleteNote({ account }) };
 }
 /** Does what was typed match the project's name? Case and spacing ignored. */

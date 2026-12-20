@@ -69,12 +69,12 @@ const turn = async (text) => {
 queue.push(msg([use("t1", "remove_place", { place: "Ben Nevis", reason: "a duplicate of mine" }), use("t2", "remove_place", { place: "Ben Nevis SAC", reason: "tidying" })], "tool_use"), msg([{ type: "text", text: "Removed my duplicate." }]));
 await turn("Thanks, that looks right.");
 let state = await page.evaluate(() => ({ names: window.__ws.host.places().map((p) => p.name), gone: [...document.querySelectorAll(".gone .summary")].map((e) => e.textContent) }));
-check(!state.names.includes("Ben Nevis") && state.gone.some((t) => /Removed by the analyst: a duplicate of mine/.test(t)), `its own proposal is removed and its card says so (${JSON.stringify(state)})`);
+check(!state.names.includes("Ben Nevis") && state.gone.some((t) => /Removed by Tobler: a duplicate of mine/.test(t)), `its own proposal is removed and its card says so (${JSON.stringify(state)})`);
 check(state.names.includes("Ben Nevis SAC"), "an accepted place stays when the person didn't ask");
 // A deleted shape's card folds to one line (Rob, 14 Dec, R18): its name and why, nothing else.
 const gone = await page.evaluate(() => { const c = document.querySelector(".shape.gone"); const r = c?.getBoundingClientRect();
   return c && { h: Math.round(r.height), shown: [...c.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.tagName.toLowerCase()), title: c.title }; });
-check(gone && gone.h <= 44 && gone.shown.join() === "header,p" && /Ben Nevis: Removed by the analyst/.test(gone.title), `a deleted shape's card is one line (${JSON.stringify(gone)})`);
+check(gone && gone.h <= 44 && gone.shown.join() === "header,p" && /Ben Nevis: Removed by Tobler/.test(gone.title), `a deleted shape's card is one line (${JSON.stringify(gone)})`);
 if (process.env.SHOTS) {
   await page.evaluate(() => document.querySelector(".shape.gone").scrollIntoView({ block: "center" }));
   await page.screenshot({ path: `${process.env.SHOTS}/choice-gone-desktop.png` });

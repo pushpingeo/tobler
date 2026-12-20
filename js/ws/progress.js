@@ -41,7 +41,7 @@ function startProgress(ev) {
   // A screen's card lists its three steps; a study or a developable area keeps the one line.
   if (!ev.study) {
     const list = el("ol", null, "progress-list");
-    for (const [id, text] of [["read", "Reading the checks"], ["draw", "Putting what was found on the map"], ["judge", "Analysing what was found"], ["gaps", "Looking in the atlas for what wasn't checked"]]) {
+    for (const [id, text] of [["read", "Reading the checks"], ["draw", "Putting what was found on the map"], ["judge", "Reviewing what was found"], ["gaps", "Looking in the catalogue for what wasn't checked"]]) {
       const li = el("li", null, id === "read" ? "on" : ""); li.dataset.step = id;
       li.append(el("i"), el("span", text));
       list.append(li);
@@ -117,7 +117,7 @@ export function progressEvent(ev) {
   const p = W.progress;
   if (!p) return;
   if (ev.type === "checks_done") return void showInterim(ev, p);
-  if (ev.type === "baseline") { p.base = ev.layers + 1; p.step = "Checking the must-check layers and boundaries"; }
+  if (ev.type === "baseline") { p.base = ev.layers + 1; p.step = "Checking the required layers and boundaries"; }
   if (ev.type === "tool" && ev.baseline) p.baseDone++;
   // The run's own steps go on the card, not on the activity line under the conversation: one indicator at a time.
   if (ev.type === "tool_start" && ev.name === "openstreetmap" && !p.round) p.step = activityFor(ev.name, ev.input);
@@ -126,7 +126,7 @@ export function progressEvent(ev) {
   if (ev.type === "round") {
     p.round = ev.round;
     if (!ev.tools) { p.writing = true; p.step = p.judging ? "" : "Writing up the flags"; if (p.judging) setStep(p, "judge", "done"); }
-    else if (p.round === 1 || !p.step.startsWith("Analyst")) p.step = `Analyst, step ${p.round + 1}: searching the catalogue and fetching data`;
+    else if (p.round === 1 || !p.step.startsWith("Reviewing, step")) p.step = `Reviewing, step ${p.round + 1}: searching the catalogue and fetching data`;
   }
   paintProgress();
 }
@@ -141,7 +141,7 @@ function paintProgress() {
   p.box.querySelector(".progress-bar").setAttribute("aria-valuenow", String(Math.round(frac * 100)));
   const over = secs > p.est * 1.3;
   // "12 of 29 layers" while the must-check layers are being read; the time so far, its unit kept on the same line.
-  const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the must-check") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
+  const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the required") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
   p.box.querySelector(".progress-step").textContent = `${p.step}${count}${p.step ? " · " : ""}${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
 }
 // record: the finished run (its time is kept for the next estimate), or null when the turn failed.
