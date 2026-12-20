@@ -16,6 +16,8 @@ export const SECTIONS = [
   ] },
   { title: "Skills", pages: [
     { file: "places.html", label: "Finding and marking a site" },
+    { file: "projects.html", label: "Your sites and projects", sub: true },
+    { file: "account.html", label: "Your account", sub: true },
     { file: "constraints-screen.html", label: "Constraints screen" },
     { file: "flags.html", label: "How the flags work", sub: true },
     { file: "checks.html", label: "What's checked, by country", sub: true },
