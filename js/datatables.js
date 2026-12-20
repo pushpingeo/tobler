@@ -87,7 +87,7 @@ export function dataTables(record) {
   const out = [];
   const cv = checksView(r);
   const intro = el("div", null, "dt-intro");
-  const when = r.finished_at ? new Date(r.finished_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "";
+  const when = r.finished_at ? new Date(r.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   intro.append(el("p", [r.id, r.site?.name, when && `screened ${when}`].filter(Boolean).join(" · "), "dt-print-head"));
   intro.append(el("h2", "What this analysis read"));
   const checks = checkTableRows(record);

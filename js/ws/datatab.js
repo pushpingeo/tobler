@@ -11,7 +11,7 @@ import { saveSoon } from "./projects.js";
 import { note } from "./chat.js";
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "");
+const day = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 /** Draw the Data view for a run entry ({ record }) into box. */
 export function paintData(box, entry) {

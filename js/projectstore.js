@@ -105,7 +105,7 @@ export function placeSnapshot(p) {
 // A default name: the first site's name, or the date.
 export function projectName(places, when = new Date()) {
   const first = places.find((p) => p.status !== "proposed") || places[0];
-  return first ? first.name : `Project, ${when.toLocaleDateString([], { day: "numeric", month: "short" })}`;
+  return first ? first.name : `Project, ${when.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 }
 
 export const newProjectId = () => `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;

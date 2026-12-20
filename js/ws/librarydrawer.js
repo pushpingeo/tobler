@@ -12,9 +12,10 @@ import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { paintTree, onMapSites, showSite, showAnalysis, newSite } from "./runcard.js";
 import * as L from "./library.js";
+import { askConfirm } from "./confirm.js";
 
 const phone = () => innerWidth <= 720;
-const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
+const day = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""); // "18 Dec", whatever the browser's locale
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const ON_MAP = "on-map"; // the side list's first pick: the sites on the page
 const S = { view: null, data: null, details: new Map(), working: false, opener: null };
@@ -101,7 +102,7 @@ function paint() {
   if (d.account || list.none) nav.append(navItem(NONE, "No project", list.none, d.account && !d.active ? here : ""));
   nav.append(navItem(ARCHIVE, "Archive", list.archive));
   const adder = el("div", null, "lib-new");
-  adder.append(button("+ New project", "lib-link", "lib-new-project", () => askName(adder, "", "Name the new project", async (name) => {
+  adder.append(button("+ New project", "chip", "lib-new-project", () => askName(adder, "", "Name the new project", async (name) => {
     const r = await act(() => L.newProject(name));
     if (r?.ok && r.id) { S.view = r.id; paint(); }
   })));
@@ -125,31 +126,16 @@ function askName(slot, value, label, then) {
   input.select();
 }
 
-// Delete, asked (Rob's cards, 20 Dec): a site with a plain confirm naming its screens; a project with sites by typing its
-// name in a small form in place of `slot`, saying what can't be called back; an empty project with a plain confirm.
-function askDeleteSite(s, screens) {
-  if (confirm(deleteSiteWords({ name: s.name, screens, account: S.data.account }))) act(() => L.deleteSite(s));
+// Delete, asked (Rob's cards, 20 Dec): in Tobler's own confirm (js/ws/confirm.js, ~15:20), naming a site's screens; a
+// project that holds sites by typing its name, saying what can't be called back; an empty project plainly.
+async function askDeleteSite(s, screens) {
+  const [words, note] = deleteSiteWords({ name: s.name, screens, account: S.data.account }).split("\n\n");
+  if (await askConfirm({ title: "Delete site", words, note })) act(() => L.deleteSite(s));
 }
-function askDeleteProject(slot, p, sites) {
+async function askDeleteProject(p, sites) {
   const screens = sites.reduce((a, s) => a + (screensFor(s) || 0), 0);
   const ask = deleteProjectWords({ name: p.name, sites: sites.length, screens, account: S.data.account });
-  if (!ask.typed) { if (confirm(`${ask.words}\n\n${ask.note}`)) act(() => L.deleteProject(p.id, { name: p.name })); return; }
-  const keep = [...slot.childNodes];
-  const form = el("form", null, "lib-name lib-confirm");
-  form.dataset.op = "lib-delete-confirm";
-  const words = el("p", ask.words, "lib-confirm-words");
-  const note = el("p", ask.note, "lib-meta");
-  const input = Object.assign(document.createElement("input"), { type: "text", autocomplete: "off", spellcheck: false });
-  input.setAttribute("aria-label", `Type ${p.name} to confirm`);
-  input.placeholder = p.name;
-  const go = el("button", "Delete for good", "chip danger"); go.type = "submit"; go.disabled = true;
-  const cancel = button("Cancel", "chip", null, () => slot.replaceChildren(...keep));
-  input.addEventListener("input", () => { go.disabled = !namesMatch(input.value, p.name); });
-  form.append(words, note, input, go, cancel);
-  form.addEventListener("submit", (ev) => { ev.preventDefault(); if (namesMatch(input.value, p.name)) act(() => L.deleteProject(p.id, { name: p.name })); });
-  form.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); slot.replaceChildren(...keep); } });
-  slot.replaceChildren(form);
-  input.focus();
+  if (await askConfirm({ title: "Delete project", words: ask.words, note: ask.note, typed: ask.typed ? p.name : null, match: namesMatch })) act(() => L.deleteProject(p.id, { name: p.name }));
 }
 // A project's sites, live and archived, as the confirm counts them.
 const sitesOf = (id) => S.data.sites.filter((s) => String(s.project) === String(id));
@@ -210,7 +196,7 @@ function projectView() {
     acts.append(
       button("Rename", "chip", "lib-rename-project", () => askName(head, proj.name, `New name for ${proj.name}`, (name) => act(() => L.renameProject(proj.id, name))), `Rename ${proj.name}`),
       button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`),
-      button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(head, proj, sitesOf(proj.id)), `Delete ${proj.name} and its sites`));
+      button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(proj, sitesOf(proj.id)), `Delete ${proj.name} and its sites`));
   }
   head.append(title, acts);
   const v = inView(S.view, d);
@@ -311,7 +297,7 @@ function archiveView() {
       const acts = el("div", null, "lib-acts");
       acts.append(
         button("Restore", "chip", "lib-restore-project", () => act(() => L.archiveProject(p.id, false, { name: p.name })), `Restore ${p.name}`),
-        button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(li, p, sitesOf(p.id)), `Delete ${p.name}`));
+        button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(p, sitesOf(p.id)), `Delete ${p.name}`));
       li.append(top, acts);
       ul.append(li);
     }
@@ -347,7 +333,7 @@ export async function openLibrary(opener = null) {
   document.body.classList.add("library-open");
   say("");
   main.replaceChildren(el("p", "Reading what's saved…", "lib-meta"));
-  box.querySelector(".lib-close").focus();
+  box.querySelector(".lib-top h2").focus(); // the heading, not ×: a screen reader hears where it is, and no ring sits on × (Rob, 20 Dec)
   try { await load(); } catch (e) { main.replaceChildren(el("p", `The library didn't load: ${e.message}. Try again in a moment.`, "tv-error")); }
 }
 export function close() {
@@ -367,6 +353,7 @@ export function initLibrary() {
   box.setAttribute("aria-label", "All sites and projects");
   const head = el("header", null, "lib-top");
   const h = el("h2", "All sites and projects");
+  h.tabIndex = -1;
   whereLine = el("p", "", "lib-where");
   movedLine = el("p", "", "lib-where lib-moved");
   movedLine.hidden = true;

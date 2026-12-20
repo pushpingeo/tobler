@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=1078f945">
+<link rel="stylesheet" href="css/workspace.css?v=1d5dccfd">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -44,7 +44,7 @@
   "./js/core.js": "./js/core.js?v=3b677400",
   "./js/countryconfig.js": "./js/countryconfig.js?v=94970adc",
   "./js/datapack.js": "./js/datapack.js?v=34b41c72",
-  "./js/datatables.js": "./js/datatables.js?v=f32e92f7",
+  "./js/datatables.js": "./js/datatables.js?v=90e4232d",
   "./js/datatools.js": "./js/datatools.js?v=92e99b2a",
   "./js/developable.js": "./js/developable.js?v=1fdb97bd",
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
@@ -75,7 +75,7 @@
   "./js/kml.js": "./js/kml.js?v=fbef3dd9",
   "./js/kokoro.js": "./js/kokoro.js?v=c9c308f1",
   "./js/layerfilter.js": "./js/layerfilter.js?v=276ac3fc",
-  "./js/library.js": "./js/library.js?v=52e31aaf",
+  "./js/library.js": "./js/library.js?v=2ac1ebf8",
   "./js/licence.js": "./js/licence.js?v=40c4472c",
   "./js/lines.js": "./js/lines.js?v=c9eece56",
   "./js/maplabels.js": "./js/maplabels.js?v=f505888b",
@@ -98,7 +98,7 @@
   "./js/placewords.js": "./js/placewords.js?v=7fb2b21c",
   "./js/presentation.js": "./js/presentation.js?v=b94a6eb1",
   "./js/projectmerge.js": "./js/projectmerge.js?v=47e0c8d7",
-  "./js/projectstore.js": "./js/projectstore.js?v=4162a235",
+  "./js/projectstore.js": "./js/projectstore.js?v=cb518359",
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
   "./js/qgisconnections.js": "./js/qgisconnections.js?v=d99b7f03",
   "./js/query.js": "./js/query.js?v=b430d63f",
@@ -158,23 +158,24 @@
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=1ea50254",
   "./js/ws/cards.js": "./js/ws/cards.js?v=3a0c970c",
   "./js/ws/chat.js": "./js/ws/chat.js?v=95ec64a2",
-  "./js/ws/datatab.js": "./js/ws/datatab.js?v=926d0fc8",
+  "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
+  "./js/ws/datatab.js": "./js/ws/datatab.js?v=0103ac08",
   "./js/ws/docreader.js": "./js/ws/docreader.js?v=7a61eb4a",
   "./js/ws/find.js": "./js/ws/find.js?v=c055cbbf",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
   "./js/ws/host.js": "./js/ws/host.js?v=d63f72c0",
   "./js/ws/library.js": "./js/ws/library.js?v=110a7f35",
-  "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=45e886b5",
+  "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=3cb14695",
   "./js/ws/map.js": "./js/ws/map.js?v=6baecea4",
-  "./js/ws/places.js": "./js/ws/places.js?v=0d2fbe56",
+  "./js/ws/places.js": "./js/ws/places.js?v=e2b9fa4d",
   "./js/ws/progress.js": "./js/ws/progress.js?v=85ba75d6",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=5414b758",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=1981b9cb",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=69b42f5f",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=9992a9ed",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=3c10b976",
   "./js/ws/state.js": "./js/ws/state.js?v=75e2b217",
-  "./js/ws/tabs.js": "./js/ws/tabs.js?v=71287b92",
+  "./js/ws/tabs.js": "./js/ws/tabs.js?v=265e4619",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=cb7509b5",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
   "./js/ws/workingset.js": "./js/ws/workingset.js?v=b7930267",
@@ -426,7 +427,7 @@
           <div class="signed-in" hidden>
             <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" class="chip" data-op="account-signout">Sign out</button></div>
             <p class="hint-line">Your sites and analyses are saved to your account.</p>
-            <div class="account-in move-line" hidden><span class="move-count"></span><button type="button" class="chip" data-op="account-move">Move to my account…</button></div>
+            <div class="account-in move-line" hidden><span class="move-count"></span><button type="button" class="chip" data-op="account-move">Move into my account…</button></div>
           </div>
           <p class="hint-line">Files are never saved, only the sites made from them.</p>
           <p class="hint-line status-line" id="account-status" role="status"></p>

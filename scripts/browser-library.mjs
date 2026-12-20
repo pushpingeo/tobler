@@ -22,6 +22,7 @@ import { headersFor } from "./web-headers.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
 import { handleProjects, putWorkingSet, makeProject, listProjects } from "../web/accounts/projects.mjs";
+import { autoConfirm } from "./confirm-go.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -80,7 +81,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const asked = []; // every confirm's words (Delete asks first: Rob's cards, 20 Dec)
-  page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+  const stopConfirm = autoConfirm(page, asked); // Tobler's own confirm answers yes (scripts/confirm-go.mjs)
   await ctx.route(/openfreemap|nominatim|wikidata|overpass|tobler-api|noaa|emodnet|versatiles/, (r) => r.abort());
   await ctx.route(`${BASE}/**`, files);
   const panel = () => (label === "phone" ? page.evaluate(() => { const p = document.getElementById("panel"); p.classList.remove("collapsed"); p.classList.add("tall"); }) : null);
@@ -245,12 +246,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await openDrawer();
   await pick("Fife farms");
   await page.locator("#library [data-op='lib-delete-project']").first().click();
-  const typed = page.locator("#library [data-op='lib-delete-confirm']");
+  const typed = page.locator("#ask-confirm[open]");
   await typed.locator("input").fill("Fife");
   const offWhenWrong = await typed.locator("button.danger").isDisabled();
   await page.screenshot({ path: `/tmp/library-${label}-out-delete-project.png` });
   await typed.locator("input").fill(" fife FARMS ");
-  check(offWhenWrong && !(await typed.locator("button.danger").isDisabled()) && /with its 1 site and 1 analysis\? This can't be undone\. Type the project's name/.test(await typed.textContent()),
+  check(offWhenWrong && !(await typed.locator("button.danger").isDisabled()) && /with its 1 site and 1 analysis\? This can't be undone\.[\s\S]*Type Fife farms to confirm/.test(await typed.textContent()),
     `${label}, signed out: a project with sites asks for its name; Delete stays off until it matches (case and spacing aside)`);
   await typed.locator("button.danger").click();
   await settle();
@@ -347,8 +348,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await settle();
   await pick("Archive");
   await page.locator("#library .lib-archived-projects [data-op='lib-delete-project']").click();
-  await page.locator("#library [data-op='lib-delete-confirm'] input").fill("Coast");
-  await page.locator("#library [data-op='lib-delete-confirm'] button.danger").click();
+  await page.locator("#ask-confirm[open] input").fill("Coast");
+  await page.locator("#ask-confirm[open] button.danger").click();
   await settle();
   const southGone = !!sql.prepare("SELECT erased_at FROM places WHERE id = ?").get(ids.South).erased_at && ![...objects.keys()].some((k) => k.startsWith(`p/${ids.South}/`));
   check(southGone && !(await listProjects(db, subj)).some((p) => p.name === "Coast"), `${label}, signed in: Delete from the archive removes the project and its site from the account`);
@@ -407,6 +408,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(r2?.deleted_at && !r2.erased_at && Date.parse(r2.erase_after) - Date.parse(r2.deleted_at) >= 6.9 * 864e5 && [...objects.keys()].some((k) => k.startsWith(`p/${f2}/`)),
     `${label}, signed in: the analyst's removal is soft: hidden now, its data kept for the 7 days (${JSON.stringify(r2)})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
+  stopConfirm();
   await ctx.close();
 }
 await browser.close();

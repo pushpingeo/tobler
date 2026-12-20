@@ -129,9 +129,9 @@
         "js/browsercap.js#CAP": "bfa45c21d5a9",
         "js/browsercap.js#capWords": "bdee569ddf40",
         "js/library.js#archiveSites": "8b28853b360f",
-        "js/ws/librarydrawer.js#archiveView": "f761594e6740",
+        "js/ws/librarydrawer.js#archiveView": "943eb79d5ade",
         "js/library.js#deleteNote": "67e5e89c9e11",
-        "js/library.js#deleteProjectWords": "de82a95f3746",
+        "js/library.js#deleteProjectWords": "3afd905a9cfc",
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb"
       },
       "reviewed": "2026-12-20"
@@ -229,7 +229,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "c3b3676e65b4",
+        "CLAUDE.md": "1250f6e7835a",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -253,7 +253,7 @@
         "js/library.js#newSitesInto": "cb232fa0668e",
         "js/library.js#archiveSites": "8b28853b360f",
         "js/library.js#deleteNote": "67e5e89c9e11",
-        "js/library.js#deleteProjectWords": "de82a95f3746",
+        "js/library.js#deleteProjectWords": "3afd905a9cfc",
         "js/library.js#namesMatch": "9e381d711474",
         "js/browsercap.js#CAP": "bfa45c21d5a9",
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb",
@@ -284,7 +284,7 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "cab226291b84",
+        "js/ws/": "ff2fca966555",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "scripts/browser-*.mjs": "5b2d5dbfa32a",
@@ -295,7 +295,7 @@
         "test/invariants.test.mjs": "fd9d94321b54",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-19"
+      "reviewed": "2026-12-20"
     }
   }
 }

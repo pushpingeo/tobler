@@ -102,7 +102,7 @@ export function whereKept({ account = false, projects = 0, cap = null } = {}) {
 
 /** One site's meta line: size, screens (count and newest date), and whether it's open. screens null: not known yet
  *  (signed in, before its details are read), so nothing is said rather than "No analyses yet" (Rob, 20 Dec ~14:10). */
-export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "")) {
+export function siteMeta(s, day = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "")) {
   const n = s.screens;
   const screens = n == null ? "" : n ? `${n} ${n === 1 ? "analysis" : "analyses"}${s.newest ? `, newest ${day(s.newest)}` : ""}` : "No analyses yet";
   return [s.size || "", screens].filter(Boolean).join(" · ");
@@ -150,7 +150,7 @@ export function deleteSiteWords({ name, screens = 0, account = false }) {
 /** A project's confirm: the words, and whether its name must be typed (Rob's card: when it holds sites). */
 export function deleteProjectWords({ name, sites = 0, screens = 0, account = false }) {
   const what = sites ? `, with its ${many(sites, "site")}${screens ? ` and ${many(screens, "analysis", "analyses")}` : ""}` : "";
-  return { typed: sites > 0, words: `Delete ${name} from ${account ? "your account" : "this browser"}${what}? This can't be undone.${sites ? " Type the project's name to confirm." : ""}`, note: deleteNote({ account }) };
+  return { typed: sites > 0, words: `Delete ${name} from ${account ? "your account" : "this browser"}${what}? This can't be undone.`, note: deleteNote({ account }) };
 }
 /** Does what was typed match the project's name? Case and spacing ignored. */
 export const namesMatch = (typed, name) => String(typed || "").replace(/\s+/g, " ").trim().toLowerCase() === String(name || "").replace(/\s+/g, " ").trim().toLowerCase() && !!String(name || "").trim();

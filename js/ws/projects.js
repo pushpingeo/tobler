@@ -295,7 +295,7 @@ async function restoreFromAccount() {
 function offerResume(saved) {
   const nSites = saved.places?.length || 0, nRuns = saved.runs?.length || 0;
   const card = el("div", null, "msg analyst resume");
-  const when = saved.updated_at ? new Date(saved.updated_at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const when = saved.updated_at ? new Date(saved.updated_at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
   card.append(el("p", `Pick up where you left off? ${saved.name || "Your last sites"}${nSites > 1 ? ` and ${nSites - 1} more` : ""}: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? `, ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}${when ? `, last changed ${when}` : ""}.`));
   const row = el("div", null, "picks");
   const resume = el("button", "Resume", "chip primary"); resume.type = "button"; resume.dataset.op = "resume";

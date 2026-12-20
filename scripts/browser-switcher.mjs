@@ -214,8 +214,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // Delete Zeta: it leaves its project; Alpha (put away) and Beta (never opened) stay.
   // The bin asks first (Rob's card, 20 Dec): yes.
-  page.once("dialog", (d) => d.accept());
   await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Zeta"); p.card.querySelector('[data-op="delete"]').click(); });
+  await page.locator("#ask-confirm[open] [data-op='ask-go']").click();
   await page.waitForTimeout(1600);
   pr = await projects();
   check(pr.p1.places.join() === "Alpha,Beta,Delta,Epsilon", `${label}, signed out: a deleted site leaves its project; sites put away or never opened stay (${pr.p1.places.join()})`);

@@ -637,6 +637,13 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .account-delete input[type=email] { width: 100%; box-sizing: border-box; min-height: 36px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
 .account-delete .del-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 12px 0 2px; }
 .account-delete .del-buttons .chip { min-height: 36px; padding: 0 14px; }
+/* Every other delete asks here too (js/ws/confirm.js; Rob's card, 20 Dec): the same look as Delete account. */
+.ask-confirm { width: min(440px, calc(100vw - 24px)); }
+.ask-confirm .ask-words { margin: 6px 0 6px; font-weight: 600; white-space: pre-line; }
+.ask-confirm .confirm-label { display: block; margin: 10px 0 4px; font-size: 13.5px; font-weight: 600; }
+.ask-confirm input[type=text] { width: 100%; box-sizing: border-box; min-height: 36px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
+.ask-confirm .del-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 12px 0 2px; }
+.ask-confirm .del-buttons .chip { min-height: 36px; padding: 0 14px; }
 /* The filled danger button is a confirm's last step only; elsewhere (the library's Delete…) danger is quiet red text. */
 .dlg .chip.danger { background: var(--alert); border-color: var(--alert); color: #fff; }
 .dlg .chip.danger:hover { background: var(--alert); border-color: var(--alert); color: #fff; }
@@ -1144,7 +1151,6 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .library .lib-acts .chip { min-height: 30px; }
 .library .chip.danger { color: var(--alert); }
 .library .chip.danger:hover { border-color: var(--alert); }
-.library .lib-confirm .chip.danger:not(:disabled) { background: var(--alert); border-color: var(--alert); color: #fff; }
 .library .lib-move { font: inherit; font-size: 13px; min-height: 30px; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); max-width: 14em; }
 .library .lib-sites { list-style: none; margin: 0; padding: 0; }
 .library .lib-site { padding: 10px 0; border-top: 1px solid var(--rule); }
@@ -1159,7 +1165,6 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .library .lib-name { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; width: 100%; }
 .library .lib-name input { flex: 1; min-width: 10em; font: inherit; padding: 5px 8px; border: 1px solid var(--rule); border-radius: var(--radius-control); }
 /* Delete a project: its name typed to confirm (20 Dec). */
-.library .lib-confirm .lib-confirm-words, .library .lib-confirm .lib-meta { flex-basis: 100%; margin: 0; }
 .library .lib-screens { margin-top: 6px; font-size: 13px; }
 .library .lib-screens summary { cursor: pointer; color: var(--ink-2); padding: 2px 0; }
 .library .lib-screens ul { list-style: none; margin: 2px 0 4px; padding: 0 0 0 12px; border-left: 1px solid var(--rule); }

@@ -16,6 +16,7 @@ import { activity, remember, paintChips } from "./chat.js";
 import { paintTabs } from "./tabs.js";
 import * as M from "../measure.js";
 import { roomFor, saveSoon } from "./projects.js";
+import { askConfirm } from "./confirm.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
 // A place answers to its name and to the "Area 1" it was counted as, so either works in tool calls.
@@ -309,11 +310,12 @@ export function takeOffPlace(id) {
 export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
 /** The person's Delete (the card's bin, the map toolbar's; Rob's card, 20 Dec): asks, naming its screens, then deletes for
  *  good (signed in, erased from the account now, W.erase; the analyst's removals wait 7 days). Returns whether it went. */
-export function askDelete(id, { ask = (words) => confirm(words) } = {}) {
+export async function askDelete(id, { ask = (words) => { const [w, note] = words.split("\n\n"); return askConfirm({ title: "Delete site", words: w, note }); } } = {}) {
   const p = places.get(id);
   if (!p) return false;
   const screens = [...runs.values()].filter((e) => String(e.record?.tobler_run?.place_id) === String(id)).length;
-  if (!ask(deleteSiteWords({ name: p.name, screens, account: signedIn() }))) return false;
+  if (!(await ask(deleteSiteWords({ name: p.name, screens, account: signedIn() })))) return false;
+  if (!places.has(id)) return false; // gone while the dialog was open
   W.erase.add(String(id));
   removePlace(id);
   return true;

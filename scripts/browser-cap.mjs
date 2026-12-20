@@ -124,7 +124,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.locator("#library .lib-pick[data-view='archive']").click();
   // A project that holds sites asks for its name to be typed (20 Dec, Rob's cards): Cancel deletes nothing.
   await page.locator("#library [data-op='lib-delete-project']").click();
-  const typed = page.locator("#library [data-op='lib-delete-confirm']");
+  const typed = page.locator("#ask-confirm[open]");
   await typed.locator("button", { hasText: "Cancel" }).click();
   await page.waitForTimeout(400);
   check((await projects()).length === 5, `${label}: saying no to Delete deletes nothing`);

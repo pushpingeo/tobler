@@ -196,8 +196,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.
-  page.once("dialog", (d) => d.accept()); // the bin asks first (Rob's card, 20 Dec)
-  await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; p.card.querySelector('[data-op="delete"]').click(); });
+  await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; p.card.querySelector('[data-op="delete"]').click(); }); // the bin asks first (Rob's card, 20 Dec)
+  await page.locator("#ask-confirm[open] [data-op='ask-go']").click();
   await page.waitForTimeout(300);
   s = await strip(1);
   check(s.shown && /deleted after this analysis/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);

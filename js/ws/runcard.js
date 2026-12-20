@@ -58,7 +58,7 @@ function treeModel() {
   };
   const runOf = (e) => {
     const r = e.record.tobler_run;
-    return { id: r.id, time: new Date(r.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    return { id: r.id, time: new Date(r.finished_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
       flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
   };
   const all = [...runs.values()].reverse();
@@ -210,7 +210,7 @@ export function showRun(record, { interim = false } = {}) {
   { const x = experimentalLine(r.config), p = card.querySelector(".experimental-note"); p.hidden = !x; p.textContent = x || ""; }
   if (r.study) card.querySelector(".kind").textContent = r.study.label;
   // Run id and time only: the method version and how long it took are in the report's Method section (Rob, 22 Nov).
-  card.querySelector(".meta").textContent = `${r.id} · ${new Date(r.finished_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  card.querySelector(".meta").textContent = `${r.id} · ${new Date(r.finished_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
   card.querySelector(".meta").title = `Method ${r.skill.version}${r.screen_seconds ? `, took ${r.screen_seconds} s` : ""}`;
   // A study has no asset type or stage: its title says what it is.
   // One setup line (2 Dec): when the card says where what's planned came from, that sentence leads and the rest

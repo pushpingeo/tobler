@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~16:00): step 1's sweep, Rob's cards (~15:20)
+
+- **One confirm for every delete:** a site (the drawer, the card's bin, the map toolbar's), an empty project and a
+  project holding sites (its name typed in the dialog) ask in Tobler's own dialog, the Delete account look
+  (`js/ws/confirm.js` `askConfirm`), not the browser's `confirm()` or the drawer's inline form. Esc, Cancel and ×
+  say no; Enter in the name field confirms only when it matches; focus goes back. The words are `js/library.js`'s as
+  before, without "Type the project's name to confirm" (the field's label says it). `askDelete` is async now.
+  Browser checks answer it through `scripts/confirm-go.mjs`.
+- **Settings' "Move to my account…" → "Move into my account…"**, the sign-in card's words.
+- **Small tidies:** "+ New project" is a chip like the drawer's other actions; opening the drawer puts focus on its
+  heading, not on ×, so no focus ring sits on × (the "bordered ×" Rob saw); every date on the page is written
+  "18 Dec" (`en-GB`), whatever the browser's locale; the Report tab's picker falls back to "analysis", not "screen".
+- **Tested:** `npm test` 142 of 142; `browser-library` 76, `browser-cap` 40, `browser-switcher` 64,
+  `browser-outofdate` 46 (desktop and phone; the dialog's screenshots looked at).
+
 ## 20 Dec 2026 (~14:45): the result words to docs/words.md (U24); the library's "No analyses yet"
 
 - **Result words** (kickoff step 1, words only): the report, Figures, briefing and data pages, the data pack (README,

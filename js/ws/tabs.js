@@ -102,7 +102,7 @@ function paintHead(entry) {
     pick.setAttribute("aria-label", "Which analysis of this site");
     for (const e of same) {
       const x = e.record.tobler_run;
-      const o = el("option", `${x.id} · ${x.study?.label || x.site?.asset_label || "screen"} · ${new Date(x.finished_at).toLocaleDateString([], { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
+      const o = el("option", `${x.id} · ${x.study?.label || x.site?.asset_label || "analysis"} · ${new Date(x.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
       o.value = runKey(e.record); o.selected = e === entry;
       pick.append(o);
     }

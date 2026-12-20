@@ -209,7 +209,7 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
      (called by account deletion). A secured service's place goes without its shape.
    - **Deleting a site or project** (Rob, 20 Dec; `web/accounts/erase.mjs`, the one owner): a confirmed Delete (the
-     drawer, the card's bin, the map toolbar's; `W.erase`) erases it from the account at once: the D1 row becomes a
+     drawer, the card's bin, the map toolbar's, each asked in `js/ws/confirm.js`; `W.erase`) erases it from the account at once: the D1 row becomes a
      nameless tombstone (so no stale tab or MCP write brings it back; 410 to its owner, and a browser's moved copy is
      then dropped), every R2 object under `p/<id>/`, and the share links noted with it (`share_links.place_id`; a
      `gone/` marker makes the link say it was deleted). The analyst's removals, a rebuilt place's replacement and any
