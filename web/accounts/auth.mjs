@@ -3,6 +3,9 @@
 //
 //   POST /auth/link     { email } → a sign-in link by email. Single use, 15 minutes, stored hashed. Limited per IP
 //                       (Cloudflare's rate-limiting binding) and per email (counted in D1).
+//   POST /auth/code     { email, code } → signs in the tab that asked (20 Dec, Rob: the link opens wherever the mail app
+//                       sends it, a normal window when he worked in a private one, so the sites there never moved in).
+//                       The same email carries a 6-digit code for the newest link; 5 tries, then that code is spent.
 //   GET  /auth/verify   ?t=… → a page with one button. The link itself changes nothing: mail scanners open links
 //                       before people do, and a GET that used the token would burn it.
 //   POST /auth/verify   the button: uses the token, finds or makes the account, starts a session, sets the cookie.
@@ -25,6 +28,7 @@ export const LINK_MINUTES = 15;
 export const SESSION_DAYS = 30;
 // Per email: 3 links in any 15 minutes, 10 in a day. Enough for a person whose mail is slow; useless for flooding an inbox.
 export const PER_EMAIL = { window_min: 15, max: 3, day_max: 10 };
+export const CODE_TRIES = 5;
 const EMAIL = /^[^\s@<>()",;:\\[\]]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -35,6 +39,10 @@ export async function sha256hex(s) {
 }
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const randomToken = () => b64url(crypto.getRandomValues(new Uint8Array(32))); // 43 characters, 256 bits
+// Six digits, uniform (rejection sampling, so no digit is likelier), for the email beside the link.
+export function randomCode() { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294000000); return String(a[0] % 1e6).padStart(6, "0"); }
+const codeHash = (email, code) => sha256hex(`code:${email}:${code}`);
+const CODE = /^\d{6}$/;
 const userId = () => "u_" + b64url(crypto.getRandomValues(new Uint8Array(16))).slice(0, 22);
 
 /** D1 → the adapter. */
@@ -84,7 +92,7 @@ export async function sessionUser(db, request, now = Date.now()) {
 // Spam filters weigh the sending domain's age and reputation far more than wording, but they also mark down mail that's
 // HTML-only, a bare link, or shouty; so: full sentences, one link, the host named, no "click here".
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-export function linkMail(link, host, at = Date.now()) {
+export function linkMail(link, host, at = Date.now(), code = null) {
   const until = new Date(at + LINK_MINUTES * 60e3).toISOString().slice(11, 16);
   const subject = "Sign in to Tobler";
   const text = [
@@ -94,9 +102,10 @@ export function linkMail(link, host, at = Date.now()) {
     "",
     link,
     "",
-    `It works once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it). It opens a page with a Sign in button.`,
+    ...(code ? [`Or type this code in the Tobler window where you asked: ${code}`, ""] : []),
+    `${code ? "Either works" : "It works"} once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it). The link opens a page with a Sign in button.`,
     "",
-    "If you didn't ask to sign in, you can delete this email. Nothing happens unless the link is used.",
+    "If you didn't ask to sign in, you can delete this email. Nothing happens unless the link or the code is used.",
     "",
     "Tobler",
     "https://asktobler.com",
@@ -111,8 +120,9 @@ export function linkMail(link, host, at = Date.now()) {
     + `<p style="margin:0 0 14px;">Hello,</p>`
     + `<p style="margin:0 0 22px;">Here is the link to sign in to Tobler at ${esc(host)}.</p>`
     + `<p style="margin:0 0 22px;"><a href="${esc(link)}" style="display:inline-block;background:#15303c;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:10px;">Sign in to Tobler</a></p>`
-    + `<p style="margin:0 0 14px;color:#536a75;font-size:14px;">It works once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it).</p>`
-    + `<p style="margin:0 0 22px;color:#536a75;font-size:14px;">If you didn't ask to sign in, you can delete this email. Nothing happens unless the link is used.</p>`
+    + (code ? `<p style="margin:0 0 6px;">Or type this code in the Tobler window where you asked:</p><p style="margin:0 0 22px;font:700 26px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#15303c;">${code}</p>` : "")
+    + `<p style="margin:0 0 14px;color:#536a75;font-size:14px;">${code ? "Either works" : "It works"} once, until ${until} UTC (${LINK_MINUTES} minutes after you asked for it).</p>`
+    + `<p style="margin:0 0 22px;color:#536a75;font-size:14px;">If you didn't ask to sign in, you can delete this email. Nothing happens unless the link or the code is used.</p>`
     + `</td></tr></table>`
     + `<p style="margin:16px 0 0;font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#536a75;">Tobler · <a href="https://asktobler.com" style="color:#2b6a80;">asktobler.com</a></p>`
     + `</td></tr></table></body></html>`;
@@ -133,6 +143,17 @@ const page = (title, body) => new Response(`<!doctype html><html lang="en"><head
   { headers: { "content-type": "text/html; charset=utf-8", ...HEAD,
     "content-security-policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'" } });
 const askAgain = `<p class="small">Ask for a new one from Settings in <a href="/">Tobler</a>.</p>`;
+
+// Finds or makes the account for an email and starts a session: the session token, or null for an account being deleted.
+async function startSession(db, email, now) {
+  await db.run("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING", userId(), email, iso(now));
+  const [user] = await db.all("SELECT id FROM users WHERE email = ? AND deleted_at IS NULL", email);
+  if (!user) return null;
+  const session = randomToken();
+  await db.run("INSERT INTO sessions (hash, user_id, created_at, expires_at, last_seen) VALUES (?, ?, ?, ?, ?)",
+    await sha256hex(session), user.id, iso(now), iso(now + SESSION_DAYS * 864e5), iso(now));
+  return session;
+}
 
 export async function handleAuth(request, deps) {
   const url = new URL(request.url);
@@ -157,16 +178,42 @@ export async function handleAuth(request, deps) {
       "SELECT SUM(created_at > ?) AS recent, COUNT(*) AS today FROM login_tokens WHERE email = ? AND created_at > ?",
       iso(now - PER_EMAIL.window_min * 60e3), email, iso(now - 24 * 3600e3));
     if ((recent || 0) >= PER_EMAIL.max || (today || 0) >= PER_EMAIL.day_max) return json({ error: "Several links have gone to that address already. Use the newest, or wait a while." }, 429);
-    const token = randomToken();
-    await db.run("INSERT INTO login_tokens (hash, email, created_at, expires_at) VALUES (?, ?, ?, ?)",
-      await sha256hex(token), email, iso(now), iso(now + LINK_MINUTES * 60e3));
+    const token = randomToken(), code = randomCode();
+    await db.run("INSERT INTO login_tokens (hash, email, created_at, expires_at, code_hash, tries) VALUES (?, ?, ?, ?, ?, 0)",
+      await sha256hex(token), email, iso(now), iso(now + LINK_MINUTES * 60e3), await codeHash(email, code));
     const link = `${url.origin}/auth/verify?t=${token}`;
     try {
-      await mailer.send({ to: email, from, ...linkMail(link, url.host, now) });
+      await mailer.send({ to: email, from, ...linkMail(link, url.host, now, code) });
     } catch (e) {
       return json({ error: "The sign-in email couldn't be sent.", code: e?.code || null }, 502);
     }
     return json({ ok: true, sent_to: email, minutes: LINK_MINUTES });
+  }
+
+  // The code from the email, typed in the tab that asked: the newest unused link for that address, counted per try
+  // before it's compared, so a wrong guess can't be retried past CODE_TRIES. The link and its code are one: either
+  // spends both.
+  if (path === "/auth/code" && request.method === "POST") {
+    if (limiter && !(await limiter.limit({ key: `code:${ip}` })).success) return json({ error: "Too many tries. Wait a minute and try again." }, 429);
+    let body = null;
+    try { body = await request.json(); } catch { /* below */ }
+    const email = normalEmail(body?.email), code = String(body?.code ?? "").replace(/\s+/g, "");
+    if (!email || !CODE.test(code)) return json({ error: "Type the 6-digit code from the email." }, 400);
+    const [row] = await db.all(
+      `UPDATE login_tokens SET tries = tries + 1 WHERE hash = (SELECT hash FROM login_tokens WHERE email = ? AND used_at IS NULL
+         AND expires_at > ? AND code_hash IS NOT NULL ORDER BY created_at DESC LIMIT 1) AND tries < ? RETURNING hash, code_hash, tries`,
+      email, iso(now), CODE_TRIES);
+    const spent = { error: "That code has expired or been used. Ask for a new email." };
+    if (!row) return json(spent, 400);
+    if (row.code_hash !== await codeHash(email, code)) {
+      const left = CODE_TRIES - row.tries;
+      return json({ error: left > 0 ? `That code isn't right (use the newest email). ${left} ${left === 1 ? "try" : "tries"} left.` : "That code isn't right, and it can't be tried again. Ask for a new email." }, 400);
+    }
+    const [hit] = await db.all("UPDATE login_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL RETURNING email", iso(now), row.hash);
+    if (!hit) return json(spent, 400);
+    const session = await startSession(db, hit.email, now);
+    if (!session) return json({ error: "This account is being deleted, so it can't be signed in to." }, 403);
+    return json({ ok: true }, 200, { "set-cookie": setCookie(session, SESSION_DAYS * 86400) });
   }
 
   if (path === "/auth/verify" && request.method === "GET") {
@@ -186,12 +233,8 @@ export async function handleAuth(request, deps) {
     const [hit] = await db.all("UPDATE login_tokens SET used_at = ? WHERE hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",
       iso(now), await sha256hex(t), iso(now));
     if (!hit) return bad;
-    await db.run("INSERT INTO users (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING", userId(), hit.email, iso(now));
-    const [user] = await db.all("SELECT id FROM users WHERE email = ? AND deleted_at IS NULL", hit.email);
-    if (!user) return page("This account is being deleted", `<p>It can't be signed in to.</p><p class="small"><a href="/">Go to Tobler</a></p>`);
-    const session = randomToken();
-    await db.run("INSERT INTO sessions (hash, user_id, created_at, expires_at, last_seen) VALUES (?, ?, ?, ?, ?)",
-      await sha256hex(session), user.id, iso(now), iso(now + SESSION_DAYS * 864e5), iso(now));
+    const session = await startSession(db, hit.email, now);
+    if (!session) return page("This account is being deleted", `<p>It can't be signed in to.</p><p class="small"><a href="/">Go to Tobler</a></p>`);
     return new Response(null, { status: 303, headers: { location: "/", ...HEAD, "set-cookie": setCookie(session, SESSION_DAYS * 86400) } });
   }
 

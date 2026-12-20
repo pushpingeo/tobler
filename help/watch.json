@@ -288,7 +288,8 @@
         "web/accounts/places.mjs#keptSecured": "ea25927a124f",
         "mcp/accountdesk.mjs#DESK_PLACES": "79c9481f8c6a",
         "web/accounts/erase.mjs#deletePlace": "216a44c419c9",
-        "docs/words.md": "4934b0492cf2"
+        "docs/words.md": "4934b0492cf2",
+        "web/accounts/auth.mjs#CODE_TRIES": "180b4fa6a4cb"
       },
       "reviewed": "2026-12-20"
     }

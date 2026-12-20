@@ -4,6 +4,28 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~20:00): a sign-in code beside the link (Rob's test, step 3; his cards ~19:25)
+
+- **Found by Rob:** signed out in a private window, he drew a site and asked to sign in; the email's link opened in a
+  normal window (his mail app's choice), which has its own cookies and storage. That window signed in but couldn't see
+  the site; the private window never signed in. So no move was offered. The same happens when the link opens in
+  another browser or on a phone. The scripted checks opened the link in the same window, so they missed it.
+- **Rob's picks:** a 6-digit code in the same email, typed in the window that asked; before v3. **Built:** `POST
+  /auth/code` in `web/accounts/auth.mjs`: the newest unused, unexpired link for that address, `tries` counted before
+  the compare (5, `CODE_TRIES`), the code stored hashed with the address (`code_hash`), the link and its code spent
+  together, the session made by the same `startSession` as the link. Same-origin only, limited per IP like the link.
+  Guessing: 3 emails per 15 minutes and 10 a day per address, 5 tries each, against a million codes. The page
+  (`js/ws/account.js`) shows a code box once the email is sent; the right code saves the page into this browser,
+  then reloads signed in, so the move into the account is offered as with the link. The email and
+  `help/account.html` say both ways; `help/watch.json` watches `CODE_TRIES`.
+- **D1:** `login_tokens` gains `code_hash` and `tries` (`schema.sql`; `accounts-setup.yml` part d1 adds them once;
+  Rob's yes ~19:40), run before the push so beta's sign-in kept working.
+- **Tested:** `test/auth.test.mjs` 17 (4 new: code signs in, once only and spends the link; wrong codes count and the
+  5th spends it; only the newest email's code, never another address's or an expired one; cross-site refused);
+  `browser-signin` 134 of 134 (the code box after Email me a link; a wrong code says "4 tries left"; the right one
+  signs the window in and reloads), `browser-cap`, `browser-welcome`; `npm test`, `web/` tests. **Not tested:** a
+  real email and a real private window (Rob's to try).
+
 ## 20 Dec 2026 (~18:30): towards v3, step 2: robustness and the health review's leftovers
 
 - **Invariant 16, tested (Rob's yes ~17:05):** nothing under `js/` runs on import except the page entry files and

@@ -6,8 +6,9 @@
 // the account's id on a signed-in entry from the session cookie; the page never names the account itself.
 import { isWebHost } from "../config.js";
 import { $ } from "./state.js";
+import { flushSave } from "./projects.js";
 
-let box, status, me = { available: false, signed_in: false };
+let box, status, sentTo = null, me = { available: false, signed_in: false };
 let asked = null;
 
 /** Who's signed in, asked once per page load: { available, signed_in, email? }. Not a web host: never asks. */
@@ -52,7 +53,31 @@ async function askLink() {
   try {
     const r = await fetch("/auth/link", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
     const j = await r.json().catch(() => ({}));
-    say(r.ok ? `A sign-in link is on its way to ${j.sent_to}. It works once, for ${j.minutes} minutes.` : (j.error || `That didn't work. Try again (error ${r.status}).`));
+    if (!r.ok) { say(j.error || `That didn't work. Try again (error ${r.status}).`); return; }
+    // The code signs in this tab, wherever the mail app opens the link (Rob, 20 Dec: from a private window the link
+    // opened in a normal one, so the sites drawn here never moved in).
+    sentTo = j.sent_to;
+    say(`An email is on its way to ${j.sent_to}. Type its 6-digit code here to sign in this window, or open its link in this browser. Either works once, for ${j.minutes} minutes.`);
+    const row = box.querySelector(".code-row");
+    row.hidden = false;
+    row.querySelector("input").value = "";
+    row.querySelector("input").focus();
+  } catch { say("Couldn't reach Tobler. Try again in a moment."); }
+}
+
+async function useCode() {
+  const code = box.querySelector('input[name="accountCode"]').value.replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) { say("Type the 6-digit code from the email."); return; }
+  const email = sentTo || box.querySelector('input[name="accountEmail"]').value.trim();
+  say("Signing in…");
+  try {
+    const r = await fetch("/auth/code", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { say(j.error || `That didn't work. Try again (error ${r.status}).`); return; }
+    // What's on the page is saved in this browser first, so the reload offers it into the account.
+    say("Signed in. Reloading…");
+    try { await flushSave(); } catch { /* it was saved as it went */ }
+    location.reload();
   } catch { say("Couldn't reach Tobler. Try again in a moment."); }
 }
 
@@ -71,5 +96,7 @@ export function initAccount() {
   box.querySelector('[data-op="account-link"]').addEventListener("click", askLink);
   box.querySelector('input[name="accountEmail"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askLink(); } });
   box.querySelector('[data-op="account-signout"]').addEventListener("click", signOut);
+  box.querySelector('[data-op="account-code"]').addEventListener("click", useCode);
+  box.querySelector('input[name="accountCode"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); useCode(); } });
   accountState();
 }

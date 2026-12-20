@@ -72,6 +72,11 @@ jobs:
           if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT place_id FROM share_links LIMIT 0" >/dev/null 2>&1; then echo "share_links.place_id exists"
           else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE share_links ADD COLUMN place_id TEXT"; fi
           npx wrangler d1 execute tobler-accounts --remote --yes --command "CREATE INDEX IF NOT EXISTS share_links_place ON share_links (place_id)"
+          # The sign-in code beside the link (20 Dec): two columns on login_tokens, added once.
+          if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT code_hash FROM login_tokens LIMIT 0" >/dev/null 2>&1; then echo "login_tokens.code_hash exists"
+          else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE login_tokens ADD COLUMN code_hash TEXT"; fi
+          if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT tries FROM login_tokens LIMIT 0" >/dev/null 2>&1; then echo "login_tokens.tries exists"
+          else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE login_tokens ADD COLUMN tries INTEGER NOT NULL DEFAULT 0"; fi
           npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
       - name: Keys
         if: startsWith(env.PART, 'key')

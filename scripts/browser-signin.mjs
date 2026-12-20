@@ -230,6 +230,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click('[data-op="account-link"]');
   await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
   check(outbox.length === before + 1 && outbox.at(-1).to === `rob+${label}@example.com`, `${label}: one sign-in email goes to the address typed`);
+  check(await page.locator("#account .code-row").isVisible() && /\b\d{6}\b/.test(outbox.at(-1).text) && /6-digit code here to sign in this window/.test(await page.locator("#account-status").textContent()),
+    `${label}: the email carries a code too, and the dialog asks for it (Rob, 20 Dec: a link can open in another window)`);
   await page.screenshot({ path: `/tmp/signin-${label}-sent.png` });
   const mailView = await ctx.newPage();
   await mailView.setContent(outbox.at(-1).html);
@@ -575,10 +577,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const before5 = outbox.length;
   await page.click('[data-op="account-link"]');
   await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
-  const link5 = /https:\/\/\S+\/auth\/verify\?t=[A-Za-z0-9_-]{43}/.exec(outbox[before5].text)[0];
-  await page.goto(link5);
-  await Promise.all([page.waitForResponse((r) => r.url() === `${BASE}/auth/verify` && r.request().method() === "POST"), page.click("button")]);
-  await page.goto(BASE + "/");
+  // This time by the email's code, typed in this window (the case where the link would open elsewhere): it signs this
+  // window in and reloads it, with no link opened.
+  const code5 = /type this code in the Tobler window where you asked: (\d{6})/.exec(outbox[before5].text)[1];
+  await page.fill("#account-code", code5 === "000000" ? "111111" : "000000");
+  await page.click('[data-op="account-code"]');
+  await page.waitForFunction(() => /isn't right/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
+  const wrongSaid = await page.locator("#account-status").textContent();
+  await page.fill("#account-code", code5);
+  await Promise.all([page.waitForEvent("load", { timeout: 20000 }), page.click('[data-op="account-code"]')]);
+  check(/4 tries left/.test(wrongSaid) && (await page.evaluate(async () => (await (await fetch("/auth/me")).json()).signed_in)),
+    `${label}: a wrong code says how many tries are left; the right one signs this window in and reloads it (${wrongSaid.slice(0, 60)})`);
   await page.waitForFunction(() => window.__ws?.draw && [...window.__ws.places.values()].some((p) => p.name === "Area 2"), null, { timeout: 40000 });
   await page.waitForTimeout(1200);
   // A share link the account made, as tobler-web's /runs notes it when signed in.

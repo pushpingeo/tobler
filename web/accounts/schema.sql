@@ -23,7 +23,9 @@ CREATE TABLE IF NOT EXISTS login_tokens (
   email       TEXT NOT NULL,
   created_at  TEXT NOT NULL,
   expires_at  TEXT NOT NULL,                  -- 15 minutes after created_at
-  used_at     TEXT
+  used_at     TEXT,
+  code_hash   TEXT,                           -- the 6-digit code in the same email (20 Dec), hashed with the address
+  tries       INTEGER NOT NULL DEFAULT 0      -- wrong codes so far; 5 spends it
 );
 CREATE INDEX IF NOT EXISTS login_tokens_email ON login_tokens (email, created_at);
 

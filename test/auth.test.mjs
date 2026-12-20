@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { handleAuth, sessionUser, sha256hex, normalEmail, COOKIE, LINK_MINUTES } from "../web/accounts/auth.mjs";
+import { handleAuth, sessionUser, sha256hex, normalEmail, COOKIE, LINK_MINUTES, CODE_TRIES, randomCode } from "../web/accounts/auth.mjs";
 import worker from "../web/worker.js";
 
 let n = 0;
@@ -190,6 +190,62 @@ await test("where accounts aren't connected (the release), /auth/me says so and 
   const l = await worker.fetch(new Request("https://asktobler.com/auth/link", { method: "POST", headers: { origin: "https://asktobler.com" }, body: "{}" }), env);
   assert.equal(l.status, 404);
   assert.equal(await (await worker.fetch(new Request("https://asktobler.com/"), env)).text(), "asset", "everything else as before");
+});
+
+// The code beside the link (Rob, 20 Dec: from a private window the link opened in a normal one, so the window that
+// asked never signed in and its sites never moved in). Typed in the tab that asked, it signs that tab in.
+const codeIn = (mail) => /type this code in the Tobler window where you asked: (\d{6})/.exec(mail.text)?.[1];
+const tryCode = (email, code, opts = {}) => handleAuth(req("/auth/code", { method: "POST", json: { email, code }, ...opts }), deps());
+await test("the email carries a 6-digit code too; typed in the tab that asked, it signs that tab in", async () => {
+  ipAllowed = true;
+  outbox.length = 0;
+  await askLink("code@example.com");
+  const code = codeIn(outbox.at(-1));
+  assert.match(code || "", /^\d{6}$/);
+  assert.match(outbox.at(-1).html, new RegExp(`>${code}</p>`), "the code in the HTML too");
+  const row = sql.prepare("SELECT * FROM login_tokens WHERE email = 'code@example.com'").get();
+  assert.ok(row.code_hash && !JSON.stringify(row).includes(code), "the code is stored hashed");
+  const r = await tryCode("Code@Example.com", code);
+  assert.equal(r.status, 200);
+  const c = cookieOf(r);
+  assert.equal((await me(c)).email, "code@example.com");
+  assert.match(r.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Lax/);
+  assert.equal((await tryCode("code@example.com", code)).status, 400, "once only");
+  assert.equal((await use(tokenIn(outbox.at(-1)))).status, 200, "the link page answers");
+  assert.ok(!(await use(tokenIn(outbox.at(-1)))).headers.get("set-cookie"), "and the link is spent with its code");
+});
+await test(`a wrong code counts; after ${CODE_TRIES} the code is spent, even the right one`, async () => {
+  outbox.length = 0;
+  await askLink("guess@example.com");
+  const code = codeIn(outbox.at(-1));
+  const wrong = code === "000000" ? "111111" : "000000";
+  const first = await tryCode("guess@example.com", wrong);
+  assert.equal(first.status, 400);
+  assert.match((await first.json()).error, new RegExp(`${CODE_TRIES - 1} tries left`));
+  for (let i = 1; i < CODE_TRIES; i++) await tryCode("guess@example.com", wrong);
+  const late = await tryCode("guess@example.com", code);
+  assert.equal(late.status, 400);
+  assert.ok(!late.headers.get("set-cookie"));
+  assert.equal(sql.prepare("SELECT tries FROM login_tokens WHERE email = 'guess@example.com'").get().tries, CODE_TRIES);
+});
+await test("only the newest email's code works; an expired one doesn't; a code needs its address", async () => {
+  outbox.length = 0;
+  await askLink("two@example.com");
+  const old = codeIn(outbox.at(-1));
+  clock += 60e3;
+  await askLink("two@example.com");
+  const newer = codeIn(outbox.at(-1));
+  if (old !== newer) assert.equal((await tryCode("two@example.com", old)).status, 400, "an older email's code");
+  assert.equal((await tryCode("someone@example.com", newer)).status, 400, "another address");
+  assert.equal((await tryCode("two@example.com", "12345")).status, 400, "five digits");
+  clock += (LINK_MINUTES + 1) * 60e3;
+  assert.equal((await tryCode("two@example.com", newer)).status, 400, "expired");
+  const n = new Set(Array.from({ length: 2000 }, randomCode));
+  assert.ok([...n].every((c) => /^\d{6}$/.test(c)) && n.size > 1990, "six digits, and they differ");
+});
+await test("a code can't be tried from another site", async () => {
+  const r = await tryCode("x@example.com", "123456", { origin: "https://evil.example" });
+  assert.equal(r.status, 403);
 });
 
 console.log(`${n} sign-in tests passed`);
