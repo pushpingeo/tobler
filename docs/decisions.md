@@ -35,10 +35,12 @@ Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **The account's open, measured** (`scripts/measure-account-open.mjs`, 20 places, slim-first, phone, CPU 4×; it
   now takes `PROFILE=1` for a CPU profile by function): the site header repainted once per held run (20 paints of 20
   runs) and made a date formatter per run; now one paint and one formatter. In the profile, `runOf` drops from about
-  190 ms of CPU to nothing. Wall-clock times on this shared two-core machine vary more than that (before 6.0 to 8.5 s
+  190 ms of CPU to nothing. Tested: `npm test` 142 of 142, `web/` tests, every browser check (47; the voice and `browser-web` ones skipped).
+  Wall-clock times on this shared two-core machine vary more than that (before 6.0 to 8.5 s
   until all in, after 5.3 to 7.0 s), so the honest claim is the profile's, not the stopwatch's.
 - **First load on a slowed phone** (`scripts/measure-load.mjs`, beta, slow 4G): before this step, page ready 7.1 s,
-  map 10.6 s, 1.56 MB. Nothing here changes what loads first.
+  map 10.6 s, 1.56 MB; after it (68ff422 on beta, two passes): ready 7.2 to 7.4 s, map 10.7 s, the same 1.56 MB.
+  Nothing here changes what loads first, and the numbers agree.
 
 ## 20 Dec 2026 (~17:00): the help pages to docs/words.md (Rob's card ~15:20: before v3)
 
