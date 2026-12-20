@@ -126,8 +126,9 @@ async function writeBrowser() {
   }
   for (const id of W.deleted) if (home.has(id)) of(home.get(id)).deleted.add(id);
   let ok = true;
+  const goneProjects = deletedProjects();
   for (const [pid, part] of by) {
-    if (!pid) continue;
+    if (!pid || goneProjects.has(String(pid))) continue; // deleted in the library, here or in another tab (20 Dec)
     try {
       await updateProject(pid, (cur) => {
         if (movedOut(cur)) return null; // moved into an account: never written again (never both live)
@@ -142,6 +143,12 @@ async function writeBrowser() {
   return ok;
 }
 /** Save now, and wait for it: true when everything on the page is kept in this browser. Signed in: the account's. */
+// Browser projects deleted in the library (20 Dec): ids in localStorage, which every tab of this browser shares, so a tab
+// still holding one of its sites can't write the project back as new. Ids only (invariant 7: nothing leaves the browser).
+const GONE = "deleted-projects";
+export function deletedProjects() { try { return new Set(JSON.parse(store.get(GONE) || "[]").map(String)); } catch { return new Set(); } }
+export function markProjectDeleted(id) { const s = deletedProjects(); s.add(String(id)); store.set(GONE, JSON.stringify([...s].slice(-200))); }
+
 export async function flushSave() {
   clearTimeout(saveTimer);
   if (signedIn() || project.account) { await flushAccount(null); return true; }

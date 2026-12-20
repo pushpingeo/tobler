@@ -32,6 +32,7 @@ import { handleLogs } from "./accounts/logs.mjs";
 import { handlePlaces } from "./accounts/places.mjs";
 import { handleProjects } from "./accounts/projects.mjs";
 import { handleAccount, finishPending } from "./accounts/deleteaccount.mjs";
+import { goneKey, isTombstone, sweepDeleted } from "./accounts/erase.mjs";
 
 const UPSTREAM = "https://data.asktobler.com/";
 const FOLDERS = /^(osm|voice|files)\/[A-Za-z0-9._\-/]+$/;
@@ -122,11 +123,17 @@ export async function runs(request, env) {
     const size = Number(request.headers.get("content-length") || 0);
     if (size > MAX_CODE + 16) return json({ error: "This run is too big to store; its long link still works." }, 413);
     const code = (await request.text()).trim();
-    try { await checkCode(code); } catch (e) { return json({ error: `Not stored: ${e.message}.` }, 400); }
+    let record;
+    try { record = await checkCode(code); } catch (e) { return json({ error: `Not stored: ${e.message}.` }, 400); }
     const id = await runIdOf(code);
+    // A deleted site's screens aren't stored again (20 Dec, web/accounts/erase.mjs): not from a stale tab, and not a
+    // link its owner deleted.
+    const placeId = record?.tobler_run?.place_id || null;
+    if ((await env.RUNS.head?.(goneKey(`web/${id}`))) || (env.ACCOUNTS && placeId && (await isTombstone(fromD1(env.ACCOUNTS), placeId).catch(() => false))))
+      return json({ error: "Not stored: the site this screen was made for has been deleted.", deleted: true }, 410);
     await env.RUNS.put(`web/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: { stored: new Date().toISOString() } });
     // Signed in, the link is noted against the account, so deleting the account removes it (accounts step 7).
-    await noteShareLink(request, env, `web/${id}`);
+    await noteShareLink(request, env, `web/${id}`, placeId);
     return json({ id, kept_days: 90 });
   }
   const id = url.pathname.slice("/runs/".length);
@@ -134,7 +141,12 @@ export async function runs(request, env) {
   if (!RUN_ID.test(id)) return json({ error: "Not found" }, 404);
   // Runs stored from the pages are under web/, runs from tobler-mcp (B6) under mcp/: one link form for both.
   const obj = (await env.RUNS.get(`web/${id}`)) || (await env.RUNS.get(`mcp/${id}`));
-  if (!obj) return json({ error: "This run has expired or never existed." }, 404);
+  if (!obj) {
+    // Deleted by whoever shared it (erase.mjs leaves a marker): said plainly, not as "expired".
+    if ((await env.RUNS.head?.(goneKey(`web/${id}`))) || (await env.RUNS.head?.(goneKey(`mcp/${id}`))))
+      return json({ error: "The site this screen was made for was deleted by whoever shared it.", deleted: true }, 410);
+    return json({ error: "This run has expired or never existed." }, 404);
+  }
   return new Response(request.method === "HEAD" ? null : obj.body, { headers: {
     "content-type": "text/plain; charset=utf-8", "cache-control": "private, max-age=3600",
     // The report and briefing pages are cross-origin isolated (COEP require-corp); same-origin is all they need.
@@ -143,12 +155,15 @@ export async function runs(request, env) {
 
 // Which account made a share link (accounts step 7, 18 Dec): D1's share_links, where accounts are open and someone is
 // signed in. Signed out, nothing is noted (the link stays ownerless, as before). A failure here never stops the link.
-async function noteShareLink(request, env, object) {
+// The site it was made for is noted too (20 Dec), so deleting the site deletes the link; a link noted before then gets it
+// the next time it's shared (the upsert fills a missing place_id, never changes one).
+async function noteShareLink(request, env, object, placeId = null) {
   if (!env.ACCOUNTS) return;
   try {
     const db = fromD1(env.ACCOUNTS);
     const user = await sessionUser(db, request);
-    if (user) await db.run("INSERT OR IGNORE INTO share_links (object, user_id, made_at) VALUES (?, ?, ?)", object, user.id, new Date().toISOString());
+    if (user) await db.run(`INSERT INTO share_links (object, user_id, made_at, place_id) VALUES (?, ?, ?, ?)
+      ON CONFLICT (object, user_id) DO UPDATE SET place_id = COALESCE(share_links.place_id, excluded.place_id)`, object, user.id, new Date().toISOString(), placeId);
   } catch (e) { console.log(`share link not noted: ${e.message}`); }
 }
 
@@ -169,13 +184,15 @@ export default {
   async scheduled(event, env, ctx) {
     if (!env.ACCOUNTS) return;
     ctx.waitUntil(finishPending(accountDeps(env)).then((out) => { for (const x of out) console.log(`account deletion ${x.user_id.slice(0, 6)}…: ${x.finished ? "finished" : "not finished"}, logs ${x.logs}${x.error ? `, ${x.error}` : ""}`); }));
+    // Deleted sites (20 Dec, erase.mjs): erase those due, check yesterday's again, prune old tombstones.
+    if (env.PLACES) ctx.waitUntil(sweepDeleted(accountDeps(env)).then((o) => console.log(`deleted sites: ${o.erased} erased, ${o.rechecked} rechecked, ${o.pruned} pruned${o.stopped ? ", stopped (budget)" : ""}`)).catch((e) => console.log(`deleted sites sweep failed: ${e.message}`)));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
-    if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null });
+    if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null, runs: env.RUNS || null });
     if (url.pathname === "/projects" || url.pathname.startsWith("/projects/") || url.pathname === "/working-set")
-      return handleProjects(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null });
+      return handleProjects(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null, runs: env.RUNS || null });
     if (url.pathname.startsWith("/account/")) return handleAccount(request, accountDeps(env));
     if (url.pathname === "/logs") return handleLogs(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, api: env.API || null });
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);

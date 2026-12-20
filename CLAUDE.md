@@ -112,7 +112,7 @@ isn't built.
   signed out a project is still one browser record and a move between two is one transaction, `moveBetween`, leaving a
   `left` mark that `mergeProject` honours): signed out, ids in `localStorage` and each site saved back to its own browser
   project by one merge (`js/projectmerge.js`, `updateProject`; a site leaves a project only when deleted on the page,
-  `W.deleted`, and screens only grow); signed in, `GET /places` and `GET /working-set`, then the account in one request,
+  `W.deleted`, taking its screens and leaving a `left` mark, and otherwise screens only grow); signed in, `GET /places` and `GET /working-set`, then the account in one request,
   slim-first (`GET /places?open=1&slim=1&ids=…`, 18 Dec ~21:30): full records only for the
   screens the map shows (each open site's newest, and `?place=`'s), the rest as their slim copy (saved beside the full
   record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
@@ -207,11 +207,19 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint
      (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
      (called by account deletion). A secured service's place goes without its shape.
+   - **Deleting a site or project** (Rob, 20 Dec; `web/accounts/erase.mjs`, the one owner): a confirmed Delete (the
+     drawer, the card's bin, the map toolbar's; `W.erase`) erases it from the account at once: the D1 row becomes a
+     nameless tombstone (so no stale tab or MCP write brings it back; 410 to its owner, and a browser's moved copy is
+     then dropped), every R2 object under `p/<id>/`, and the share links noted with it (`share_links.place_id`; a
+     `gone/` marker makes the link say it was deleted). The analyst's removals, a rebuilt place's replacement and any
+     caller that doesn't say are soft: hidden at once, erased by tobler-web's daily run after 7 days. Signed out, the
+     site and its screens leave the browser record. Long links, links made signed out and session logs can't be called
+     back; the confirm says so.
    - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its
      session logs. *Built 18 Dec (step 7, the preview only; Rob's yes ~11:02):* Settings → Account → Delete my
      account…, confirmed by typing the email, immediate (`js/ws/accountdelete.js`; tobler-web's `/account/*`,
      `web/accounts/deleteaccount.mjs`). A job that picks up where it stopped (D1 `account_deletions`, no email; the
-     preview's daily cron finishes it): every R2 object under each owned place (soft-deleted too), tuples and rows;
+     preview's daily cron finishes it): every R2 object under each owned place (deleted places' tombstones too), tuples and rows;
      links in D1 `share_links` (noted by `/runs` signed in and by MCP for keys on an account; older MCP links found by
      the key's name in R2's metadata; older web links can't be traced and expire in 90 days); keys become revoked
      markers holding only the hash (so `mcp/keys.json` can't revive one); sessions, sign-in tokens, the `users` row.

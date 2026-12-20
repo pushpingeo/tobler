@@ -36,7 +36,8 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     changeProject: (id, change) => go(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: J, body: JSON.stringify(change) }),
     deleteProject: (id) => go(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
-    remove: (id) => go(`/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    // A confirmed Delete erases now; without `erase` the server waits 7 days (the analyst's removals; web/accounts/erase.mjs).
+    remove: (id, { erase = false } = {}) => go(`/places/${encodeURIComponent(id)}${erase ? "?erase=now" : ""}`, { method: "DELETE" }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),
     getRun: (id, hash) => go(`/places/${encodeURIComponent(id)}/runs/${encodeURIComponent(hash)}`),
   };

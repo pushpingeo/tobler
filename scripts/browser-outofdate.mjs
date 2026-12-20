@@ -183,6 +183,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.
+  page.once("dialog", (d) => d.accept()); // the bin asks first (Rob's card, 20 Dec)
   await page.evaluate(() => { const p = [...window.__ws.places.values()][0]; p.card.querySelector('[data-op="delete"]').click(); });
   await page.waitForTimeout(300);
   s = await strip(1);
@@ -207,7 +208,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1200);
   const afterNew = await page.evaluate(() => ({ offer: !!document.querySelector(".resume"), cards: document.querySelectorAll(".run").length, places: window.__ws.places.size }));
   const kept = await page.evaluate(async () => (await import("/js/projectstore.js")).allProjects().then((l) => l.map((p) => p.runs.length).sort().join()));
-  check(!afterNew.offer && afterNew.cards === 0 && afterNew.places === 0 && kept === "0,2", `${label}: after a reload the new project opens empty and the earlier one is kept with its 2 screens (${JSON.stringify(afterNew)}; runs ${kept})`);
+  // The earlier project is kept; the deleted site's two screens went with it (20 Dec: before, they stayed, unreachable).
+  check(!afterNew.offer && afterNew.cards === 0 && afterNew.places === 0 && kept === "0,0", `${label}: after a reload the new project opens empty; the earlier one is kept, without the deleted site's screens (${JSON.stringify(afterNew)}; runs ${kept})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await page.close();
 }

@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { putPlace, getPlace, listPlaces, putRun, getRun, runHashOf } from "../web/accounts/places.mjs";
 import { placeApi, createTracker } from "../js/accountplaces.js";
-import { pending, toAsk, summarise, moveProject, markOffered, cleanMoved, runHash, LOCAL, planProjects, ensureProject, projectTag, secondName } from "../js/browsermove.js";
+import { pending, toAsk, summarise, moveProject, markOffered, cleanMoved, runHash, LOCAL, planProjects, ensureProject, projectTag, secondName, withoutMovedCopy } from "../js/browsermove.js";
+import { deletePlace, deletedForOwner } from "../web/accounts/erase.mjs";
 import { makeProject, listProjects, changeProject } from "../web/accounts/projects.mjs";
 
 let n = 0;
@@ -35,7 +36,7 @@ function apiAs(subject) {
     const [, id, sub, hash] = parts;
     const m = opts.method || "GET";
     let status = 200, body;
-    if (parts.length === 2 && m === "GET") { body = await getPlace(S, subject, id); if (!body) { status = 404; body = { error: "no" }; } }
+    if (parts.length === 2 && m === "GET") { body = await getPlace(S, subject, id); if (!body) { status = (await deletedForOwner(db, subject, id)) ? 410 : 404; body = { error: "no" }; } }
     else if (parts.length === 2 && m === "PUT") { const b = JSON.parse(opts.body); const o = await putPlace(S, subject, id, b); status = o.ok ? 200 : o.status; body = o; }
     else if (parts.length === 4 && sub === "runs" && m === "GET") { const t = await getRun(S, subject, id, hash); if (t == null) { status = 404; body = {}; } else body = JSON.parse(t); }
     else if (parts.length === 3 && sub === "runs") { const o = await putRun(S, subject, id, opts.body); status = o.ok ? 200 : o.status; body = o; }
@@ -292,6 +293,29 @@ await test("step 7: a named project whose name a live account project has is ask
   assert.ok((await makeProject(S, ANA, { name: "Ana's", id: "t_shared-hhhhh" })).ok);
   const clashId = await ensureProject({ tag: "t_shared-hhhhh", name: "Mine", existed: false }, { api: apiAs(ED) });
   assert.ok(clashId.id && clashId.id !== "t_shared-hhhhh");
+});
+
+await test("a site deleted from the account (20 Dec): its moved copy here is dropped, on the next load (410) or at once", async () => {
+  const api = apiAs(ROB);
+  const ids = ["20000000-0000-4000-8000-000000000001", "20000000-0000-4000-8000-000000000002"];
+  const sq = (x) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[x, 55], [x + 0.01, 55], [x + 0.01, 55.01], [x, 55.01], [x, 55]]] } });
+  const mk = (id, name, x) => ({ id, name, feature: sq(x), status: "accepted", origin: { method: "drawn" } });
+  const runA = { tobler_run: { place_id: ids[0], n: 1 } };
+  const pr = { id: "p-gone", name: "Gone", places: [mk(ids[0], "A", -2), mk(ids[1], "B", -2.1)], runs: [runA], counts: {} };
+  const moved = await moveProject(pr, { api, tracker: createTracker(), now: "2026-12-20T09:00:00Z", account: ROB });
+  // Deleted for good from the account, then a second B screen goes missing so B stays.
+  assert.ok((await deletePlace({ db, places: { ...bucket, list: async ({ prefix }) => ({ objects: [...objects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }) }, runs: null, now: Date.now() }, ROB, ids[0], { erase: true })).ok);
+  assert.equal((await api.get(ids[0])).status, 410);
+  const plan = await cleanMoved([moved.project], { api, account: ROB });
+  // A (deleted: 410) and B (confirmed) both leave, so the whole record goes.
+  assert.equal(plan[0].action, "delete");
+  assert.equal(plan[0].cleared, 2);
+  // At once, in the browser that deleted it.
+  const next = withoutMovedCopy(moved.project, ids[0]);
+  assert.deepEqual(next.places.map((p) => p.id), [ids[1]]);
+  assert.deepEqual(next.runs, []);
+  assert.ok(next.moved || next.partly_moved, "B is still marked moved");
+  assert.equal(withoutMovedCopy(moved.project, "nope"), null);
 });
 
 console.log(`${n} tests passed`);

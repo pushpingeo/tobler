@@ -4,6 +4,58 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~11:30): delete sites and projects, for good (Rob's ask ~08:15; his cards ~08:40 and ~09:00)
+
+Design and the architect's review: the claude.ai project's `claude/delete-design-2026-12-20.md`.
+
+- **Before:** "delete" signed in only marked the D1 row; bodies, full runs and slim copies stayed in R2 until the account
+  went. A single site could be deleted only by its card's bin; a project only once archived. Signed out, a deleted
+  site's screens stayed in its browser record, unreachable. Deleting the last site on the page signed out wasn't saved
+  (the switcher's repaint saves only while a site is on the page), so it came back on reload: fixed, `onDeleted` saves.
+- **Rob's cards:** Delete on every site and project in the drawer, live or archived (the "where" card went unanswered;
+  taken as recommended, not in the switcher); a plain confirm for a site, naming its screens; a project with sites needs
+  its name typed; erase now with a tombstone; a deleted site's share links go and say so when opened; after the review:
+  the analyst's removals soft for 7 days, the bin confirms, places soft-deleted before today erased by the daily run, a
+  moved browser copy dropped.
+- **Server, one owner (`web/accounts/erase.mjs`):** `deletePlace` (erase now with `?erase=now`; soft otherwise, the
+  default, so an older page never erases), `deletePlaces` (a project: one UPDATE tombstones every site), `erasePlace`
+  (links first, then `p/<id>/`, then the row's contents; `erased_at` last, so any stop is swept), `sweepDeleted` (the
+  daily run: due erasures, yesterday's erased places listed again for a write in flight, tombstones pruned after 90
+  days). `removePlace` is gone; `runDeletion` shares `eraseUnder`, and its listing now counts against its budget. A
+  place with another owner keeps its data (only the caller's tuple goes). `putRun` deletes what it just wrote if the
+  place became a tombstone meanwhile. `GET /places/<id>` answers 410 to the owner of a deleted place. The places limit
+  counts live places. The working set forgets deleted ids.
+- **Links:** `share_links.place_id`, filled by `/runs` and MCP's `noteLink` from the code's `place_id`, by upsert, so a
+  link noted before today gets it when made again. Erasing deletes a link unless another account noted it, and leaves
+  `gone/<object>` in tobler-runs; `GET /runs/<id>` then answers 410 and the page says whoever shared it deleted the
+  site. `/runs` POST and MCP's store refuse a deleted site's screen. **Not taken from the review:** MCP map pictures
+  (`mcp/img/`) carry no site (the view can show several and doesn't say which); they expire in 90 days and go with the
+  account.
+- **D1:** `places.erase_after`, `places.erased_at`, `share_links.place_id` and its index, by `accounts-setup.yml` part
+  d1 from the branch before main (as 19 Dec); the index is made there, not in `schema.sql` (it would fail on a table
+  made before the column).
+- **Page:** `askDelete` (card bin and map toolbar) asks with `deleteSiteWords` and marks `W.erase`; the sync sends
+  `?erase=now` for those only, so the analyst's `remove_place`, a rebuilt place and the keyboard delete while adjusting
+  are soft. The drawer: Delete… on site rows (live and archive) and projects (live head and archive); a project with
+  sites gets an inline form, enabled once the typed name matches (case and spacing ignored). Signed out, `mergeProject`
+  drops a deleted site's screens and marks it `left: "deleted"` (a stale tab can't write it back); a kept site is
+  dropped by `dropSite`; a deleted project's id goes in localStorage (`deleted-projects`), which `writeBrowser` skips,
+  so another tab can't remake it. Signed in, a site deleted here drops this browser's moved copy at once
+  (`withoutMovedCopy`); other browsers drop theirs on 410 (`heldWhy`), so account deletion can't revive it.
+  `report?place=` for a deleted site shows the link's copy with a note. The confirm says what can't be called back: long
+  links, links made signed out, session logs (90 days).
+- **Approximations:** none that change an answer. Untested: a real R2 and D1 (the tests use node:sqlite and a paging
+  fake); the 410 note on `report?place=` (no browser check); MCP's refusal to store a deleted site's screen (read, not
+  run).
+- **Tests:** new `test/erase.test.mjs` (9: erase leaves nothing, soft then swept, a stop at every point finished by the
+  sweep, legacy deletes swept, late writes removed, another account's link and a co-owner kept, stranger refused,
+  working set, live limit, pruning, account deletion after, the Worker's `/runs` 410s and the upsert); `projectstore`,
+  `placestore`, `projectmerge`, `library`, `browsermove`, `accountdelete` updated; `browser-library` 76 (delete: archived,
+  kept, open by the bin, a live project by typed name, a stale save, signed in erase and the analyst's soft removal,
+  both widths), `browser-switcher` 70, `browser-signin` 130, `browser-outofdate` 46 (now expects the deleted site's
+  screens gone), `browser-tabs` 98, `browser-run-card`, `browser-draw`, `web/` tests, `npm test` with the private skills.
+  No model input changed: no gate.
+
 ## 20 Dec 2026 (~09:30): the site switcher floats (Rob's five decisions from the UX review)
 
 Design: the claude.ai project's `claude/ux-switcher-review-2026-12-19.md` (Rob's decisions at the top). A design-fit

@@ -2,7 +2,7 @@
 // sites with the project's time; restore clears only those), screens split live and archived, and, signed out, a site
 // moved between two browser projects with a mark so a stale page can't write it back (architect, 19 Dec, fault 1).
 import assert from "node:assert/strict";
-import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, newSitesInto, toOpenAll, NONE, ARCHIVE } from "../js/library.js";
+import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, newSitesInto, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch, dropSite } from "../js/library.js";
 import { mergeProject } from "../js/projectmerge.js";
 
 let n = 0;
@@ -107,6 +107,24 @@ test("Open all: a project's live sites not open, oldest first so the newest ends
   ];
   assert.deepEqual(toOpenAll("t_1", sites), ["b", "a"]);
   assert.deepEqual(toOpenAll("t_3", sites), []);
+});
+
+test("delete (20 Dec): the confirm words, the typed name, and a site dropped from its browser record", () => {
+  const a = deleteSiteWords({ name: "Linlithgow North", screens: 3, account: true });
+  assert.match(a, /^Delete Linlithgow North and its 3 screens from your account\? This can't be undone\./);
+  assert.match(a, /stop working/); assert.match(a, /Long links/); assert.match(a, /90 days/);
+  assert.match(deleteSiteWords({ name: "West field", screens: 0 }), /^Delete West field from this browser\?/);
+  assert.match(deleteSiteWords({ name: "W", screens: 1 }), /its 1 screen from/);
+  const p = deleteProjectWords({ name: "Garvary", sites: 2, screens: 5, account: false });
+  assert.equal(p.typed, true); assert.match(p.words, /with its 2 sites and 5 screens\? This can't be undone\. Type the project's name/);
+  assert.equal(deleteProjectWords({ name: "Empty", sites: 0 }).typed, false);
+  assert.ok(namesMatch(" garvary  ", "Garvary")); assert.ok(!namesMatch("Garv", "Garvary")); assert.ok(!namesMatch("", ""));
+  const rec = { id: "p1", places: [{ id: "a" }, { id: "b" }], runs: [{ tobler_run: { place_id: "a", id: "R1" } }, { tobler_run: { place_id: "b", id: "R1" } }] };
+  const out = dropSite(rec, "a", "2026-12-20T10:00:00Z");
+  assert.deepEqual(out.places.map((p) => p.id), ["b"]);
+  assert.deepEqual(out.runs.map((r) => r.tobler_run.place_id), ["b"]);
+  assert.equal(out.left.a, "deleted");
+  assert.equal(dropSite(rec, "zz"), null);
 });
 
 console.log(`${n} library tests passed`);

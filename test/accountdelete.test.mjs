@@ -6,7 +6,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { putPlace, putRun, removePlace, newPlaceId, getPlace } from "../web/accounts/places.mjs";
+import { putPlace, putRun, newPlaceId, getPlace } from "../web/accounts/places.mjs";
+import { deletePlace } from "../web/accounts/erase.mjs";
 import { can } from "../web/accounts/can.mjs";
 import { whichKey } from "../mcp/desk.mjs";
 import { handleAccount, startDeletion, runDeletion, finishPending, deletionSummary } from "../web/accounts/deleteaccount.mjs";
@@ -61,8 +62,8 @@ async function seed(f) {
   for (const id of ids.rob) assert.ok((await putRun(S, `user:${ROB}`, id, run(id, 1))).ok);
   // A body left behind by an interrupted write (an object with no pointer): it's under the place, so it goes too.
   await places.put(`p/${ids.rob[0]}/v9-leftover.json`, "{}");
-  // One soft-deleted (step 5 left its objects).
-  assert.ok((await removePlace(S, `user:${ROB}`, ids.rob[1])).ok);
+  // One soft-deleted (the analyst's: its objects wait 7 days), so account deletion must find a tombstone's objects.
+  assert.ok((await deletePlace({ db, places, runs, now: T0 }, `user:${ROB}`, ids.rob[1])).ok);
   // Ana's place, which Rob can view (ahead of sharing); and Ana's screen.
   assert.ok((await putPlace(S, `user:${ANA}`, ids.ana[0], { version: 0, body: place(ids.ana[0], "Ana's") })).ok);
   assert.ok((await putRun(S, `user:${ANA}`, ids.ana[0], run(ids.ana[0], 1))).ok);

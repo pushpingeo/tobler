@@ -41,7 +41,10 @@ export async function fromAccount(placeId, linked, fetchFn = (...a) => fetch(...
   const get = async (path) => { const r = await fetchFn(path, { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.json() : null; };
   const me = await get("/auth/me").catch(() => null);
   if (!me?.signed_in) return null;
-  const place = await get(`/places/${encodeURIComponent(placeId)}`).catch(() => null);
+  // Deleted by its owner (410, 20 Dec): said, so the page shows the link's own copy with a note, not as if it were kept.
+  const pr = await fetchFn(`/places/${encodeURIComponent(placeId)}`, { credentials: "same-origin", cache: "no-store" }).catch(() => null);
+  if (pr?.status === 410) return { deleted: true };
+  const place = pr?.ok ? await pr.json().catch(() => null) : null;
   for (const h of (place?.body?.runs || []).slice().reverse()) {
     const rec = await get(`/places/${encodeURIComponent(placeId)}/runs/${encodeURIComponent(h)}`).catch(() => null);
     if (sameRun(rec, linked)) return rec;
@@ -59,7 +62,7 @@ export async function fromBrowser(placeId, linked, all = allProjects) {
   return null;
 }
 
-// { record, full, from }: full is true when the whole run was found. ref: pageRef(), or (older callers) a project id.
+// { record, full, from, deleted? }: full is true when the whole run was found; deleted when its site was (20 Dec). ref: pageRef(), or (older callers) a project id.
 export async function openRun(hash, ref = null, { load = loadProject, all = allProjects, fetchFn } = {}) {
   const linked = await decodeRun(String(hash || "").replace(/^#/, ""));
   const r = typeof ref === "string" ? { project: ref } : ref || {};
@@ -71,6 +74,7 @@ export async function openRun(hash, ref = null, { load = loadProject, all = allP
       const kept = await fromBrowser(r.place, linked, all).catch(() => null);
       if (kept) return found(kept, "browser");
       const acc = await fromAccount(r.place, linked, fetchFn);
+      if (acc?.deleted) return { record: linked, full: false, from: "link", deleted: true };
       if (acc) return found(acc, "account");
     }
     if (r.project) {

@@ -248,6 +248,9 @@ async function heldWhy(p, recs, { api, localPlaces, localRuns }) {
     return recs.every((r) => localRuns.has(JSON.stringify(r))) ? null : "a screen isn't in this browser's signed-in store";
   }
   const got = await api.get(p.id);
+  // Deleted from the account (20 Dec, Rob's card): the account answers 410 to its owner, and the copy here goes too, so
+  // deleting the account later can't bring it back as a browser site.
+  if (got.status === 410) return null;
   if (got.status !== 200 || !got.body?.body) return got.status === 404 ? "not in the account" : `the account didn't answer (${got.status})`;
   const listed = new Set(got.body.body.runs || []);
   for (const rec of recs) {
@@ -258,4 +261,16 @@ async function heldWhy(p, recs, { api, localPlaces, localRuns }) {
     if (r.status !== 200) return "a screen didn't load from the account";
   }
   return null;
+}
+
+/** A site deleted from the account (20 Dec): a browser project record without the copy of it kept when it was moved in
+ *  (and its screens), so neither report?place= nor a later account deletion brings it back; null when there's none.
+ *  Other browsers drop theirs at their next signed-in load (heldWhy's 410). Pure. */
+export function withoutMovedCopy(pr, id) {
+  const sid = String(id);
+  if (!pr || !(pr.places || []).some((p) => String(p.id) === sid && p.moved_at)) return null;
+  const places = pr.places.filter((p) => String(p.id) !== sid);
+  const next = { ...pr, places, runs: (pr.runs || []).filter((r) => String(r?.tobler_run?.place_id) !== sid) };
+  if (!places.some((p) => p.moved_at)) { delete next.moved; delete next.partly_moved; }
+  return next;
 }

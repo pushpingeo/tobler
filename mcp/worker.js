@@ -22,6 +22,7 @@ import { rpc, keyFrom, whichKey, allowanceOf, loggedDeskCall, SERVER, INSTRUCTIO
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import { accountDesk } from "./accountdesk.mjs";
 import { fromD1 } from "../web/accounts/auth.mjs";
+import { isTombstone } from "../web/accounts/erase.mjs";
 import TOOLS from "./tools.json";
 import KEYS from "./keys.json";
 // The map view (MCP Apps): its page, MapLibre and the view's libraries (the MCP Apps SDK and Terra Draw), as text
@@ -125,9 +126,12 @@ export class Desk extends DurableObject {
     } : null;
     // A link a key on an account makes is noted against the account (accounts step 7, 18 Dec), so deleting the account
     // removes it. A failure here never stops the link.
-    const noteLink = async (object) => {
+    // With the site it was made for (20 Dec): deleting the site deletes the link (web/accounts/erase.mjs); a link noted
+    // before then gets it when it's made again.
+    const noteLink = async (object, placeId = null) => {
       if (!key.account || !db) return;
-      try { await db.run("INSERT OR IGNORE INTO share_links (object, user_id, made_at) VALUES (?, ?, ?)", object, key.account, new Date().toISOString()); }
+      try { await db.run(`INSERT INTO share_links (object, user_id, made_at, place_id) VALUES (?, ?, ?, ?)
+        ON CONFLICT (object, user_id) DO UPDATE SET place_id = COALESCE(share_links.place_id, excluded.place_id)`, object, key.account, new Date().toISOString(), placeId); }
       catch (e) { console.log(`share link not noted: ${e.message}`); }
     };
     const oldDesk = {
@@ -161,7 +165,12 @@ export class Desk extends DurableObject {
       },
       ledger: { spent: () => ledger.spent(), screens: () => ledger.screens(), add: (usd) => ledger.add(usd) },
       runs: {
-        put: async (id, code, meta) => { await env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta }); await noteLink(`mcp/${id}`); },
+        // A deleted site's screen isn't stored (a screen that finished after the delete): the caller gets no link.
+        put: async (id, code, meta) => {
+          if (meta?.place && db && (await isTombstone(db, meta.place))) throw new Error("the site was deleted");
+          await env.RUNS.put(`mcp/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: meta });
+          await noteLink(`mcp/${id}`, meta?.place || null);
+        },
         get: async (id) => { const o = (await env.RUNS.get(`mcp/${id}`)) || (await env.RUNS.get(`web/${id}`)); return o ? (await o.text()).trim() : null; },
       },
       runIdOf, checkCode, mcpBase, mapOffered,

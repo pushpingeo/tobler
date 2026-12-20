@@ -1,7 +1,8 @@
 // The library on the page (the working set, step 4; design: the claude.ai project's claude/working-set-design-2026-12-19.md,
 // "The library", mock-up B; the rules: js/library.js; the drawer: js/ws/librarydrawer.js). Reads every project and site
 // kept in the account or this browser, and does what the drawer asks: Open, Put away, Move to project, Rename, Archive
-// and Restore (sites, screens, projects), New project, and Delete (an archived project, behind the drawer's confirm).
+// and Restore (sites, screens, projects), New project, and Delete (sites and projects, live or archived, behind the
+// drawer's confirm; 20 Dec, Rob's cards: erased for good, web/accounts/erase.mjs signed in).
 //
 // One adapter, two stores (architect, 19 Dec, option c, Rob's pick): signed in, the account (`/places`, `/projects`; a
 // site's project is its body's `tags`); signed out, this browser's projects (one IndexedDB record per project; a site's
@@ -11,7 +12,7 @@
 // Edits to a site that's open go through the page's own object and its save (the page's copy wins at the next save,
 // architect fault 3); edits to a site that isn't open go straight to its store. Archiving an open site puts it away
 // first. Signed out, nothing here sends a request (invariant 7).
-import { NONE, archiveSites, withScreen, moveSite, newSitesInto } from "../library.js";
+import { NONE, archiveSites, withScreen, moveSite, newSitesInto, dropSite } from "../library.js";
 import { capFor, capWords, CAP } from "../browsercap.js";
 import { saveProject, updateProject, moveBetween, deleteProject as dropRecord, newProjectId, movedOut } from "../projectstore.js";
 import { projectSites } from "../projectmerge.js";
@@ -21,11 +22,11 @@ import * as M from "../measure.js";
 import * as U from "../units.js";
 import { W, places, runs, store } from "./state.js";
 import { signedIn, accountsHere, accountId } from "./account.js";
-import { renameTo, withExtras } from "./places.js";
+import { renameTo, withExtras, removePlace } from "./places.js";
 import { takeOffRuns, paintTree } from "./runcard.js";
-import { project, saveSoon, flushSave, home, heldNow, setActiveProject } from "./projects.js";
+import { project, saveSoon, flushSave, home, heldNow, setActiveProject, markProjectDeleted } from "./projects.js";
 import { putAwaySite, openSite } from "./workingset.js";
-import { accountApi, settled, heldHash } from "./accountsync.js";
+import { accountApi, settled, heldHash, forgetMovedCopy } from "./accountsync.js";
 
 const inAccount = () => signedIn() || !!project?.account;
 const now = () => new Date().toISOString();
@@ -239,6 +240,30 @@ export async function archiveScreen(site, screen, on = true) {
   return r.ok ? done(on ? `Archived ${screen.id}.` : `Restored ${screen.id}.`) : r;
 }
 
+/** Delete a site for good (the drawer confirms first; Rob's cards, 20 Dec). Open: through the page's own deletion (as the
+ *  card's bin), then saved at once. Kept: signed in, erased from the account now; signed out, out of its browser record
+ *  with its screens and a mark so a stale tab can't write it back. */
+export async function deleteSite(site) {
+  const p = places.get(site.id);
+  if (p) {
+    if (W.busy) return busyNo();
+    W.erase.add(String(p.id));
+    removePlace(p.id);
+    return (await flushSave()) ? done(`Deleted ${site.name}.`) : no(`${site.name} is off the page, but this browser didn't save just now; it goes at the next save.`);
+  }
+  if (inAccount()) {
+    const r = await accountApi().remove(site.id, { erase: true });
+    if (![200, 404, 410].includes(r.status)) return no(r.body?.error || `Your account didn't delete it (HTTP ${r.status}).`);
+    W.library = (W.library || []).filter((x) => String(x.id) !== String(site.id));
+    await forgetMovedCopy(site.id);
+    return done(`Deleted ${site.name}.`);
+  }
+  let out = null;
+  const pid = recOf(site.id);
+  if (pid) await updateProject(pid, (rec) => (!rec || movedOut(rec) ? null : (out = dropSite(rec, site.id, now()))));
+  return out ? done(`Deleted ${site.name} from this browser.`) : no("That site isn't kept in this browser any more.");
+}
+
 // ---- projects -------------------------------------------------------------------------------------------------------
 
 export async function newProject(name) {
@@ -300,19 +325,24 @@ export async function archiveProject(id, on = true, { name = "the project" } = {
   return done(on ? `Archived ${name} and its sites.` : `Restored ${name} and the sites archived with it.`);
 }
 
-/** Delete an archived project and its sites (the drawer confirms first, naming the counts). */
+/** Delete a project and its sites, live or archived (Rob's cards, 20 Dec; the drawer confirms first, the name typed when
+ *  it holds sites). Its open sites are put away first; if one can't be, nothing is deleted. */
 export async function deleteProject(id, { name = "the project" } = {}) {
-  if ([...places.values()].some((p) => (inAccount() ? (p.tags || [])[0] === id : home.get(p.id) === id))) return no(`${name} has a site open on the map. Put it away first.`);
+  if (W.busy) return busyNo();
+  const openHere = [...places.values()].filter((p) => (inAccount() ? (p.tags || [])[0] === id : (home.get(p.id) ?? project.id) === id));
+  for (const p of openHere) if (!(await putAwaySite(p.id, { quiet: true }))) return no(`${p.name} couldn't be saved just now, so ${name} isn't deleted.`);
   if (inAccount()) {
+    await settled();
     const r = await accountApi().deleteProject(id);
     if (r.status !== 200) return no(r.body?.error || `Your account didn't delete it (HTTP ${r.status}).`);
-    W.library = W.library.filter((x) => (x.tags || [])[0] !== id);
+    W.library = (W.library || []).filter((x) => (x.tags || [])[0] !== id);
     W.projects = (W.projects || []).filter((p) => p.id !== id);
     return done(`Deleted ${name} and its ${r.body.places} site${r.body.places === 1 ? "" : "s"}.`);
   }
-  const rec = recs.find((r) => r.id === id);
-  if (!rec?.archived_at) return no("Archive the project first; only archived projects can be deleted.");
+  if (!recs.some((r) => r.id === id)) return no("That project isn't kept in this browser any more.");
+  markProjectDeleted(id); // before the record goes: a tab still holding one of its sites can't write it back
   if (project.id === id) setActiveProject(null);
+  for (const [sid, pid] of home) if (pid === id) home.delete(sid);
   await dropRecord(id);
   return done(`Deleted ${name} from this browser.`);
 }

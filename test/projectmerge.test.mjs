@@ -20,10 +20,17 @@ test("sites not on the page (put away, never opened, or not drawable) are left e
   assert.deepEqual(rids(out), ["R1", "R2", "R3", "R4"]);
 });
 
-test("a site leaves only when deleted on the page; its screens stay (listed as removed)", () => {
+test("a site leaves only when deleted on the page; its screens go with it and a mark stops a stale tab (20 Dec)", () => {
   const out = mergeProject(REC, { pid: "p1", snaps: new Map([["b", site("b")]]), deleted: new Set(["a"]), pageRuns: [run("a", "R1")] });
   assert.deepEqual(ids(out), ["b", "c"]);
-  assert.equal(out.runs.length, 3);
+  assert.ok(!out.runs.some((r) => r.tobler_run.place_id === "a"), "no orphaned screens");
+  assert.equal(out.left.a, "deleted");
+  // Another tab still holding the deleted site and a screen of it saves: neither comes back.
+  const stale = mergeProject(out, { pid: "p1", snaps: new Map([["a", site("a")]]), pageRuns: [run("a", "R9")] });
+  assert.deepEqual(ids(stale), ["b", "c"]);
+  assert.ok(!stale.runs.some((r) => r.tobler_run.place_id === "a"));
+  // An id deleted on the page that this record never held leaves no mark here.
+  assert.equal(mergeProject(REC, { pid: "p1", deleted: new Set(["zz"]) }).left, undefined);
 });
 
 test("another tab's new screen and new site survive this tab's save", () => {

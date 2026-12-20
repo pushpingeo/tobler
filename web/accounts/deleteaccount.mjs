@@ -11,7 +11,7 @@
 // What goes, in order:
 //   projects  its projects and its working set (19 Dec)
 //   places    every place it owns, unless another account also owns it: every R2 object under p/<id>/ (the body, any
-//             older body left behind, every full run record; soft-deleted places too), its tuples, its row. A place it
+//             older body left behind, every full run record; deleted places' tombstones too), its tuples, its row. A place it
 //             only views or edits: its own tuple. Pinned answers aren't built; when they are, they're in the body.
 //   links     every share link noted against it (share_links), unless another account noted the same link (a run's
 //             link is named by its own hash, so two people sharing the same run share one link). Links its MCP keys
@@ -28,21 +28,12 @@
 //
 // deps: { db: { all, run }, places: R2 tobler-places, runs: R2 tobler-runs, api: { forgetLogs } | null, now, budget }
 import { forgetAccountLogs } from "./logs.mjs";
+import { listAll, eraseUnder } from "./erase.mjs"; // one prefix eraser for a place and an account (20 Dec)
 import { sameOrigin, sessionUser, normalEmail, COOKIE } from "./auth.mjs";
 
 const iso = (ms) => new Date(ms).toISOString();
 const USER_ID = /^u_[A-Za-z0-9_-]{4,64}$/;
 export const BUDGET = 600; // storage calls one request may spend before leaving the rest to the daily run
-
-// Every object under a prefix, a page at a time. `bucket.list` is R2's: { objects: [{ key, customMetadata? }], truncated, cursor }.
-async function* listAll(bucket, opts) {
-  let cursor;
-  do {
-    const page = await bucket.list({ ...opts, ...(cursor ? { cursor } : {}) });
-    for (const o of page.objects || []) yield o;
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-}
 
 /** What deleting would remove, for the dialog: { places, keys, links, older_web_links_unknown: true }. */
 export async function deletionSummary(db, userId) {
@@ -95,10 +86,7 @@ export async function runDeletion({ db, places: placesBucket, runs: runsBucket, 
       spend();
       const [{ others }] = await db.all("SELECT COUNT(*) AS others FROM tuples WHERE object = ? AND relation = 'owner' AND subject != ?", object, subject);
       if (others) { await db.run("DELETE FROM tuples WHERE object = ? AND subject = ?", object, subject); continue; }
-      const keys = [];
-      for await (const o of listAll(placesBucket, { prefix: `p/${id}/` })) keys.push(o.key);
-      for (let i = 0; i < keys.length; i += 1000) { spend(); await placesBucket.delete(keys.slice(i, i + 1000)); }
-      removed.objects += keys.length;
+      removed.objects += await eraseUnder(placesBucket, `p/${id}/`, spend);
       // The row before its tuples: a place with no row can do and be nothing (can.mjs), so a stop between leaves no
       // place anyone can reach.
       await db.run("DELETE FROM places WHERE id = ?", id);
@@ -121,7 +109,7 @@ export async function runDeletion({ db, places: placesBucket, runs: runsBucket, 
     if (names.size) {
       const old = [];
       spend();
-      for await (const o of listAll(runsBucket, { prefix: "mcp/", include: ["customMetadata"] })) {
+      for await (const o of listAll(runsBucket, { prefix: "mcp/", include: ["customMetadata"] }, spend)) {
         if (o.key.startsWith("mcp/desk/") || !names.has(o.customMetadata?.key)) continue;
         old.push(o.key);
       }

@@ -195,6 +195,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/switcher-${label}-out-four.png` });
 
   // Delete Zeta: it leaves its project; Alpha (put away) and Beta (never opened) stay.
+  // The bin asks first (Rob's card, 20 Dec): yes.
+  page.once("dialog", (d) => d.accept());
   await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Zeta"); p.card.querySelector('[data-op="delete"]').click(); });
   await page.waitForTimeout(1600);
   pr = await projects();

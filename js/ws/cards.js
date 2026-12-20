@@ -6,7 +6,7 @@ import * as U from "../units.js";
 import { placeRole } from "../siterole.js";
 import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
-import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, applyGeometry } from "./places.js";
+import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
 import { el, activity, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
@@ -60,7 +60,7 @@ export function makeCard(p) {
   });
   card.querySelector('[data-op="adjust-done"]').addEventListener("click", () => endAdjust());
   // Delete from the card, without going to the map's tools (handy for shapes the analyst made).
-  card.querySelector('[data-op="delete"]').addEventListener("click", () => { if (places.has(p.id)) removePlace(p.id); });
+  card.querySelector('[data-op="delete"]').addEventListener("click", () => { if (places.has(p.id)) askDelete(p.id); });
   card.querySelectorAll('[data-op="rotate"]').forEach((b) => b.addEventListener("click", () => {
     const deg = +b.dataset.deg;
     applyGeometry(p, G.rotate(p.feature, deg), `rotated ${Math.abs(deg)}° ${deg > 0 ? "clockwise" : "anticlockwise"}`);

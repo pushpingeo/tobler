@@ -62,7 +62,11 @@ CREATE TABLE IF NOT EXISTS places (
   -- putPlace, as name is, so the library lists every place from one query without reading a body.
   archived_at TEXT,                           -- put away from the lists; kept, restorable
   tags        TEXT,                           -- JSON array of project ids ('t_…'), one for now
-  brief       TEXT                            -- JSON: { kind, scale, screens }
+  brief       TEXT,                           -- JSON: { kind, scale, screens }
+  -- Deleting (20 Dec; web/accounts/erase.mjs): deleted_at makes the row a tombstone at once; erase_after says when
+  -- its data goes (now for a confirmed Delete, 7 days for the analyst's); erased_at once it has (links, objects, name).
+  erase_after TEXT,
+  erased_at   TEXT
 );
 
 -- Relationship tuples: <object>#<relation>@<subject>.
@@ -105,9 +109,12 @@ CREATE TABLE IF NOT EXISTS share_links (
   object      TEXT NOT NULL,
   user_id     TEXT NOT NULL,
   made_at     TEXT NOT NULL,
+  place_id    TEXT,                           -- the site the run was made for (20 Dec): deleting it deletes the link
   PRIMARY KEY (object, user_id)
 );
 CREATE INDEX IF NOT EXISTS share_links_user ON share_links (user_id);
+-- share_links_place (place_id) is made by accounts-setup.yml after its ALTER: an index here would fail on a table made
+-- before 20 Dec, before the column is added.
 
 -- An account being deleted (step 7; web/accounts/deleteaccount.mjs). Written first, before anything goes, so a deletion
 -- that stops part-way is finished by the next try (tobler-web's daily run). No email: only the random id and what's

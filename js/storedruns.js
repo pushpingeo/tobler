@@ -67,6 +67,8 @@ export async function linkedCode(loc = globalThis.location, { fetchFn = fetch } 
   if (!RUN_ID.test(id)) throw new Error("This run link isn't complete. Check it was copied whole.");
   let res;
   try { res = await fetchFn(`${loc.origin}/runs/${id}`); } catch { throw new Error("Tobler couldn't reach its store of shared runs. Check the connection and reload."); }
+  // Deleted by whoever shared it (20 Dec): said plainly. The screen can't be made again from here: its site is gone.
+  if (res.status === 410) throw new Error("Whoever shared this screen has since deleted the site it was made for, so the link no longer opens. If you need it, ask them to screen the site again and send a new link.");
   if (res.status === 404) throw new Error(`This run link has expired or never existed. Shared runs are kept for ${KEPT_DAYS} days; ask whoever sent it for a new link.`);
   if (!res.ok) throw new Error(`Tobler's store of shared runs answered ${res.status}. Try again in a moment.`);
   return (await res.text()).trim();

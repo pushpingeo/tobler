@@ -4,7 +4,9 @@ import * as turf from "../vendor/turf.js";
 import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
-import { W, $, C, store, applyColourCss, places, counts } from "./state.js";
+import { W, $, C, store, applyColourCss, places, counts, runs } from "./state.js";
+import { deleteSiteWords } from "../library.js";
+import { signedIn } from "./account.js";
 import { endFind } from "./find.js";
 import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
 import { host } from "./host.js";
@@ -13,7 +15,7 @@ import { checkRuns } from "./runcard.js";
 import { activity, remember, paintChips } from "./chat.js";
 import { paintTabs } from "./tabs.js";
 import * as M from "../measure.js";
-import { roomFor } from "./projects.js";
+import { roomFor, saveSoon } from "./projects.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
 // A place answers to its name and to the "Area 1" it was counted as, so either works in tool calls.
@@ -285,6 +287,9 @@ export function onDeleted(id, by = null) {
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
   checkRuns();
+  // Saved at once (20 Dec): the switcher's repaint saves only while a site is on the page, so deleting the last one,
+  // signed out, wasn't saved and the site came back at the next load.
+  saveSoon();
 }
 /** Put away (the working set, 19 Dec): the site leaves the page, its card and its shape, without being deleted. No
  *  edit is logged and nothing is said to the analyst as a deletion; js/ws/workingset.js saves it first and says so. */
@@ -302,6 +307,17 @@ export function takeOffPlace(id) {
   scheduleRefresh();
 }
 export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
+/** The person's Delete (the card's bin, the map toolbar's; Rob's card, 20 Dec): asks, naming its screens, then deletes for
+ *  good (signed in, erased from the account now, W.erase; the analyst's removals wait 7 days). Returns whether it went. */
+export function askDelete(id, { ask = (words) => confirm(words) } = {}) {
+  const p = places.get(id);
+  if (!p) return false;
+  const screens = [...runs.values()].filter((e) => String(e.record?.tobler_run?.place_id) === String(id)).length;
+  if (!ask(deleteSiteWords({ name: p.name, screens, account: signedIn() }))) return false;
+  W.erase.add(String(id));
+  removePlace(id);
+  return true;
+}
 
 // Editing from the card or the analyst goes through the same deterministic functions.
 export function applyGeometry(p, raw, words) {
@@ -341,7 +357,7 @@ export function initPlaces() {
   });
   // The signed-out cap (H28): no room, no drawing (the card says why) rather than a shape that can't be kept.
   document.querySelectorAll(".tools [data-mode]").forEach((b) => b.addEventListener("click", () => { if (W.draw && roomFor(1)) setMode(b.dataset.mode); }));
-  document.querySelector('.tools [data-action="delete"]').addEventListener("click", () => { if (W.selectedId) removePlace(W.selectedId); });
+  document.querySelector('.tools [data-action="delete"]').addEventListener("click", () => { if (W.selectedId) askDelete(W.selectedId); });
   document.querySelector('.tools [data-action="done"]').addEventListener("click", () => { if (W.draw) setMode("select"); openTray(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && W.draw && W.draw.getMode() !== "select") setMode("select"); });
 }

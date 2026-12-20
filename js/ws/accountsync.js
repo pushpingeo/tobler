@@ -14,7 +14,7 @@
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
 import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject, updateProject } from "../projectstore.js";
-import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, planProjects, ensureProject, LOCAL as MOVE_LOCAL } from "../browsermove.js";
+import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, planProjects, ensureProject, withoutMovedCopy, LOCAL as MOVE_LOCAL } from "../browsermove.js";
 import { accountId } from "./account.js";
 import { newSitesProject } from "./library.js";
 import { mergeProject } from "../projectmerge.js";
@@ -210,8 +210,8 @@ async function syncOnce() {
   // merely not on the page (put away, or one whose shape couldn't be drawn or whose opening stopped part-way).
   for (const id of T.ids()) {
     if (places.has(id) || !W.deleted.has(id)) continue;
-    const r = await api.remove(id);
-    if (r.status === 200 || r.status === 404) T.forget(id);
+    const r = await api.remove(id, { erase: W.erase.has(id) });
+    if (r.status === 200 || r.status === 404 || r.status === 410) { T.forget(id); if (W.erase.has(id)) await forgetMovedCopy(id); }
   }
   // What stays in this browser (never both live: only what the account doesn't hold). Merged, not rewritten: the
   // secured screens of a site that's put away (or was never opened on this page) stay as they were.
@@ -221,6 +221,12 @@ async function syncOnce() {
         deleted: W.deleted, pageRuns: local.runs, name: "Kept in this browser while signed in" }));
     } catch { /* no browser store: it lives in this page only */ }
   }
+}
+
+/** A site deleted for good from the account (20 Dec): this browser's moved-in copy of it goes too (js/browsermove.js). */
+export async function forgetMovedCopy(id) {
+  try { for (const pr of await allProjects()) { const next = withoutMovedCopy(pr, id); if (next) await saveProject(next); } }
+  catch { /* no browser store: nothing kept here */ }
 }
 
 // ---- the working set, signed in (19 Dec) ---------------------------------------------------------------------------

@@ -4,7 +4,9 @@
 //     where things are kept; projects down the side with counts, "Not in a project" (signed in) and Archive;
 //   - Move to project (a closed site and an open one; signed out, a stale save can't put it back), Rename (sites and
 //     projects; a renamed browser project keeps its name through saves), Archive and Restore (sites, screens, projects:
-//     restore brings back only what was archived with the project), New project, Delete from the archive (confirmed);
+//     restore brings back only what was archived with the project), New project, Delete (20 Dec: sites and projects,
+//     live or archived, the card's bin too; a plain confirm for a site, the name typed for a project with sites; signed in
+//     erased from the account now, the analyst's removals soft; signed out a stale save can't bring one back);
 //   - an archived screen doesn't come onto the page when its site opens; restoring it brings it back;
 //   - signed out nothing is sent; signed in the account changes and the browser's projects aren't listed.
 // The page is served as https://beta.asktobler.com from the repo; /auth, /places and /working-set answered by tobler-web's
@@ -77,7 +79,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("dialog", (d) => d.accept());
+  const asked = []; // every confirm's words (Delete asks first: Rob's cards, 20 Dec)
+  page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
   await ctx.route(/openfreemap|nominatim|wikidata|overpass|tobler-api|noaa|emodnet|versatiles/, (r) => r.abort());
   await ctx.route(`${BASE}/**`, files);
   const panel = () => (label === "phone" ? page.evaluate(() => { const p = document.getElementById("panel"); p.classList.remove("collapsed"); p.classList.add("tall"); }) : null);
@@ -216,15 +219,47 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await settle();
   pr = await projects();
   check(!pr.p2.archived && pr.p2.places.join() === "Alpha,Beta*,Gamma", `${label}, signed out: Restore brings back the project and the sites archived with it, not Beta (${pr.p2.places.join()})`);
-  // Delete: only from the archive, confirmed.
-  await pick("Fife farms");
-  await page.locator("#library [data-op='lib-archive-project']").click();
-  await settle();
+  // Delete (20 Dec, Rob's cards): an archived site from the archive, a kept live one, an open one by its card's bin, each
+  // with a plain confirm naming its screens; a live project with sites only once its name is typed.
   await pick("Archive");
-  await page.locator("#library [data-op='lib-delete-project']").click();
+  asked.length = 0;
+  await site("Beta").locator("[data-op='lib-delete']").click();
   await settle();
   pr = await projects();
-  check(!pr.p2 && !sent.length, `${label}, signed out: Delete from the archive removes the project, and nothing was sent to Tobler's servers (${Object.keys(pr).join()}; ${sent.length} requests)`);
+  const leftOf = () => page.evaluate(async () => (await (await import("/js/projectstore.js")).loadProject("p2"))?.left || {});
+  check(!pr.p2.places.some((x) => x.startsWith("Beta")) && (await leftOf())[B] === "deleted" && /^Delete Beta from this browser\? This can't be undone\./.test(asked[0] || ""),
+    `${label}, signed out: Delete on an archived site asks, then removes it from its record with a mark (${pr.p2.places.join()}; asked "${(asked[0] || "").split("\n")[0]}")`);
+  await pick("Fife farms");
+  await site("Gamma").locator("[data-op='lib-delete']").click();
+  await settle();
+  pr = await projects();
+  check(pr.p2.places.join() === "Alpha" && pr.p2.runs.join() === "R1" && /and its 2 screens/.test(asked[1] || ""),
+    `${label}, signed out: Delete on a kept site takes its screens with it, none left orphaned (${JSON.stringify(pr.p2)}; "${(asked[1] || "").split("\n")[0]}")`);
+  await page.locator("#library .lib-close").click();
+  await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Delta"); p.card.querySelector('[data-op="delete"]').click(); });
+  await page.waitForTimeout(1800);
+  pr = await projects();
+  const lothianNow = Object.values(pr).find((v) => v.name === "Lothian");
+  check(!(await onPage()).includes("Delta") && lothianNow && !lothianNow.places.includes("Delta") && /^Delete Delta from this browser\?/.test(asked[2] || ""),
+    `${label}, signed out: the card's bin asks first, then the site leaves the page and its record (${JSON.stringify(lothianNow)}; on page ${(await onPage()).join()}; asked ${asked.length}: ${(asked[2] || "").slice(0, 60)})`);
+  await openDrawer();
+  await pick("Fife farms");
+  await page.locator("#library [data-op='lib-delete-project']").first().click();
+  const typed = page.locator("#library [data-op='lib-delete-confirm']");
+  await typed.locator("input").fill("Fife");
+  const offWhenWrong = await typed.locator("button.danger").isDisabled();
+  await page.screenshot({ path: `/tmp/library-${label}-out-delete-project.png` });
+  await typed.locator("input").fill(" fife FARMS ");
+  check(offWhenWrong && !(await typed.locator("button.danger").isDisabled()) && /with its 1 site and 1 screen\? This can't be undone\. Type the project's name/.test(await typed.textContent()),
+    `${label}, signed out: a project with sites asks for its name; Delete stays off until it matches (case and spacing aside)`);
+  await typed.locator("button.danger").click();
+  await settle();
+  pr = await projects();
+  check(!pr.p2 && !sent.length, `${label}, signed out: deleting a live project removes it, and nothing was sent to Tobler's servers (${Object.keys(pr).join()}; ${sent.length} requests)`);
+  // A later save from this page (another tab would do the same) doesn't make it again.
+  await page.evaluate(() => window.__ws.host.addPlace({ feature: { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [-3.4, 55.9] } }, name: "Echo", origin: { method: "drawn" }, status: "accepted" }));
+  await page.waitForTimeout(1600);
+  check(!(await projects()).p2, `${label}, signed out: a later save doesn't bring the deleted project back`);
   await page.keyboard.press("Escape");
   check(!(await lib()).shown, `${label}: Escape closes the drawer`);
 
@@ -288,6 +323,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.locator("#library [data-op='lib-restore-project']").click();
   await settle();
   check(!body(ids.South).archived_at && !body(ids.West).archived_at && !!body(ids.North).archived_at, `${label}, signed in: restoring Farms brings back what was archived with it, not North`);
+  // Delete North from the archive (20 Dec): erased from the account at once, a nameless tombstone left.
+  await pick("Archive");
+  asked.length = 0;
+  await site("North").locator("[data-op='lib-delete']").click();
+  await settle();
+  const northRow = sql.prepare("SELECT name, deleted_at, erased_at FROM places WHERE id = ?").get(ids.North);
+  check(northRow.deleted_at && northRow.erased_at && northRow.name === "" && ![...objects.keys()].some((k) => k.startsWith(`p/${ids.North}/`)) && /from your account\? This can't be undone\.[\s\S]*stop working/.test(asked[0] || ""),
+    `${label}, signed in: Delete on an archived site erases it from the account at once (${JSON.stringify(northRow)})`);
   // A new project, archived and deleted with its site.
   await page.locator("#library [data-op='lib-new-project']").click();
   await page.locator("#library .lib-name input").fill("Coast");
@@ -301,8 +344,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await settle();
   await pick("Archive");
   await page.locator("#library .lib-archived-projects [data-op='lib-delete-project']").click();
+  await page.locator("#library [data-op='lib-delete-confirm'] input").fill("Coast");
+  await page.locator("#library [data-op='lib-delete-confirm'] button.danger").click();
   await settle();
-  const southGone = !!sql.prepare("SELECT deleted_at FROM places WHERE id = ?").get(ids.South).deleted_at;
+  const southGone = !!sql.prepare("SELECT erased_at FROM places WHERE id = ?").get(ids.South).erased_at && ![...objects.keys()].some((k) => k.startsWith(`p/${ids.South}/`));
   check(southGone && !(await listProjects(db, subj)).some((p) => p.name === "Coast"), `${label}, signed in: Delete from the archive removes the project and its site from the account`);
   // Open West field from the drawer: only R2 comes (R1 is archived).
   await pick("Farms");
@@ -348,6 +393,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/library-${label}-open-all-done.png` });
   check(["West field", "Fresh field", "Farm 1", "Farm 2"].every((n) => nowOpen.includes(n)) && !(await lib()).shown && (nowOpen.length <= 3 || nudgeShown === 1),
     `${label}, signed in: Open all opens the project's kept sites and closes the drawer; above three the nudge asks (${nowOpen.join(", ")}; nudge ${nudgeShown})`);
+  // The card's bin signed in erases at once; the analyst's removal is soft (hidden now, erased after 7 days).
+  const f1 = more[0], f2 = more[1];
+  await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Farm 1"); p.card.querySelector('[data-op="delete"]').click(); });
+  await page.evaluate(() => window.__ws.host.removePlace("Farm 2", { by: "analyst", reason: "not needed" }));
+  let r1 = null;
+  for (let k = 0; k < 40; k++) { await page.waitForTimeout(300); r1 = sql.prepare("SELECT erased_at FROM places WHERE id = ?").get(f1); if (r1?.erased_at && sql.prepare("SELECT deleted_at FROM places WHERE id = ?").get(f2)?.deleted_at) break; }
+  const r2 = sql.prepare("SELECT deleted_at, erase_after, erased_at FROM places WHERE id = ?").get(f2);
+  check(!!r1?.erased_at && ![...objects.keys()].some((k) => k.startsWith(`p/${f1}/`)), `${label}, signed in: the card's bin, confirmed, erases the site from the account now`);
+  check(r2?.deleted_at && !r2.erased_at && Date.parse(r2.erase_after) - Date.parse(r2.deleted_at) >= 6.9 * 864e5 && [...objects.keys()].some((k) => k.startsWith(`p/${f2}/`)),
+    `${label}, signed in: the analyst's removal is soft: hidden now, its data kept for the 7 days (${JSON.stringify(r2)})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await ctx.close();
 }

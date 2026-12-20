@@ -64,6 +64,14 @@ jobs:
             if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT $col FROM places LIMIT 0" >/dev/null 2>&1; then echo "places.$col exists"
             else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE places ADD COLUMN $col TEXT"; fi
           done
+          # places.erase_after, erased_at and share_links.place_id (deleting sites, 20 Dec; web/accounts/erase.mjs).
+          for col in erase_after erased_at; do
+            if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT $col FROM places LIMIT 0" >/dev/null 2>&1; then echo "places.$col exists"
+            else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE places ADD COLUMN $col TEXT"; fi
+          done
+          if npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT place_id FROM share_links LIMIT 0" >/dev/null 2>&1; then echo "share_links.place_id exists"
+          else npx wrangler d1 execute tobler-accounts --remote --yes --command "ALTER TABLE share_links ADD COLUMN place_id TEXT"; fi
+          npx wrangler d1 execute tobler-accounts --remote --yes --command "CREATE INDEX IF NOT EXISTS share_links_place ON share_links (place_id)"
           npx wrangler d1 execute tobler-accounts --remote --yes --command "SELECT name FROM sqlite_master WHERE type IN ('table','index') ORDER BY name"
       - name: Keys
         if: startsWith(env.PART, 'key')

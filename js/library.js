@@ -133,3 +133,31 @@ export function moveSite(from, to, id, now = new Date().toISOString()) {
     to: { ...to, places: [...(to.places || []).filter((p) => String(p.id) !== sid), snap], runs: toRuns, left: toLeft, updated_at: now },
   };
 }
+
+// ---- deleting (20 Dec; design: the claude.ai project's claude/delete-design-2026-12-20.md; Rob's cards) ------------
+const many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** What can't be called back, said in every delete confirm (the architect's review: long links, session logs). */
+export function deleteNote({ account = false } = {}) {
+  return account
+    ? "Share links made from its screens while you were signed in stop working. Long links, and links made while signed out, can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days."
+    : "Links already shared can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days.";
+}
+/** A site's plain confirm (Rob's card: plain for a site, naming its screens). */
+export function deleteSiteWords({ name, screens = 0, account = false }) {
+  return `Delete ${name || "this site"}${screens ? ` and its ${many(screens, "screen")}` : ""} from ${account ? "your account" : "this browser"}? This can't be undone.\n\n${deleteNote({ account })}`;
+}
+/** A project's confirm: the words, and whether its name must be typed (Rob's card: when it holds sites). */
+export function deleteProjectWords({ name, sites = 0, screens = 0, account = false }) {
+  const what = sites ? `, with its ${many(sites, "site")}${screens ? ` and ${many(screens, "screen")}` : ""}` : "";
+  return { typed: sites > 0, words: `Delete ${name} from ${account ? "your account" : "this browser"}${what}? This can't be undone.${sites ? " Type the project's name to confirm." : ""}`, note: deleteNote({ account }) };
+}
+/** Does what was typed match the project's name? Case and spacing ignored. */
+export const namesMatch = (typed, name) => String(typed || "").replace(/\s+/g, " ").trim().toLowerCase() === String(name || "").replace(/\s+/g, " ").trim().toLowerCase() && !!String(name || "").trim();
+/** A browser project record without one site and its screens, with a `left` mark so a stale tab can't write it back
+ *  (js/projectmerge.js). Pure; null when the site isn't there. */
+export function dropSite(record, id, now = new Date().toISOString()) {
+  const sid = String(id);
+  if (!record || !(record.places || []).some((p) => String(p.id) === sid)) return null;
+  return { ...record, places: record.places.filter((p) => String(p.id) !== sid), runs: (record.runs || []).filter((r) => String(r?.tobler_run?.place_id) !== sid),
+    left: { ...(record.left || {}), [sid]: "deleted" }, updated_at: now };
+}

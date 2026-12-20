@@ -296,7 +296,8 @@ export async function deskCall(name, args, key, deps) {
     await ledger.add(screenCost(out.usage || {}));
     let id = null;
     if (out.code) {
-      try { await checkCode(out.code); id = await runIdOf(out.code); await runs.put(id, out.code, { key: key.id, stored: new Date(now()).toISOString(), day: day(now) }); }
+      // The site it was made for goes with it (20 Dec), so deleting the site deletes the link.
+      try { const rec = await checkCode(out.code); id = await runIdOf(out.code); const place = rec?.tobler_run?.place_id; await runs.put(id, out.code, { key: key.id, stored: new Date(now()).toISOString(), day: day(now), ...(place ? { place: String(place) } : {}) }); }
       catch { id = null; }
     }
     await saveDesk(out.desk || desk);

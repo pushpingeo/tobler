@@ -2,7 +2,8 @@
 // claude/place-model-design-2026-12-17.md, sections 2, 3 and 9). One store for the web app and MCP alike.
 //
 // Where things are:
-//   D1 `places`   the index row: id, name, version (compare-and-set), body_key, timestamps, deleted_at.
+//   D1 `places`   the index row: id, name, version (compare-and-set), body_key, timestamps, deleted_at (a tombstone;
+//                 erase.mjs owns deleting: erase now or after 7 days, then erased_at).
 //   D1 `tuples`   who owns, edits or views it (`place:<id>#owner@user:<id>`); can.mjs is the one judge of that.
 //   R2 `tobler-places` (binding PLACES; western Europe, no expiry: invariant 7 keeps an account's places until deleted)
 //     p/<place>/v<n>-<rand>.json   the place body, one object per version. D1's body_key says which is current.
@@ -21,6 +22,7 @@
 // deps: { db, bucket, now } — db: { all(sql, ...p) → rows, run(sql, ...p) → { changes } } (auth.mjs fromD1, or
 // node:sqlite in tests); bucket: R2's binding shape (get → { text(), json() } | null, put, delete). Pure otherwise.
 import { can, placesFor } from "./can.mjs";
+import { deletePlace, deletedForOwner, isTombstone } from "./erase.mjs";
 import { holdsSecured } from "../../js/storedruns.js";
 import { slimRun } from "../../js/share.js";
 
@@ -184,7 +186,8 @@ export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { 
   if (version === 0) {
     const [exists] = await db.all("SELECT 1 AS x FROM places WHERE id = ?", id);
     if (exists) return conflict();
-    const [{ n }] = await db.all("SELECT COUNT(*) AS n FROM tuples WHERE subject = ? AND relation = 'owner'", subject);
+    // Live places only: a deleted one doesn't count against the limit (20 Dec).
+    const [{ n }] = await db.all("SELECT COUNT(*) AS n FROM tuples t JOIN places p ON t.object = 'place:' || p.id WHERE t.subject = ? AND t.relation = 'owner' AND p.deleted_at IS NULL", subject);
     if (n >= LIMITS.places_per_account) return { ok: false, status: 413, error: `An account keeps up to ${LIMITS.places_per_account} places.` };
     const key = bodyKey(id, 1);
     await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
@@ -214,16 +217,6 @@ export async function putPlace({ db, bucket, now = Date.now() }, subject, id, { 
   return { ok: true, version: version + 1 };
 }
 
-/**
- * Remove a place from the account's list (the person deleted it on the page). Soft: D1 marks it deleted and can()
- * then refuses everything about it; its body and runs stay in R2 until the account's deletion (step 7) erases them.
- */
-export async function removePlace({ db, now = Date.now() }, subject, id) {
-  if (!PLACE_ID.test(String(id)) || !(await can(db, subject, "delete", `place:${id}`))) return { ok: false, status: 404, error: "No such place in this account." };
-  await db.run("UPDATE places SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", iso(now), iso(now), id);
-  return { ok: true };
-}
-
 /** Keep a full run record for a place the subject may edit. Immutable: the same record twice is one object. */
 export async function putRun({ db, bucket }, subject, id, text) {
   if (!ownerOf(subject)) return { ok: false, status: 403, error: "Sign in to keep runs." };
@@ -242,6 +235,8 @@ export async function putRun({ db, bucket }, subject, id, text) {
   if (!(await bucket.head?.(key))) await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });
   const sk = slimKey(id, hash);
   if (!(await bucket.head?.(sk))) { const slim = slimText(record); if (slim) await bucket.put(sk, slim, { httpMetadata: { contentType: "application/json" } }); }
+  // Deleted while this was being written (a stale tab, MCP): what just landed goes again (erase.mjs, 20 Dec).
+  if (await isTombstone(db, id)) { await bucket.delete([key, sk]); return { ok: false, status: 410, error: "This site was deleted.", deleted: true }; }
   return { ok: true, hash };
 }
 
@@ -378,7 +373,9 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 //        &ids=…&slim=1&full=none       the same with every screen slim (the library listing a site's screens)
 //   GET  /places/<id>                  { id, name, version, updated_at, body }
 //   PUT  /places/<id>                  { version, body } → { version } · 409 { error, current } · 400 { error, reason? }
-//   DELETE /places/<id>                removed from the account's list (soft: kept until the account is deleted)
+//   GET  /places/<id>                  410 { deleted: true } to its owner once deleted (a browser copy can then go)
+//   DELETE /places/<id>[?erase=now]    deleted (erase.mjs): ?erase=now erases at once (a confirmed Delete); without
+//                                      it, soft: hidden at once, erased by the daily run after 7 days (the analyst's)
 //   POST /places/<id>/runs             a full run record (JSON) → { hash }
 //   GET  /places/<id>/runs/<hash>      the record
 // Signed out, every route answers 401 and the page sends nothing (invariant 7). Writes must be same-origin (auth.mjs).
@@ -386,7 +383,7 @@ import { sameOrigin, sessionUser } from "./auth.mjs";
 const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
 
-export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
+export async function handlePlaces(request, { db, bucket, runs = null, now = Date.now() }) {
   if (!db || !bucket) return reply({ error: "Not found" }, 404);
   if (!sameOrigin(request)) return reply({ error: "Places are saved from Tobler's own pages." }, 403);
   const user = await sessionUser(db, request, now);
@@ -416,7 +413,9 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
   if (parts.length === 1 && m === "GET") return reply({ places: await listPlaces(db, user.subject) });
   if (parts.length === 2 && m === "GET") {
     const got = await getPlace(deps, user.subject, id);
-    return got ? reply(got) : reply({ error: "No such place in this account." }, 404);
+    if (got) return reply(got);
+    if (await deletedForOwner(db, user.subject, id)) return reply({ error: "This site was deleted.", deleted: true }, 410);
+    return reply({ error: "No such place in this account." }, 404);
   }
   if (parts.length === 2 && m === "PUT") {
     const len = Number(request.headers.get("content-length") || 0);
@@ -428,7 +427,8 @@ export async function handlePlaces(request, { db, bucket, now = Date.now() }) {
     return reply(rest, ok ? 200 : status);
   }
   if (parts.length === 2 && m === "DELETE") {
-    const { ok, status, ...rest } = await removePlace(deps, user.subject, id);
+    const erase = new URL(request.url).searchParams.get("erase") === "now";
+    const { ok, status, ...rest } = await deletePlace({ db, places: bucket, runs, now }, user.subject, id, { erase });
     return reply(rest, ok ? 200 : status);
   }
   if (parts.length === 3 && sub === "runs" && m === "POST") {

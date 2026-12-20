@@ -19,6 +19,7 @@ const bucket = {
   head: async (k) => (objects.has(k) ? { key: k } : null),
   put: async (k, v) => { objects.set(k, String(v)); },
   delete: async (k) => { for (const x of [].concat(k)) objects.delete(x); },
+  list: async ({ prefix = "" } = {}) => ({ objects: [...objects.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
 };
 const T0 = Date.parse("2026-12-19T09:00:00Z");
 const S = { db, bucket, now: T0 };
@@ -148,14 +149,12 @@ await test("the newest screen time travels to the list's brief; a bad time is re
   assert.equal((await putPlace(S, ROB, a, { version: 1, body: place(a, { screened_at: "soon" }) })).status, 400);
 });
 
-await test("delete a project: only once archived; its sites go (soft) and the row goes; a stranger can't", async () => {
+await test("delete a project, live or archived (20 Dec): its sites are erased and the row goes; a stranger can't", async () => {
   const made = await makeProject(S, ROB, { name: "To go" });
   const [x, y, z] = [newPlaceId(), newPlaceId(), newPlaceId()];
   await putPlace(S, ROB, x, { version: 0, body: place(x, { tags: [made.id] }) });
   await putPlace(S, ROB, y, { version: 0, body: place(y, { tags: [made.id] }) });
   await putPlace(S, ROB, z, { version: 0, body: place(z, { tags: ["t_other001"] }) });
-  assert.equal((await deleteProject(S, ROB, made.id)).status, 409, "a live project isn't deleted");
-  await changeProject(S, ROB, made.id, { archived: true });
   assert.equal((await deleteProject(S, ANA, made.id)).status, 404, "a stranger can't");
   const out = await deleteProject(S, ROB, made.id);
   assert.equal(out.ok, true); assert.equal(out.places, 2);
@@ -163,6 +162,15 @@ await test("delete a project: only once archived; its sites go (soft) and the ro
   assert.ok(!left.includes(x) && !left.includes(y) && left.includes(z), "its sites leave the list; another project's stay");
   assert.ok(!(await listProjects(db, ROB)).some((p) => p.id === made.id));
   assert.equal(await getPlace(S, ROB, x), null, "a deleted site can't be read");
+  assert.equal(out.erased, 2);
+  assert.ok(![...objects.keys()].some((k) => k.startsWith(`p/${x}/`) || k.startsWith(`p/${y}/`)), "nothing of its sites left in R2");
+  assert.ok([...objects.keys()].some((k) => k.startsWith(`p/${z}/`)), "another project's site untouched");
+  // An archived project goes the same way.
+  const old = await makeProject(S, ROB, { name: "Old" });
+  const w = newPlaceId();
+  await putPlace(S, ROB, w, { version: 0, body: place(w, { tags: [old.id] }) });
+  await changeProject(S, ROB, old.id, { archived: true });
+  assert.equal((await deleteProject(S, ROB, old.id)).places, 1);
 });
 
 console.log(`${n} project store tests passed`);

@@ -130,7 +130,10 @@
         "js/browsercap.js#CAP": "bfa45c21d5a9",
         "js/browsercap.js#capWords": "6faa06f5d731",
         "js/library.js#archiveSites": "8b28853b360f",
-        "js/ws/librarydrawer.js#archiveView": "76bc50bfbe71"
+        "js/ws/librarydrawer.js#archiveView": "eb475400c188",
+        "js/library.js#deleteNote": "0fe473ae5f08",
+        "js/library.js#deleteProjectWords": "4e42dd864d6c",
+        "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb"
       },
       "reviewed": "2026-12-20"
     },
@@ -227,7 +230,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "1826209b6cd2",
+        "CLAUDE.md": "65846f283fc1",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -242,7 +245,7 @@
         "js/nativefeatures.js#readLayer": "239e8cd2ac44",
         "catalogue/readable-crs.json": "1fb45a606dc5"
       },
-      "reviewed": "2026-12-19"
+      "reviewed": "2026-12-20"
     }
   },
   "repo": {

@@ -194,11 +194,12 @@ await test("/places: save, list, reopen, a stale save, and a run", async () => {
   assert.equal(run.status, 200);
   const back = await handlePlaces(req(`/places/${id}/runs/${run.json.hash}`), S);
   assert.deepEqual(await back.json(), { flags: [] });
-  // Deleted on the page: gone from the list and refused after, its objects kept until the account goes (step 7).
+  // Deleted softly (the analyst's, and any caller that doesn't say: 20 Dec): gone from the list and refused after, its
+  // objects kept for the daily run (7 days); the owner reads 410, so a browser copy can go.
   const kept = objects.size;
   assert.equal((await call(req(`/places/${id}`, { method: "DELETE" }))).status, 200);
   assert.ok(!(await call(req("/places"))).json.places.some((p) => p.id === id));
-  assert.equal((await call(req(`/places/${id}`))).status, 404);
+  assert.deepEqual(await call(req(`/places/${id}`)), { status: 410, json: { error: "This site was deleted.", deleted: true } });
   assert.equal((await call(req(`/places/${id}`, { method: "PUT", body: { version: 1, body: pagePlace(id) } }))).status, 404, "a deleted place takes no writes");
   assert.equal((await call(req(`/places/${id}`, { method: "DELETE", origin: "https://evil.example" }))).status, 403);
   assert.equal(objects.size, kept);

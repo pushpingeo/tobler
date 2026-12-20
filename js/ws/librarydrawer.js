@@ -2,9 +2,9 @@
 // "The library", mock-up B; Rob's pick 19 Dec ~06:45): opened from the site switcher's "All sites and projects", a drawer
 // over the map in the frame the tabs use (the map stays loaded under it); on a phone a full-screen sheet. Projects down
 // the side with counts, "Not in a project" and Archive; the chosen project's sites with Open or Put away, Move to
-// project, Rename and Archive, and each site's screens with Archive. Where things are kept is said at the top.
+// project, Rename, Archive and Delete (20 Dec), and each site's screens with Archive. Where things are kept is said at the top.
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
-import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE } from "../library.js";
+import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch } from "../library.js";
 import { W, places } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
@@ -120,6 +120,36 @@ function askName(slot, value, label, then) {
   input.select();
 }
 
+// Delete, asked (Rob's cards, 20 Dec): a site with a plain confirm naming its screens; a project with sites by typing its
+// name in a small form in place of `slot`, saying what can't be called back; an empty project with a plain confirm.
+function askDeleteSite(s, screens) {
+  if (confirm(deleteSiteWords({ name: s.name, screens, account: S.data.account }))) act(() => L.deleteSite(s));
+}
+function askDeleteProject(slot, p, sites) {
+  const screens = sites.reduce((a, s) => a + (s.screens || 0), 0);
+  const ask = deleteProjectWords({ name: p.name, sites: sites.length, screens, account: S.data.account });
+  if (!ask.typed) { if (confirm(`${ask.words}\n\n${ask.note}`)) act(() => L.deleteProject(p.id, { name: p.name })); return; }
+  const keep = [...slot.childNodes];
+  const form = el("form", null, "lib-name lib-confirm");
+  form.dataset.op = "lib-delete-confirm";
+  const words = el("p", ask.words, "lib-confirm-words");
+  const note = el("p", ask.note, "lib-meta");
+  const input = Object.assign(document.createElement("input"), { type: "text", autocomplete: "off", spellcheck: false });
+  input.setAttribute("aria-label", `Type ${p.name} to confirm`);
+  input.placeholder = p.name;
+  const go = el("button", "Delete for good", "chip danger"); go.type = "submit"; go.disabled = true;
+  const cancel = button("Cancel", "chip", null, () => slot.replaceChildren(...keep));
+  input.addEventListener("input", () => { go.disabled = !namesMatch(input.value, p.name); });
+  form.append(words, note, input, go, cancel);
+  form.addEventListener("submit", (ev) => { ev.preventDefault(); if (namesMatch(input.value, p.name)) act(() => L.deleteProject(p.id, { name: p.name })); });
+  form.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); slot.replaceChildren(...keep); } });
+  slot.replaceChildren(form);
+  input.focus();
+}
+// A project's sites, live and archived, as the confirm counts them.
+const sitesOf = (id) => S.data.sites.filter((s) => String(s.project) === String(id));
+const screensFor = (s) => { const det = S.data.account ? S.details.get(s.id) : null; return (S.data.account ? det?.runs?.length : s.runs?.length) ?? s.screens ?? 0; };
+
 function projectView() {
   const d = S.data;
   const proj = d.projects.find((p) => String(p.id) === String(S.view));
@@ -135,7 +165,8 @@ function projectView() {
     }, `Open all ${toOpen.length} sites in ${proj.name}`));
     acts.append(
       button("Rename", "chip", "lib-rename-project", () => askName(head, proj.name, `New name for ${proj.name}`, (name) => act(() => L.renameProject(proj.id, name))), `Rename ${proj.name}`),
-      button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`));
+      button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`),
+      button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(head, proj, sitesOf(proj.id)), `Delete ${proj.name} and its sites`));
   }
   head.append(title, acts);
   const v = inView(S.view, d);
@@ -169,7 +200,8 @@ function siteItem(s) {
   if (sel.options.length > 1) acts.append(sel);
   acts.append(
     button("Rename", "chip", "lib-rename", () => askName(top, s.name, `New name for ${s.name}`, (n) => act(() => L.rename(s, n))), `Rename ${s.name}`),
-    button("Archive", "chip", "lib-archive", () => act(() => L.archiveSite(s, true)), `Archive ${s.name}`));
+    button("Archive", "chip", "lib-archive", () => act(() => L.archiveSite(s, true)), `Archive ${s.name}`),
+    button("Delete…", "chip danger", "lib-delete", () => askDeleteSite(s, screensFor(s)), `Delete ${s.name}`));
   li.append(top, acts);
   const runs = d.account ? det?.runs : s.runs;
   if (runs?.length) li.append(screensList(s, runs, d.account ? det.away : s.away));
@@ -210,7 +242,7 @@ function archiveView() {
   const v = inView(ARCHIVE, d);
   const head = el("div", null, "lib-head");
   head.append(el("h3", "Archive"));
-  const intro = el("p", "Archived projects and sites are kept, but left out of the lists and the site switcher. Restore brings them back. Delete is only here.", "lib-meta");
+  const intro = el("p", "Archived projects and sites are kept, but left out of the lists and the site switcher. Restore brings them back; Delete removes them for good.", "lib-meta");
   const out = [head, intro];
   if (!v.projects.length && !v.sites.length) out.push(el("p", "Nothing archived.", "none"));
   if (v.projects.length) {
@@ -225,11 +257,7 @@ function archiveView() {
       const acts = el("div", null, "lib-acts");
       acts.append(
         button("Restore", "chip", "lib-restore-project", () => act(() => L.archiveProject(p.id, false, { name: p.name })), `Restore ${p.name}`),
-        button("Delete…", "chip danger", "lib-delete-project", () => {
-          const screens = p.sites.reduce((a, s) => a + (s.screens || 0), 0);
-          const where = d.account ? "your account" : "this browser";
-          if (confirm(`Delete ${p.name} from ${where}, with its ${plural(p.sites.length, "site")}${screens ? ` and ${plural(screens, "screen")}` : ""}? This can't be undone.`)) act(() => L.deleteProject(p.id, { name: p.name }));
-        }, `Delete ${p.name}`));
+        button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(li, p, sitesOf(p.id)), `Delete ${p.name}`));
       li.append(top, acts);
       ul.append(li);
     }
@@ -246,7 +274,8 @@ function archiveView() {
       top.firstChild.append(el("strong", s.name));
       top.append(el("p", [proj ? proj.name : "", `archived ${day(s.archived_at)}`, siteMeta(s, day)].filter(Boolean).join(" · "), "lib-meta"));
       const acts = el("div", null, "lib-acts");
-      acts.append(button("Restore", "chip", "lib-restore", () => act(() => L.archiveSite(s, false)), `Restore ${s.name}`));
+      acts.append(button("Restore", "chip", "lib-restore", () => act(() => L.archiveSite(s, false)), `Restore ${s.name}`),
+        button("Delete…", "chip danger", "lib-delete", () => askDeleteSite(s, screensFor(s)), `Delete ${s.name}`));
       li.append(top, acts);
       ul.append(li);
     }

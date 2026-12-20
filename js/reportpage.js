@@ -125,9 +125,11 @@ try {
   const code = await pageCode();
   if (!code) throw new Error("This page shows a screening report from a link. Open a run card in Tobler and choose Report.");
   // The whole run when opened from Tobler (?p), else the link's run (js/runsource.js), as the sheets and the download.
-  const { record, full } = await openRun(code, pageRef());
+  const { record, full, deleted } = await openRun(code, pageRef());
   window.__report.full = full;
   render(record);
+  // Its site was deleted (20 Dec): this is only what the link itself carries.
+  if (deleted) main.prepend(el("p", "You deleted the site this screen was made for. This is the copy the link carries; it isn't kept in your account any more.", "note deleted-note"));
   // The map series (step 2c) opens from here, not the run card (Rob, 29 Nov): for screens that recorded a presentation
   // CRS, not an area budget. ?p travels with it, so the series draws the whole run from this browser's project.
   // The run bar (Rob, 4 Dec): Map · Report · Briefing, then Map series, Copy link, Download data, the same on the
