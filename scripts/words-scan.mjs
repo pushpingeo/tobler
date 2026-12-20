@@ -21,6 +21,7 @@ export const RULES = {
   "not-in-project": { re: /\bnot in a project\b/gi, use: "no project" },
   "quick-picks": { re: /\bquick picks?\b/gi, use: "suggestions" },
   run: { re: /\b(this|the|a|that|each|every|earlier|older|newest|later|shared|your|its|their) runs?\b/gi, use: "analysis, or the skill's name" },
+  "short-label": { re: /^(Screens?|Runs?)(?= \(|$)/g, use: "Analyses (n), or the skill's name", label: true },
   screen: { re: /\b(this|the|a|that|each|every|earlier|older|newest|later|its|your|their|whose|one) screens?\b(?!ing)/gi, use: "analysis, or the skill's name" },
 };
 
@@ -130,9 +131,10 @@ export function scan(files = scannedFiles()) {
   const found = {};
   for (const f of files) {
     for (const s of stringsOf(f)) {
-      if (!/[a-z]{2,}\s+[a-z]/i.test(s.text)) continue; // words, not keys
+      const words = /[a-z]{2,}\s+[a-z]/i.test(s.text); // words, not keys; a short label ("Screens (2)") is checked alone
       if (/^(msg|flag note)( [a-z][\w-]*)*$/.test(s.text)) continue; // class lists ("msg analyst plan-card")
       for (const [id, r] of Object.entries(RULES)) {
+        if (!words && !r.label) continue;
         for (const m of s.text.matchAll(r.re)) ((found[f] ??= {})[id] ??= []).push({ line: s.line, text: s.text, match: m[0] });
       }
     }

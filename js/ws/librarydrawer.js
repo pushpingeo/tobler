@@ -220,7 +220,7 @@ function screensList(s, runs, away) {
   };
   if (live.length) {
     const dl = el("details");
-    dl.append(el("summary", `Screens (${live.length})`));
+    dl.append(el("summary", `Analyses (${live.length})`));
     const ul = el("ul");
     for (const r of live) ul.append(row(r, true));
     dl.append(ul);

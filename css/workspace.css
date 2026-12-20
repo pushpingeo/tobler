@@ -682,9 +682,10 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .account-delete input[type=email] { width: 100%; box-sizing: border-box; min-height: 36px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: var(--radius-control); font: inherit; font-size: 14px; }
 .account-delete .del-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 12px 0 2px; }
 .account-delete .del-buttons .chip { min-height: 36px; padding: 0 14px; }
-.chip.danger { background: var(--alert); border-color: var(--alert); color: #fff; }
-.chip.danger:hover { background: var(--alert); border-color: var(--alert); color: #fff; }
-.chip.danger:disabled { opacity: .45; cursor: not-allowed; }
+/* The filled danger button is a confirm's last step only; elsewhere (the library's Delete…) danger is quiet red text. */
+.dlg .chip.danger { background: var(--alert); border-color: var(--alert); color: #fff; }
+.dlg .chip.danger:hover { background: var(--alert); border-color: var(--alert); color: #fff; }
+.dlg .chip.danger:disabled, .library .chip.danger:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---- run card: area and surroundings, or inside the area only ---- */
 .run .inside-note { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
