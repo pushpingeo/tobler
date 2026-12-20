@@ -343,5 +343,5 @@ export function initPlaces() {
   document.querySelectorAll(".tools [data-mode]").forEach((b) => b.addEventListener("click", () => { if (W.draw && roomFor(1)) setMode(b.dataset.mode); }));
   document.querySelector('.tools [data-action="delete"]').addEventListener("click", () => { if (W.selectedId) removePlace(W.selectedId); });
   document.querySelector('.tools [data-action="done"]').addEventListener("click", () => { if (W.draw) setMode("select"); openTray(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && W.draw && W.draw.getMode() !== "select") setMode("select"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && W.draw && W.draw.getMode() !== "select") setMode("select"); });
 }

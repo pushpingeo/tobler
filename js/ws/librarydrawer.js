@@ -270,7 +270,9 @@ export function close() {
   if (box.hidden) return;
   box.hidden = true;
   document.body.classList.remove("library-open");
-  if (S.opener?.isConnected) S.opener.focus();
+  // The switcher repaints while the drawer is open, so its button may be a new one: focus goes to that.
+  const back = S.opener?.isConnected ? S.opener : S.opener?.classList?.contains("sw-trigger") ? document.querySelector("#sitetree .sw-trigger") : null;
+  back?.focus();
 }
 
 export function initLibrary() {

@@ -157,8 +157,9 @@ function browserSites(list = held || []) {
     if (!rec || movedOut(rec) || rec.id === "account-local") continue;
     for (const snap of rec.places || []) {
       if (snap.moved_at) continue; // in an account now (step 6)
-      const screens = (rec.runs || []).filter((r) => r?.tobler_run?.place_id === snap.id).length;
-      out.push({ id: String(snap.id), name: snap.name || snap.alias, updated_at: rec.updated_at, archived_at: snap.archived_at, project: rec.id, projectName: rec.name, screens, snap, record: rec });
+      const mine = (rec.runs || []).filter((r) => r?.tobler_run?.place_id === snap.id);
+      const newest = mine.map((r) => r.tobler_run.finished_at || "").sort().at(-1) || null;
+      out.push({ id: String(snap.id), name: snap.name || snap.alias, updated_at: rec.updated_at, archived_at: snap.archived_at, project: rec.id, projectName: rec.name, screens: mine.length, newest, snap, record: rec });
     }
   }
   return out;
@@ -176,6 +177,19 @@ async function dropArchived(saved) {
     keep.push(r);
   }
   return { ...saved, runs: keep, reserve };
+}
+/** The project a site on the page is in, for the switcher's first line: { id, name } or null ("Not in a project").
+ *  Signed in, its tag among the account's live projects; signed out, its browser record when the person named it (a
+ *  record named only after its first site isn't a project they made: Rob, 20 Dec). */
+export function projectOf(p) {
+  if (!p) return null;
+  if (signedIn() || project?.account) {
+    const id = (p.tags || [])[0];
+    const hit = id ? (W.projects || []).find((x) => x.id === id && !x.archived_at) : null;
+    return hit ? { id: hit.id, name: hit.name } : null;
+  }
+  const rec = (held || []).find((r) => r.id === (home.get(p.id) ?? project?.id));
+  return rec?.named && rec.name ? { id: rec.id, name: rec.name } : null;
 }
 /** For the switcher and the analyst's line (js/ws/workingset.js). */
 export const browserKept = () => browserSites().map(({ snap, record, ...x }) => x);
@@ -325,7 +339,7 @@ function applyRestore(saved, { where = "kept in this browser", homes = null, ord
     for (const [k, v] of Object.entries(saved.counts || {})) counts[k] = Math.max(counts[k] || 0, v || 0);
     for (const id of saved.reserve || []) host.screening.reserve(id); // archived screens: numbers stay taken
     if (homes) for (const r of saved.runs || []) { const pid = r?.tobler_run?.place_id; if (homes.has(pid) && !home.has(pid)) home.set(pid, homes.get(pid)); }
-    // Slim-first (18 Dec): a screen the account sent slim is held without a card until it's picked (Sites and screens);
+    // Slim-first (18 Dec): a screen the account sent slim is held without a card until it's picked (the screen list on the tabs);
     // only the full ones, the screens the map shows, get their cards now.
     let held = 0;
     const clashes = [];
@@ -349,7 +363,7 @@ function applyRestore(saved, { where = "kept in this browser", homes = null, ord
       focusPlace(p, { scroll: false });
       if (newest) showRunOnMap(newest.record); else fitTo(p.feature, { maxZoom: 14 });
       const n = mine.length;
-      note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its screen" : `its ${n} screens`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier screens open when you pick them in the site list." : ""}`);
+      note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its screen" : `its ${n} screens`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier screens open from the screen list on the Report tab." : ""}`);
       return true;
     }
     // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
@@ -368,7 +382,7 @@ function applyRestore(saved, { where = "kept in this browser", homes = null, ord
     back();
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
-    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier screen is" : `${held} earlier screens are`} under Sites and screens (the site list at the top); pick one to open it.` : ""}`);
+    note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} screen${nRuns === 1 ? "" : "s"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier screen is" : `${held} earlier screens are`} kept with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the screen list.` : ""}`);
     if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two screens called ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still kept${project.account ? " in your account" : ""}.`);
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
     if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still kept, and its screens load" : "They're still kept, and their screens load"} as usual.`);

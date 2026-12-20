@@ -4,6 +4,49 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~09:30): the site switcher floats (Rob's five decisions from the UX review)
+
+Design: the claude.ai project's `claude/ux-switcher-review-2026-12-19.md` (Rob's decisions at the top). A design-fit
+review (a fresh agent, read-only on `1c5722d`) checked the plan against the rest of the app first; what it changed is
+marked *(review)*.
+
+- **It floats.** `js/sitetree.js` is a button (`aria-haspopup="dialog"`, `aria-expanded`, `aria-controls`) and a
+  `role="dialog"` panel placed inside `.panel`'s own box, from `--sw-top` (set by `paintTree`), with a light ink scrim
+  over the chat only (`rgba(21,48,60,.14)`, the settings backdrop's ink, lighter). Esc (window capture, then
+  `preventDefault`, so drawing and measuring skip it: `js/ws/places.js`, `js/ws/map.js` now check `defaultPrevented`
+  *(review)*), the scrim or a click outside closes it; Esc and the scrim send focus back to the button; a click on the
+  map doesn't steal focus. Choosing a row closes it; × (put away) doesn't. ↑ ↓ Home End move between its buttons.
+  Repaints while open keep focus on the same control (`focusKey`). Library: the switcher closes and focuses its button
+  first, and the drawer's `close` falls back to the current button when the old one was repainted away.
+- **Phone: the panel already is the bottom sheet,** so the switcher raises it tall (`expandSheet({ tall: true })`) and
+  fills it under the button, no second sheet with a second handle *(review; Rob asked for "a bottom sheet": this is
+  the one sheet, full height)*. 44px rows and ×.
+- **One route to the library:** "All sites and projects (N) →", N = live sites, open and kept. "Recent" = the five
+  newest kept sites (Rob's card: newest kept, not most recently put away), one row each that opens it, meta from the
+  drawer's `siteMeta` *(review)*. No "Kept" in the switcher; the drawer's header already said where things are kept.
+- **Header (Rob's cards):** the focused site's project, "+N projects" when the open sites span more (sites in no
+  project count as one), "Not in a project" when none; then "site · N open". Signed out, a browser record counts as a
+  project only when the person named it (`named`): one named after its first site reads "Not in a project", though
+  the drawer still lists it under that name. `projectOf` in `js/ws/projects.js`.
+- **Highlight:** the focused site, and the shown screen, get the drawer's ink bar (`inset 3px 0 0 var(--ink)`), a
+  neutral ink wash (`rgba(21,48,60,.06)`) and a vendored Tabler check *(review)*; hover stays `--paper`. `--pole-wash`
+  is gone from lists.
+- **Screens:** a site's newest screen only, as a line under it ("R9 · 12 flags"). Older ones (and held slim ones,
+  signed in) are picked in the screen list on the Report tab (`tv-pick`) or the library; the load and open notes now
+  say so. A removed site keeps its newest screen line.
+- **Put away** is a quiet × icon button (Tabler `x`, like closing a tab: off the page, not deleted), named "Put away
+  <site>" with a title saying it stays kept. Judgement call: × over ⋯, since ⋯ promises a menu and there's one action.
+- **Small calls:** the nudge above three closes an open switcher, so nothing covers the question in the chat
+  *(review)*; three Tabler icons vendored (`check`, `arrow-right`, `x`, same MIT set and format); the guide's lines and
+  `help/places.html` name the site list and All sites and projects (the guide still said "Start a new project");
+  `places.html` watches `switcherHead` and `RECENT`.
+- **Not now (Rob):** the bottom stack (context line, chips, draw toolbar).
+- Tests: `browser-switcher` 70 (new: floats over the chat, Esc and outside click close with focus back, one library
+  row, header names the project, "+1 project", tick and neutral wash, one screen line a site), `browser-signin` 130
+  (the held screen picked from the Report tab's screen list; the library's header says where it's kept; closing the
+  library focuses the switcher), `browser-outofdate`, `browser-library`, `browser-tabs`, `browser-draw`, `npm test` 140
+  with the private skills, `web/`. No model input changed: no gate.
+
 ## 19 Dec 2026 (~22:30): moving in carries projects and archived state (the working set, step 7), and Rob's two step-6 cards
 
 - **A browser project becomes a `projects` row before its sites move** (`planProjects`, `ensureProject` in

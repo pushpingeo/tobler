@@ -10,7 +10,7 @@ const test = async (name, fn) => { await fn(); passed++; console.log("ok", name)
 const page = readFileSync(new URL("../index.html", import.meta.url), "utf8") + readFileSync(new URL("../report.html", import.meta.url), "utf8") + readFileSync(new URL("../js/sitetree.js", import.meta.url), "utf8") + readFileSync(new URL("../js/runnav.js", import.meta.url), "utf8");
 
 await test("the guide's quoted button labels and named controls are on the pages and the site list", () => {
-  for (const label of ["Screen for environmental constraints", "Adjust", "Open report", "Save as PDF", "Map series", "Download data", "Briefing", "Sites and screens", "Settings", "Start a new project"]) {
+  for (const label of ["Screen for environmental constraints", "Adjust", "Open report", "Save as PDF", "Map series", "Download data", "Briefing", "All sites and projects", "Settings"]) {
     assert.ok(guideText().includes(label), `guide names ${label}`);
     assert.ok(page.includes(label), `page has ${label}`);
   }

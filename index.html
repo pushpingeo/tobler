@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=052b148d">
+<link rel="stylesheet" href="css/workspace.css?v=f55ef91b">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -65,7 +65,7 @@
   "./js/gazetteer.js": "./js/gazetteer.js?v=2b64c6e8",
   "./js/geometry.js": "./js/geometry.js?v=cd2413fc",
   "./js/gridfiles.js": "./js/gridfiles.js?v=f326e096",
-  "./js/guide.js": "./js/guide.js?v=c7392597",
+  "./js/guide.js": "./js/guide.js?v=6cf914b3",
   "./js/hashes.js": "./js/hashes.js?v=d76301da",
   "./js/historicmaps.js": "./js/historicmaps.js?v=cef1a30d",
   "./js/identity.js": "./js/identity.js?v=745c1353",
@@ -125,7 +125,7 @@
   "./js/share.js": "./js/share.js?v=8170ac42",
   "./js/sharelog.js": "./js/sharelog.js?v=d6dd71a9",
   "./js/siterole.js": "./js/siterole.js?v=5b3822fd",
-  "./js/sitetree.js": "./js/sitetree.js?v=735ded7a",
+  "./js/sitetree.js": "./js/sitetree.js?v=17edadc4",
   "./js/skillref.js": "./js/skillref.js?v=758f9a50",
   "./js/speechtext.js": "./js/speechtext.js?v=9c3c9b68",
   "./js/startview.js": "./js/startview.js?v=7384440b",
@@ -164,12 +164,12 @@
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
   "./js/ws/host.js": "./js/ws/host.js?v=98ed89b5",
   "./js/ws/library.js": "./js/ws/library.js?v=640c7ae6",
-  "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=0e91678a",
-  "./js/ws/map.js": "./js/ws/map.js?v=e7614892",
-  "./js/ws/places.js": "./js/ws/places.js?v=7c275653",
+  "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=b3623f50",
+  "./js/ws/map.js": "./js/ws/map.js?v=ee4389e1",
+  "./js/ws/places.js": "./js/ws/places.js?v=1c162860",
   "./js/ws/progress.js": "./js/ws/progress.js?v=bb1815e6",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=67986f1f",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=500c5fe4",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=795bcaaa",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=313b67cc",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=52a8cc53",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=c9957a2f",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=d77d0499",
@@ -177,7 +177,7 @@
   "./js/ws/tabs.js": "./js/ws/tabs.js?v=ce9ef57f",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=cb7509b5",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
-  "./js/ws/workingset.js": "./js/ws/workingset.js?v=fbaf3420",
+  "./js/ws/workingset.js": "./js/ws/workingset.js?v=63e9f937",
   "@turf/turf": "./js/vendor/turf.js?v=6dfb9fc9",
   "osmtogeojson": "./js/vendor/osmtogeojson.js?v=75ffea00"
  }
@@ -294,8 +294,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg><span class="sr">Settings</span></button></h1>
     <p>Your geospatial screening analyst.</p>
   </header>
-  <!-- Sites and screens (js/sitetree.js): closed, under the header, once there's a place. -->
-  <nav class="tree-slot" id="sitetree" aria-label="Sites and screens" hidden></nav>
+  <!-- The site list (js/sitetree.js): a button under the header, once there's a site, opening over the chat. -->
+  <nav class="tree-slot" id="sitetree" aria-label="Sites" hidden></nav>
 
   <!-- The conversation isn't a live region (it re-read whole cards as they were drawn); what's new in it is said once,
        briefly, in #said (js/ws/chat.js; U1, 19 Dec). The activity line below is the busy status. -->

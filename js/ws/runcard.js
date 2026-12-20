@@ -28,16 +28,17 @@ import { feedbackRow } from "../feedback.js";
 import { shareCode } from "../share.js";
 import { copyRunLink } from "../copylink.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
-import { buildTree } from "../sitetree.js";
+import { buildTree, RECENT, wireSwitcherClose } from "../sitetree.js";
+import { siteMeta } from "../library.js";
 import { W, $, places, runs } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
-import { project, saveSoon, fillLayers } from "./projects.js";
+import { saveSoon, fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
-import { setSheet } from "./sheet.js";
+import { setSheet, expandSheet } from "./sheet.js";
 import { fullRun, whenFull, isSlim } from "./accountsync.js";
 import { reconcile, putAwaySite, openSite, newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
@@ -65,7 +66,7 @@ function treeModel() {
   const all = [...runs.values()].reverse();
   // Every site on the page is open (the working set, 19 Dec), a suggestion included and marked, so it can be put away.
   const model = [...places.values()].map((p) => ({
-    id: p.id, name: p.name, kind: p.kind, size: size(p), proposed: p.status === "proposed", runs: all.filter((e) => e.record.tobler_run.place_id === p.id).map(runOf),
+    id: p.id, name: p.name, kind: p.kind, size: size(p), project: projectOf(p), proposed: p.status === "proposed", runs: all.filter((e) => e.record.tobler_run.place_id === p.id).map(runOf),
   }));
   // Runs whose place has gone (deleted) stay listed under the name they screened.
   const orphans = all.filter((e) => !places.has(e.record.tobler_run.place_id));
@@ -80,23 +81,26 @@ function treeModel() {
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
+  wireSwitcherClose();
   reconcile(); // the working set follows the page (js/ws/workingset.js)
   const model = treeModel();
   const kept = W.openIds ? keptSites() : [];
-  const day = (t) => (t ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" }) : "");
-  const projectNames = new Map((project.earlier || []).map((x) => [x.id, x.name]));
-  const keptRows = kept.map((k) => ({ id: k.id, name: k.name,
-    meta: [k.projectName || (k.project && projectNames.get(k.project)) || "", k.screens ? `${k.screens} screen${k.screens === 1 ? "" : "s"}` : "", day(k.updated_at)].filter(Boolean).join(" · ") }));
+  // Recent (Rob, 20 Dec): the newest kept sites, with the drawer's own meta line; the rest are in the library.
+  const recent = kept.slice(0, RECENT).map((k) => ({ id: k.id, name: k.name, meta: siteMeta({ screens: k.screens, newest: k.newest }) }));
   // Shown once there's a site on the page or one kept to open (the switcher is the way back to a site put away).
-  slot.hidden = !model.length && !keptRows.length;
+  slot.hidden = !model.length && !kept.length;
   // Signed in, an emptied page is still a change for the account (the last site deleted); signed out, an empty
   // tree saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
-  if (!model.length && !keptRows.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
+  if (!model.length && !kept.length) { slot.replaceChildren(); treeOpen = false; if (signedIn()) saveSoon(); return; }
   if (model.length || signedIn()) saveSoon();
+  // A repaint while it's open keeps focus where it was (the same row, by what it's for).
+  const was = slot.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+  const shut = () => tree.setOpen(false);
   const tree = buildTree(model, {
     site: (id) => {
       const p = places.get(id);
       if (!p) return;
+      shut();
       focusPlace(p);
       if (innerWidth <= 720) setSheet(false);
       fitTo(p.feature, { maxZoom: p.kind === "Point" ? 13 : 15 });
@@ -104,18 +108,35 @@ export function paintTree() {
     run: (id) => {
       const e = runs.get(id);
       if (!e) return;
+      shut();
       if (!e.card) { openHeld(e); return; }
       showRunOnMap(e.record);
       e.card.scrollIntoView({ block: "start", behavior: "smooth" });
       paintTree();
     },
     putAway: (id) => { putAwaySite(id); },
-    open: (id) => { if (innerWidth <= 720) setSheet(false); openSite(id); },
-    newSite: () => { tree.open = false; treeOpen = false; if (innerWidth <= 720) setSheet(false); newSite(); },
-  }, { open: treeOpen, current: W.focusName, kept: W.openIds ? keptRows : null,
-    project: { account: signedIn(), onLibrary: () => { tree.open = false; treeOpen = false; openLibrary(); } } });
-  tree.addEventListener("toggle", () => { treeOpen = tree.open; });
+    open: (id) => { tree.setOpen(false, { refocus: true }); if (innerWidth <= 720) setSheet(false); openSite(id); },
+    newSite: () => { shut(); if (innerWidth <= 720) setSheet(false); newSite(); },
+    // Closed first, focus on the button, so the drawer hands focus back to it when it closes.
+    library: () => { tree.setOpen(false, { refocus: true }); openLibrary(); },
+    toggle: (v) => {
+      treeOpen = v;
+      if (!v) return;
+      // The scrim starts where the switcher ends (the panel's own coordinates); on a phone the sheet stands tall.
+      $("panel")?.style.setProperty("--sw-top", `${slot.offsetTop + slot.offsetHeight}px`);
+      if (innerWidth <= 720) expandSheet({ tall: true });
+    },
+  }, { open: treeOpen, current: W.focusName, recent, total: model.filter((s) => !s.orphan).length + kept.length });
   slot.replaceChildren(tree);
+  if (treeOpen) $("panel")?.style.setProperty("--sw-top", `${slot.offsetTop + slot.offsetHeight}px`);
+  if (was) slot.querySelector(was)?.focus();
+}
+// What a focused control in the switcher is for, as a selector that finds it again after a repaint.
+function focusKey(e) {
+  const cls = [...e.classList].find((c) => ["sw-trigger", "site-row", "put-away", "run-row", "open-site", "open-library", "new-site"].includes(c));
+  if (!cls) return null;
+  const id = e.dataset.key ? `[data-key="${CSS.escape(e.dataset.key)}"]` : e.dataset.site ? `[data-site="${CSS.escape(e.dataset.site)}"]` : "";
+  return `.${cls}${id}`;
 }
 
 // ---- put away (the working set, 19 Dec) ---------------------------------------------------------------------------
@@ -140,7 +161,7 @@ export function takeOffRuns(placeId, only = null) {
 }
 
 // ---- held screens (slim-first, 18 Dec) ----------------------------------------------------------------------------
-// An account's earlier screens arrive slim and are held here without a card: listed under Sites and screens, never on
+// An account's earlier screens arrive slim and are held here without a card: listed in the screen list on the tabs, never on
 // the map. Picking one fetches its full record (js/ws/accountsync.js fullRun), then it's shown as any screen is.
 export function holdRun(record) {
   const r = record.tobler_run;

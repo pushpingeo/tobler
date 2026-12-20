@@ -19,7 +19,7 @@ import { DatabaseSync } from "node:sqlite";
 import { headersFor } from "./web-headers.mjs";
 import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handlePlaces, putPlace, putRun } from "../web/accounts/places.mjs";
-import { handleProjects, putWorkingSet, getWorkingSet } from "../web/accounts/projects.mjs";
+import { handleProjects, putWorkingSet, getWorkingSet, makeProject } from "../web/accounts/projects.mjs";
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -80,13 +80,46 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await ctx.route(`${BASE}/**`, files);
   const panel = () => (label === "phone" ? page.evaluate(() => { const p = document.getElementById("panel"); p.classList.remove("collapsed"); p.classList.add("tall"); }) : null);
   const ready = async (n = 0) => { await page.waitForFunction((k) => window.__ws?.draw && window.__ws.places.size >= k, n, { timeout: 40000 }); await page.waitForTimeout(800); await panel(); };
-  const openSwitcher = () => page.evaluate(() => { const d = document.querySelector("#sitetree details"); if (d) { d.open = true; const k = d.querySelector(".kept-list"); if (k) k.open = true; } });
+  const openSwitcher = () => page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); });
+  const head = () => page.evaluate(() => ({ project: document.querySelector("#sitetree .sw-project")?.firstChild?.textContent || "", sub: document.querySelector("#sitetree .sw-sub")?.textContent || "" }));
+  // Rob's five decisions (20 Dec): it floats over the chat, Esc and a click outside close it with focus back on the button,
+  // one row leads to the library, the header names the project, the shown site has a neutral mark, newest screen only.
+  const floatChecks = async (who) => {
+    await openSwitcher();
+    const g = await page.evaluate(() => {
+      const box = document.querySelector("#sitetree .switcher"), pop = box.querySelector(".sw-pop"), trig = box.querySelector(".sw-trigger");
+      const conv = document.getElementById("conversation").getBoundingClientRect(), r = pop.getBoundingClientRect(), cs = getComputedStyle(pop);
+      const cur = box.querySelector(".site-row.current");
+      return { expanded: trig.getAttribute("aria-expanded"), popup: trig.getAttribute("aria-haspopup"), position: cs.position, shadow: cs.boxShadow !== "none" || innerWidth <= 720,
+        overChat: r.bottom > conv.top + 20, slotH: document.getElementById("sitetree").getBoundingClientRect().height,
+        libs: box.querySelectorAll("[data-op='open-library']").length, libText: box.querySelector("[data-op='open-library']")?.textContent || "",
+        kept: /Kept/.test(box.textContent), nested: box.querySelectorAll("details").length, curBg: cur ? getComputedStyle(cur).backgroundColor : "", tick: !!cur?.querySelector(".ic-check"),
+        runsPerSite: [...box.querySelectorAll(".site-node")].map((n) => n.querySelectorAll(".run-row").length), focusIn: pop.contains(document.activeElement),
+        scrim: !box.querySelector(".sw-scrim").hidden };
+    });
+    check(g.expanded === "true" && g.popup === "dialog" && g.position === "absolute" && g.shadow && g.overChat && g.slotH < 70 && g.focusIn,
+      `${who}: the switcher opens as a panel over the chat, not in the flow (slot ${Math.round(g.slotH)}px, focus inside, ${g.position})`);
+    check(g.libs === 1 && /^All sites and projects \(\d+\)$/.test(g.libText.trim()) && !g.kept && !g.nested,
+      `${who}: one row to the library ("${g.libText.trim()}"), no "Kept", no nested disclosure`);
+    check(g.tick && !/251, 233, 231/.test(g.curBg) && g.runsPerSite.every((n) => n <= 1), `${who}: the shown site has a tick and a neutral wash (${g.curBg}); one screen line a site at most (${g.runsPerSite.join()})`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    const esc = await page.evaluate(() => ({ open: document.querySelector("#sitetree .switcher").classList.contains("open"), focus: document.activeElement?.classList.contains("sw-trigger") }));
+    check(!esc.open && esc.focus, `${who}: Esc closes it and focus goes back to the button`);
+    await openSwitcher();
+    // A click outside: on the scrim over the chat (desktop) or on the map (phone, where the panel fills the sheet).
+    if (innerW() > 720) await page.mouse.click(200, 780); else await page.evaluate(() => document.querySelector("#map canvas, #map").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({ open: document.querySelector("#sitetree .switcher").classList.contains("open"), focus: document.activeElement?.classList.contains("sw-trigger") }));
+    check(!out.open && (out.focus || innerW() <= 720), `${who}: a click outside closes it${innerW() > 720 ? ", focus back on the button" : ""}`);
+  };
+  const innerW = () => viewport.width;
   const state = () => page.evaluate(() => ({
     open: [...window.__ws.places.values()].map((p) => p.name).sort(),
     cards: [...document.querySelectorAll(".run")].map((c) => c.dataset.run),
-    current: document.querySelector("#sitetree summary .current")?.textContent || "",
-    count: document.querySelector("#sitetree summary .count")?.textContent || "",
-    kept: [...document.querySelectorAll("#sitetree .kept-list li .name")].map((e) => e.textContent),
+    current: (document.querySelector("#sitetree .sw-sub")?.textContent || "").split(" · ")[0],
+    count: (document.querySelector("#sitetree .sw-sub")?.textContent || "").split(" · ").at(-1),
+    kept: [...document.querySelectorAll("#sitetree .recent .open-site .name")].map((e) => e.textContent),
     putAway: document.querySelectorAll("#sitetree .put-away").length,
     ids: JSON.parse(localStorage.getItem("tobler.working-set") || "null"),
   }));
@@ -99,7 +132,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const A = uuid(1), B = uuid(2), C = uuid(3);
   const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
   await page.evaluate(async ({ list }) => { const S = await import("/js/projectstore.js"); for (const p of list) await S.saveProject(p); localStorage.setItem("tobler.project", "p1"); localStorage.setItem("tobler.working-set", JSON.stringify(list[0].places.slice(0, 1).map((x) => x.id))); },
-    { list: [{ id: "p1", name: "Alpha", created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(A, 1, "Alpha"), snap(B, 2, "Beta")], runs: [runOn(A, "R1", 1, T1)] },
+    { list: [{ id: "p1", name: "Linlithgow", named: true, created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(A, 1, "Alpha"), snap(B, 2, "Beta")], runs: [runOn(A, "R1", 1, T1)] },
       { id: "p2", name: "Gamma", created_at: T2, updated_at: T2, counts: { Area: 1 }, places: [snap(C, 3, "Gamma")], runs: [runOn(C, "R1", 3, T2)] }] });
   await page.reload();
   await ready();
@@ -108,10 +141,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click(".resume [data-op='resume']");
   await ready(1);
   let s = await state();
-  check(s.open.join() === "Alpha" && s.cards.join() === "R1" && s.current === "Alpha" && s.count === "1 open · 1 screen", `${label}, signed out: only the working set opens (${s.open.join()}; "${s.current}", ${s.count})`);
+  check(s.open.join() === "Alpha" && s.cards.join() === "R1" && s.current === "Alpha" && s.count === "1 open", `${label}, signed out: only the working set opens (${s.open.join()}; "${s.current}", ${s.count})`);
+  let h = await head();
+  check(h.project === "Linlithgow" && h.sub === "Alpha · 1 open", `${label}, signed out: the header names the project, then the site and how many are open ("${h.project}" / "${h.sub}")`);
+  check(await page.evaluate(() => { const t = document.querySelector("#sitetree .sw-trigger"), c = t.querySelector(".chev").getBoundingClientRect(), r = document.getElementById("sitetree").getBoundingClientRect(); return t.getBoundingClientRect().width > r.width - 2 && r.right - c.right < 30; }), `${label}: the chevron sits at the right-hand end of the button`);
+  await floatChecks(`${label}, signed out`);
   await openSwitcher();
   s = await state();
-  check(s.kept.join() === "Gamma,Beta" && s.putAway === 1, `${label}, signed out: the switcher lists the kept sites, newest project first, each with Open (${s.kept.join(", ")})`);
+  check(s.kept.join() === "Gamma,Beta" && s.putAway === 1, `${label}, signed out: Recent lists the kept sites, newest project first, each one row that opens it (${s.kept.join(", ")})`);
   await page.screenshot({ path: `/tmp/switcher-${label}-out-open.png` });
 
   // Open Gamma from P2: on the page with its own R1, beside Alpha's, with no reload.
@@ -120,6 +157,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => window.__ws.places.size === 2, null, { timeout: 15000 });
   await page.waitForTimeout(600);
   s = await state();
+  h = await head();
+  check(h.project === "Not in a project" && /\+1 project/.test(await page.locator("#sitetree .sw-extra").textContent().catch(() => "")) && h.sub === "Gamma · 2 open",
+    `${label}, signed out: with Gamma (an unnamed browser project) in focus beside Alpha, "Not in a project +1 project" ("${h.project}" / "${h.sub}")`);
   check(s.open.join() === "Alpha,Gamma" && s.cards.filter((x) => x === "R1").length === 2 && !navs.length && s.ids?.[0] === C,
     `${label}, signed out: Open brings Gamma in with its own R1 beside Alpha's, no reload, first in the set (${s.cards.join()}; ${JSON.stringify(s.ids?.map((x) => x.slice(-1)))})`);
   check(await page.evaluate(() => [...window.__ws.runs.keys()].length) === 2, `${label}, signed out: two screens called R1 on the page, kept apart (two run keys)`);
@@ -169,6 +209,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await state();
   check(s.open.join() === "Delta,Epsilon,Gamma" && s.cards.join() === "R1", `${label}, signed out: a reload opens the same sites (${s.open.join()}; ${s.cards.join()})`);
   await openSwitcher();
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `/tmp/switcher-${label}-out-reload.png` });
   await page.locator("#sitetree").screenshot({ path: `/tmp/switcher-${label}-out-menu.png` }).catch(() => {});
 
@@ -183,7 +224,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const o = label === "phone" ? 100 : 0; // ids are global: each account its own
   const ids = { North: uuid(11 + o), East: uuid(12 + o), West: uuid(13 + o), South: uuid(14 + o) };
   let i = 10;
-  for (const [name, id] of Object.entries(ids)) await putPlace({ db, bucket }, subj, id, { version: 0, body: { ...snap(id, ++i, name), runs: [] } });
+  const proj = await makeProject({ db }, subj, { name: "Garvary" });
+  for (const [name, id] of Object.entries(ids)) await putPlace({ db, bucket }, subj, id, { version: 0, body: { ...snap(id, ++i, name), runs: [], ...(name === "North" || name === "East" ? { tags: [proj.id] } : {}) } });
   const w1 = await putRun({ db, bucket }, subj, ids.West, JSON.stringify(runOn(ids.West, "R1", 13, T1)));
   const w2 = await putRun({ db, bucket }, subj, ids.West, JSON.stringify(runOn(ids.West, "R2", 13, T2)));
   await putPlace({ db, bucket }, subj, ids.West, { version: 1, body: { ...snap(ids.West, 13, "West"), runs: [w1.hash, w2.hash] } });
@@ -198,7 +240,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(s.open.join() === "East,North" && sent.filter((r) => r.url.startsWith("/places?open=1")).length === 1, `${label}, signed in: only the account's working set opens (${s.open.join()}; ${sent.map((r) => r.url.slice(0, 40)).join(", ")})`);
   await openSwitcher();
   s = await state();
-  check(s.kept.includes("West") && s.kept.includes("South") && !s.kept.includes("North") && s.count === "2 open", `${label}, signed in: the switcher lists West and South as kept, not open (${s.kept.join(", ")}; ${s.count})`);
+  check(s.kept.includes("West") && s.kept.includes("South") && !s.kept.includes("North") && s.count === "2 open", `${label}, signed in: Recent lists West and South, not open (${s.kept.join(", ")}; ${s.count})`);
+  h = await head();
+  check(h.project === "Garvary" && / · 2 open$/.test(h.sub), `${label}, signed in: the header names the account project the focused site is in ("${h.project}" / "${h.sub}")`);
+  await floatChecks(`${label}, signed in`);
+  await openSwitcher();
   await page.screenshot({ path: `/tmp/switcher-${label}-in-open.png` });
   await page.locator("#sitetree").screenshot({ path: `/tmp/switcher-${label}-in-menu.png` }).catch(() => {});
   // Open West: its newest screen with a card, the earlier one held (slim); no reload.

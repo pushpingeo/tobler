@@ -360,16 +360,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Slim-first: the older screen came slim, is held without a card and is said; the request asked for slim.
   check(opens.some((r) => r.url.startsWith(`${BASE}/places?open=1&slim=1&ids=`)), `${label}: the page opens the working set slim-first (?open=1&slim=1&ids=)`);
   const heldNow = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { has: !!e, card: !!e?.card, shared: !!e?.record.tobler_run.shared }; });
-  check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is under Sites and screens/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
+  check(heldNow.has && !heldNow.card && heldNow.shared && /One earlier screen is kept with its site: open the Report tab and pick it from the screen list/.test(back.note) && await page.locator('.run[data-run="R90"]').count() === 0,
     `${label}: the older screen arrives slim and is held without a card, and the note says where it is (${JSON.stringify(heldNow)})`);
   const versionsBefore = JSON.stringify(accountPlaces(uid).map((r) => r.version));
   const runPostsBefore = sent.filter((r) => r.method === "POST" && /\/places\/[^/]+\/runs$/.test(r.url)).length;
   await page.waitForTimeout(1500);
   check(JSON.stringify(accountPlaces(uid).map((r) => r.version)) === versionsBefore, `${label}: opening the account's places writes nothing back`);
-  // Picked under Sites and screens: the full record comes from the account, then its card; the slim copy is never sent back.
+  // Picked in the screen list on the Report tab (the switcher shows a site's newest screen only, 20 Dec): the full record
+  // comes from the account, then its card; the slim copy is never sent back.
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
-  await page.evaluate(() => { const t = document.querySelector("#sitetree details"); if (t) t.open = true; });
-  await page.locator('#sitetree [data-run="R90"]').click();
+  await openReport(page, '.run[data-run="R91"] [data-op="report"]');
+  const k90 = await page.evaluate(() => [...window.__ws.runs.entries()].find(([, e]) => e.record.tobler_run.id === "R90")?.[0]);
+  await page.selectOption("#tabview .tv-pick", k90);
   await page.waitForSelector('.run[data-run="R90"]', { timeout: 20000 }).catch(() => null);
   const picked = await page.evaluate(() => { const e = window.__ws.runById("R90"); return { card: !!e?.card, shared: !!e?.record.tobler_run.shared, features: e?.record.features.length || 0, onMap: window.__ws.shownRun || null }; });
   check(picked.card && !picked.shared && picked.features === OLD_RUN.features.length && sent.some((r) => r.method === "GET" && r.url === `${BASE}/places/${oldId}/runs/${oldRun.hash}`),
@@ -381,7 +383,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1500);
   const oldLayers = (bodyOf(accountPlaces(uid).find((r) => r.id === oldId)).layers || []).map((l) => `${l.dataset}|${l.from_run}`);
   check(oldLayers.join() === "Worldwide wreck locations|R90", `${label}: the older site's brought-in layer is kept on the site in the account once its screen is opened (${oldLayers.join("; ") || "none"})`);
-  check((await page.locator("#sitetree .kept").textContent()) === "Kept in your account.", `${label}: signed in, Sites and screens says the work is kept in the account, not this browser`);
+  await closeReport(page).catch(() => {});
+  // Where it's kept is said once, in the library's header (Rob, 20 Dec: not in the switcher).
+  await page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); document.querySelector("#sitetree [data-op='open-library']").click(); });
+  await page.waitForFunction(() => /Kept in your account\./.test(document.querySelector(".library .lib-where")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const where = await page.evaluate(() => ({ lib: document.querySelector(".library .lib-where")?.textContent || "", sw: /Kept/.test(document.getElementById("sitetree").textContent) }));
+  check(where.lib === "Kept in your account." && !where.sw, `${label}: signed in, the library's header says the work is kept in the account; the switcher doesn't repeat it (${where.lib})`);
+  await page.keyboard.press("Escape");
+  check(await page.evaluate(() => document.querySelector(".library")?.hidden && document.activeElement?.classList.contains("sw-trigger")), `${label}: closing the library sends focus back to the switcher's button`);
   await page.screenshot({ path: `/tmp/signin-${label}-held-picked.png` });
 
   // The working set (19 Dec): an account of 12 places opens only the 2 in its working set; the other 10 are listed in
@@ -396,13 +405,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForFunction(() => window.__ws?.draw && window.__ws.places.size >= 2, null, { timeout: 40000 });
   await page.waitForTimeout(1200);
   const twelve = await page.evaluate(() => {
-    const d = document.querySelector("#sitetree details"); if (d) d.open = true;
-    return { names: [...window.__ws.places.values()].map((p) => p.name).sort(), kept: document.querySelectorAll("#sitetree .kept-list .open-site").length,
-      current: document.querySelector("#sitetree summary .current")?.textContent || "", count: document.querySelector("#sitetree summary .count")?.textContent || "" };
+    const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click();
+    return { names: [...window.__ws.places.values()].map((p) => p.name).sort(), kept: document.querySelectorAll("#sitetree .recent .open-site").length,
+      lib: document.querySelector("#sitetree [data-op='open-library']")?.textContent || "",
+      current: document.querySelector("#sitetree .sw-sub")?.textContent || "", count: document.querySelector("#sitetree .sw-project")?.textContent || "" };
   });
   const openReq = sent.slice(twelveAt).filter((r) => r.url.startsWith(`${BASE}/places?open=1`));
-  check(accountPlaces(uid).length >= 12 && twelve.names.join() === "Desk site,Older site" && twelve.kept === accountPlaces(uid).length - 2 && openReq.length === 1 && openReq[0].url.split("ids=")[1].split(",").length === 2,
-    `${label}: an account of ${accountPlaces(uid).length} places opens only its 2 open sites; the rest are listed as kept, not open (${twelve.names.join(", ")}; ${twelve.kept} kept; "${twelve.current}", ${twelve.count})`);
+  check(accountPlaces(uid).length >= 12 && twelve.names.join() === "Desk site,Older site" && twelve.kept === Math.min(5, accountPlaces(uid).length - 2) && twelve.lib.includes(`(${accountPlaces(uid).length})`) && openReq.length === 1 && openReq[0].url.split("ids=")[1].split(",").length === 2,
+    `${label}: an account of ${accountPlaces(uid).length} places opens only its 2 open sites; the newest five are under Recent and the library row counts them all (${twelve.names.join(", ")}; ${twelve.kept} recent, ${twelve.lib}; "${twelve.current}", ${twelve.count})`);
   await page.screenshot({ path: `/tmp/signin-${label}-twelve.png` });
   // Back to the four, for what follows.
   await putWorkingSet({ db }, `user:${uid}`, openFour);

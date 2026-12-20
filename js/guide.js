@@ -19,7 +19,7 @@ export const GUIDE = [
   {
     id: "work", title: "How your work is kept", more: { file: "concepts.html", label: "How Tobler works" },
     lines: [
-      "A project holds your sites, and each site holds the screens you've run on it. Sites and screens, under the header, lists them.",
+      "A project holds your sites, and each site holds the screens you've run on it. The site list under the header shows the sites on the map; All sites and projects, at its foot, has the rest.",
       "Each site, plan and result arrives as a card in the conversation. Tap a card's header to fold it away or open it again.",
       "A results card is the record of that screen and doesn't change; edit the site or screen again and it's marked out of date.",
     ],
@@ -64,7 +64,7 @@ export const GUIDE = [
   {
     id: "settings", title: "Projects and settings",
     lines: [
-      "Projects are saved in this browser only. \"Start a new project\" is in Sites and screens; earlier projects stay listed there.",
+      "Signed out, projects are saved in this browser only. New project, Rename and Archive are in All sites and projects, from the site list.",
       "The gear opens Settings: units, the site's colour, your own API key and whether conversations are saved.",
     ],
   },

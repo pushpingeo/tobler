@@ -1,18 +1,29 @@
-// Sites and runs, like a desktop GIS project's folders (Rob, 24 Nov): each site with the screens run on it, newest
-// first, old runs beside new ones and marked when they're out of date. Discreet: a closed strip under the header
-// that says how many of each, opening into the tree. Built from plain data (js/workspace.js supplies it and the
-// clicks), so it can be tested without the map.
+// The site switcher in the panel header (the working set; design: the claude.ai project's
+// claude/working-set-design-2026-12-19.md, mock-up B, and claude/ux-switcher-review-2026-12-19.md, Rob's five decisions
+// of 19 Dec ~21:30, built 20 Dec). Built from plain data (js/ws/runcard.js paintTree supplies it and the clicks), so it
+// can be tested without the map.
 //
-// model: [{ id, name, size, kind, runs: [{ id, key, time, flags, decision, outdated, replacedBy, shown }] }] (key: the page's)
-// on: { site(id), run(id), putAway(id)?, open(id)?, newSite()? }; project: { account, onLibrary() } (the drawer).
+// Closed, a button: the project of the site in focus on the first line (with "+N" when the open sites span more
+// projects, "Not in a project" when it has none), the site in focus and "N open" under it. Open, a panel over the chat
+// (a light scrim over the chat only; Esc, the scrim or a click outside closes it and focus goes back to the button):
+//   - On the map: one row per open site, the shown one marked with an ink bar and a tick (never pole red, which is the
+//     site's on the map), its newest screen as a second line ("R9 · 12 flags"), and × to put it away. Older screens are
+//     in the screen picker beside the tabs and in the library.
+//   - Recent: up to five kept sites that aren't open, newest first, each one row that opens it.
+//   - All sites and projects (N) →: the one way to the library drawer (js/ws/librarydrawer.js), which says where things
+//     are kept.
+//   - + New site.
+// On a phone the panel is already a bottom sheet: the switcher raises it tall and fills it under the button, rather
+// than a second sheet (design review, 20 Dec).
 //
-// Since the working set (19 Dec, step 3; design: the claude.ai project's claude/working-set-design-2026-12-19.md, mock-up
-// B) it is the panel header's site switcher: closed, it names the site in focus and how many are open; open, it lists
-// the open sites with their screens (each with Put away), New site, and the sites kept but not open (each with Open).
-// The full library (projects, archive) is the drawer (step 4, js/ws/librarydrawer.js), from "All sites and projects".
+// model: [{ id, name, size, kind, project: { id, name } | null, runs: [{ id, key, time, flags, decision, outdated,
+//   replacedBy, shown }] }] (runs newest first; key: the page's run key)
+// on: { site(id), run(key), putAway(id)?, open(id)?, newSite()?, library()?, toggle(open)? }
+// options: { open, current (the focused site's name), recent: [{ id, name, meta }], total (sites kept, open or not) }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+export const RECENT = 5;
 
 export function treeSummary(model) {
   const runs = model.reduce((a, s) => a + s.runs.length, 0);
@@ -27,120 +38,173 @@ export function runLine(run) {
   return { id: run.id, time: run.time, state, stale: !!(run.replacedBy || run.outdated) };
 }
 
-/** The switcher's closed line: the site in focus (or the newest), and how many are open. */
-export function switcherLabel(model, current = null) {
+/** The closed button's two lines. Line one: the focused site's project ("Not in a project" when none), with "+N
+ *  projects" when the open sites span more (sites in no project count as one more). Line two: the site, and N open. */
+export function switcherHead(model, current = null) {
   const live = model.filter((s) => !s.orphan);
   const cur = live.find((s) => s.name === current) || live[0];
-  const runs = model.reduce((a, s) => a + s.runs.length, 0);
-  return { name: cur ? cur.name : "Sites and screens", count: `${live.length} open${runs ? ` · ${plural(runs, "screen")}` : ""}` };
+  if (!cur) return { project: "No sites open", extra: "", site: "", count: "0 open" };
+  const key = (s) => (s.project?.id != null ? String(s.project.id) : "");
+  const others = new Set(live.filter((s) => key(s) !== key(cur)).map(key)).size;
+  return { project: cur.project?.name || "Not in a project", extra: others ? `+${plural(others, "project")}` : "", site: cur.name, count: `${live.length} open` };
 }
 
-export function buildTree(model, on, { open = false, project = null, current = null, kept = null } = {}) {
-  const box = document.createElement("details");
+const icon = (name) => Object.assign(document.createElement("span"), { className: `ic ic-${name}` });
+const span = (cls, text) => Object.assign(document.createElement("span"), { className: cls, textContent: text });
+const btn = (cls, ...kids) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls }); b.append(...kids); return b; };
+
+export function buildTree(model, on = {}, { open = false, current = null, recent = [], total = null } = {}) {
+  const box = document.createElement("div");
   box.className = "sitetree switcher";
-  box.open = open;
-  const sum = document.createElement("summary");
-  const label = switcherLabel(model, current);
-  sum.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>';
-  sum.setAttribute("aria-label", `Sites and screens: ${label.name}, ${label.count}`);
-  sum.append(Object.assign(document.createElement("span"), { className: "current", textContent: label.name }),
-    Object.assign(document.createElement("span"), { className: "count", textContent: label.count }));
-  box.append(sum);
-  box.append(Object.assign(document.createElement("p"), { className: "ws-head", textContent: "Open" }));
-  const ul = document.createElement("ul");
-  ul.className = "sites";
-  for (const s of model) {
-    const li = document.createElement("li");
-    li.className = "site-node";
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "site-row";
-    b.dataset.site = s.id;
-    b.append(Object.assign(document.createElement("span"), { className: "name", textContent: s.name }),
-      ...(s.size ? [Object.assign(document.createElement("span"), { className: "size", textContent: s.size })] : []),
-      ...(s.proposed ? [Object.assign(document.createElement("span"), { className: "size", textContent: "suggested" })] : []));
-    b.addEventListener("click", () => on.site?.(s.id));
-    const head = document.createElement("div");
-    head.className = "site-head";
-    head.append(b);
-    // Put away (the working set): off the page, still kept. Not for a site that's gone (deleted) or only a suggestion.
-    if (on.putAway && s.id != null && !s.orphan) {
-      const pa = Object.assign(document.createElement("button"), { type: "button", className: "put-away", textContent: "Put away" });
-      pa.dataset.site = s.id;
-      pa.setAttribute("aria-label", `Put away ${s.name}`);
-      pa.addEventListener("click", () => on.putAway(s.id));
-      head.append(pa);
+  const head = switcherHead(model, current);
+
+  // ---- the button ----
+  const trigger = btn("sw-trigger");
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-controls", "sw-pop");
+  trigger.setAttribute("aria-label", `Sites: ${head.project}${head.extra ? ` ${head.extra}` : ""}${head.site ? `, ${head.site} in focus` : ""}, ${head.count}`);
+  const lines = span("sw-lines", "");
+  const first = span("sw-project", head.project);
+  if (head.extra) first.append(span("sw-extra", head.extra));
+  lines.append(first, span("sw-sub", [head.site, head.count].filter(Boolean).join(" · ")));
+  const glyph = document.createElement("span");
+  glyph.className = "sw-glyph";
+  glyph.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>';
+  trigger.append(glyph, lines, span("chev", ""));
+
+  // ---- the panel ----
+  const scrim = Object.assign(document.createElement("div"), { className: "sw-scrim" });
+  const pop = document.createElement("div");
+  pop.className = "sw-pop";
+  pop.id = "sw-pop";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "Sites");
+  const list = Object.assign(document.createElement("div"), { className: "sw-list" });
+  const live = model.filter((s) => !s.orphan);
+  const heading = (text, id) => { const h = Object.assign(document.createElement("h3"), { className: "ws-head", textContent: text, id }); return h; };
+  if (model.length) {
+    list.append(heading(`On the map · ${live.length}`, "sw-h-open"));
+    const ul = document.createElement("ul");
+    ul.className = "sites";
+    ul.setAttribute("aria-labelledby", "sw-h-open");
+    const focus = live.find((s) => s.name === current) || live[0];
+    for (const s of model) {
+      const li = document.createElement("li");
+      li.className = "site-node";
+      const isCur = s === focus;
+      const row = btn(`site-row${isCur ? " current" : ""}`, isCur ? icon("check") : span("tick-space", ""), span("name", s.name),
+        ...(s.size ? [span("size", s.size)] : []), ...(s.proposed ? [span("size", "suggested")] : []));
+      row.dataset.site = s.id ?? "";
+      if (isCur) row.setAttribute("aria-current", "true");
+      row.addEventListener("click", () => on.site?.(s.id));
+      const headRow = Object.assign(document.createElement("div"), { className: "site-head" });
+      headRow.append(row);
+      // Put away (the working set): off the page, still kept. Not for a site that's gone or only a suggestion.
+      if (on.putAway && s.id != null && !s.orphan) {
+        const pa = btn("put-away icon-btn", icon("x"));
+        pa.dataset.site = s.id;
+        pa.setAttribute("aria-label", `Put away ${s.name}`);
+        pa.title = `Put away ${s.name} (it stays kept)`;
+        pa.addEventListener("click", () => on.putAway(s.id));
+        headRow.append(pa);
+      }
+      li.append(headRow);
+      // The newest screen only, as the row's second line; picking it puts it on the map.
+      const r = s.runs[0];
+      if (r) {
+        const line = runLine(r);
+        const rb = btn(`run-row${line.stale ? " stale" : ""}${r.shown ? " shown" : ""}`, ...(r.shown ? [icon("check")] : []),
+          span("rid", r.id), span("state", line.state));
+        rb.dataset.run = r.id; // the number people read
+        if (r.key) rb.dataset.key = r.key; // the page's key (js/runkey.js: site and number)
+        if (r.shown) rb.setAttribute("aria-current", "true");
+        rb.setAttribute("aria-label", `${r.id} of ${s.name}: ${line.state || "screen"}${s.runs.length > 1 ? `, the newest of ${s.runs.length}` : ""}`);
+        rb.addEventListener("click", () => on.run?.(r.key ?? r.id));
+        li.append(rb);
+      } else li.append(span("none", "Not screened yet"));
+      ul.append(li);
     }
-    li.append(head);
-    const runs = document.createElement("ul");
-    runs.className = "runs";
-    if (!s.runs.length) runs.append(Object.assign(document.createElement("li"), { className: "none", textContent: "Not screened yet" }));
-    for (const r of s.runs) {
-      const line = runLine(r);
-      const rl = document.createElement("li");
-      const rb = document.createElement("button");
-      rb.type = "button";
-      rb.className = `run-row${line.stale ? " stale" : ""}${r.shown ? " shown" : ""}`;
-      rb.dataset.run = r.id; // the number people read
-      if (r.key) rb.dataset.key = r.key; // the page's key (js/runkey.js: site and number)
-      if (r.shown) rb.setAttribute("aria-current", "true");
-      rb.append(Object.assign(document.createElement("b"), { textContent: r.id }),
-        Object.assign(document.createElement("span"), { className: "time", textContent: r.time }),
-        Object.assign(document.createElement("span"), { className: "state", textContent: line.state }));
-      rb.addEventListener("click", () => on.run?.(r.key ?? r.id));
-      rl.append(rb);
-      runs.append(rl);
-    }
-    li.append(runs);
-    ul.append(li);
+    list.append(ul);
   }
-  box.append(ul);
+  if (recent.length) {
+    list.append(heading("Recent", "sw-h-recent"));
+    const ul = document.createElement("ul");
+    ul.className = "recent";
+    ul.setAttribute("aria-labelledby", "sw-h-recent");
+    for (const k of recent.slice(0, RECENT)) {
+      const li = document.createElement("li");
+      const words = span("words", "");
+      words.append(span("name", k.name || "An unnamed site"), span("meta", k.meta || ""));
+      const b = btn("open-site", words, icon("arrow-right"));
+      b.dataset.site = k.id;
+      b.setAttribute("aria-label", `Open ${k.name || "this site"}${k.meta ? `, ${k.meta}` : ""}`);
+      b.addEventListener("click", () => on.open?.(k.id));
+      li.append(b);
+      ul.append(li);
+    }
+    list.append(ul);
+  }
+  pop.append(list);
+  const foot = Object.assign(document.createElement("div"), { className: "sw-foot" });
+  if (on.library) {
+    const lib = btn("open-library", span("words", `All sites and projects${total != null ? ` (${total})` : ""}`), icon("arrow-right"));
+    lib.dataset.op = "open-library";
+    lib.addEventListener("click", () => on.library());
+    foot.append(lib);
+  }
   if (on.newSite) {
-    const ns = Object.assign(document.createElement("button"), { type: "button", className: "new-site", textContent: "+ New site" });
+    const ns = btn("new-site", span("plus", "+"), span("words", "New site"));
+    ns.dataset.op = "new-site";
     ns.addEventListener("click", () => on.newSite());
-    box.append(ns);
+    foot.append(ns);
   }
-  if (kept) box.append(keptList(kept, on));
-  if (project) box.append(projectFoot(project));
+  pop.append(foot);
+  box.append(trigger, scrim, pop);
+
+  // ---- open and close ----
+  const set = (v, { refocus = false } = {}) => {
+    box.classList.toggle("open", v);
+    trigger.setAttribute("aria-expanded", String(v));
+    pop.hidden = !v;
+    scrim.hidden = !v;
+    if (refocus) trigger.focus();
+    on.toggle?.(v);
+  };
+  box.setOpen = set;
+  set(open);
+  trigger.addEventListener("click", () => {
+    const v = !box.classList.contains("open");
+    set(v);
+    if (v) (pop.querySelector(".site-row.current") || pop.querySelector("button"))?.focus();
+  });
+  scrim.addEventListener("click", () => set(false, { refocus: true }));
+  // ↑ ↓ Home End move between the panel's buttons (the rows, then their × and the foot); Tab works as usual.
+  pop.addEventListener("keydown", (ev) => {
+    const all = [...pop.querySelectorAll("button")];
+    const i = all.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[ev.key];
+    if (to == null || !all.length) return;
+    ev.preventDefault();
+    all[(to + all.length) % all.length].focus();
+  });
   return box;
 }
 
-// Kept, not open: the sites this account or browser keeps that aren't on the page, newest first, each with Open. A
-// simple list for now; the drawer (step 4) adds projects and the archive. kept: [{ id, name, meta }].
-function keptList(kept, on) {
-  const d = document.createElement("details");
-  d.className = "kept-list";
-  d.append(Object.assign(document.createElement("summary"), { textContent: `Kept, not open (${kept.length})` }));
-  const ol = document.createElement("ul");
-  if (!kept.length) ol.append(Object.assign(document.createElement("li"), { className: "none", textContent: "Nothing else kept." }));
-  for (const k of kept.slice(0, 50)) {
-    const li = document.createElement("li");
-    li.append(Object.assign(document.createElement("span"), { className: "name", textContent: k.name || "An unnamed site" }),
-      Object.assign(document.createElement("span"), { className: "time", textContent: k.meta || "" }));
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "open-site", textContent: "Open" });
-    b.dataset.site = k.id;
-    b.setAttribute("aria-label", `Open ${k.name || "this site"}`);
-    b.addEventListener("click", () => on.open?.(k.id));
-    li.append(b);
-    ol.append(li);
-  }
-  if (kept.length > 50) ol.append(Object.assign(document.createElement("li"), { className: "none", textContent: `And ${kept.length - 50} more.` }));
-  d.append(ol);
-  return d;
-}
-
-// Where it's kept, and the library (the working set, step 4, 19 Dec): every project and site, the archive, New project
-// and Delete live in the drawer, so this foot is one line and one button (it had Start a new project and Earlier
-// projects, which the drawer replaces).
-function projectFoot({ account = false, onLibrary }) {
-  const foot = document.createElement("div");
-  foot.className = "project-foot";
-  foot.append(Object.assign(document.createElement("p"), { className: "kept", textContent: account ? "Kept in your account." : "Kept in this browser only." }));
-  if (onLibrary) {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "open-library", textContent: "All sites and projects" });
-    b.dataset.op = "open-library";
-    b.addEventListener("click", () => onLibrary());
-    foot.append(b);
-  }
-  return foot;
+// Esc and a click outside, once for the page: whichever switcher is open now (paintTree replaces it often).
+let wired = false;
+export function wireSwitcherClose(doc = document) {
+  if (wired) return;
+  wired = true;
+  // Capture, so it runs before the page's other Escape handlers, which skip a key whose default was prevented.
+  doc.defaultView.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || ev.defaultPrevented) return;
+    const box = doc.querySelector(".switcher.open");
+    if (!box) return;
+    ev.preventDefault(); // so drawing and measuring don't also take this Escape (js/ws/places.js, js/ws/map.js)
+    box.setOpen(false, { refocus: true });
+  }, true);
+  doc.addEventListener("pointerdown", (ev) => {
+    const box = doc.querySelector(".switcher.open");
+    if (box && !box.contains(ev.target)) box.setOpen(false);
+  }, true);
 }

@@ -69,6 +69,7 @@ function nudge() {
   card.append(row);
   $("conversation").append(card);
   nudgeCard = card;
+  document.querySelector("#sitetree .switcher.open")?.setOpen(false); // the question is in the chat: nothing over it
   expandSheet();
 }
 
@@ -134,7 +135,7 @@ export function newSite() { openTray(true); $("tools")?.scrollIntoView({ block: 
 export function keptSites() {
   const open = new Set([...places.keys()].map(String));
   const all = inAccount()
-    ? W.library.map((x) => ({ id: String(x.id), name: x.name, updated_at: x.updated_at, archived_at: x.archived_at, project: x.tags?.[0] || null, screens: x.brief?.screens ?? null }))
+    ? W.library.map((x) => ({ id: String(x.id), name: x.name, updated_at: x.updated_at, archived_at: x.archived_at, project: x.tags?.[0] || null, screens: x.brief?.screens ?? null, newest: x.brief?.newest || null }))
     : browserKept();
   return all.filter((x) => !x.archived_at && !open.has(String(x.id)) && !W.deleted.has(String(x.id)))
     .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));

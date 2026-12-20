@@ -360,7 +360,7 @@ function start() {
     setMeasured(pid);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "") || e.target?.isContentEditable) return;
+    if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "") || e.target?.isContentEditable) return;
     if (W.draw && W.draw.getMode() !== "select") return;
     clearMeasures();
   });

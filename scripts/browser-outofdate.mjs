@@ -94,12 +94,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.locator(".run .checks").first().screenshot({ path: `/tmp/outofdate-${label}-checks.png` }).catch(() => {});
   const tree = () => page.evaluate(() => {
     const t = document.querySelector("#sitetree");
-    return { hidden: t.hidden, count: t.querySelector(".count")?.textContent || "", sites: [...t.querySelectorAll(".site-row .name")].map((e) => e.textContent),
-      runs: [...t.querySelectorAll(".run-row")].map((e) => `${e.querySelector("b").textContent}|${e.querySelector(".state").textContent}|${e.classList.contains("stale") ? "stale" : ""}|${e.classList.contains("shown") ? "shown" : ""}`) };
+    return { hidden: t.hidden, count: (t.querySelector(".sw-sub")?.textContent || "").split(" · ").at(-1), sites: [...t.querySelectorAll(".site-row .name")].map((e) => e.textContent),
+      runs: [...t.querySelectorAll(".run-row")].map((e) => `${e.querySelector(".rid").textContent}|${e.querySelector(".state").textContent}|${e.classList.contains("stale") ? "stale" : ""}|${e.classList.contains("shown") ? "shown" : ""}`) };
   });
   // Sites and screens (24 Nov): the run sits under its site, the newest shown.
   let t = await tree();
-  check(!t.hidden && t.count === "1 open · 1 screen" && t.sites[0] === "Area 1" && /^R1\|\d+ flags?/.test(t.runs[0] || "") && /\|shown$/.test(t.runs[0]),
+  check(!t.hidden && t.count === "1 open" && t.sites[0] === "Area 1" && /^R1\|\d+ flags?/.test(t.runs[0] || "") && /\|shown$/.test(t.runs[0]),
     `${label}: the sites-and-screens strip lists the site with its run (${t.count}; ${t.runs.join(" ; ")})`);
 
   // The analyst (or the card's resize) changes the site: applyGeometry.
@@ -151,16 +151,19 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(!(await strip(1)).shown, `${label}: R2 is current`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-rerun.png` });
   t = await tree();
-  check(t.count === "1 open · 2 screens" && /^R2\|/.test(t.runs[0]) && !/stale/.test(t.runs[0]) && /^R1\|Replaced by R2\|stale/.test(t.runs[1] || ""),
-    `${label}: R2 above R1 under the same site, R1 marked replaced (${t.runs.join(" ; ")})`);
+  // The switcher shows a site's newest screen only (Rob, 20 Dec); R1 is in the screen list on the tabs.
+  check(t.count === "1 open" && t.runs.length === 1 && /^R2\|/.test(t.runs[0]) && !/stale/.test(t.runs[0]),
+    `${label}: the site's row carries its newest screen, R2, alone (${t.runs.join(" ; ")})`);
   // Opening the strip and picking R1 puts it on the map and scrolls to its card.
   if (label === "phone") await page.evaluate(() => document.querySelector("#handle").getAttribute("aria-expanded") === "false" && document.querySelector("#handle").click());
-  await page.evaluate(() => { const d = document.querySelector("#sitetree details"); if (d) d.open = true; });
-  await page.locator('#sitetree .run-row[data-run="R1"]').click({ timeout: 5000 }).catch(() => {});
+  // Show R1 from its card, then pick R2's line in the switcher: R2 goes on the map and the switcher closes.
+  await page.evaluate(() => window.__ws.runById("R1")?.card?.querySelector("header")?.click());
+  await page.evaluate(() => { const d = document.querySelector("#sitetree .switcher"); if (d && !d.classList.contains("open")) d.querySelector(".sw-trigger").click(); });
+  await page.locator('#sitetree .run-row[data-run="R2"]').click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(400);
   t = await tree();
-  check(/^R1\|.*\|shown$/.test(t.runs[1] || "") && await page.evaluate(() => !!document.querySelector("#sitetree details")?.open),
-    `${label}: picking R1 in the tree shows it on the map, and the strip stays open (${t.runs.join(" ; ")})`);
+  check(/^R2\|.*\|shown$/.test(t.runs[0] || "") && await page.evaluate(() => !document.querySelector("#sitetree .switcher")?.classList.contains("open")),
+    `${label}: picking R2's line in the switcher shows it on the map and closes the switcher (${t.runs.join(" ; ")})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-tree.png` });
   // Kept in this browser (24 Nov): reload, and the site, both screens and their states come back.
   await page.waitForTimeout(1200);
@@ -176,7 +179,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tree();
   const back = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".run")].map((c) => c.dataset.run), note: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).find((x) => /Picked up/.test(x)) || "",
     place: [...window.__ws.places.values()].map((p) => `${p.name}|${p.status}|${p.edits.length}`)[0] || "" }));
-  check(back.cards.join() === "R1,R2" && t.count === "1 open · 2 screens" && /^R1\|Replaced by R2/.test(t.runs[1] || "") && /^Picked up where you left off: 1 site and 2 screens/.test(back.note) && /^Area 1\|/.test(back.place),
+  check(back.cards.join() === "R1,R2" && t.count === "1 open" && t.runs.length === 1 && /^R2\|/.test(t.runs[0] || "") && /^Picked up where you left off: 1 site and 2 screens/.test(back.note) && /^Area 1\|/.test(back.place),
     `${label}: after a reload the project comes back from this browser (${back.cards.join()}; ${t.runs.join(" ; ")}; ${back.note})`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-restored.png` });
   // Deleted: says so, no re-run.
@@ -185,7 +188,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await strip(1);
   check(s.shown && /deleted after this screen/.test(s.text) && !s.btn, `${label}: deleting the site marks R2, with no re-run`);
   t = await tree();
-  check(t.sites[0] === "Area 1 (removed)" && t.runs.length === 2, `${label}: a deleted site's screens stay listed under it, marked removed (${t.sites.join()})`);
+  check(t.sites[0] === "Area 1 (removed)" && t.runs.length === 1, `${label}: a deleted site stays listed with its newest screen, marked removed (${t.sites.join()})`);
   // A new project (the library drawer, 19 Dec; was "Start a new project" in the switcher): the old one stays kept and
   // listed, and new sites go into the new one.
   await page.waitForTimeout(1000);
