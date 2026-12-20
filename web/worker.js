@@ -188,6 +188,14 @@ export default {
     if (env.PLACES) ctx.waitUntil(sweepDeleted(accountDeps(env)).then((o) => console.log(`deleted sites: ${o.erased} erased, ${o.rechecked} rechecked, ${o.pruned} pruned${o.stopped ? ", stopped (budget)" : ""}`)).catch((e) => console.log(`deleted sites sweep failed: ${e.message}`)));
   },
   async fetch(request, env) {
+    // A thrown error answers 500 with its message in a header (20 Dec: a staged version threw on every request and the
+    // deploy check could only say "500"), so the check can say what broke. No stack, no request data.
+    try { return await route(request, env); }
+    catch (e) { return new Response("Tobler had a problem answering that.", { status: 500, headers: { "x-tobler-error": String(e?.message || e).slice(0, 200).replace(/[^\x20-\x7e]/g, "?") } }); }
+  },
+};
+async function route(request, env) {
+  {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
     if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null, runs: env.RUNS || null });
@@ -198,5 +206,5 @@ export default {
     if (url.pathname.startsWith("/hosted/")) return hosted(request, fetch, env);
     if (url.pathname === "/runs" || url.pathname.startsWith("/runs/")) return runs(request, env);
     return env.ASSETS.fetch(request);
-  },
-};
+  }
+}
