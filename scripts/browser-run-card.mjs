@@ -136,7 +136,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   // A shape card: one row of actions; a click on the shape only focuses its card; Adjust gives handles and controls.
   const card = () => page.evaluate(() => { const c = document.querySelector(".shape"); const ws = window.__ws; return {
-    accept: !c.querySelector('[data-op="accept"]').hidden, delInRow: !!c.querySelector('.actions [data-op="delete"]'), adjustOpen: !c.querySelector(".adjust").hidden,
+    accept: c.querySelector('[data-op="accept"]').checkVisibility(), delInRow: !!c.querySelector('.actions [data-op="delete"]'), adjustOpen: !c.querySelector(".adjust").hidden,
     help: c.querySelector(".adjust-help").textContent, hint: !document.getElementById("hint").hidden, active: c.classList.contains("active"),
     selected: ws.draw.getSnapshot().some((f) => f.properties?.selected) }; });
   let c = await card();
@@ -348,11 +348,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await page.locator(".run .feedback").screenshot({ path: `/tmp/feedback-${label}.png` }).catch(() => {});
   }
   // The card (Rob, 29 Nov): no Map series button (it's on the report's toolbar); Zoom to this run is an icon in the
-  // header and brings the run back to the map; the report button reads "Open report" with its icon.
+  // header and brings the run back to the map. No report or share button (Rob, 20 Dec): the Report tab and Share do both.
   const cardBits = await page.evaluate(() => { const c = document.querySelector(".run"), z = c.querySelector('header [data-op="show"]');
     return { series: !!c.querySelector('[data-op="series"]'), zoom: !!z && z.checkVisibility() && z.getAttribute("aria-label") === "Zoom to this analysis",
-      report: c.querySelector('[data-op="report"]').innerText.trim(), icon: !!c.querySelector('[data-op="report"] .ic-report') }; });
-  check(!cardBits.series && cardBits.zoom && cardBits.report === "Open report" && cardBits.icon, `${label}: the card has Open report (with its icon) and a Zoom to this run icon, and no Map series button`);
+      report: !!c.querySelector('[data-op="report"]'), share: !!c.querySelector('[data-op="share"]') }; });
+  check(!cardBits.series && cardBits.zoom && !cardBits.report && !cardBits.share, `${label}: the card has a Zoom to this run icon, and no Map series, report or share button`);
   const runCentre = await page.evaluate(() => window.__ws.map.getCenter().toArray());
   await page.evaluate(() => { window.__ws.map.jumpTo({ center: [0, 0], zoom: 2 }); });
   await page.click('.run header [data-op="show"]');
@@ -405,17 +405,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await own.close();
   }
   await closeReport(page);
-  // Without clipboard permission (Rob's desktop app refused it, 20 Nov): the older copy command, or the link shown selected.
-  await page.context().clearPermissions();
-  await page.click('.run [data-op="share"]');
-  await page.waitForFunction(() => /Link copied|won't let Tobler copy|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
-  const denied = await page.evaluate(() => ({ note: document.querySelector(".run .share-note").textContent, shown: document.querySelector(".run .share-note .share-link")?.value || "" }));
-  check(/^Link copied/.test(denied.note) || (/won't let Tobler copy/.test(denied.note) && /\/report\.html\?u=metric#v1\./.test(denied.shown)), `${label}: with the clipboard refused, the link is still copied or shown to copy (${denied.note.slice(0, 50)})`);
+  // Copying a link is Share beside the tabs now (20 Dec); browser-tabs checks it.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:8000" });
-  await page.click('.run [data-op="share"]');
-  await page.waitForFunction(() => /Link copied|couldn't/.test(document.querySelector(".run .share-note")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
-  const copied = await page.evaluate(async () => ({ note: document.querySelector(".run .share-note").textContent, clip: await navigator.clipboard.readText().catch(() => "") }));
-  check(/^Link copied/.test(copied.note) && /\/report\.html\?u=metric#v1\./.test(copied.clip), `${label}: Copy share link copies the report's link (${copied.note.slice(0, 40)})`);
   check(s.out === "50 km" && s.onMap === 4, `${label}: slider at 50 km, 3 findings (two pipelines from the check, the UK SAC) and the wide area on the map (${s.out}, ${s.onMap})`);
   check(/^Each check looks out its own distance from the site's edge: 10 km to 50 km, by check \(defaults for an offshore oil or gas field\)/.test(s.dists), `${label}: each check's own distance and where it came from (${s.dists.slice(0, 90)})`);
   check(s.sea === "Water depth about 120 m, 110–130 m across the site (NOAA). Vessel traffic: light on the site (0.3 h/km² a month) (AIS 2023, EMODnet).", `${label}: water depth and vessel traffic on the card (${s.sea.slice(0, 80)})`);
@@ -530,13 +521,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await keyName.click();
   await page.evaluate(() => { document.querySelector(".maplibregl-popup")?.remove(); });
   check(/^What still needs checking: \d+ checks? not checked, 3 more that no check covers, 1 no data, 2 caveats$/.test(s.gaps) && /Not raised as a flag.*Seabird colonies/.test(s.gapText || "") && s.gapHeads.join("|") === "Not checked: check these yourself|No data here: may need a site visit or a local source|Assumptions and caveats", `${label}: what still needs checking, grouped (${s.gaps}; ${s.gapHeads.join(", ")})`);
-  check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); const i = (k) => order.indexOf(k); return !document.querySelector(".run .gaps").open && !!document.querySelector(".run .gaps summary .nc-count") && /not checked|couldn't be answered/.test(c.querySelector(".decision").textContent) && i("decision") < i("edit") && i("edit") < i("reach") && i("reach") < i("flags") && i("flags") < i("checks") && i("checks") < i("gaps") && document.querySelector(".run .flag .th")?.textContent.length > 2 && !!document.querySelector(".run .flag summary .chev"); }), `${label}: the card's order is headline, report, distance filter, flags, checks, then what wasn't checked, folded with its count picked out; each flag names its topic and shows it opens`);
+  check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); const i = (k) => order.indexOf(k); return !document.querySelector(".run .gaps").open && !!document.querySelector(".run .gaps summary .nc-count") && /not checked|couldn't be answered/.test(c.querySelector(".decision").textContent) && i("decision") < i("reach") && i("reach") < i("flags") && i("flags") < i("checks") && i("checks") < i("gaps") && document.querySelector(".run .flag .th")?.textContent.length > 2 && !!document.querySelector(".run .flag summary .chev"); }), `${label}: the card's order is headline, distance filter, flags, checks, then what wasn't checked, folded with its count picked out; each flag names its topic and shows it opens`);
   check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]') && !document.querySelector(".run .more")), `${label}: short disclaimer on the card; no download or More on the card (data is on the report's toolbar)`);
   await page.evaluate(() => { document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => { const r = document.querySelector(".run"); const bs = [r.querySelector('[data-op="report"]'), r.querySelector('[data-op="share"]')]; const tops = bs.filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().top)); return tops.length === 2 && new Set(tops).size === 1 && bs[1].getAttribute("aria-label") === "Copy share link" || JSON.stringify({ tops }); }) === true, `${label}: Open report and the Copy share link icon on one row`);
+  check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); return order.indexOf("asset-from") > order.indexOf("gaps") && order.indexOf("setup") > order.indexOf("gaps"); }), `${label}: what it was screened as sits at the foot of the card (Rob, 20 Dec)`);
   await page.screenshot({ path: `/tmp/run-card-${label}-foot.png` });
-  for (const [sel, name] of [[".run .edit", "buttons"], [".run header", "header"]]) {
+  for (const [sel, name] of [[".run .asset-from", "foot"], [".run header", "header"]]) {
     await page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "center" }), sel); await page.waitForTimeout(150);
     const bb = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect();
       const top = r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);

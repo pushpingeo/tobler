@@ -98,8 +98,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check((await page.evaluate(() => window.__ws.host.places().length)) === 1 && modelCalls === calls, `${label}: Enter made the first match, no model call`);
   check(!(await page.isVisible(".welcome")), `${label}: the welcome card has gone`);
   // 4. The place card: one action, "Screen it", which brings the plan card in code.
-  const card = await page.evaluate(() => { const c = [...document.querySelectorAll(".msg.shape")].at(-1); const a = c?.querySelector('[data-op="accept"]'); return { text: a?.textContent, shown: a && !a.hidden, q: c?.querySelector(".question")?.textContent }; });
-  check(card.text === "Screen it" && card.shown, `${label}: the card's main button is "Screen it" (${JSON.stringify(card)})`);
+  const card = await page.evaluate(() => { const c = [...document.querySelectorAll(".msg.shape")].at(-1); const a = c?.querySelector('[data-op="accept"]'); return { text: a?.textContent, shown: !!a?.checkVisibility(), q: c?.querySelector(".question")?.textContent }; });
+  check(card.text === "Yes, screen it" && card.shown, `${label}: the card's main button is "Yes, screen it" (${JSON.stringify(card)})`);
+  // Answers on one row, tools on the next with delete at the far end (20 Dec, the card review): all inside the card.
+  const rows = await page.evaluate(() => { const c = [...document.querySelectorAll(".msg.shape")].at(-1), box = c.getBoundingClientRect();
+    const r = (q) => c.querySelector(q).getBoundingClientRect(); const acc = r('[data-op="accept"]'), adj = r('[data-op="adjust"]'), del = r('[data-op="delete"]');
+    return { inside: [acc, adj, del].every((b) => b.right <= box.right + 0.5 && b.left >= box.left - 0.5), toolsBelow: adj.top >= acc.bottom - 0.5, oneToolRow: Math.abs((adj.top + adj.bottom) - (del.top + del.bottom)) / 2 < 2, delLast: del.left > adj.right }; });
+  check(rows.inside && rows.toolsBelow && rows.oneToolRow && rows.delLast, `${label}: the place card's answers sit above one row of tools, delete at its far end, nothing spilling (${JSON.stringify(rows)})`);
+  await page.locator(".msg.shape .actions").last().scrollIntoViewIfNeeded(); await page.locator(".msg.shape .actions").last().screenshot({ path: `/tmp/panel-${label}-place-card.png` }).catch(() => {});
   await page.click('.msg.shape [data-op="accept"]');
   await page.waitForSelector(".plan-card:not(.done)", { timeout: 20000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 15000 });

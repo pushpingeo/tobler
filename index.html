@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=2d81309a">
+<link rel="stylesheet" href="css/workspace.css?v=8488a9cc">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -65,7 +65,7 @@
   "./js/gazetteer.js": "./js/gazetteer.js?v=2b64c6e8",
   "./js/geometry.js": "./js/geometry.js?v=cd2413fc",
   "./js/gridfiles.js": "./js/gridfiles.js?v=f326e096",
-  "./js/guide.js": "./js/guide.js?v=8523c92a",
+  "./js/guide.js": "./js/guide.js?v=e6742a1f",
   "./js/hashes.js": "./js/hashes.js?v=d76301da",
   "./js/historicmaps.js": "./js/historicmaps.js?v=cef1a30d",
   "./js/identity.js": "./js/identity.js?v=745c1353",
@@ -117,7 +117,7 @@
   "./js/rundiff.js": "./js/rundiff.js?v=880f3975",
   "./js/runkey.js": "./js/runkey.js?v=520f17aa",
   "./js/runnav.js": "./js/runnav.js?v=dc96b229",
-  "./js/runreply.js": "./js/runreply.js?v=66962770",
+  "./js/runreply.js": "./js/runreply.js?v=e340384a",
   "./js/runsource.js": "./js/runsource.js?v=61cb37e9",
   "./js/screenconfig.js": "./js/screenconfig.js?v=91ae6cca",
   "./js/seavalues.js": "./js/seavalues.js?v=732032e6",
@@ -156,7 +156,7 @@
   "./js/ws/account.js": "./js/ws/account.js?v=0bb48858",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=c98a7af2",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=1ea50254",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=3a0c970c",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=0523f4f6",
   "./js/ws/chat.js": "./js/ws/chat.js?v=4d3161c1",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=0103ac08",
@@ -166,11 +166,11 @@
   "./js/ws/host.js": "./js/ws/host.js?v=d63f72c0",
   "./js/ws/library.js": "./js/ws/library.js?v=110a7f35",
   "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=3cb14695",
-  "./js/ws/map.js": "./js/ws/map.js?v=6baecea4",
+  "./js/ws/map.js": "./js/ws/map.js?v=a8bca346",
   "./js/ws/places.js": "./js/ws/places.js?v=e2b9fa4d",
   "./js/ws/progress.js": "./js/ws/progress.js?v=85ba75d6",
   "./js/ws/projects.js": "./js/ws/projects.js?v=03113d8a",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=a8266359",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=2033a32a",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=3c10b976",
@@ -492,24 +492,31 @@
     <details class="origin"><summary></summary><div></div></details>
     <dl class="facts"></dl>
     <ol class="history"></ol>
-    <!-- One row of actions; moving, reshaping, rotating and resizing only show after Adjust. -->
+    <!-- Two rows (Rob, 20 Dec, the card review): answers to the card's question on top, tools on the place below,
+         with delete at the far end, away from the main button. Moving, reshaping, rotating and resizing show after
+         Edit shape. -->
     <div class="actions">
-      <p class="question" hidden>Is this the right place?</p>
-      <button type="button" data-op="accept" class="primary" hidden>Screen it</button>
-      <button type="button" data-op="asset" hidden>Change what's planned</button>
-      <button type="button" data-op="revise" hidden>Not quite right</button>
-      <button type="button" data-op="adjust" aria-expanded="false">Adjust</button>
-      <button type="button" class="icon zoom" data-op="zoom" title="Zoom to this shape" aria-label="Zoom to this shape">
-        <svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
-      <button type="button" class="icon card-delete" data-op="delete" title="Delete this shape" aria-label="Delete this shape">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+      <div class="answers" hidden>
+        <p class="question">Is this the right place?</p>
+        <p class="answer-hint"></p>
+        <button type="button" data-op="accept" class="primary">Yes, screen it</button>
+        <button type="button" data-op="asset" hidden>Change what's planned</button>
+        <button type="button" data-op="revise">Wrong place, look again</button>
+      </div>
+      <div class="place-tools">
+        <button type="button" data-op="adjust" aria-expanded="false">Edit shape</button>
+        <button type="button" class="icon zoom" data-op="zoom" title="Zoom to this shape" aria-label="Zoom to this shape">
+          <svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
+        <button type="button" class="icon card-delete" data-op="delete" title="Delete this shape" aria-label="Delete this shape">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+      </div>
     </div>
     <div class="adjust" hidden>
       <p class="adjust-help"></p>
       <div class="edit">
         <button type="button" data-op="rotate" data-deg="-15" title="Rotate 15° anticlockwise" aria-label="Rotate 15 degrees anticlockwise">↺ 15°</button>
         <button type="button" data-op="rotate" data-deg="15" title="Rotate 15° clockwise" aria-label="Rotate 15 degrees clockwise">↻ 15°</button>
-        <form class="resize"><label><span class="sr">New size</span><input type="number" min="0" step="any" inputmode="decimal"></label><span class="unit"></span><button>Resize</button></form>
+        <form class="resize"><label><span class="resize-label">Set the size to</span><input type="number" min="0" step="any" inputmode="decimal"></label><span class="unit"></span><button>Resize</button></form>
         <button type="button" data-op="adjust-done" class="done">Done</button>
       </div>
     </div>
@@ -594,15 +601,8 @@
     <p class="search-note" hidden></p>
     <p class="problem" hidden></p>
     <p class="decision" hidden></p>
-    <!-- One setup line: what it was screened as and where that came from, then stage and setting. -->
-    <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button><span class="rest"></span></p>
-    <p class="setup"></p>
-    <!-- The way out of the chat sits on the first screen of the card, not under five screens of detail. -->
-    <div class="edit">
-      <button type="button" data-op="report" class="primary"><span class="ic ic-report" aria-hidden="true"></span>Open report</button>
-      <button type="button" data-op="share" class="icon-only" title="Copy share link" aria-label="Copy share link"><span class="ic ic-link" aria-hidden="true"></span></button>
-    </div>
-    <p class="share-note" hidden></p>
+    <!-- No report or share buttons (Rob, 20 Dec ~21:41): the Report tab and Share beside the tabs do both, for the
+         analysis on the map; a click on the card puts it there. -->
     <div class="budget" hidden></div>
     <!-- Rob's order (1 Dec, evening): the distance filter, the findings, everything that was checked, then what wasn't. -->
     <div class="reach">
@@ -620,6 +620,9 @@
     <details class="gaps"><summary></summary><ul></ul></details>
     <details class="dists"><summary></summary><p class="why-dists"></p></details>
     <p class="sea" hidden></p>
+    <!-- What it was screened as, where that came from, then stage and setting: at the foot (Rob, 20 Dec ~21:41). -->
+    <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button><span class="rest"></span></p>
+    <p class="setup"></p>
     <p class="disclaimer"></p>
   </article>
 </template>

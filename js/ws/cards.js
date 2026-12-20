@@ -46,13 +46,16 @@ export function makeCard(p) {
 
   // The zoom button reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
   // and the session log keeps it, rather than looking as if it worked.
-  card.querySelector('[data-op="zoom"]').addEventListener("click", async () => {
+  // A click on the card body zooms too (Rob, 20 Dec, the card review: as in Felt and Google Maps, choosing a place's
+  // card takes the map there), so both report the same way.
+  const zoomAndSay = async (by) => {
     const did = await zoomTo(p);
     if (did && !did.reached) {
       activity(`The map didn't move to ${p.name} (${did.why}). Try again, or zoom the map yourself.`);
-      sessionLog.push({ at: new Date().toISOString(), user: "[zoom button]", events: [{ zoom_failed: { place: p.name, why: did.why, view: did.view } }], reply: "[the map didn't move]" });
+      sessionLog.push({ at: new Date().toISOString(), user: `[${by}]`, events: [{ zoom_failed: { place: p.name, why: did.why, view: did.view } }], reply: "[the map didn't move]" });
     }
-  });
+  };
+  card.querySelector('[data-op="zoom"]').addEventListener("click", () => zoomAndSay("zoom button"));
   card.querySelector(".adjust-help").textContent = p.kind === "Point" ? "Drag the point on the map to move it." : SELECTED_HINT;
   card.querySelector('[data-op="adjust"]').addEventListener("click", () => {
     if (W.adjustingId === p.id) endAdjust();
@@ -102,8 +105,10 @@ export function makeCard(p) {
     send(`${p.name} isn't quite right.`);
   });
   card.addEventListener("click", (e) => {
-    if (e.target.closest("button, input, form, a, summary") || !places.has(p.id)) return;
+    if (e.target.closest("button, input, form, a, summary, .name, details") || !places.has(p.id)) return;
+    if (String(window.getSelection?.() || "")) return; // selecting text to copy isn't a request to move the map
     focusPlace(p);
+    if (W.adjustingId !== p.id) zoomAndSay("card click");
   });
   // A place the analyst makes goes above its reply, so the reply reads as the caption.
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
@@ -163,10 +168,11 @@ export function paintStatus(p, card = p.card) {
   // A plan waiting on this place asks on its own card (the site, what's planned, what will run), so this one doesn't
   // ask a second time.
   const asking = p.status === "proposed" && held?.held !== "plan";
-  card.querySelectorAll('.question, [data-op="accept"], [data-op="revise"]').forEach((e) => { e.hidden = !asking; });
+  card.querySelector(".answers").hidden = !asking;
+  card.querySelector(".answer-hint").textContent = asking ? (p.kind === "Point" ? "Check the point on the map first." : "Check the outline on the map first.") : "";
   // Asked which part of a lake, a country, a town or a road: the button uses all of it, said as a rough look.
   const accept = card.querySelector('[data-op="accept"]');
-  if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Screen it";
+  if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Yes, screen it";
   const asset = card.querySelector('[data-op="asset"]');
   if (asset) asset.hidden = true; // what's planned is changed on the plan card now
   card.querySelector(".badge").textContent = p.status === "proposed" ? "Proposed" : "";

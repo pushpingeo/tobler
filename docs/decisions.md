@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~22:30): the place card in two rows; the run card loses its report and share buttons (Rob)
+
+- **Why:** Rob (~21:26): the place card's bin ran onto a line of its own, the zoom icon isn't obvious, and a lay person
+  can't tell "Not quite right" from "Adjust". A cold UX review (separate agent, default model) found the row ~5 px too
+  wide in the 404 px panel and ~40 px on a 390 px phone, so the bin wrapped whenever the question showed, next to the
+  main button on a phone. Its claim that a card click didn't move the map was checked (`focusPlace`, `places.js:210`).
+- **Rob's cards (~21:35):** two rows on the place card: answers (`.answers`: question, a hint line, **Yes, screen
+  it**, **Wrong place, look again**), then tools (`.place-tools`: **Edit shape**, the zoom icon, delete at the far end).
+  The split is by who acts: Tobler looks again, or you fix the shape. `paintStatus` hides the answers group as one.
+  The resize box reads "Set the size to". A click on a place card's body zooms to it as well (`zoomAndSay` in
+  `ws/cards.js`; not while editing). A click on a run card's body shows its analysis as the Show icon does, or, if
+  it's already on the map, only fits again (`fitRun`, split out of `showRunOnMap` in `ws/map.js`) so a focused finding
+  and hidden themes stay. Headers keep their fold click (`wireFold` stops it). The zoom icon stays (Rob didn't pick the
+  text label).
+- **Rob (~21:41):** the run card's Open report and Copy share link are gone: the Report tab and Share beside the tabs
+  do both for the analysis on the map, and a card click puts it there. "Screened as…" and the setup line move to the
+  foot of the card, above the disclaimer. `showLinkToCopy` went with the share button.
+- **Words:** "Wrong place, look again" is four words, one over `docs/words.md` rule 6; Rob picked it. The plan card
+  still says "Not the right place"; left alone.
+- **Tested:** `npm test` 141 of 142 (MCP engine skipped, no private skills); browser checks cards, choice, panel (new:
+  the rows sit inside the card, delete last; screenshots desktop and phone), run-card, tabs, signin, ux, units,
+  mapmoves, search-area, budget, study, outofdate, guide, draw. `scripts/report-tab.mjs` `openReport` now takes a run
+  card and opens its report through the card and the Report tab. **Not tested:** a real phone; the share fallback when
+  the clipboard is refused now lives only in the tabs' Share (checked by browser-tabs with the clipboard allowed).
+
 ## 20 Dec 2026 (~21:30): back in the tab, the code asks for itself (Rob's retry, ~20:56)
 
 - **Rob:** the link opened a new window; back in the first tab, nothing asked for the code (the box sat in Settings,

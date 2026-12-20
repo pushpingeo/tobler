@@ -2,7 +2,7 @@
 // area's budget, the reach, re-run and share.
 import { runKey, runKeyOf } from "../runkey.js";
 import { markStates, setMarked } from "../statebadge.js";
-import { paintTabs, openTab } from "./tabs.js";
+import { paintTabs } from "./tabs.js";
 import * as turf from "../vendor/turf.js";
 import { signedIn } from "./account.js";
 import { runReply, runShown } from "../runreply.js";
@@ -31,7 +31,7 @@ import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
-import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
+import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { saveSoon, fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
@@ -303,33 +303,19 @@ export function showRun(record, { interim = false } = {}) {
     } finally { btn.disabled = false; activity(""); }
   });
   card.querySelector('[data-op="show"]').addEventListener("click", () => { slider.value = String(stepOf(entry.km)); showRunOnMap(record); });
+  // A click on the card body takes the map there too (Rob, 20 Dec, the card review): a run not on the map is shown as
+  // the Show button does; the one already shown is only fitted again, so a focused finding and hidden themes stay.
+  card.addEventListener("click", (e) => {
+    if (e.target.closest("button, input, select, textarea, form, a, summary, details, label, .flag, [role=button]")) return;
+    if (String(window.getSelection?.() || "")) return;
+    if (W.shownRun === runKey(record)) fitRun(record);
+    else card.querySelector('[data-op="show"]').click();
+  });
   // Zoom to this run: its findings back on the map at its own distance (was "Show on map" in More; icon in the header).
-  // The share link is the report page with the run, slimmed and compressed into the link (js/share.js).
-  const shareNote = card.querySelector(".share-note");
-  // The report opens in the Report tab beside the map (the shell's tabs, 18 Dec; js/ws/tabs.js), on this run. Its own
-  // page, for printing on a phone or keeping open, is the tab's "Open as a page".
-  card.querySelector('[data-op="report"]').addEventListener("click", () => {
-    openTab("report", runKey(record));
-    sessionLog.push({ at: new Date().toISOString(), report: r.id, place: r.place_id ?? null, in: "tab" });
-  });
-  // The map series and the data download open from the report's toolbar, not the card (Rob, 29 Nov): one way out
-  // of the chat. Copy share link is the card's only other button, an icon (More had nothing else left in it). The report's pages carry
-  // ?place, so they draw the whole run from the workspace, the account or this browser (js/runsource.js).
-  card.querySelector('[data-op="share"]').addEventListener("click", async () => {
-    shareNote.hidden = false;
-    try {
-      // The link is made when the card is drawn, so copying happens inside the click: browsers (and the desktop
-      // app's) refuse the clipboard once a click has turned into a wait (Rob, 20 Nov).
-      const c = await shareRunLink(entry);
-      if (c.tooLong) { shareNote.textContent = "This analysis is too big to share as a link. Save the report as a PDF instead."; return; }
-      if (c.how === "shown") { showLinkToCopy(shareNote, c.link); return; }
-      shareNote.textContent = c.stored
-        ? "Link copied. It opens this analysis's report. The analysis is saved on Tobler's server for 90 days, and anyone with the link can open it."
-        : `Link copied. It opens this analysis's report and holds the analysis itself, so nothing is stored online.${c.why === "secured" ? " (An analysis with data from a secured service is never stored.)" : ""}${c.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
-    } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
-  });
+  // The card's Open report and Copy share link went on 20 Dec (Rob, ~21:41): the Report tab and Share beside the tabs
+  // do both for the analysis on the map (js/ws/tabs.js), and a click on the card puts it there.
   // Nothing on the early card shares, re-runs or reports a run that isn't finished.
-  if (interim) for (const op of ["reassess", "report", "share", "rerun"]) card.querySelectorAll(`[data-op="${op}"]`).forEach((b) => { b.hidden = true; b.style.display = "none"; });
+  if (interim) for (const op of ["reassess", "rerun"]) card.querySelectorAll(`[data-op="${op}"]`).forEach((b) => { b.hidden = true; b.style.display = "none"; });
   // The finished card starts with its checks closed, so the flags lead (2 Dec), unless the person opened or closed them
   // on the early card themselves: then it keeps what they chose.
   if (interim) card.querySelector(".checks > summary")?.addEventListener("click", () => { card.querySelector(".checks").dataset.touched = "1"; });
@@ -457,12 +443,6 @@ export async function shareRunLink(entry, page = "report") {
   const c = await copyRunLink(runPageUrl(s.code, { page, units: U.getUnits() }), s.code, { record: entry.record });
   sessionLog.push({ at: new Date().toISOString(), share: r.id, place: r.place_id ?? null, page, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
   return { ...c, long: s.long };
-}
-function showLinkToCopy(where, url) {
-  const input = Object.assign(document.createElement("input"), { value: url, readOnly: true, className: "share-link" });
-  input.setAttribute("aria-label", "Report link");
-  where.replaceChildren(document.createTextNode("This browser won't let Tobler copy for you. The link is selected here: copy it with Ctrl+C (Cmd+C on a Mac)."), input);
-  input.focus(); input.select();
 }
 // A summary line with its "N not checked" picked out in the gap colour, so a folded section still shows it.
 function ncWords(node, text) {

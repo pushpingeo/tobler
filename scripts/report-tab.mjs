@@ -2,9 +2,12 @@
 // the workspace (report.html?embed=1 in #tabview), where it used to open a new browser tab. openReport presses the
 // card's button and gives back the report's frame once that page has loaded the run, so a check reads it as it read the
 // popup (frame.evaluate, frame.waitForFunction). closeReport goes back to the map.
-export async function openReport(page, selector = '.run [data-op="report"]', { timeout = 45000 } = {}) {
+// card: the run card whose report to open (the last one by default). The card has no report button since 20 Dec (Rob):
+// a click on the card puts its analysis on the map, and the Report tab opens it.
+export async function openReport(page, card = ".run", { timeout = 45000 } = {}) {
   const before = await page.evaluate(() => document.querySelector("#tabview .tv-report")?.getAttribute("src") || "");
-  await page.locator(selector).last().click();
+  await page.locator(`${card} .disclaimer`).last().click();
+  await page.locator('#tabs [data-tab="report"]').click();
   await page.waitForFunction((was) => {
     const f = document.querySelector("#tabview .tv-report");
     const src = f?.getAttribute("src") || "";

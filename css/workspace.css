@@ -215,6 +215,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .edit button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 .resize { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 .resize input { width: 104px; font-variant-numeric: tabular-nums; }
+.resize .resize-label { font-size: 13px; color: var(--ink-2); margin-right: 4px; }
 .resize .unit { font-size: 13px; color: var(--ink-2); margin-right: 2px; }
 .history { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; color: var(--ink-2); }
 .history:empty { display: none; }
@@ -223,17 +224,22 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape header .badge:empty { display: none; }
 .shape .badge { font-size: 12px; font-weight: 650; color: var(--pole); margin-right: auto; }
 .shape.proposed { border-style: dashed; }
-/* One row of actions on a shape card; Adjust opens the move, reshape, rotate and resize controls below it. */
-.shape .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
-.shape .actions .question { margin: 0 6px 0 0; font-size: 13.5px; font-weight: 600; flex-basis: 100%; }
-.shape .actions button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; cursor: pointer; }
+/* A shape card's actions in two rows (20 Dec, the card review): the answers to its question, then the tools on the
+   place, delete at the far end. Edit shape opens the move, reshape, rotate and resize controls below. */
+.shape .actions { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
+.shape .answers, .shape .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.shape .answers[hidden] { display: none; }
+.shape .answers:not([hidden]) + .place-tools { margin-top: 8px; }
+.shape .actions .question { margin: 0; font-size: 13.5px; font-weight: 600; flex-basis: 100%; }
+.shape .actions .answer-hint { margin: -2px 0 2px; font-size: 12.5px; color: var(--ink-2); flex-basis: 100%; }
+.shape .actions .answer-hint:empty { display: none; }
+.shape .actions button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 11px; font-size: 13.5px; cursor: pointer; }
 .shape .actions button:hover { border-color: var(--ink-2); }
 .shape .actions .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 .shape .actions [data-op="adjust"].on { background: var(--pole-wash); border-color: var(--pole); }
-.shape .actions button { padding: 5px 11px; }
 .shape .actions .icon { width: 32px; height: 32px; padding: 7px; border-color: transparent; background: none; color: var(--ink-2); }
 .shape .actions .icon:hover { color: var(--ink); border-color: var(--rule); }
-.shape .actions .zoom { margin-left: auto; }
+.shape .actions .card-delete { margin-left: auto; }
 .shape .actions .icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .shape .adjust { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--paper); }
 .shape .adjust-help { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
@@ -922,6 +928,7 @@ button > .ic { margin-right: 6px; }
   .icon-btn, .fold-btn { width: 44px; height: 44px; }
   .shape .actions button { min-height: 44px; }
   .shape .actions .icon { width: 44px; height: 44px; padding: 13px; }
+  .shape .answers button { flex: 1 1 100%; }
   .run .edit button, .run .stale button, .run .outdated button { min-height: 44px; }
   .run .edit .icon-only { min-width: 44px; justify-content: center; }
   .panel details > summary { min-height: 44px; }

@@ -356,7 +356,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // one per place and run.
   check(opens.filter((r) => r.url.startsWith(`${BASE}/places?open=1`)).length === 1 && opens.length === 2 && opens.some((r) => r.url === `${BASE}/places`), `${label}: the reload opens the account with the list and one request, GET /places?open=1 (then: ${opens.map((r) => r.url.slice(BASE.length, BASE.length + 40)).join(", ")})`);
   // The Report tab, signed in: the page inside reads the whole run from the workspace, which had it from the account.
-  if (await page.locator('.run [data-op="report"]').count()) {
+  if (await page.locator('.run').count()) {
     if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
     const rp = await openReport(page);
     const rep = await rp.evaluate(() => ({ full: window.__report?.full, error: window.__report?.error || "", h1: document.querySelector("main h1")?.textContent || "" }));
@@ -376,7 +376,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Picked in the screen list on the Report tab (the switcher shows a site's newest screen only, 20 Dec): the full record
   // comes from the account, then its card; the slim copy is never sent back.
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
-  await openReport(page, '.run[data-run="R91"] [data-op="report"]');
+  await openReport(page, '.run[data-run="R91"]');
   const k90 = await page.evaluate(() => [...window.__ws.runs.entries()].find(([, e]) => e.record.tobler_run.id === "R90")?.[0]);
   await page.selectOption("#tabview .tv-pick", k90);
   await page.waitForSelector('.run[data-run="R90"]', { timeout: 20000 }).catch(() => null);

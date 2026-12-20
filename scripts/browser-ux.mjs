@@ -60,7 +60,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click(".chip[data-screen]");
   await page.waitForSelector(".plan-card.asset-pick .picks");
   const planCard = await page.evaluate(() => { const c = document.querySelector(".plan-card"); return { title: c.querySelector(".ptitle").textContent, lines: Object.fromEntries([...c.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling.textContent])), buttons: [...c.querySelectorAll(".plan-acts button")].map((b) => b.textContent),
-    placeAsks: !document.querySelector(".shape [data-op=\"accept\"]").hidden }; });
+    placeAsks: document.querySelector(".shape [data-op=\"accept\"]").checkVisibility() }; });
   check(planCard.title === "Ready to screen Kettlestoun site" && /^Kettlestoun site, drawn on the map, a point\. It's a point, so a small area round it is treated as a search area/.test(planCard.lines.Site) && planCard.lines.Planned === "not said."
     && /^A constraints screening: \d+ checks against public data\. Each looks out its own distance from the site's edge: /.test(planCard.lines["What happens"]),
     `${label}: the plan says the site, that what's planned wasn't said, and what will run (${JSON.stringify(planCard.lines).slice(0, 260)})`);

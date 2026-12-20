@@ -27,7 +27,7 @@ export const GUIDE = [
   {
     id: "adjust", title: "Change a site", more: { file: "places.html", label: "Finding and marking a site" },
     lines: [
-      "Adjust on the site's card moves, rotates or resizes it; the bin deletes it. Or say it: \"make it 20 hectares\".",
+      "Edit shape on the site's card moves, rotates or resizes it; the bin deletes it. Or say it: \"make it 20 hectares\".",
       "Click a site to see its area and perimeter under its name; click anywhere else to hide them.",
     ],
   },
@@ -49,9 +49,9 @@ export const GUIDE = [
   {
     id: "outputs", title: "Reports, data and sharing", more: { file: "outputs.html", label: "Report, briefing and data pack" },
     lines: [
-      "Open report on the results card: the full report, with Save as PDF, Map series and Download data.",
+      "The Report tab beside the map: the full report, with Save as PDF, Map series and Download data.",
       "Map, Report and Briefing at the top of the report move between the map, the report and a short briefing.",
-      "The link button on the results card copies a link anyone can open.",
+      "Share beside the tabs copies a link to the analysis on the map that anyone can open.",
     ],
   },
   {

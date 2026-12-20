@@ -137,7 +137,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // 3. Test 6: the Report tab draws while the map is still loading tiles.
   const placesBefore = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length;
   const t0 = Date.now();
-  await page.locator('.run [data-op="report"]').last().click();
+  await page.locator(".run .disclaimer").last().click(); await page.locator('#tabs [data-tab="report"]').click();
   const frameEl = await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 10000 });
   await page.waitForFunction(() => /report\.html\?embed=1/.test(document.querySelector("#tabview .tv-report").getAttribute("src") || ""), null, { timeout: 20000 });
   const frame = await frameEl.contentFrame();

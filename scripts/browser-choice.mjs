@@ -129,7 +129,7 @@ await page.locator(".msg.analyst").last().screenshot({ path: "/tmp/choice-living
 // The plan card's button runs exactly what was asked, from the page: no model call to decide it. The card says where the
 // place came from, what's planned in the person's words, and what will run; the place card doesn't ask a second time.
 const convBefore = sent.filter((b) => !/"kind":"(screen|study)"/.test(JSON.stringify(b.prompt || ""))).length;
-const placeAsks = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.proposed [data-op=\"accept\"]")].at(-1); return !!b && !b.hidden; });
+const placeAsks = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.proposed [data-op=\"accept\"]")].at(-1); return !!b && b.checkVisibility(); });
 const planCard = await goPlan(page);
 check(/^Ready to screen /.test(planCard?.title || "") && /found from Livingston/.test(planCard?.lines.Site || "") && /^a warehouse or logistics site \(your words: “a warehouse location”\)\.$/.test(planCard?.lines.Planned || "") && /^A constraints screening: \d+ checks against public data/.test(planCard?.lines["What happens"] || ""),
   `the plan card: the place and where it came from, what's planned in the person's words, what will run (${JSON.stringify(planCard?.lines).slice(0, 330)})`);

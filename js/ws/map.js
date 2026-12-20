@@ -1004,11 +1004,20 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   if (staged) buildUp(record, typeof staged === "function" ? staged : undefined); else { stopBuild(); drawFindings(); }
   paintMask();
+  if (fit) fitRun(record, { instant });
+  paintTree();
+}
+
+// Fit the map to a run's site and the middle of its reach, changing nothing else on the map (a run card clicked while
+// its run is already shown, 20 Dec; and the end of showRunOnMap).
+export function fitRun(record, { instant = false } = {}) {
+  const r = record.tobler_run;
+  const site = record.features.find((f) => f.properties.role === "site");
+  if (!site) return;
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
   const fitKm = isLegacy(r) ? r.distances.close : Math.min(runFurthest(r), 5);
-  if (fit) fitAroundSite(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), site, { maxZoom: 13, instant });
-  paintTree();
+  fitAroundSite(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), site, { maxZoom: 13, instant });
 }
 
 // Distance rings for a run: none when it's looking inside the area only.
