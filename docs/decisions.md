@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~13:30): the site header with nothing open
+
+- **Rob (~13:05, cards ~13:10):** with no site open the header read "No sites open" / "0 open". It now reads
+  **"Projects and sites"** / **"No sites open"** (sentence case per `docs/words.md` rule 9, over his "Projects & Sites";
+  "and" to match "All sites and projects"). Its button name is "All sites and projects. No sites open".
+  `switcherHead` in `js/sitetree.js`; `test/sitetree.test.mjs` (new, 4); `browser-switcher` closes both sites at the end
+  and reads the header (64 of 64, desktop and phone). `help/projects.html` says so. Words only.
+
 ## 20 Dec 2026 (~12:30): the site header opens All sites and projects; "On the map" replaces the floating list
 
 - **Rob's cards (~11:50):** the header ("No project · BeeCraigs Windfarm · 1 open") opens All sites and projects on the

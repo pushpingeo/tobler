@@ -5,7 +5,8 @@
 // Built from plain data (js/ws/runcard.js paintTree supplies it and the click), so it can be tested without the map.
 //
 // The button: the project of the site in focus on the first line (with "+N" when the open sites span more projects,
-// "No project" when it has none), the site in focus and "N open" under it.
+// "No project" when it has none), the site in focus and "N open" under it. With nothing open: "Projects and sites",
+// "No sites open" under it (Rob, 20 Dec ~13:10).
 //
 // model: [{ id, name, size, kind, project: { id, name } | null, runs: [{ id, key, time, flags, decision, outdated,
 //   replacedBy, shown }] }] (runs newest first; key: the page's run key)
@@ -33,7 +34,7 @@ export function runLine(run) {
 export function switcherHead(model, current = null) {
   const live = model.filter((s) => !s.orphan);
   const cur = live.find((s) => s.name === current) || live[0];
-  if (!cur) return { project: "No sites open", extra: "", site: "", count: "0 open" };
+  if (!cur) return { project: "Projects and sites", extra: "", site: "", count: "No sites open" }; // Rob, 20 Dec ~13:10
   const key = (s) => (s.project?.id != null ? String(s.project.id) : "");
   const others = new Set(live.filter((s) => key(s) !== key(cur)).map(key)).size;
   return { project: cur.project?.name || "No project", extra: others ? `+${plural(others, "project")}` : "", site: cur.name, count: `${live.length} open` };
@@ -50,7 +51,7 @@ export function buildTree(model, on = {}, { current = null } = {}) {
   const trigger = btn("sw-trigger");
   trigger.dataset.op = "open-library";
   trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-label", `All sites and projects. ${head.project}${head.extra ? ` ${head.extra}` : ""}${head.site ? `, ${head.site} in focus` : ""}, ${head.count}`);
+  trigger.setAttribute("aria-label", head.site ? `All sites and projects. ${head.project}${head.extra ? ` ${head.extra}` : ""}, ${head.site} in focus, ${head.count}` : `All sites and projects. ${head.count}`);
   const lines = span("sw-lines", "");
   const first = span("sw-project", head.project);
   if (head.extra) first.append(span("sw-extra", head.extra));

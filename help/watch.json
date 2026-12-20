@@ -115,7 +115,7 @@
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
         "js/browsermove.js#moveProject": "68c942eb2f86",
-        "js/sitetree.js#switcherHead": "042a4b42ffea",
+        "js/sitetree.js#switcherHead": "5da779859a08",
         "js/browsermove.js#pending": "d683ec03a8ad",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
         "js/reference.js#landFromRegions": "9598e357247a",
@@ -249,7 +249,7 @@
     "projects.html": {
       "sources": {
         "js/workingset.js#pastCap": "30e902a2a943",
-        "js/sitetree.js#switcherHead": "042a4b42ffea",
+        "js/sitetree.js#switcherHead": "5da779859a08",
         "js/library.js#newSitesInto": "cb232fa0668e",
         "js/library.js#archiveSites": "8b28853b360f",
         "js/library.js#deleteNote": "67e5e89c9e11",

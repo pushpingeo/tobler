@@ -295,6 +295,18 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   s = await state();
   check(s.open.join() === "East,West", `${label}, signed in: a reload opens the kept set (${s.open.join()})`);
   await page.screenshot({ path: `/tmp/switcher-${label}-in-reload.png` });
+  // Close both: nothing open, saved sites still there, so the header stays and says so (Rob, 20 Dec ~13:10).
+  for (const n of ["East", "West"]) {
+    await panel();
+    await onMap();
+    await page.locator(`#library .lib-site[data-site="${ids[n]}"] [data-op='lib-put-away']`).click();
+    await page.waitForFunction((k) => window.__ws.places.size === k, n === "East" ? 1 : 0, { timeout: 15000 });
+    await page.evaluate(() => window.__toblerLibrary.close());
+  }
+  await page.waitForTimeout(800);
+  { const e = await head(); const aria = await page.locator("#sitetree .sw-trigger").getAttribute("aria-label");
+    check(e.project === "Projects and sites" && e.sub === "No sites open" && aria === "All sites and projects. No sites open", `${label}, signed in, nothing open: the header reads "Projects and sites" / "No sites open" ("${e.project}" / "${e.sub}"; ${aria})`); }
+  await page.screenshot({ path: `/tmp/switcher-${label}-empty.png` });
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await ctx.close();
 }
