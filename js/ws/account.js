@@ -7,8 +7,9 @@
 import { isWebHost } from "../config.js";
 import { $ } from "./state.js";
 import { flushSave } from "./projects.js";
+import { openSettings } from "./sheet.js";
 
-let box, status, sentTo = null, me = { available: false, signed_in: false };
+let box, status, sentTo = null, sentAt = 0, me = { available: false, signed_in: false };
 let asked = null;
 
 /** Who's signed in, asked once per page load: { available, signed_in, email? }. Not a web host: never asks. */
@@ -56,7 +57,7 @@ async function askLink() {
     if (!r.ok) { say(j.error || `That didn't work. Try again (error ${r.status}).`); return; }
     // The code signs in this tab, wherever the mail app opens the link (Rob, 20 Dec: from a private window the link
     // opened in a normal one, so the sites drawn here never moved in).
-    sentTo = j.sent_to;
+    sentTo = j.sent_to; sentAt = Date.now();
     say(`An email is on its way to ${j.sent_to}. Type its 6-digit code here to sign in this window, or open its link in this browser. Either works once, for ${j.minutes} minutes.`);
     const row = box.querySelector(".code-row");
     row.hidden = false;
@@ -81,6 +82,28 @@ async function useCode() {
   } catch { say("Couldn't reach Tobler. Try again in a moment."); }
 }
 
+// Back in this tab after asking for an email (Rob, 20 Dec: the link opened a new window, and back here nothing asked
+// for the code, which sat in Settings). If the link signed this browser in meanwhile, reload, so what's here is offered
+// into the account; otherwise open Settings at the code box. Only while an email is waiting (its 15 minutes).
+let checking = false;
+async function backFromEmail() {
+  if (checking || !sentTo || Date.now() - sentAt > 15 * 60e3 || document.visibilityState !== "visible") return;
+  checking = true;
+  const was = me.signed_in;
+  // Saved into this browser first, while the page still counts as signed out: once it knows it's signed in, a save
+  // would go to the account, and what's here must only move in with the person's yes (invariant 7).
+  try { if (!was) await flushSave(); } catch { /* saved as it went */ }
+  try { await refresh(); } finally { checking = false; }
+  if (me.signed_in && !was) { sentTo = null; location.reload(); return; }
+  if (me.signed_in) return;
+  const row = box.querySelector(".code-row");
+  row.hidden = false;
+  if (!row.querySelector("input").value) {
+    openSettings("privacy", "#account-code");
+    say(`Type the 6-digit code from the email to ${sentTo} to sign in this window.`);
+  }
+}
+
 async function signOut() {
   try { await fetch("/auth/signout", { method: "POST", credentials: "same-origin" }); } catch { /* refreshed below */ }
   say("Signed out. Reloading…");
@@ -97,6 +120,8 @@ export function initAccount() {
   box.querySelector('input[name="accountEmail"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); askLink(); } });
   box.querySelector('[data-op="account-signout"]').addEventListener("click", signOut);
   box.querySelector('[data-op="account-code"]').addEventListener("click", useCode);
+  window.addEventListener("focus", backFromEmail);
+  document.addEventListener("visibilitychange", backFromEmail);
   box.querySelector('input[name="accountCode"]').addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); useCode(); } });
   accountState();
 }

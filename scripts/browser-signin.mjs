@@ -239,17 +239,22 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await mailView.close();
   const link = /https:\/\/\S+\/auth\/verify\?t=[A-Za-z0-9_-]{43}/.exec(outbox.at(-1).text)[0];
   check(link.startsWith(`${BASE}/auth/verify?t=`), `${label}: the link is to the page's own host`);
-  await page.goto(link);
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.screenshot({ path: `/tmp/signin-${label}-verify.png` });
-  check(await page.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Public Sans") && !!document.querySelector("header.bar .brand")),
+  // The link opens in another window of this browser (a mail app does that), not this tab.
+  const lp = await ctx.newPage();
+  await lp.goto(link);
+  await lp.waitForLoadState("networkidle").catch(() => {});
+  await lp.screenshot({ path: `/tmp/signin-${label}-verify.png` });
+  check(await lp.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Public Sans") && !!document.querySelector("header.bar .brand")),
     `${label}: the link's page wears Tobler's own look (its stylesheet, font and brand bar)`);
   check(sql.prepare("SELECT COUNT(*) AS c FROM login_tokens WHERE email = ? AND used_at IS NOT NULL").get(`rob+${label}@example.com`).c === 0, `${label}: opening the link uses nothing`);
   // The button's POST is answered here; Playwright then follows the 303 over the real network, not through these routes,
   // so the check reads the 303 and the cookie, then opens the page itself.
-  const [resp] = await Promise.all([page.waitForResponse((r) => r.url() === `${BASE}/auth/verify` && r.request().method() === "POST"), page.click("button")]);
+  const [resp] = await Promise.all([lp.waitForResponse((r) => r.url() === `${BASE}/auth/verify` && r.request().method() === "POST"), lp.click("button")]);
   check(resp.status() === 303 && (await resp.allHeaders()).location === "/", `${label}: the button signs in and goes back to the workspace (${resp.status()})`);
-  await page.goto(BASE + "/");
+  await lp.close();
+  // Back in the tab that asked: it notices the sign-in and reloads, so what's here is offered into the account.
+  await Promise.all([page.waitForEvent("load", { timeout: 20000 }), page.evaluate(() => window.dispatchEvent(new Event("focus")))]);
+  check(await page.evaluate(async () => (await (await fetch("/auth/me")).json()).signed_in), `${label}: back in the tab that asked, it sees the sign-in from the other window and reloads itself`);
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   await panel();
   const offered = await page.waitForSelector(".move-offer", { timeout: 15000 }).then(() => page.locator(".move-offer").textContent()).catch(() => "");
@@ -577,6 +582,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const before5 = outbox.length;
   await page.click('[data-op="account-link"]');
   await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
+  // Rob's case (20 Dec): Settings closed, off to the email, back to this tab. Coming back opens Settings at the code box.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.getElementById("settings").open, null, { timeout: 5000 });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForFunction(() => document.getElementById("settings").open && document.activeElement?.id === "account-code", null, { timeout: 5000 }).catch(() => {});
+  check(await page.evaluate(() => document.getElementById("settings").open && document.activeElement?.id === "account-code" && /to sign in this window/.test(document.getElementById("account-status").textContent)),
+    `${label}: back in the tab after asking for an email, Settings opens at the code box by itself`);
   // This time by the email's code, typed in this window (the case where the link would open elsewhere): it signs this
   // window in and reloads it, with no link opened.
   const code5 = /type this code in the Tobler window where you asked: (\d{6})/.exec(outbox[before5].text)[1];

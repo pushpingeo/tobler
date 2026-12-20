@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~21:30): back in the tab, the code asks for itself (Rob's retry, ~20:56)
+
+- **Rob:** the link opened a new window; back in the first tab, nothing asked for the code (the box sat in Settings,
+  or his tab was loaded before the code shipped). Now, while an email is waiting (15 minutes), coming back to the tab
+  (`focus` or `visibilitychange`, `backFromEmail` in `js/ws/account.js`) does one of two things: if the link signed
+  this browser in meanwhile, the tab reloads, so what's in it is offered into the account; otherwise Settings opens at
+  the code box with a line saying what to type. The page is saved into this browser before it asks whether it's
+  signed in, because once it knows, a save goes to the account, and what's in the browser moves in only with a yes
+  (invariant 7). `browser-signin` caught that order the wrong way round on the first try.
+- **Tested:** `browser-signin` 138 of 138 (new: the link opened in another window of the browser, then back in the
+  first tab it reloads signed in and offers the move; Settings closed, back in the tab it opens at the code box),
+  `browser-welcome`, `browser-cap`, `npm test` 142 of 142. **Not tested:** a real mail app and a real private window.
+
 ## 20 Dec 2026 (~20:00): a sign-in code beside the link (Rob's test, step 3; his cards ~19:25)
 
 - **Found by Rob:** signed out in a private window, he drew a site and asked to sign in; the email's link opened in a
