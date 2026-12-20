@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~12:00): Help for the working set (step 8)
+
+- `help/projects.html` (open sites, the site list, All sites and projects, archive, Delete, the 5 x 5 cap) and
+  `help/account.html` (signing in, what's kept where, moving work in, Claude and ChatGPT, deleting), from
+  `help/places.html`'s "Where your sites are kept", which now points to them. Listed under "Finding and marking a
+  site" in `help/nav.js` and on the docs front page; each in `help/watch.json` (the figures it states: the cap, the
+  grace days, the sign-in link's minutes, the session's days, the desk's 50, the account's 2,000 places). Checked at
+  desktop and phone widths. The working set's eight steps are built.
+
 ## 20 Dec 2026 (~11:30): delete sites and projects, for good (Rob's ask ~08:15; his cards ~08:40 and ~09:00)
 
 Design and the architect's review: the claude.ai project's `claude/delete-design-2026-12-20.md`.
