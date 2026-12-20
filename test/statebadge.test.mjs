@@ -19,4 +19,18 @@ assert.deepEqual(kinds(lines[2]), ["q-part:in the sample that came back"]);
 assert.deepEqual(kinds(lines[3]), ["q-part:only partly read"]);
 assert.deepEqual(kinds(lines[4]), []);
 assert.deepEqual(kinds("Not checked beyond 100 m"), ["q-nc:Not checked"]);
-console.log("6 state badge tests passed");
+
+// Tied to the statement's own words (the health review, 19 Dec): each qualifier the statement holds as a value is
+// badged in the line it writes, so new wording there can't drop a badge without this failing.
+const { statementOf, line } = await import("../js/statement.js");
+const capped = { state: "found", answer: "count_by_band", reach_km: 2, count: 12, capped: true, bands: [{ from_km: 0, to_km: 2, label: "0–2 km", count: 12 }] };
+assert.equal(statementOf(capped).at_least, true);
+assert.ok(kinds(line(statementOf(capped))).some((k) => k.startsWith("q-least:")), `at_least → q-least: ${line(statementOf(capped))}`);
+const nc = { state: "not_checked", reason: "failed", reach_km: 1 };
+assert.ok(kinds(line(statementOf(nc))).some((k) => k.startsWith("q-nc:")), `not_checked → q-nc: ${line(statementOf(nc))}`);
+const sample = { state: "found", answer: "classes", reach_km: 0.5, on_site_unclear: true, classes: [{ label: "Zone 2", on_site: false, nearest_km: 0.2 }] };
+assert.ok(kinds(line(statementOf(sample))).some((k) => k.startsWith("q-part:")), `a sample → q-part: ${line(statementOf(sample))}`);
+assert.deepEqual(kinds("12+ within 2 km"), ["q-least:12+"]);
+assert.deepEqual(kinds("1,000+ within 5 km"), ["q-least:1,000+"]);
+assert.deepEqual(kinds("A1+ road"), [], "a + inside a name isn't a count");
+console.log("7 state badge tests passed");

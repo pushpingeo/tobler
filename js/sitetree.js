@@ -14,12 +14,6 @@
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-export const RECENT = 5;
-
-export function treeSummary(model) {
-  const runs = model.reduce((a, s) => a + s.runs.length, 0);
-  return `${plural(model.length, "site")}${runs ? ` · ${runs} ${runs === 1 ? "analysis" : "analyses"}` : ""}`;
-}
 
 // One line for a run: id, time, then its state (out of date first, because that's what the person must notice).
 export function runLine(run) {

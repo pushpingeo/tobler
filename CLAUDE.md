@@ -299,6 +299,11 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    copies (OpenStreetMap, the hosted layers, the voice); (4) the gate with the atlas off except search, then *tested*.
    The proxy probe (15 Dec, `eval/direct-probe/`) found 197 of 207 bound layers readable straight from a browser, so
    no default proxy: "a proxy is a door" stands. New code doesn't add atlas calls to a run.
+16. **Nothing in the workspace runs on import** (Rob, 20 Dec ~17:05; *tested*: I17 with `scripts/toplevel.mjs`).
+   A module under `js/` makes no call and touches no page global (document, window, storage, timers, fetch) at its top
+   level; code that runs on load is in an `init…` function that `js/workspace.js` calls in a fixed order. The pages'
+   entry files (`js/*page.js`, `js/workspace.js`) and workers are exempt: running on load is their job. Import loops
+   between the parts are normal, so a top-level statement can run before its neighbours exist.
 
 ## Geodetic integrity
 

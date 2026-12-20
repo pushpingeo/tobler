@@ -10,6 +10,8 @@ export const VERSATILES = "https://tiles.versatiles.org/assets/styles/gray/style
 // The style the outputs use: the report's maps, Figures, the sheet and the briefing stay on OpenFreeMap (Rob, 19 Dec:
 // they're what a consultant prints). Only the workspace's live map is VersaTiles.
 export const BASEMAP = OPENFREEMAP;
+// Its credit, said the same on every output (the health review, 19 Dec: it was written out in five files).
+export const BASEMAP_CREDIT = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
 
 export const BASEMAPS = {
   openfreemap: { id: "openfreemap", url: OPENFREEMAP, name: "OpenFreeMap" },

@@ -4,6 +4,42 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 20 Dec 2026 (~18:30): towards v3, step 2: robustness and the health review's leftovers
+
+- **Invariant 16, tested (Rob's yes ~17:05):** nothing under `js/` runs on import except the page entry files and
+  workers. `scripts/toplevel.mjs` finds a module's top-level statements (strings, templates, comments and regexes
+  blanked first) and reports a call or a declaration that touches the page as it's made; `invariants.test.mjs` I17
+  runs it over `js/` and is proved on broken input. Three cases moved into init: `whenFull(upgradeHeld)` →
+  `initRunCards()` (called second in `js/workspace.js`, where import time had it), the tabs' status line → `initTabs`,
+  and the chat's `SpeechRecognition` lookup → read when the mic is wired. Written into `CLAUDE.md`.
+- **One builder for a run page's address** (`runPageUrl` in `js/runnav.js`) and **one share helper**
+  (`shareRunLink` in `js/ws/runcard.js`) for the card's Share and the strip's; both now log the share for the
+  session (the strip's didn't). A shared link still carries neither `embed` nor `place`.
+- **The basemap's credit** is one constant (`BASEMAP_CREDIT` in `js/basemap.js`) for the report, Figures, the sheet,
+  the briefing and `js/attribution.js`; the briefing's differed ("© OpenFreeMap © OpenMapTiles © OpenStreetMap
+  contributors"). The sheet's short footer and the report map caption keep their shorter forms.
+- **A hidden tab's page for another analysis is unloaded** (`unloadStale` in `js/ws/tabs.js`): a report, briefing or
+  figures frame whose run is no longer the one on show goes to `about:blank`; the run on show keeps its frames, so
+  switching back is instant. `browser-tabs` checks it (100 of 100).
+- **Signed out, a save no longer reads every browser project back in full** (`keepHeld` in `js/ws/projects.js`): the
+  projects just written replace their copies; a full read when nothing is held, a write failed, or the last full read
+  is over a minute old (another tab).
+- **The state badges and the statement:** a capped count reads "12+" in the statement's short form, which the badge
+  didn't mark (it looked for "at least"). Now it does, and `test/statebadge.test.mjs` runs the statement's own words
+  for each qualifier value (`at_least`, not checked, a sample) through the badge, so new words can't drop one
+  silently. The report's clean-none check and the card's `ncWords` already gate on the check's state; left as they are.
+- **Dead code and leftovers:** `RECENT` and `treeSummary` (the old switcher), `tokensFor` (the copy pass dropped
+  tokens) (`linesFor` looked unused but `help/checks.html` reads it: kept); five icon rules the old switcher used (`ic-check`, `ic-x`, `ic-dots`, `ic-arrow-right`,
+  `ic-focus`). Their SVG files stay in `js/vendor/icons/` (deleting files is Rob's call). The tabs' kept-layers key is
+  one function.
+- **The account's open, measured** (`scripts/measure-account-open.mjs`, 20 places, slim-first, phone, CPU 4×; it
+  now takes `PROFILE=1` for a CPU profile by function): the site header repainted once per held run (20 paints of 20
+  runs) and made a date formatter per run; now one paint and one formatter. In the profile, `runOf` drops from about
+  190 ms of CPU to nothing. Wall-clock times on this shared two-core machine vary more than that (before 6.0 to 8.5 s
+  until all in, after 5.3 to 7.0 s), so the honest claim is the profile's, not the stopwatch's.
+- **First load on a slowed phone** (`scripts/measure-load.mjs`, beta, slow 4G): before this step, page ready 7.1 s,
+  map 10.6 s, 1.56 MB. Nothing here changes what loads first.
+
 ## 20 Dec 2026 (~17:00): the help pages to docs/words.md (Rob's card ~15:20: before v3)
 
 - All 16 help pages: run → analysis, screen → screening (these pages are mostly about the constraints screening, so

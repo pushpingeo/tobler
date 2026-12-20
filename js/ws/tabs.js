@@ -28,17 +28,16 @@ import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
 import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
-import { openHeld } from "./runcard.js";
-import { copyRunLink } from "../copylink.js";
+import { openHeld, shareRunLink } from "./runcard.js";
+import { runPageUrl } from "../runnav.js";
 
 const phone = () => innerWidth <= 720;
-const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {} };
+const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {}, frameRun: {} };
 let strip, list, shareBtn, view, head, dataBox;
 // A line under the head for what a tab's action or page is doing (a download, the figures' basemaps), styled like the
 // out-of-date line; role=status, so it's read out. Kept across repaints of the head; cleared when the tab changes.
-const statusLine = Object.assign(document.createElement("p"), { className: "tv-status", hidden: true });
-statusLine.setAttribute("role", "status");
-function say(text, error = false) { statusLine.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
+let statusLine; // made in initTabs (invariant 16)
+function say(text, error = false) { if (!statusLine) return; statusLine.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
 // The tabs that show a page of the run in a frame: which page, and the frame (made in initTabs).
 const FRAMES = { report: { page: "report", title: "The analysis report", cls: "tv-report" }, briefing: { page: "video", title: "The analysis briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The analysis map figures", cls: "tv-figures" } };
 const pageOf = (tab) => FRAMES[tab]?.page || (tab === "data" ? "data" : "report");
@@ -46,10 +45,7 @@ const pageOf = (tab) => FRAMES[tab]?.page || (tab === "data" ? "data" : "report"
 // The run's pages, by place (js/runnav.js): embed for the Report and Briefing tabs, without it for a page of its own.
 async function pageUrl(entry, { embed = false, page = "report" } = {}) {
   const s = entry.shareReady || await entry.share;
-  const r = entry.record.tobler_run;
-  const u = new URL(`${page}.html${embed ? "?embed=1&" : "?"}u=${U.getUnits()}#${s.code}`, location.href);
-  if (r.place_id) u.searchParams.set("place", r.place_id);
-  return u.href;
+  return runPageUrl(s.code, { page, embed, units: U.getUnits(), place: entry.record.tobler_run.place_id });
 }
 
 // The site in focus (the one the chat is about: a new site, or the card last chosen) and the run on the map. A re-run
@@ -87,6 +83,7 @@ export function paintTabs() {
     return;
   }
   T.shown = entry ? runKey(entry.record) : null;
+  unloadStale(entry);
   if (T.current !== "map") paintView(entry);
 }
 
@@ -179,6 +176,22 @@ function paintHead(entry) {
   head.replaceChildren(...parts, statusLine);
 }
 
+// A hidden tab's page that shows another analysis is unloaded (the health review, 19 Dec): a report, briefing or
+// figures page holds its whole record and maps, and there's no reason to keep one for a run that's no longer shown.
+// A page for the run on show stays loaded, so switching back to its tab is instant.
+function unloadStale(entry) {
+  const now = entry ? runKey(entry.record) : null;
+  for (const [id, F] of Object.entries(FRAMES)) {
+    if (id === T.current || !T.keys[id] || T.frameRun[id] === now) continue;
+    T.keys[id] = ""; T.frameRun[id] = null;
+    F.el.removeAttribute("src");
+    F.el.src = "about:blank";
+  }
+}
+
+// The site's kept layers are drawn above the Data tab's tables (js/ws/datatab.js), so a change to them redraws a view.
+const keptKey = (entry) => (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
+
 async function paintView(entry) {
   view.dataset.view = T.current;
   paintHead(entry);
@@ -186,11 +199,10 @@ async function paintView(entry) {
   dataBox.hidden = T.current !== "data";
   if (FRAMES[T.current]) {
     const tab = T.current, f = FRAMES[tab].el;
-    // The site's kept layers are drawn above the tables (js/ws/datatab.js), so a change to them redraws it too.
-    const kept = (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
-    const key = `${viewKey(entry)}|${U.getUnits()}|${kept}`;
+    const key = `${viewKey(entry)}|${U.getUnits()}|${keptKey(entry)}`;
     if (key === T.keys[tab]) return;
     T.keys[tab] = key;
+    T.frameRun[tab] = runKey(entry.record);
     try {
       const url = await pageUrl(entry, { embed: true, page: FRAMES[tab].page });
       const was = f.getAttribute("src") || "";
@@ -200,9 +212,7 @@ async function paintView(entry) {
     }
     catch (e) { T.keys[tab] = ""; dataBox.hidden = false; dataBox.replaceChildren(el("p", `The ${tab} couldn't be made: ${e.message}`, "tv-error")); }
   } else {
-    // The site's kept layers are drawn above the tables (js/ws/datatab.js), so a change to them redraws it too.
-    const kept = (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
-    const key = `${viewKey(entry)}|${U.getUnits()}|${kept}`;
+    const key = `${viewKey(entry)}|${U.getUnits()}|${keptKey(entry)}`;
     if (key === T.dataKey) return;
     T.dataKey = key;
     // Loaded the first time the tab opens: the tables and the pack's code stay out of the page's first load (phones).
@@ -247,12 +257,9 @@ async function share() {
   const label = shareBtn.querySelector(".label");
   const say = (t, ms = 2500) => { label.textContent = t; shareBtn.classList.add("said"); clearTimeout(share.t); share.t = setTimeout(() => { label.textContent = "Share"; shareBtn.classList.remove("said"); }, ms); };
   try {
-    const s = entry.shareReady || await entry.share;
-    // The same rule as the card's Share (the health review, 19 Dec): a run too big for a link isn't shared as one.
-    if (s.tooLong) { say("Too big for a link", 4000); note("This analysis is too big to share as a link. Save the report as a PDF instead."); return; }
-    const u = new URL(await pageUrl(entry, { page: FRAMES[T.current] ? pageOf(T.current) : "report" }));
-    for (const k of ["p", "place", "embed"]) u.searchParams.delete(k);
-    const r = await copyRunLink(u.href, s.code, { record: entry.record });
+    // The card's Share and this one go through one helper (js/ws/runcard.js shareRunLink; the health review, 19 Dec).
+    const r = await shareRunLink(entry, FRAMES[T.current] ? pageOf(T.current) : "report");
+    if (r.tooLong) { say("Too big for a link", 4000); note("This analysis is too big to share as a link. Save the report as a PDF instead."); return; }
     T.shared = r;
     const run = entry.record.tobler_run;
     if (typeof navigator.share === "function") {
@@ -271,6 +278,8 @@ export async function openTab(id, runKeyWanted = null) {
 }
 
 export function initTabs() {
+  statusLine = Object.assign(document.createElement("p"), { className: "tv-status", hidden: true });
+  statusLine.setAttribute("role", "status");
   strip = $("tabs"); view = $("tabview");
   head = view.querySelector(".tv-head"); dataBox = view.querySelector(".tv-data");
   dataBox.classList.add("dt-view"); // the tables' own rules (css/datatables.css), shared with the Data page

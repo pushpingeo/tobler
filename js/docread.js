@@ -28,9 +28,6 @@ export function pagesToSend(pages, max = READ_MAX_CHARS) {
   return { pages: out, chars: n, skipped, last };
 }
 
-// A rough token count for the consent line.
-export const tokensFor = (chars) => Math.round(chars / 2.9 / 1000) * 1000;
-
 // The JSON block in the model's reply, and the sentence before it.
 export function parseReply(text) {
   const t = String(text || "");

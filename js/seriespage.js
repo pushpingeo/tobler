@@ -12,8 +12,8 @@ import { planSheet, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./maps
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 
 const $ = (id) => document.getElementById(id);
-import { BASEMAP } from "./basemap.js";
-const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
+import { BASEMAP, BASEMAP_CREDIT } from "./basemap.js";
+const ATTRIBUTION = BASEMAP_CREDIT; // js/basemap.js
 const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
 // Inside the workspace's Figures tab the progress line is said under the tab's head (js/ws/tabs.js), not here.

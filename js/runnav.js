@@ -13,6 +13,15 @@
 
 export const CHANNEL = "tobler-views";
 
+/** The one builder for a run page's address (the health review, 19 Dec): report, video, series, sheet or data, the
+ *  run's code after #, the units, and for the workspace's tabs `embed` and the run's `place` (js/runsource.js finds the
+ *  whole record by it). A shared link carries neither: it opens the run in the link, whoever opens it. */
+export function runPageUrl(code, { page = "report", embed = false, units = "metric", place = null, base = globalThis.location?.href } = {}) {
+  const u = new URL(`${page}.html${embed ? "?embed=1&" : "?"}u=${units}#${code}`, base);
+  if (place) u.searchParams.set("place", place);
+  return u.href;
+}
+
 // The three addresses for a run page's address (report.html or video.html, with or without .html, as asktobler.com
 // serves them). The run's code (#), units and project (?p) travel with Report and Briefing.
 export function viewLinks(href) {

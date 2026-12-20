@@ -662,7 +662,7 @@ export async function askAssetType(name, question, { first = [], into = null, ge
 // Speech: the browser's own recognition where it exists (Chrome, Edge, Safari). Typing always works. The words are
 // put together in js/speechtext.js. It is the browser's speech service, not a model of Tobler's: how well it hears
 // is the browser's doing.
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechApi = () => window.SpeechRecognition || window.webkitSpeechRecognition; // read when used (invariant 16)
 let micRec = null, stopMic = () => {};
 
 export function initChat() {
@@ -696,6 +696,7 @@ export function initChat() {
   });
   host.onRunChanged = runChanged;
   watchSaid();
+  const Speech = speechApi();
   if (Speech) {
     const mic = $("mic"); mic.hidden = false;
     grow(); // the microphone narrows the box, so its placeholder may need another line

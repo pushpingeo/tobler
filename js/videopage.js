@@ -19,8 +19,8 @@ import { wireActions, paintRunBar } from "./runbar.js";
 
 const $ = (s) => document.querySelector(s);
 const P = new URLSearchParams(location.search);
-import { BASEMAP } from "./basemap.js";
-const ATTRIBUTION = "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors";
+import { BASEMAP, BASEMAP_CREDIT } from "./basemap.js";
+const ATTRIBUTION = BASEMAP_CREDIT; // js/basemap.js
 const SITE = "#d1352a", GAP = "#c98500";
 const ASSETS = (() => { try { return JSON.parse(document.getElementById("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const get = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r; });

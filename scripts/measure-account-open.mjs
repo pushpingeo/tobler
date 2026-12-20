@@ -69,12 +69,21 @@ await page.addInitScript(() => {
   window.__long = [];
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push({ start: e.startTime, ms: e.duration }); }).observe({ type: "longtask", buffered: true }); } catch { /* no long tasks */ }
 });
+// PROFILE=1: a CPU profile of the open, summed by function (self time), the top 25 printed to stderr.
+if (process.env.PROFILE) { await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 500 }); await cdp.send("Profiler.start"); }
 const t0 = Date.now();
 await page.goto(`${BASE}/`);
 page.on("pageerror", (e) => console.error("pageerror:", (e.stack || e.message).slice(0, 900)));
 page.on("console", (m) => { if (process.env.DEBUG) console.error("console:", m.type(), m.text().slice(0, 200)); });
 await page.waitForFunction((n) => window.__ws?.places?.size >= n && window.__ws?.runs?.size >= n, N, { timeout: +(process.env.WAIT_MS || 600000), polling: 200 }).catch(async (e) => { console.error(JSON.stringify(await page.evaluate(() => ({ places: window.__ws?.places?.size, runs: window.__ws?.runs?.size, notes: [...document.querySelectorAll(".msg.note")].map((n) => n.textContent).slice(-4) })))); throw e; });
 const loadedMs = Date.now() - t0;
+if (process.env.PROFILE) {
+  const { profile } = await cdp.send("Profiler.stop");
+  const self = new Map(), dt = profile.timeDeltas || [];
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  profile.samples.forEach((id, i) => { const n = byId.get(id); const f = n.callFrame; const k = `${f.functionName || "(anon)"} ${f.url.split("/").pop()}:${f.lineNumber + 1}`; self.set(k, (self.get(k) || 0) + (dt[i] || 0)); });
+  for (const [k, us] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`${(us / 1000).toFixed(0).padStart(6)} ms  ${k}`);
+}
 await page.waitForTimeout(1500);
 const m = await page.evaluate(() => ({ long: window.__long, heap: performance.memory?.usedJSHeapSize || 0, places: window.__ws.places.size, runs: window.__ws.runs.size }));
 const longest = Math.max(0, ...m.long.map((x) => x.ms));

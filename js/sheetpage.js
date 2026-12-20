@@ -13,8 +13,8 @@ import { paintViews } from "./runnav.js";
 import { canBrief } from "./briefable.js";
 
 const $ = (id) => document.getElementById(id);
-import { BASEMAP } from "./basemap.js";
-const ATTRIBUTION = "© OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
+import { BASEMAP, BASEMAP_CREDIT } from "./basemap.js";
+const ATTRIBUTION = BASEMAP_CREDIT; // js/basemap.js
 const ASSETS = (() => { try { return JSON.parse($("asset-versions")?.textContent || "{}"); } catch { return {}; } })();
 const asset = (p) => fetch(ASSETS[p] || p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
 const status = (t, error = false) => { const s = $("status"); s.textContent = t; s.className = error ? "error" : ""; };

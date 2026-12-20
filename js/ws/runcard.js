@@ -27,6 +27,7 @@ import { elevationShort } from "../elevation.js";
 import { feedbackRow } from "../feedback.js";
 import { shareCode } from "../share.js";
 import { copyRunLink } from "../copylink.js";
+import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs } from "./state.js";
@@ -58,7 +59,7 @@ function treeModel() {
   };
   const runOf = (e) => {
     const r = e.record.tobler_run;
-    return { id: r.id, time: new Date(r.finished_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    return { id: r.id, time: HHMM.format(new Date(r.finished_at)),
       flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
   };
   const all = [...runs.values()].reverse();
@@ -76,6 +77,11 @@ function treeModel() {
   }
   return model;
 }
+// One formatter for every run's time (making one per call cost about 10 ms a run on a slowed phone).
+const HHMM = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+// Many runs arriving at once (an account's open holds 20) ask for one repaint, not one each.
+let treeSoon = false;
+function paintTreeSoon() { if (treeSoon) return; treeSoon = true; queueMicrotask(() => { treeSoon = false; paintTree(); }); }
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
@@ -154,7 +160,7 @@ export function holdRun(record) {
   const r = record.tobler_run;
   const siteF = record.features.find((f) => f.properties.role === "site");
   runs.set(runKey(record), { record, card: null, held: true, km: r.assessed_within_km, area: isArea(siteF) });
-  queueMicrotask(paintTree);
+  paintTreeSoon();
 }
 // A held screen made full by something else (a re-run of its place): the session gets it; its card waits to be picked.
 export function upgradeHeld(entry, full) {
@@ -163,7 +169,8 @@ export function upgradeHeld(entry, full) {
   entry.record = full;
   if (fillLayers([full])) saveSoon(); // its brought-in layers join its place (step 2)
 }
-whenFull(upgradeHeld);
+/** On load (js/workspace.js): a held screen made full elsewhere comes to this file (invariant 16: nothing runs on import). */
+export function initRunCards() { whenFull(upgradeHeld); }
 export async function openHeld(entry) {
   if (entry.opening) return entry.opening;
   activity(`Opening ${entry.record.tobler_run.id} (${entry.record.tobler_run.site.name}) from your account…`, true, "pulse");
@@ -201,7 +208,7 @@ export function showRun(record, { interim = false } = {}) {
   const siteF = record.features.find((f) => f.properties.role === "site");
   const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF) };
   // An early card isn't a run yet: it joins the project's runs when the finished one replaces it.
-  if (!interim) { runs.set(key, entry); queueMicrotask(paintTree); }
+  if (!interim) { runs.set(key, entry); paintTreeSoon(); }
   card.dataset.run = r.id; // the number people read; data-key is the page's (js/runkey.js)
   card.dataset.key = key;
   paintAdded(entry);
@@ -313,15 +320,12 @@ export function showRun(record, { interim = false } = {}) {
     try {
       // The link is made when the card is drawn, so copying happens inside the click: browsers (and the desktop
       // app's) refuse the clipboard once a click has turned into a wait (Rob, 20 Nov).
-      const s = entry.shareReady || await entry.share;
-      if (s.tooLong) { shareNote.textContent = "This analysis is too big to share as a link. Save the report as a PDF instead."; return; }
-      // On tobler-web the run is stored and a short link copied (B5); elsewhere, or if that fails, the long link.
-      const c = await copyRunLink(s.url, s.code, { record: entry.record });
-      sessionLog.push({ at: new Date().toISOString(), share: r.id, place: r.place_id ?? null, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
+      const c = await shareRunLink(entry);
+      if (c.tooLong) { shareNote.textContent = "This analysis is too big to share as a link. Save the report as a PDF instead."; return; }
       if (c.how === "shown") { showLinkToCopy(shareNote, c.link); return; }
       shareNote.textContent = c.stored
         ? "Link copied. It opens this analysis's report. The analysis is saved on Tobler's server for 90 days, and anyone with the link can open it."
-        : `Link copied. It opens this analysis's report and holds the analysis itself, so nothing is stored online.${c.why === "secured" ? " (An analysis with data from a secured service is never stored.)" : ""}${s.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
+        : `Link copied. It opens this analysis's report and holds the analysis itself, so nothing is stored online.${c.why === "secured" ? " (An analysis with data from a secured service is never stored.)" : ""}${c.long ? " It's a long link: email is safer than some chat apps, which cut long links." : ""}`;
     } catch (e) { shareNote.textContent = `The link couldn't be made: ${e.message}`; }
   });
   // Nothing on the early card shares, re-runs or reports a run that isn't finished.
@@ -439,9 +443,20 @@ async function rerun(entry) {
 // Report and Copy share link buttons don't have to wait inside the click.
 function prepShare(entry) {
   entry.shareReady = null;
-  const p = shareCode(entry.record).then((s) => ({ url: new URL(`report.html?u=${U.getUnits()}#${s.code}`, location.href).href, ...s }));
+  const p = shareCode(entry.record);
   entry.share = p;
   p.then((s) => { if (entry.share === p) entry.shareReady = s; }).catch(() => {});
+}
+/** Share an analysis as a link to one of its pages (the card's Share, and the strip's beside the tabs): too big for a
+ *  link says so; on tobler-web the run is stored and a short link copied (B5), elsewhere or if that fails the long one.
+ *  Logged for the session either way. Returns copyRunLink's answer with `long`, or { tooLong: true }. */
+export async function shareRunLink(entry, page = "report") {
+  const s = entry.shareReady || await entry.share;
+  if (s.tooLong) return { tooLong: true };
+  const r = entry.record.tobler_run;
+  const c = await copyRunLink(runPageUrl(s.code, { page, units: U.getUnits() }), s.code, { record: entry.record });
+  sessionLog.push({ at: new Date().toISOString(), share: r.id, place: r.place_id ?? null, page, stored: c.stored, ...(c.why ? { why: c.why } : {}) });
+  return { ...c, long: s.long };
 }
 function showLinkToCopy(where, url) {
   const input = Object.assign(document.createElement("input"), { value: url, readOnly: true, className: "share-link" });

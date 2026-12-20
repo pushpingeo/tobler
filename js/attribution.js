@@ -9,10 +9,11 @@
 //      publisher, with the licence as stated. Credit is never wrong, and CC BY asks for it.
 // Nothing here decides which data is used (js/licence.js does); this only says who to credit.
 import { classifyLicence } from "./licence.js";
+import { BASEMAP_CREDIT } from "./basemap.js";
 
 export const OGL_LINE = "Contains public sector information licensed under the Open Government Licence v3.0.";
 export const OSM_LINE = "© OpenStreetMap contributors (ODbL).";
-export const BASEMAP_LINE = "Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).";
+export const BASEMAP_LINE = `Basemap ${BASEMAP_CREDIT}`;
 
 const isOSM = (s) => /openstreetmap/i.test(`${s.publisher || ""} ${s.dataset || ""}`) || /\bODbL\b|open database licen[cs]e/i.test(s.licence || "");
 export const isOGL = (licence) => /open government licen[cs]e|\bOGL\b/i.test(licence || "") && !/canada/i.test(licence || "");

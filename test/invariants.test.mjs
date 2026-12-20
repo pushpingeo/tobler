@@ -341,4 +341,16 @@ await test("I13 one owner for how far a check looks: only js/reach.js compares a
   assert.deepEqual(hits, [], `a distance compared with a reach outside js/reach.js: ${hits.join(", ")}`);
 });
 
+await test("I17 nothing in the workspace runs on import (invariant 16): init functions, called in order by js/workspace.js", async () => {
+  const { offences } = await import("../scripts/toplevel.mjs");
+  // Entry files run on load by design: the pages, workspace.js, and workers.
+  const entry = (f) => /page\.js$|^js\/workspace\.js$|worker\.js$/.test(f);
+  const scope = [...walk(join(ROOT, "js"))].map((f) => relative(ROOT, f)).filter((f) => f.endsWith(".js") && !f.startsWith("js/vendor/") && !f.startsWith("js/app-") && !entry(f));
+  const hits = scope.flatMap((f) => offences(read(f)).map((o) => `${f}:${o.line} ${o.why}: ${o.text.replace(/\s+/g, " ").slice(0, 80)}`));
+  assert.deepEqual(hits, [], `code that runs on import (move it into an init function):\n${hits.join("\n")}`);
+  // The checker is proved on broken input.
+  assert.equal(offences("import x from './x.js';\nconst f = () => document.body;\nexport function g() { window.x = 1; }\n").length, 0);
+  assert.equal(offences("const a = document.createElement('p');\nfoo();\n").length, 2);
+});
+
 console.log(`${passed} invariant tests passed`);

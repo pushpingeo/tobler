@@ -19,8 +19,10 @@ import { initAccount } from "./ws/account.js";
 import { initAccountDelete } from "./ws/accountdelete.js";
 import { initTabs } from "./ws/tabs.js";
 import { initLibrary } from "./ws/librarydrawer.js";
+import { initRunCards } from "./ws/runcard.js";
 
 initSettings();
+initRunCards();
 initReference();
 initMap();
 initProjects();

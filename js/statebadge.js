@@ -5,8 +5,10 @@
 //   not checked                       → .qual.q-nc    (solid outline)
 //   a sample, partly read             → .qual.q-part  (dashed outline)
 //   "at least" a count                → .qual.q-least (dotted outline)
-const PATTERN = /(not checked|only a sample came back|in the sample(?: that came back)?|only partly (?:read|checked)|partly checked|at least)/gi;
-const KIND = (words) => (/^not checked$/i.test(words) ? "q-nc" : /^at least$/i.test(words) ? "q-least" : "q-part");
+// "12+" is the statement's short "at least 12" (a capped count, `at_least`); test/statebadge.test.mjs runs the
+// statement's own words for each qualifier value through this, so a change of words there can't drop a badge silently.
+const PATTERN = /(not checked|only a sample came back|in the sample(?: that came back)?|only partly (?:read|checked)|partly checked|at least|\b\d[\d,]*\+)/gi;
+const KIND = (words) => (/^not checked$/i.test(words) ? "q-nc" : /^at least$|\+$/i.test(words) ? "q-least" : "q-part");
 
 /** The pieces of text, with the qualifiers marked: [{ text, kind? }]. Pure, for tests. */
 export function statePieces(text) {

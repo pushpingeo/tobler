@@ -28,7 +28,16 @@ let saveTimer = null;
 // ---- the signed-out cap (H28: 5 projects of 5 sites; js/browsercap.js) --------------------------------------------
 // The browser's projects, read on load and after each save or delete, so the check on a new site needs no wait.
 let held = null;
-const readHeld = async () => { try { held = await allProjects(); } catch { held = null; } };
+let heldAt = 0;
+const readHeld = async () => { try { held = await allProjects(); heldAt = Date.now(); } catch { held = null; } };
+// After a save, the projects just written replace their old copies in `held`, rather than every project being read
+// back in full after every save (the health review, 19 Dec: five projects of screens is megabytes each time). A full
+// read still happens when there's nothing held yet, a write failed, or the last one is over a minute old (another tab
+// of this browser may have changed a project meanwhile).
+const keepHeld = (written, allOk) => {
+  if (!held || !allOk || Date.now() - heldAt > 60000) return readHeld();
+  for (const p of written) { const i = held.findIndex((x) => x.id === p.id); if (i >= 0) held[i] = p; else held.push(p); }
+};
 /** The browser's projects, read fresh (the library drawer, 19 Dec): every record, moved and LOCAL included. */
 export async function heldNow() { await readHeld(); return held || []; }
 /** Where new sites go, signed out (the library's New project makes the new one active). */
@@ -126,20 +135,22 @@ async function writeBrowser() {
   }
   for (const id of W.deleted) if (home.has(id)) of(home.get(id)).deleted.add(id);
   let ok = true;
+  const written = [];
   const goneProjects = deletedProjects();
   for (const [pid, part] of by) {
     if (!pid || goneProjects.has(String(pid))) continue; // deleted in the library, here or in another tab (20 Dec)
     try {
-      await updateProject(pid, (cur) => {
+      const saved = await updateProject(pid, (cur) => {
         if (movedOut(cur)) return null; // moved into an account: never written again (never both live)
         const out = mergeProject(cur, { pid, snaps: part.snaps, deleted: part.deleted, pageRuns: part.runs, counts: pid === project.id ? { ...counts } : {} });
         // A name the person gave (the library's Rename or New project) stays; otherwise the first site's name.
         if (out && !out.named) out.name = projectName(out.places);
         return out;
       });
+      if (saved) written.push(saved);
     } catch (e) { ok = false; console.warn("Couldn't save the project in this browser:", e); }
   }
-  await readHeld();
+  await keepHeld(written, ok);
   return ok;
 }
 /** Save now, and wait for it: true when everything on the page is kept in this browser. Signed in: the account's. */
