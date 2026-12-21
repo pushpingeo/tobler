@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~18:00): gate inputs are the person's words (H26); the page's state reviewed (H30)
+
+- **Why (H26).** The country gates' inputs were drafted by an agent, which chose `other` for five of seven sites,
+  a coal mine and a substation among them. A gate should test what a person would get. Rob's yes 21 Dec ~16:30; his
+  yes to merge ~17:55 (card).
+- **What changed.** Each site in the gates' `sites.json` (private repo) now carries `said`, what a person would type,
+  and, where Tobler would ask what's planned, `pick`, the button they'd press. `scripts/gate-inputs.mjs` settles the
+  asset from those through `js/assetwords.js` and `js/assetpicks.js`, as a session does; `scripts/replay-gate.mjs`
+  screens with the result and prints which route settled it. A set without `said` runs on its drafted inputs, as
+  before. Figures the person gave (capacity, tip height) stay as inputs: in a session the analyst copies them.
+- **Gated on the branch** (the reports are in the private repo): the UK gate, every must fact with a check
+  surfaced, no regressions; the Australian site unmoved; the US site moved, one check no longer run because the
+  asset a person would pick for a long overhead line is a row built for short cables (loose-ends F105, Rob's call;
+  a product gap, not a gate one).
+- **Judgement calls.** The words were written once, before trying them, and not reworded when Tobler's reading
+  missed five of fifteen (loose-ends F106): rewording until they pass would be tuning the test. The record keeps
+  what a session keeps (a pick is the person's words too), minus a "model's reading" that never happened.
+- **Approximation.** In a session the first button is the analyst's guess, a model's. The gate's pick is written
+  down so a run is repeatable; what the model would have guessed isn't measured. It can change an answer only
+  through which button is pressed, which is now on file per site.
+- **Tested.** `npm test`, the private repo's tests, `test/gateinputs.test.mjs` (six cases), three live gate runs.
+  Not tested: the five sites with no boundary yet.
+- **H30.** The standing architect reviewed the page's state approach (report in the claude.ai project,
+  `claude/state-review-2026-12-21.md`). Its answer: keep `W` as the only holder, add a setter each for focus and the
+  shown run and one queued repaint. Its claimed fault was reproduced in headless Chrome (the site header doesn't
+  follow a click on another site's card; loose-ends F104). No code changed; the call is Rob's.
+
 ## 21 Dec 2026 (~16:30): the docs diet (H24): one home per kind of fact, `CLAUDE.md` from 53 KB to 20 KB
 
 - **Why.** The health review (17 Dec) and the whole-project review (20 Dec) both found the written record to be the
