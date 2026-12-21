@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~10:00): getting v3 ready; the MCP map check's failure was the check, under Chrome 159
+
+- **The nightly's `browser-mcp-map` failure (red since 18 Dec) was the check, not the map view.** The runner's Chrome
+  went from 158 to 159. Under an emulated pixel ratio of 2, Chrome 159 gives a cross-origin frame half its size
+  (`innerWidth` 185 in a 370 px frame), so the phone stand-in's freehand drag landed off the map and "Use as site"
+  stayed off. Reproduced here with Chrome 159 from `@puppeteer/browsers`; a four-way trial (emulated 2 with and without
+  touch, emulated 1, a real ratio of 2 by `--force-device-scale-factor`) showed only the emulated ratio does it, in 159
+  only. Chrome 158 never passed an emulated ratio to a cross-origin frame at all, so the view has always been checked
+  at 1. **Fix:** the stand-in asks for no emulated ratio; a failed freehand drag now prints what the view saw (the
+  nightly keeps no pictures from this check). Passes under 158 and 159, 58 lines each. No page code changed.
+  **Not tested:** the map view on a real phone in Claude or ChatGPT (the real-ratio trial says the frame is sized
+  properly there).
+- **Accounts weren't bound to the release Worker.** `web/wrangler.toml` had the accounts database, the places bucket,
+  the mailer, the sign-in limit, the API entrypoint and the daily run under `[env.beta]` only, so v3 would have shipped
+  asktobler.com with sign-in hidden. **Rob (card, ~08:30): yes, the same accounts as the preview.** The bindings are on
+  branch `v3/accounts-on-release` for his look before they go to main: one database and one bucket for both sites (as
+  tobler-mcp already shares them), the release's pages to the release's API, the daily run at 04:11 UTC, half an hour
+  after the preview's on the same database. Config only; it takes effect at a release. `wrangler deploy --dry-run`
+  reads both environments' bindings as meant; `test/wrangler-envs.test.mjs` holds them in step.
+- **v3's checks (main at `d2b6a50`):** replay gate `v3-2026-12-21`, 65 of 65, no regressions (against
+  `words-u24-2026-12-20`); `npm test` 142 of 142, `worker/` 31, `web/` pass; every browser check in Actions (the nightly's set, run by hand under Chrome 159):
+  all pass, `browser-mcp-map` included; `release.yml` dry run for v3: covered, would release. Two live developable areas through `try-requests` (a solar site near Linlithgow, housing west of
+  Leicester): both gave a net and named what wasn't checked; neither met a failed check, so **a partly checked
+  deduction has still not been seen live**. Claude and ChatGPT can't run a developable area (no such MCP tool), so
+  that text can't reach them through a run they make.
+- **Judgement calls:** the gate was run as the last ones were (atlas on for the run's own route, no `--atlas=off`).
+  The housing request was typed as a "general" site by the analyst, a known gap (loose-ends, the ChatGPT session of
+  6 Dec), not new.
+
 ## 21 Dec 2026 (~07:30): the developable area card says "not checked" once; a deduction with a failed check is partly checked (Rob)
 
 - **Why:** Rob (06:02): the developable area card still had a wall of text under its table. Reading the card with
