@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~12:10): v3 is on asktobler.com
+
+- **Released on Rob's word (12:00, "release v3"),** from main at `bf14909` and tobler-skills at `62f9d25`, gate
+  `v3-2026-12-21`; both repos carry the tag. `release.yml` staged tobler-api then tobler-web and promoted both.
+- **Accounts are live on asktobler.com** for the first time (the same database and bucket as the preview).
+- **Checked after:** the page's release tag reads v3; `/auth/me` says accounts are available; `/places` signed out is
+  401; tobler-api's `/health` answers; `release-watch.yml` by hand (the atlas contract, `browser-web` and the API check
+  on asktobler.com) passed.
+- **Not tested:** a real sign-in on asktobler.com (the code goes to Rob's email); a real screen in the released page
+  (this workspace can't run the map); a signed-in session log reaching the release's log store.
+- **Left, each waiting on something:** retiring `mcp/keys.json` (after Rob's key has been used once against the
+  account; a deletion, so his yes); the logs' deletion for accounts deleted before v3 (the daily runs finish it now
+  the release's log store has `forget()`; look tomorrow); narrowing the Worker's `/atlas` route (three steps);
+  telling the atlas chat a release was cut.
+
 ## 21 Dec 2026 (~10:00): getting v3 ready; the MCP map check's failure was the check, under Chrome 159
 
 - **The nightly's `browser-mcp-map` failure (red since 18 Dec) was the check, not the map view.** The runner's Chrome
