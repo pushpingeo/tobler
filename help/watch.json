@@ -40,7 +40,7 @@
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
         "catalogue/pins.json#read": "36e0b7062f77",
-        "private:eval/replay/README.md": "049b88499b61",
+        "private:eval/replay/README.md": "209dab3323d5",
         "catalogue/config/uk.json#status": "7fc0b2bc7278",
         "catalogue/config/nl.json#status": "6ae048f08fca",
         "catalogue/config/au.json#status": "6ae048f08fca",
@@ -52,7 +52,7 @@
         "catalogue/readers.json#fallback": "30a0924a3360",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-21"
     },
     "countries.html": {
       "sources": {
