@@ -8,12 +8,12 @@
 // - Put away saves first and refuses if the save didn't keep the site (architect, 19 Dec); nothing is deleted.
 // - Above three open sites the page asks whether to put the oldest away; it never does it by itself (Rob).
 import { openIn, putAway as without, pastCap, alsoKeptLine } from "../workingset.js";
-import { W, $, store, places, runs } from "./state.js";
+import { W, $, store, places, runs, changed } from "./state.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { signedIn } from "./account.js";
 import { takeOffPlace, focusPlace, openTray } from "./places.js";
-import { takeOffRuns, paintTree } from "./runcard.js";
+import { takeOffRuns } from "./runcard.js";
 import { project, flushSave, browserKept, openFromBrowser, openFromAccount } from "./projects.js";
 import { keepWorkingSet, flushAccount, forgetPut, keptOnlyHere } from "./accountsync.js";
 
@@ -96,7 +96,7 @@ export async function putAwaySite(id, { quiet = false } = {}) {
     W.openIds = without(W.openIds || [], id);
     keep();
     if (!quiet) note(`Closed ${p.name}. It's saved ${inAccount() ? "in your account" : "in this browser"}.`);
-    paintTree();
+    changed("set");
     return true;
   } finally { moving = false; }
 }
@@ -119,7 +119,7 @@ export async function openSite(id) {
     if (!ok) return false;
     W.openIds = openIn(W.openIds || [], id);
     keep();
-    paintTree();
+    changed("set");
     nudge();
     return true;
   } finally { moving = false; }
