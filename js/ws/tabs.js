@@ -226,9 +226,10 @@ async function paintView(entry) {
 function showRunFor(key) {
   const e = runs.get(key);
   if (!e) return;
-  if (!e.card) { openHeld(e).then(() => paintTabs()); return; } // held (slim-first): its full record first
+  // The tabs follow by themselves (ws/state.js): showRunOnMap asks for the repaint, and a held screen is shown the
+  // same way once its full record has come (openHeld, ws/runcard.js).
+  if (!e.card) { openHeld(e); return; } // held (slim-first): its full record first
   showRunOnMap(e.record);
-  paintTabs();
 }
 
 function choose(id) {
@@ -246,7 +247,7 @@ function choose(id) {
     if (from === "map" && id !== "map") { T.sheet = { open: !panel.classList.contains("collapsed"), tall: panel.classList.contains("tall") }; setSheet(false); }
     else if (id === "map" && from !== "map" && T.sheet) { setSheet(T.sheet.open, { tall: T.sheet.tall }); T.sheet = null; }
   }
-  paintTabs();
+  paintTabs(); // by hand: which tab is open is T's, not W's, so nothing the repaint follows has changed
 }
 
 // Share (U9): the screen on show, as the page of the open tab (the report from Map and Data). Copy link's own way
@@ -326,5 +327,5 @@ export function initTabs() {
   window.__toblerTabs = { state: () => ({ ...T, shownId: T.shown ? runs.get(T.shown)?.record.tobler_run.id ?? null : null, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab,
     // The figures page inside its tab says how its drawing is going here, under the head (js/seriespage.js).
     status: (from, text, error = false) => { if (T.current === from) say(text, error); } };
-  paintTabs();
+  paintTabs(); // the first paint, on load: nothing has changed yet
 }
