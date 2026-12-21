@@ -13,7 +13,7 @@ Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   queued as a microtask, which runs the chips, the tabs and the site header once, in that order. `W` is still the only
   holder; no proxy, no subscription per field, no store. A paint joins with `onRepaint` in its init function
   (`initChat`, `initTabs`, `initRunCards`; invariant 16). `focusPlace` (`ws/places.js`) and `showRunOnMap`
-  (`ws/map.js`) are on them and lost their hand calls (five: chips and tabs in one, tabs and the header in the other).
+  (`ws/map.js`) are on them and lost their hand calls (four: chips and tabs in one, tabs and the header in the other).
   How it's built: `docs/page-map.md`.
 - **Judgement calls.**
   - **The save isn't a fourth step of the repaint yet.** `paintTree` still reconciles the working set and asks for the
