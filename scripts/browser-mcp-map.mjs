@@ -38,7 +38,10 @@ const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 async function host({ structured, strict = false, label, phone = false, caps = null }) {
   const vw = phone ? 390 : 900, fw = phone ? 370 : 760;
-  const ctx = await browser.newContext({ viewport: { width: vw, height: 820 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone });
+  // No emulated pixel ratio on the phone (21 Dec): Chrome 159 gives a cross-origin frame half its size under one (innerWidth
+  // 185 in a 370 px frame), so a drag landed off the map; Chrome 158 never passed the ratio to such a frame at all, so
+  // the view has always been checked at 1. A real ratio of 2 (--force-device-scale-factor) sizes the frame correctly in both.
+  const ctx = await browser.newContext({ viewport: { width: vw, height: 820 }, deviceScaleFactor: 1, hasTouch: phone });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "https://host.example" });
   await ctx.route("https://tiles.openfreemap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(BLANK) }));
   const html = page0.replace("<head>", `<head>${csp(strict)}`);
