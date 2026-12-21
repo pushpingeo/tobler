@@ -7,10 +7,10 @@
 // project, Rename, Archive and Delete (20 Dec), and each site's screens with Archive. Where things are kept is said at the top.
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
 import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch } from "../library.js";
-import { W, places } from "./state.js";
+import { W, places, changed } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
-import { paintTree, onMapSites, showSite, showAnalysis, newSite } from "./runcard.js";
+import { onMapSites, showSite, showAnalysis, newSite } from "./runcard.js";
 import * as L from "./library.js";
 import { askConfirm } from "./confirm.js";
 
@@ -42,7 +42,7 @@ async function act(fn) {
   S.working = false;
   box.removeAttribute("aria-busy");
   if (r?.said) say(r.said, !r.ok);
-  paintTree();
+  changed("library"); // whatever was done (a move, a rename, a project made or gone), the site header follows
   return r;
 }
 
