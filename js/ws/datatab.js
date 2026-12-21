@@ -3,11 +3,10 @@
 // Above the tables, in the workspace only: the layers kept for the run's site (js/placelayers.js), each with Remove,
 // since every later screen and study of the site reads them (Rob, 19 Dec ~11:55, after the health review: they were
 // kept with no way to take one off). A removed layer stays listed, with Put back; screens already run keep what they read.
-import { asset, places } from "./state.js";
+import { asset, places, changed } from "./state.js";
 import { dataTables } from "../datatables.js";
 import { savePack } from "../runbar.js";
 import { removeLayer, restoreLayer } from "../placelayers.js";
-import { saveSoon } from "./projects.js";
 import { note } from "./chat.js";
 
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -39,11 +38,12 @@ function keptLayers(box, entry) {
     b.setAttribute("aria-label", `${l.removed_at ? "Put back" : "Remove"} ${l.dataset || "this layer"} ${l.removed_at ? "on" : "from"} ${place.name}`);
     b.addEventListener("click", () => {
       const putBack = !!l.removed_at; // read before the change: removing sets it
-      const changed = putBack ? restoreLayer(place, l.atlas_id) : removeLayer(place, l.atlas_id);
-      if (!changed) return;
+      const did = putBack ? restoreLayer(place, l.atlas_id) : removeLayer(place, l.atlas_id);
+      if (!did) return;
       note(putBack ? `${l.dataset} is back on ${place.name}; the next analysis uses it.` : `${l.dataset} is taken off ${place.name}: later analyses won't use it. Put it back from the Data tab.`);
-      saveSoon();
-      paintData(box, entry);
+      // The site's layers changed: the repaint draws this tab again (ws/tabs.js keys the Data view on them) and
+      // saves the site (ws/state.js).
+      changed("places");
     });
     li.append(what, b);
     ul.append(li);

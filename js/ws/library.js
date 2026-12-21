@@ -24,7 +24,7 @@ import { W, places, runs, store, changed } from "./state.js";
 import { signedIn, accountsHere, accountId } from "./account.js";
 import { renameTo, withExtras, removePlace } from "./places.js";
 import { takeOffRuns } from "./runcard.js";
-import { project, saveSoon, flushSave, home, heldNow, setActiveProject, markProjectDeleted } from "./projects.js";
+import { project, flushSave, home, heldNow, setActiveProject, markProjectDeleted } from "./projects.js";
 import { putAwaySite, openSite } from "./workingset.js";
 import { accountApi, settled, heldHash, forgetMovedCopy } from "./accountsync.js";
 
@@ -166,7 +166,7 @@ export async function rename(site, name) {
   const to = String(name || "").replace(/\s+/g, " ").trim().slice(0, 60);
   if (!to) return no("A site needs a name.");
   const p = places.get(site.id);
-  if (p) { renameTo(p, to); saveSoon(); changed("places"); return done(`Renamed to ${p.name}.`); }
+  if (p) { renameTo(p, to); changed("places"); return done(`Renamed to ${p.name}.`); }
   const change = (b) => (b.name === to ? null : { ...b, former: [...new Set([...(b.former || []), b.name])], name: to });
   const r = inAccount() ? await editBody(site.id, change) : await editSnap(recOf(site.id), site.id, change);
   return r.ok ? done(`Renamed to ${to}.`) : r;
@@ -178,7 +178,7 @@ export async function moveTo(site, pid) {
   if (p && W.busy) return busyNo();
   if (inAccount()) {
     const tags = pid && pid !== NONE ? [pid] : [];
-    if (p) { p.tags = tags; saveSoon(); return done(""); }
+    if (p) { p.tags = tags; changed("places"); return done(""); }
     return editBody(site.id, (b) => ({ ...b, tags }));
   }
   if (!pid || pid === NONE) return no("Without an account every site is in a project.");
@@ -207,7 +207,7 @@ export async function archiveSite(site, on = true) {
     if (!(await putAwaySite(p.id, { quiet: true }))) { delete p.archived_at; return no(`${p.name} couldn't be saved just now, so it stays open and isn't archived.`); }
     return done(`Archived ${site.name}. It's in the archive, where Restore brings it back.`);
   }
-  if (!on && p) { delete p.archived_at; saveSoon(); return done(`Restored ${site.name}.`); }
+  if (!on && p) { delete p.archived_at; changed("places"); return done(`Restored ${site.name}.`); }
   const change = (b) => { if (on) return b.archived_at ? null : { ...b, archived_at: t }; if (!b.archived_at) return null; const { archived_at, ...rest } = b; return rest; };
   const r = inAccount() ? await editBody(site.id, change) : await editSnap(recOf(site.id), site.id, change);
   return r.ok ? done(on ? `Archived ${site.name}.` : `Restored ${site.name}. Open it to put it on the map.`) : r;
@@ -227,7 +227,6 @@ export async function archiveScreen(site, screen, on = true) {
         if ((heldHash(e.record) || await runHash(e.record)) === screen.hash) keys.add(k);
       }
       takeOffRuns(p.id, keys);
-      saveSoon();
       changed("runs");
       return done(`Archived ${screen.id}.`);
     }

@@ -22,10 +22,10 @@ import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
-import { W, $, store, ref, places, runs, onRepaint } from "./state.js";
+import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
 import { placeByName, placeNamed, drawReady, openTray } from "./places.js";
-import { saveSoon, fillLayers } from "./projects.js";
+import { fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
 import { stopProgress } from "./progress.js";
@@ -498,7 +498,7 @@ function runChanged(record) {
   const card = offerCards.get(runKey(record));
   if (card && !r.offer?.items?.some((x) => x.state === "offered")) { card.classList.add("done"); card.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }
   else if (card) card.querySelectorAll("button").forEach((b) => { const x = r.offer.items.find((y) => b.textContent === y.dataset.title); if (x && x.state !== "offered") b.disabled = true; });
-  saveSoon();
+  changed("runs"); // the run's record changed: drawn where it shows, then saved (ws/state.js)
 }
 export function paintAdded(entry) {
   const r = entry.record.tobler_run;

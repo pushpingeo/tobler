@@ -287,8 +287,9 @@ export function onDeleted(id, by = null) {
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
   checkRuns();
-  // Saved at once (20 Dec): the switcher's repaint saves only while a site is on the page, so deleting the last one,
-  // signed out, wasn't saved and the site came back at the next load.
+  // Saved by hand as well (20 Dec): signed out, the repaint's save runs only while a site or an analysis is on the
+  // page (ws/projects.js saveAfterRepaint), so deleting the last one wasn't saved and the site came back at the next
+  // load.
   saveSoon();
 }
 /** Put away (the working set, 19 Dec): the site leaves the page, its card and its shape, without being deleted. No
