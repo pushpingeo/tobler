@@ -205,6 +205,8 @@ const tap = async (h, at, xs) => { for (const [x, y] of xs) { await h.page.mouse
   await drag(circle);
   const f = await h.fr.evaluate(() => shape()?.geometry);
   await h.page.screenshot({ path: `${OUT}/freehand-drawn.png` });
+  // When the drag made no outline, say what the view saw (the nightly keeps no pictures from this check).
+  if (f?.type !== "Polygon") console.log(`     freehand details: ${JSON.stringify(await h.fr.evaluate(() => ({ drawKind: S.drawKind, mode: S.mode, autoFull: S.autoFull, win: [innerWidth, innerHeight], map: (({ x, y, width, height }) => [x, y, width, height])(document.getElementById("map").getBoundingClientRect()), touch: navigator.maxTouchPoints })))}; frame ${JSON.stringify(await (await h.page.$("#v")).boundingBox())}\n     ${(await h.diag()).split("\n").slice(-14).join("\n     ")}`);
   check(f?.type === "Polygon" && f.coordinates[0].length > 10 && !(await h.fr.$eval("#bSave", (b) => b.disabled)), `freehand: one drag makes a closed outline (${f?.coordinates?.[0]?.length} points)`);
   await h.fr.click("#bSave");
   check(await h.waitDiag(/saved: \{"name":"Oracle \(drawn\)"/) && h.desk.places[0]?.origin.shape === "freehand", `freehand: saved as freehand, named after the place (${h.desk.places[0]?.name})`);
