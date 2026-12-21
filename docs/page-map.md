@@ -1,0 +1,51 @@
+# The page: where its parts are
+
+*Moved out of `CLAUDE.md` on 21 Dec 2026 (the docs diet, H24), text unchanged unless marked. `CLAUDE.md` keeps the rule; this file keeps how it's built and run. When the build changes, change it here.*
+
+The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothing running on import) stay in `CLAUDE.md`. This is the map of what does what.
+
+- **The tabs beside the map** (the shell, step 1; 18 Dec): Map | Report | Briefing | Data | Figures | Answers, each shown once it
+  has something. Which tabs a run has, and which run they show (the one on the map, and only while its site is the one
+  in focus: a new site leaves only Map; choosing a screen's card brings its site and tabs back; Rob, 18 Dec ~16:13), is `js/tabrules.js`; `ws/tabs.js`
+  draws them; the Data tab is `ws/datatab.js`, from the data pack's own rows (`checkTableRows`, `sourceTableRows`). The
+  Report tab is `report.html?embed=1`, which asks the workspace for the whole record (`window.__toblerRunFor`); a run's
+  pages are found by its place (`?place=`, `js/runsource.js`: the workspace, this browser's projects, then the account
+  once `/auth/me` says signed in), older `?p=` links still work. Figures is `series.html?embed=1` the same way (19 Dec, U8), and Share beside the strip copies the open tab's link (U9). The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
+  tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
+  the voice inside it gets threads (Safari ignores it: one thread, as always there). **The page opens only the working set** (19 Dec; `js/workingset.js` the rules,
+  `ws/workingset.js` the list, Put away, Open, the nudge above three and the analyst's "also kept" line; the site header in
+  the panel is `js/sitetree.js`, one button that opens the library drawer (20 Dec; its "On the map" view switches between
+  open sites, from `onMapSites`, `showSite`, `showAnalysis` in `ws/runcard.js`), step 4: `ws/librarydrawer.js`
+  draws, `ws/library.js` reads and acts over the account or this browser behind one adapter, `js/library.js` the rules;
+  signed out a project is still one browser record and a move between two is one transaction, `moveBetween`, leaving a
+  `left` mark that `mergeProject` honours): signed out, ids in `localStorage` and each site saved back to its own browser
+  project by one merge (`js/projectmerge.js`, `updateProject`; a site leaves a project only when deleted on the page,
+  `W.deleted`, taking its screens and leaving a `left` mark, and otherwise screens only grow); signed in, `GET /places` and `GET /working-set`, then the account in one request,
+  slim-first (`GET /places?open=1&slim=1&ids=…`, 18 Dec ~21:30): full records only for the
+  screens the map shows (each open site's newest, and `?place=`'s), the rest as their slim copy (saved beside the full
+  record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
+  tab or re-run (`fullRun`, `guardScreening` in `ws/accountsync.js`); a slim record is never saved back.
+- **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
+  on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
+  record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has
+  its own source, `aoi-live`. Nothing that runs on a pointer move may grow with the project
+  (`scripts/browser-draw.mjs`).
+
+## The three nouns, as they stood
+
+- **Queries, entities, statements** (Rob, 7 Dec; *built*, the consolidation, merged 8 Dec; design in
+  `docs/conceptual-model.md`). Each has one owner in code (`js/query.js`, `js/identity.js`, `js/statement.js`);
+  don't answer its question anywhere else.
+  - **A query** is one question to one source for one run, and says whether the answer was everything: `complete`,
+    `capped`, `partial` or `failed`, with the reason and the limit, and the licence class set once. "Not checked" and
+    the gap list are read from queries, never from the model's words. A capped query with nothing kept is never "none".
+  - **An entity** is the real-world site, river or line a count, a flag and the map are about, resolved once from one
+    or more features by the identity rules (`js/identity.js`), before the count and the evidence part ways. Outputs
+    join by entity or query id, never by dataset title. (Not the CAD sense of one drawn shape; users see names, not
+    the word.)
+  - **A statement** is the words a person reads for a check's answer, with its qualifiers ("at least", partial,
+    "present, nearest"); one writer for the card, report, data pack, briefing, map and MCP.
+  - What's left (loose-ends F93): `sameSpot` (`js/run/ids.js`) and `sameExtent` (`js/identity.js`) still decide
+    "same feature?" in raw degrees. The analyst's lines go through the statement since 15 Dec (H7) and "on the site"
+    has one owner since 14 Dec (H4). Don't add more; a fix that needs a second answer to one of these questions goes
+    to the main chat.

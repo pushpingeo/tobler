@@ -1,5 +1,5 @@
 {
-  "about": "What each docs page was written from, and how each of those read when the page was last checked against it. npm test (test/helpwatch.test.mjs) fails when one has changed: read the page against the change, correct it, then run `node scripts/docs-watch.mjs reviewed <page>`. Source forms and the rest: scripts/docs-watch.mjs. Keep sources narrow (one declaration, one JSON value) so a page is only raised when what it says may have changed. A private: source is the private repo's (tobler-skills), looked at only where that repo is present. `repo` holds the repo's own guides (CLAUDE.md), keyed by path, watched the same way; their sources are what the guide claims about where things are (folder listings, the readers and pins switches, the invariants test), so a structural change asks for CLAUDE.md to be read again.",
+  "about": "What each docs page was written from, and how each of those read when the page was last checked against it. npm test (test/helpwatch.test.mjs) fails when one has changed: read the page against the change, correct it, then run `node scripts/docs-watch.mjs reviewed <page>`. Source forms and the rest: scripts/docs-watch.mjs. Keep sources narrow (one declaration, one JSON value) so a page is only raised when what it says may have changed. A private: source is the private repo's (tobler-skills), looked at only where that repo is present. `repo` holds the repo's own guides (CLAUDE.md and the docs/ files it points to for how things are built and run), keyed by path, watched the same way; their sources are what the guide claims about where things are (folder listings, the readers and pins switches, the invariants test), so a structural change asks for CLAUDE.md to be read again.",
   "pages": {
     "index.html": {
       "sources": {
@@ -244,7 +244,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "421f760daa74",
+        "CLAUDE.md": "c2a9b178fecd",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -304,15 +304,43 @@
         "js/ws/": "ff2fca966555",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
+        "test/invariants.test.mjs": "8ebf741ef20a"
+      },
+      "reviewed": "2026-12-21"
+    },
+    "docs/page-map.md": {
+      "sources": {
+        "js/ws/": "ff2fca966555"
+      },
+      "reviewed": "2026-12-21"
+    },
+    "docs/configuration.md": {
+      "sources": {
+        "catalogue/config/": "71aecb284e9e"
+      },
+      "reviewed": "2026-12-21"
+    },
+    "docs/running.md": {
+      "sources": {
         "scripts/browser-*.mjs": "5b2d5dbfa32a",
         ".github/workflows/": "1ec28f22bbac",
-        "catalogue/readers.json#default": "c891f35ea89e",
-        "catalogue/readers.json#fallback": "30a0924a3360",
-        "catalogue/pins.json#read": "36e0b7062f77",
-        "test/invariants.test.mjs": "8ebf741ef20a",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-21"
+    },
+    "docs/releasing.md": {
+      "sources": {
+        ".github/workflows/": "1ec28f22bbac"
+      },
+      "reviewed": "2026-12-21"
+    },
+    "docs/atlas-finds-tobler-keeps.md": {
+      "sources": {
+        "catalogue/readers.json#default": "c891f35ea89e",
+        "catalogue/readers.json#fallback": "30a0924a3360",
+        "catalogue/pins.json#read": "36e0b7062f77"
+      },
+      "reviewed": "2026-12-21"
     }
   }
 }

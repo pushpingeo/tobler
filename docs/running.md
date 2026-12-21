@@ -1,0 +1,79 @@
+# How things run: tests, checks, Actions, deploys, MCP
+
+*Moved out of `CLAUDE.md` on 21 Dec 2026 (the docs diet, H24), text unchanged unless marked. `CLAUDE.md` keeps the rule; this file keeps how it's built and run. When the build changes, change it here.*
+
+Releases are in `docs/releasing.md`.
+
+- **Tests:** `npm test`, `npm test` in `worker/` and in `web/`. In a fresh clone run `npm ci` first. `worker/` tests, the gate,
+  try-requests and the place eval need the private repo at `worker/private` (clone `pushpingeo/tobler-skills` there,
+  or set `TOBLER_SKILLS_DIR`); `npm test` doesn't. Changing a private skill or prompt: edit and test it there, bump the
+  skill's `version:`, gate it (the gate checks out the private repo's main), then dispatch `worker-deploy.yml` by hand. `npm test` is
+  `scripts/run-tests.mjs` (14 Dec, H15): it finds and runs every `test/*.test.mjs` and `mcp/test/*.test.mjs` (a new
+  test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
+  every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
+  private skills and is skipped, and said so, without them. A skip isn't a pass.
+- **Browser checks** (`scripts/browser-*.mjs`, 50; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+  failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
+  needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
+  and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
+  `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
+  will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
+  button.
+- **Actions** start through the REST API (`gh workflow run` needs GraphQL, which isn't available):
+  `gh api -X POST repos/pushpingeo/tobler/actions/workflows/<file>/dispatches -f ref=main …`. The digest:
+  `log-digest.yml` with `-f 'inputs[days]=7'`, about 4 minutes.
+- **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
+  Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
+  `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
+- **The workspace** reaches GitHub, package registries, `*.arcgis.com`, the EPSG registry (`apps.epsg.org/api/v1`),
+  `*.workers.dev`, asktobler.com and beta.asktobler.com (14 Dec; `curl` a page's release tag or `/health`), not data.asktobler.com. Check a
+  deploy on asktobler.com with the cloud browser. It may open an ArcGIS authorize address to check a redirect URI;
+  never sign in there.
+- **New files are served only once git knows them:** `web/build.mjs` serves what `git ls-files` lists, so `git add` a
+  new page file before `node build.mjs` and `wrangler dev`, or the page 404s on it (5 Dec).
+- **Stored runs (B5, 5 Dec):** tobler-web's `/runs` (R2 bucket `tobler-runs`, 90 days, made by
+  `r2-runs-setup.yml`) holds a run's share code under its hash; pages read `?run=<id>` (`js/storedruns.js`,
+  `pageCode` in `js/runsource.js`); Copy link stores and copies the short link (`js/copylink.js`). A run with a
+  secured service's data is never stored. `browser-web` checks it against `wrangler dev` and the live address.
+- **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
+  HEAD:main`. A push lands on beta.asktobler.com, not asktobler.com (above); say "on the preview" when reporting it. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
+  aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only
+  origin/main`. If the session's safety check refuses a push to main, don't work round it: push a branch and tell
+  Rob. Rerun tests and browser checks after every rebase.
+- **MCP (B6, 5 Dec):** `tobler-mcp` (`mcp/`, its README): a Worker, Durable Objects per key and per day, and a
+  container running `mcp/engine.mjs` (the page's tools and the sealed screen in Node). `mcp-deploy.yml` redeploys it on
+  any change to `js/`, `catalogue/`, `data/ref/`, `skills/` or `mcp/` (its image holds the core), then runs
+  `mcp/client-check.mjs` live; dispatch it by hand after a change to `tobler-skills`, and with `screen=yes` for a real
+  screen. A change to a page tool's schema needs `node mcp/build-tools.mjs` (root `npm test` checks `mcp/tools.json`).
+- **ArcGIS app:** "Ask Tobler", client ID `4GhkbypqSzSYKEb2`, in Rob's own org (`linlithgow.maps.arcgis.com`), never
+  an employer's. Redirects: asktobler.com, pushpingeo.github.io/tobler and localhost:8080, each `/oauth.html`.
+
+## Before pushing to main, in full
+
+- `node scripts/stamp.mjs`, then `npm test` (which includes the invariants).
+- **The replay gate**, for any push that can change an answer (checks, the catalogue, skills, reach, the run, data
+  tools). **Private since 5 Dec** (Rob): the replay set and the gate's workflow live in `pushpingeo/tobler-skills`
+  (`eval/replay/`, `.github/workflows/replay-gate.yml`), so its answer sheets and logs aren't public. Push a change to
+  that repo's `.github/replay-gate-request` (tests tobler's main), or dispatch its workflow with `tobler_ref=<branch>`
+  to gate a branch; results commit there. Put only the top of its `report.md` in a public push note. A regression is
+  fixed or explained to Rob before the next push. Never open or tune to `eval/replay/*/expected.json`: it's the answer
+  sheet (`eval/replay/README.md` in tobler-skills).
+- Run the browser checks the change touches (`scripts/browser-*.mjs`; no server needed, see "How things run") and
+  look at the phone screenshots.
+- Search for the commercial site-report product's name before any push touching checks, distances or skills. It
+  must never appear in the repo.
+- **The docs** (`help/`, Rob, 8 Dec): each page lists what it was written from in `help/watch.json`, and `npm test`
+  fails (`test/helpwatch.test.mjs`) when one of those has changed since the page was last read against it. Read the
+  page it names against your change, correct it where it's now wrong, then `node scripts/docs-watch.mjs reviewed
+  <page>`; never record a page you haven't read. A change to words people read, a limit, a default or a step of a run
+  that the watch didn't raise still gets a look at the page that describes it, and a narrower or new source in
+  `help/watch.json`. Prefer a page that reads its figures from the files a run reads (`checks.html`, the developable
+  area's tables) to one that types them; a figure that must be typed is pinned in `test/help.test.mjs`. A change to a
+  skill in `tobler-skills` is checked with that repo present (`TOBLER_SKILLS_DIR`), where its version is watched. A
+  new skill gets a page from `docs/help-skill-template.html`, a line in `help/nav.js` and an entry in the watch.
+- **This file is watched the same way** (16 Dec, Rob): `repo` in `help/watch.json` lists what it claims about where
+  things are (the run's and the page's folders, the config files, the browser checks, the workflows, the readers and
+  pins switches, the invariants test). When `npm test` raises `CLAUDE.md`, read the sections that describe the change,
+  correct them, then `node scripts/docs-watch.mjs reviewed CLAUDE.md`. Add a source when you add a claim worth
+  keeping true.
+- Tell Rob what was and wasn't tested, and log judgement calls in `docs/decisions.md`.
