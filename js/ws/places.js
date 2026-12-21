@@ -12,8 +12,7 @@ import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClick
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
-import { activity, remember, paintChips } from "./chat.js";
-import { paintTabs } from "./tabs.js";
+import { activity, remember } from "./chat.js";
 import * as M from "../measure.js";
 import { roomFor, saveSoon } from "./projects.js";
 import { askConfirm } from "./confirm.js";
@@ -115,10 +114,11 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   else if (kind === "Point" && origin.method === "drawn") { p.scale = R.scaleForKm(R.viewKm(viewBounds())); p.scaleFrom = "zoom"; }
   places.set(id, p);
   W.deleted.delete(id); // back on the page (put back, or opened again): no longer a deletion
-  paintChips();
   p.card = makeCard(p);
+  // A new site: the chips show, and the last site's screen leaves the tabs (js/tabrules.js runForTabs). One repaint
+  // at the end of the task (ws/state.js).
   setFocus(p.name);
-  paintTabs(); // a new site: the last site's screen leaves the tabs (js/tabrules.js runForTabs)
+  changed("places");
   refreshCard(p);
   scheduleRefresh();
   // Out of the drawing tool once whatever made it has finished (a microtask: never inside the tool's own callback).
@@ -282,7 +282,7 @@ export function onDeleted(id, by = null) {
   p.card.querySelector(".summary").textContent = by ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
   p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
   places.delete(id);
-  paintChips();
+  changed("places");
   if (by) logEdit(p, `removed by Tobler: ${by.reason || "no reason given"}`);
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
@@ -303,7 +303,7 @@ export function takeOffPlace(id) {
   places.delete(id);
   if (W.focusName === p.name) setFocus(null);
   if (W.measureId === id) W.measureId = null;
-  paintChips();
+  changed("places");
   scheduleRefresh();
 }
 export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
