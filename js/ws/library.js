@@ -20,10 +20,10 @@ import { runHash, LOCAL } from "../browsermove.js";
 import { runKey } from "../runkey.js";
 import * as M from "../measure.js";
 import * as U from "../units.js";
-import { W, places, runs, store } from "./state.js";
+import { W, places, runs, store, changed } from "./state.js";
 import { signedIn, accountsHere, accountId } from "./account.js";
 import { renameTo, withExtras, removePlace } from "./places.js";
-import { takeOffRuns, paintTree } from "./runcard.js";
+import { takeOffRuns } from "./runcard.js";
 import { project, saveSoon, flushSave, home, heldNow, setActiveProject, markProjectDeleted } from "./projects.js";
 import { putAwaySite, openSite } from "./workingset.js";
 import { accountApi, settled, heldHash, forgetMovedCopy } from "./accountsync.js";
@@ -166,7 +166,7 @@ export async function rename(site, name) {
   const to = String(name || "").replace(/\s+/g, " ").trim().slice(0, 60);
   if (!to) return no("A site needs a name.");
   const p = places.get(site.id);
-  if (p) { renameTo(p, to); saveSoon(); paintTree(); return done(`Renamed to ${p.name}.`); }
+  if (p) { renameTo(p, to); saveSoon(); changed("places"); return done(`Renamed to ${p.name}.`); }
   const change = (b) => (b.name === to ? null : { ...b, former: [...new Set([...(b.former || []), b.name])], name: to });
   const r = inAccount() ? await editBody(site.id, change) : await editSnap(recOf(site.id), site.id, change);
   return r.ok ? done(`Renamed to ${to}.`) : r;
@@ -228,7 +228,7 @@ export async function archiveScreen(site, screen, on = true) {
       }
       takeOffRuns(p.id, keys);
       saveSoon();
-      paintTree();
+      changed("runs");
       return done(`Archived ${screen.id}.`);
     }
     if (!(await putAwaySite(p.id, { quiet: true }))) return no(`${p.name} couldn't be saved just now; ${screen.id} comes back next time it opens.`);
