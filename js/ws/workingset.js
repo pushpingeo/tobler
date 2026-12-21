@@ -8,7 +8,7 @@
 // - Put away saves first and refuses if the save didn't keep the site (architect, 19 Dec); nothing is deleted.
 // - Above three open sites the page asks whether to put the oldest away; it never does it by itself (Rob).
 import { openIn, putAway as without, pastCap, alsoKeptLine } from "../workingset.js";
-import { W, $, store, places, runs, changed } from "./state.js";
+import { W, $, store, places, runs, changed, onRepaint } from "./state.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { signedIn } from "./account.js";
@@ -29,12 +29,14 @@ function keep() {
   if (inAccount()) keepWorkingSet(W.openIds);
   else store.set(KEY, JSON.stringify(W.openIds));
 }
+/** On load (js/workspace.js; invariant 16): the list's order joins the repaint as its first step. */
+export function initWorkingSet() { onRepaint("set", reconcile); }
 /** The load decided which sites are open (ids, most recent first). */
 export function startSet(ids) { W.openIds = [...new Set((ids || []).map(String))]; keep(); }
 
 /** Keep the list in step with the page: new sites join at the front, the site in focus comes to the front, sites gone
- *  from the page leave. Cheap; called with every repaint of the switcher. */
-export function reconcile() {
+ *  from the page leave. Cheap; the first step of every repaint (ws/state.js), before anything is drawn. */
+function reconcile() {
   if (!W.openIds) return;
   const on = [...places.values()]; // every site on the page is open, a suggestion included (it's kept like any other)
   const ids = new Set(on.map((p) => String(p.id)));

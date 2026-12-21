@@ -51,19 +51,26 @@ export const $ = (id) => document.getElementById(id);
 // - W.focusName and W.shownRun are assigned only by setFocus and setShownRun below.
 // - A part offers its paint with onRepaint, inside its init… function (invariant 16); nothing registers on import.
 // - Nothing that runs on a pointer move calls changed(): a repaint redraws the chips, the tabs and the site header.
-// - A paint reads W and draws. It never calls a setter (a repaint that changes state would never settle).
+// - A paint reads W and draws. It never calls a setter (a repaint that changes state would never settle), and it
+//   never saves or puts the working set in order: those are the repaint's own first and last steps.
 // Not here, on purpose: no proxy on W, no subscription per field, no store for places or runs.
-const PAINT_ORDER = ["chips", "tabs", "tree"]; // the save follows the tree: paintTree still asks for it (ws/runcard.js)
-const painters = new Map(); // part → its paint, registered by the part's init function
+//
+// The order. Two steps aren't paints. "set" comes first: the working set's order follows the page (ws/workingset.js
+// reconcile), so the paints draw from a list that's already right. Then the paints: the chips (ws/chat.js), the tabs
+// (ws/tabs.js), the site header (ws/runcard.js). "save" comes last: what was just drawn is what's kept
+// (ws/projects.js saveAfterRepaint, the one owner of when a repaint saves).
+const PAINT_ORDER = ["set", "chips", "tabs", "tree", "save"];
+const painters = new Map(); // step → what runs, registered by its part's init function
 let repaintQueued = false;
-let topics = new Set(); // what changed since the last repaint ("focus", "run"); every paint runs whatever it holds
+let topics = new Set(); // what changed since the last repaint ("focus", "run", "places", "runs"…); every step runs whatever it holds
 
 /** A part's paint joins the repaint. Called from that part's init… function, never at a module's top level. */
 export function onRepaint(part, paint) {
   if (!PAINT_ORDER.includes(part)) throw new Error(`No "${part}" in the repaint: ${PAINT_ORDER.join(", ")}.`);
   painters.set(part, paint);
 }
-/** Something the page draws from has changed: one repaint, queued for the end of this task. */
+/** Something the page draws from, or keeps, has changed: one repaint (and its save), queued for the end of this
+ *  task. The topic says what, for whoever reads the code; no step is skipped for it. */
 export function changed(topic) {
   topics.add(topic);
   if (repaintQueued) return;

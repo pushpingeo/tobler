@@ -5,6 +5,7 @@
 import { initSettings, initReference } from "./ws/state.js";
 import { initMap, initKey } from "./ws/map.js";
 import { initProjects } from "./ws/projects.js";
+import { initWorkingSet } from "./ws/workingset.js";
 import { initPlaces } from "./ws/places.js";
 import { initHost } from "./ws/host.js";
 import { initSiteFile } from "./ws/sitefile.js";
@@ -26,6 +27,7 @@ initRunCards();
 initReference();
 initMap();
 initProjects();
+initWorkingSet();
 initKey();
 initPlaces();
 initHost();

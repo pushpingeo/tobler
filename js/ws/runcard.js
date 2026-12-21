@@ -3,7 +3,6 @@
 import { runKey, runKeyOf } from "../runkey.js";
 import { markStates, setMarked } from "../statebadge.js";
 import * as turf from "../vendor/turf.js";
-import { signedIn } from "./account.js";
 import { runReply, runShown } from "../runreply.js";
 import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
@@ -33,14 +32,14 @@ import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs, onRepaint, changed } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
-import { saveSoon, fillLayers, projectOf } from "./projects.js";
+import { fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { fullRun, whenFull, isSlim } from "./accountsync.js";
-import { reconcile, newSite, keptSites } from "./workingset.js";
+import { newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -83,15 +82,13 @@ const HHMM = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digi
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
-  reconcile(); // the working set follows the page (js/ws/workingset.js)
+  // A paint only: the working set is put in order before this and the save comes after it, as the repaint's own
+  // first and last steps (ws/state.js; test/workspace.test.mjs holds a paint to that).
   const model = treeModel();
   const kept = W.openIds ? keptSites() : [];
   // Shown once there's a site on the page or one saved to open (the header is the way back to a site closed).
   slot.hidden = !model.length && !kept.length;
-  // Signed in, an emptied page is still a change for the account (the last site deleted); signed out, an empty
-  // header saves nothing, as before (a pending "Pick up where you left off?" must stay offered).
-  if (!model.length && !kept.length) { slot.replaceChildren(); if (signedIn()) saveSoon(); return; }
-  if (model.length || signedIn()) saveSoon();
+  if (slot.hidden) { slot.replaceChildren(); return; }
   const had = slot.contains(document.activeElement);
   // One button (Rob, 20 Dec ~11:50): it opens All sites and projects; switching is in its "On the map" view.
   slot.replaceChildren(buildTree(model, { library: () => openLibrary(slot.querySelector(".sw-trigger")) }, { current: W.focusName }));
@@ -164,7 +161,7 @@ export function upgradeHeld(entry, full) {
   if (!entry || entry.record === full) return;
   host.screening.restore(full);
   entry.record = full;
-  if (fillLayers([full])) saveSoon(); // its brought-in layers join its place (step 2)
+  if (fillLayers([full])) changed("places"); // its brought-in layers join its place (step 2), and are saved
 }
 /** On load (js/workspace.js): a held screen made full elsewhere comes to this file (invariant 16: nothing runs on import). */
 export function initRunCards() {

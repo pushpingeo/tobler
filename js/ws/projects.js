@@ -5,7 +5,7 @@ import { mergeProject, projectSites } from "../projectmerge.js";
 import { startingSet } from "../workingset.js";
 import { capFor, capWords } from "../browsercap.js";
 import { mergeLayers } from "../placelayers.js";
-import { W, $, store, places, counts, runs, changed } from "./state.js";
+import { W, $, store, places, counts, runs, changed, onRepaint } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
 import { host } from "./host.js";
@@ -85,6 +85,14 @@ export function fillLayers(records) {
   return any;
 }
 let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume or Start new
+// The repaint's last step (ws/state.js): what the page holds is saved once it's been drawn. The one owner of when a
+// repaint saves (it was the site header's paint until H30's second step):
+// - Signed out, an empty page saves nothing. A save there is taken as new work and would dismiss a pending "Pick up
+//   where you left off?" (saveSoon, below), which must stay offered. A site or an analysis on the page is work to keep.
+// - Signed in, an emptied page is still a change for the account (the last site deleted).
+function saveAfterRepaint() {
+  if (signedIn() || places.size || runs.size) saveSoon();
+}
 export function saveSoon() {
   if (project.restoring) return;
   // Signed in, the account keeps the page's places (js/ws/accountsync.js) and the browser project isn't saved: never
@@ -227,7 +235,7 @@ export async function openFromAccount(id) {
   if (!got.places.length) { note("That site isn't in your account any more."); return false; }
   const ok = applyRestore(got, { adding: true, where: "from your account" });
   baselineRestored();
-  if (fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
+  if (fillLayers([...runs.values()].map((e) => e.record))) changed("places");
   return ok;
 }
 export async function restoreProject() {
@@ -297,7 +305,7 @@ async function restoreFromAccount() {
     const more = saved.total > saved.shown ? `; ${saved.total - saved.shown} more ${saved.total - saved.shown === 1 ? "is" : "are"} saved there, and the site list opens ${saved.total - saved.shown === 1 ? "it" : "them"}` : "";
     applyRestore(saved, { where: `from your account${more}`, order: saved.order });
     baselineRestored();
-    if (fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
+    if (fillLayers([...runs.values()].map((e) => e.record))) changed("places");
   } else { startSet([]); changed("set"); }
   // The browser's copies of what was moved in leave once the account is read back (step 7), before the offer counts
   // what's still here.
@@ -408,8 +416,9 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     project.restoring = false;
   }
   // Older places get their layers once from their screens (Rob, 19 Dec). Signed in, after the baseline (below), so the
-  // account is sent the filled list; signed out, the browser project keeps it at the next save.
-  if (!project.account && fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
+  // account is sent the filled list; signed out, the browser project keeps it at the save that follows the repaint
+  // asked for below.
+  if (!project.account) fillLayers([...runs.values()].map((e) => e.record));
   // The working set is what's on the page now, in the order it was kept (a site that couldn't be drawn isn't open, and
   // stays kept as stored: the save never takes out a site that wasn't deleted here).
   if (!adding) {
@@ -448,6 +457,7 @@ function answerViews() {
 }
 
 export function initProjects() {
+  onRepaint("save", saveAfterRepaint); // the save is the repaint's last step (ws/state.js)
   answerViews();
   project = { id: store.get("project") || null, created_at: null, restoring: false, earlier: [] };
   // ?open=<project>: the Map tab of a report or briefing (js/runnav.js) asks for its run's project back, at once. The
