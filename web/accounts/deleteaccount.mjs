@@ -18,9 +18,9 @@
 //             made before links were noted carry the key's name in R2's metadata, and are found by listing mcp/ (only
 //             names unique among keys). Web links made before 18 Dec, or signed out, can't be told apart: they expire
 //             90 days after they were made.
-//   keys      each key's old desk in R2 (mcp/desk/<hash>.json) and its desk_copies row; the key row becomes a revoked
-//             marker holding only its hash (no account, no name), because mcp/keys.json still answers for a key D1
-//             doesn't know (one release), and a deleted row would let a file key work again.
+//   keys      each key's old desk in R2 (mcp/desk/<hash>.json) and its desk_copies row, then the key row itself
+//             (21 Dec: it used to stay as a revoked marker holding only the hash, so that mcp/keys.json couldn't
+//             bring the key back; the file is retired, and a key D1 doesn't hold is refused).
 //   sign-in   sessions, sign-in tokens for its email, then the users row (the email can sign up again, as a new account).
 //   logs      forgetAccountLogs (web/accounts/logs.mjs) through tobler-api's Accounts entrypoint. The release's log store
 //             has no forget() until the next release: until then the deletion waits ('waiting'), keeping only its
@@ -121,7 +121,7 @@ export async function runDeletion({ db, places: placesBucket, runs: runsBucket, 
       await note({ key_labels: "[]" });
     }
 
-    // Keys: the old desk, the copy's record, then the row as a revoked marker (hash only).
+    // Keys: the old desk, the copy's record, then the row.
     const keys = await db.all("SELECT hash FROM keys WHERE user_id = ?", userId);
     for (const { hash } of keys) {
       spend();
@@ -132,7 +132,7 @@ export async function runDeletion({ db, places: placesBucket, runs: runsBucket, 
     await db.run("DELETE FROM desk_copies WHERE user_id = ?", userId);
     await db.run("DELETE FROM projects WHERE user_id = ?", userId);
     await db.run("DELETE FROM working_sets WHERE user_id = ?", userId);
-    await db.run("UPDATE keys SET user_id = NULL, label = NULL, revoked_at = COALESCE(revoked_at, ?) WHERE user_id = ?", iso(now), userId);
+    await db.run("DELETE FROM keys WHERE user_id = ?", userId);
 
     // Sign-in: sessions, the email's sign-in tokens, then the account itself.
     await db.run("DELETE FROM sessions WHERE user_id = ?", userId);

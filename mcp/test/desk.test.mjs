@@ -7,7 +7,7 @@ import { screenText, planText, briefingText } from "../replies.mjs";
 
 const TOOLS = JSON.parse(readFileSync("mcp/tools.json", "utf8")).tools;
 
-// Keys: header, x-api-key or address; only a listed hash (not revoked) or the deploy check's derived key.
+// Keys: header, x-api-key or address. Keys live in D1 (test/keysd1.test.mjs); here, only the checks' derived keys.
 const req = (path, headers = {}) => new Request(`https://mcp.example${path}`, { method: "POST", headers });
 assert.deepEqual(keyFrom(req("/mcp", { authorization: "Bearer abc" })), { key: "abc", path: "/mcp" });
 assert.deepEqual(keyFrom(req("/mcp", { "x-api-key": "abc" })), { key: "abc", path: "/mcp" });
@@ -16,15 +16,13 @@ assert.equal(keyFrom(req("/mcp")), null);
 assert.equal(keyFrom(req("/k/short/mcp")), null, "a key in the address must be a real key's length");
 assert.equal(keyFrom(req("/other", { authorization: "Bearer abc" })), null);
 const KEY = "tk_test_0123456789abcdefghijklmnop";
-const keys = [{ id: "rob", sha256: await sha256hex(KEY), screens_per_day: 2 }, { id: "gone", sha256: await sha256hex("old-key-0123456789abcdef"), revoked: true }];
-assert.equal((await whichKey(KEY, { keys })).id, "rob");
-assert.equal(await whichKey("old-key-0123456789abcdef", { keys }), null, "a revoked key is refused");
-assert.equal(await whichKey("nope", { keys }), null);
-assert.equal(await whichKey("", { keys }), null);
+assert.equal(await whichKey(KEY), null, "with no D1, a key nobody derived is refused");
+assert.equal(await whichKey("nope"), null);
+assert.equal(await whichKey(""), null);
 const check = await sha256hex("tobler-mcp-check:s3cret");
-assert.equal((await whichKey(check, { keys, checkSecret: "s3cret" })).id, "deploy-check");
-assert.equal(await whichKey(check, { keys, checkSecret: "" }), null, "no secret, no deploy-check key");
-{ const g = await whichKey(await sha256hex("tobler-mcp-grounding:s3cret"), { keys, checkSecret: "s3cret" });
+assert.equal((await whichKey(check, { checkSecret: "s3cret" })).id, "deploy-check");
+assert.equal(await whichKey(check, { checkSecret: "" }), null, "no secret, no deploy-check key");
+{ const g = await whichKey(await sha256hex("tobler-mcp-grounding:s3cret"), { checkSecret: "s3cret" });
   assert.equal(g.id, "grounding-check"); assert.equal(g.screens_per_day, 20);
   assert.equal(feedbackEntry({ expected: "x", happened: "y" }, g).entry.page, "deploy-check", "the grounding check's feedback is skipped by the digest"); }
 

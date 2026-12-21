@@ -222,8 +222,8 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
      `web/accounts/deleteaccount.mjs`). A job that picks up where it stopped (D1 `account_deletions`, no email; the
      preview's daily cron finishes it): every R2 object under each owned place (deleted places' tombstones too), tuples and rows;
      links in D1 `share_links` (noted by `/runs` signed in and by MCP for keys on an account; older MCP links found by
-     the key's name in R2's metadata; older web links can't be traced and expire in 90 days); keys become revoked
-     markers holding only the hash (so `mcp/keys.json` can't revive one); sessions, sign-in tokens, the `users` row.
+     the key's name in R2's metadata; older web links can't be traced and expire in 90 days); key rows are deleted
+     (21 Dec; they were revoked markers while `mcp/keys.json` could still revive one); sessions, sign-in tokens, the `users` row.
      **Session logs wait for the next release** (the release's log store has no `forget()`): until then only the
      account's `log_days` rows and its deletion row (the random id) remain. The browser keeps what was never confirmed
      moved, unmarked, and `account-local` as an ordinary project unless the person ticks it away.

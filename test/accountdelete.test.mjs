@@ -102,7 +102,7 @@ function robLeft(f, ids) {
   for (const t of tables) for (const row of sql.prepare(`SELECT * FROM ${t}`).all()) {
     const text = JSON.stringify(row);
     if (marks.some((m) => text.includes(m))) hits.push(`${t}: ${text}`);
-    if (t === "keys" && (row.hash === KEY_ROB || row.hash === KEY_ROB2) && (row.user_id || row.label || !row.revoked_at)) hits.push(`keys (not a bare revoked marker): ${text}`);
+    if (t === "keys" && (row.hash === KEY_ROB || row.hash === KEY_ROB2)) hits.push(`keys (the row should be gone): ${text}`);
   }
   const r2 = [...f.places.m.keys()].filter((k) => ids.rob.some((id) => k.includes(id)))
     .concat([...f.runs.m.keys()].filter((k) => ["web/robweb", "mcp/robmcp", "mcp/robold", "mcp/img/robpic.png", "mcp/oldkey2", `mcp/desk/${KEY_ROB}.json`].includes(k)));
@@ -132,11 +132,10 @@ await test("deleting an account removes its places, bodies, runs, keys, sessions
   // Only the log_days rows and the deletion row, both just the random id, wait for the log store.
   assert.deepEqual(left.hits.map((h) => h.split(":")[0]).sort(), ["account_deletions", "log_days", "log_days"], left.hits.join("\n"));
   assert.ok(!left.hits.some((h) => h.includes("rob@example.com")), "no email anywhere");
-  // The keys are bare revoked markers: whichKey refuses them even though mcp/keys.json would know them.
-  const fileKeys = [{ id: "rob", sha256: await sha256hex("rob-key"), revoked: false }];
-  f.sql.prepare("UPDATE keys SET hash = ? WHERE hash = ?").run(fileKeys[0].sha256, KEY_ROB);
+  // The key rows are gone (21 Dec: no markers, mcp/keys.json is retired), and a key D1 doesn't hold is refused.
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS c FROM keys WHERE hash IN (?, ?)").get(KEY_ROB, KEY_ROB2).c, 0);
   const d1 = { all: async (q, ...p) => f.sql.prepare(q).all(...p) };
-  assert.equal(await whichKey("rob-key", { keys: fileKeys, db: d1 }), null, "the file can't bring a deleted account's key back");
+  assert.equal(await whichKey("rob-key", { db: d1 }), null, "a deleted account's key is refused");
   // Ana is untouched: her place, its screen, her links (including the one both noted), her key, session, token, logs.
   assert.deepEqual(await getPlace({ db: f.db, bucket: f.places }, `user:${ANA}`, ids.ana[0]), anaPlaceBefore);
   assert.ok([...f.places.m.keys()].some((k) => k.startsWith(`p/${ids.ana[0]}/runs/`)));

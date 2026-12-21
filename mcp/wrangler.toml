@@ -39,8 +39,8 @@ bucket_name = "tobler-runs"
 binding = "PLACES"
 bucket_name = "tobler-places"
 
-# Accounts (step 4, 17 Dec): MCP keys are read from D1's keys table first, then mcp/keys.json (for one release), and a
-# key's limits are its account's. The same database tobler-web-beta signs people in with; no new resource.
+# Accounts (step 4, 17 Dec): MCP keys are read from D1's keys table (mcp/keys.json retired 21 Dec), and a key's limits
+# are its account's. The same database tobler-web signs people in with; no new resource.
 [[d1_databases]]
 binding = "ACCOUNTS"
 database_name = "tobler-accounts"

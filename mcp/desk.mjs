@@ -137,40 +137,40 @@ export function keyFrom(request) {
   return x ? { key: x.trim(), path: "/mcp" } : null;
 }
 
-// Which key this is. Two places hold keys, read in this order (accounts step 4, 17 Dec; for one release):
-//   1. D1's `keys` table (web/accounts/schema.sql), through `db` ({ all(sql, ...p) → rows }): a key there acts as the
-//      account it's attached to, and its limits are the account's (users.screens_per_day, calls_per_day; Rob, 17 Dec
-//      ~15:29: limits per account). A key found there and revoked, or whose account is deleted, is refused, whatever the
-//      file says: revoking is a D1 update, with no deploy. A key there with no account keeps the default limits,
-//      counted for that key alone (an account of one, until it's attached).
-//   2. mcp/keys.json ({ id, sha256, screens_per_day, calls_per_day }), for keys not yet in D1, or when D1 can't be
-//      read. A key is stored only as its SHA-256 in both, so neither holds a key.
+// Which key this is. Keys live in D1's `keys` table (web/accounts/schema.sql), read through `db` ({ all(sql, ...p) →
+// rows }), stored only as their SHA-256 (mcp/keys.json, the fallback for one release, was retired 21 Dec, Rob's yes).
+// A key acts as the account it's attached to, and its limits are the account's (users.screens_per_day, calls_per_day;
+// Rob, 17 Dec ~15:29: limits per account). A key that's revoked, or whose account is deleted, is refused: revoking is
+// a D1 update, with no deploy. A key with no account keeps the default limits, counted for that key alone.
 // The deploy and grounding checks' keys are worked out from a secret the Worker already has, as tobler-api's
 // log-reading key is, so no new secret is needed. Returns { id, hash, account, from, screens_per_day, calls_per_day }
-// or null. `account` is the user id (u_…) or null; `from` is "d1", "file" or "secret".
+// or null. `account` is the user id (u_…) or null; `from` is "d1" or "secret".
+// If D1 can't be read, a key that isn't one of Tobler's own check keys can't be told from an unknown one, so this
+// throws KeysUnreadable and the Worker answers 503 ("try again"), never 401: a host that's told a key doesn't work
+// may drop the connection for good.
 export const DEFAULT_LIMITS = { screens_per_day: 10, calls_per_day: 500 };
-export async function whichKey(key, { keys = [], checkSecret = "", db = null, onDbError = null } = {}) {
+export class KeysUnreadable extends Error {}
+export async function whichKey(key, { checkSecret = "", db = null } = {}) {
   if (!key) return null;
   const h = await sha256hex(key);
+  let unread = null;
   if (db) {
-    let row = null, read = false;
+    let row = null;
     try {
       [row] = await db.all(`SELECT k.label, k.user_id, k.revoked_at, u.screens_per_day, u.calls_per_day, u.deleted_at
         FROM keys k LEFT JOIN users u ON u.id = k.user_id WHERE k.hash = ?`, h);
-      read = true;
-    } catch (e) { if (onDbError) onDbError(e); }
-    if (read && row) {
+    } catch (e) { unread = e; }
+    if (row) {
       if (row.revoked_at || row.deleted_at) return null;
       if (row.user_id && row.screens_per_day == null) return null; // attached to an account that isn't there
       const limits = row.user_id ? { screens_per_day: row.screens_per_day, calls_per_day: row.calls_per_day } : DEFAULT_LIMITS;
       return { id: row.label || `key-${h.slice(0, 8)}`, hash: h, account: row.user_id || null, from: "d1", ...limits };
     }
   }
-  const k = keys.find((x) => x.sha256 === h && !x.revoked);
-  if (k) return { id: k.id, hash: h, account: null, from: "file", screens_per_day: k.screens_per_day ?? 10, calls_per_day: k.calls_per_day ?? 500 };
   if (checkSecret && key === await sha256hex(`tobler-mcp-check:${checkSecret}`)) return { id: "deploy-check", hash: h, account: null, from: "secret", screens_per_day: 3, calls_per_day: 400 }; // 5 Dec: ten deploys in a day used 100
   // The grounding check (scripts/grounding-check.mjs, 5 Dec): 8 sites x 2 variants = 16 screens a run.
   if (checkSecret && key === await sha256hex(`tobler-mcp-grounding:${checkSecret}`)) return { id: "grounding-check", hash: h, account: null, from: "secret", screens_per_day: 20, calls_per_day: 600 };
+  if (unread) throw new KeysUnreadable(unread.message);
   return null;
 }
 

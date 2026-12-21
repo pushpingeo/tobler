@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 
--- MCP keys, stored as their SHA-256 (as mcp/keys.json does today). A key acts as the user it belongs to, and counts
+-- MCP keys, stored as their SHA-256. A key acts as the user it belongs to, and counts
 -- against that user's limits: a key holds only whose it is and whether it's revoked (Rob, 17 Dec: limits per account).
 CREATE TABLE IF NOT EXISTS keys (
   hash            TEXT PRIMARY KEY,

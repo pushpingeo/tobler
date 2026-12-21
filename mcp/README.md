@@ -77,13 +77,13 @@ behind it. Decisions entries: 5 Dec ~21:45 (spike), 6 Dec (real build).
 
 - A key goes in `Authorization: Bearer <key>` or `x-api-key`, or in the address: `/k/<key>/mcp` for hosts that can't
   send a header (claude.ai's request headers are in beta).
-- Keys are stored only as SHA-256. **Since 17 Dec (accounts step 4) D1's `keys` table is read first**, then
-  `keys.json` (for one release; `whichKey` in `desk.mjs`). A key in D1 acts as its account and counts against the
+- Keys are stored only as SHA-256, in D1's `keys` table (`whichKey` in `desk.mjs`; since 17 Dec, accounts step 4.
+  `keys.json`, the fallback for one release, was retired 21 Dec). A key acts as its account and counts against the
   account's daily allowance (`users.screens_per_day`, `calls_per_day`), so two keys on one account share one count
-  (the day's `Ledger`, `bump`). Make one: `node mcp/new-key.mjs <id> --d1` prints the key once and its hash; add the hash
+  (the day's `Ledger`, `bump`). Make one: `node mcp/new-key.mjs <label>` prints the key once and its hash; add the hash
   with `accounts-setup.yml` part `key-add` (label, key_hash, owner_user). Turn one off with part `key-revoke`: at once,
-  no deploy. The file's keys were copied in by part `keys-import`; the old way (`node mcp/new-key.mjs <id>`, push,
-  `"revoked": true`) still works for a key not in D1 until the file is retired. If D1 can't be read, the file answers.
+  no deploy. A key D1 doesn't hold is refused. If D1 can't be read, the Worker answers 503 ("try again"), never 401,
+  and only Tobler's own check keys still work.
 - Per key per day: `screens_per_day` (10) and `calls_per_day` (500). Across all keys per day: `SPEND_CAP_USD` (6, about
   £5) and `SCREENS_CAP` (80; 60 until 6 Dec), in `wrangler.toml`. A refused or failed screen isn't counted.
 - The deploy check's key is `sha256("tobler-mcp-check:" + ATLAS_MCP_KEY)`, so it needs no secret of its own; 3 screens a day.

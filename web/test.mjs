@@ -8,7 +8,7 @@ import { served } from "./build.mjs";
 
 // What's served.
 const s = served(["index.html", "js/core.js", "eval/replay/R1/expected.json", "scripts/x.mjs", "test/a.mjs", "worker/worker.js",
-  "web/worker.js", "mcp/worker.js", "mcp/keys.json", "docs/decisions.md", ".github/workflows/a.yml", ".nojekyll", "CLAUDE.md", "README.md", "package.json",
+  "web/worker.js", "mcp/worker.js", "mcp/tools.json", "docs/decisions.md", ".github/workflows/a.yml", ".nojekyll", "CLAUDE.md", "README.md", "package.json",
   "package-lock.json", "_headers", "data/eval_set.csv", "data/ref/towns/x.json", "oauth.html", "robots.txt", "skills/a/SKILL.md",
   "skills/ntr-screening/SKILL.md", "skills/place-finding/operations.md", "skills/developable-area/SKILL.md", "skills/video-briefing/SKILL.md", "skills/cartography/SKILL.md"]);
 // Skills the model reads are never served (B3); the ones code runs in the page are.

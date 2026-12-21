@@ -18,13 +18,12 @@
 // Runs are stored in the tobler-runs bucket under mcp/<id> (the same share code tobler-web stores under web/<id>), so
 // asktobler.com/report?run=<id> opens them. Rules and replies: mcp/desk.mjs, mcp/replies.mjs.
 import { DurableObject } from "cloudflare:workers";
-import { rpc, keyFrom, whichKey, allowanceOf, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
+import { rpc, keyFrom, whichKey, KeysUnreadable, allowanceOf, loggedDeskCall, SERVER, INSTRUCTIONS, MAP_INSTRUCTIONS } from "./desk.mjs";
 import { checkCode, runIdOf } from "../js/storedruns.js";
 import { accountDesk } from "./accountdesk.mjs";
 import { fromD1 } from "../web/accounts/auth.mjs";
 import { isTombstone } from "../web/accounts/erase.mjs";
 import TOOLS from "./tools.json";
-import KEYS from "./keys.json";
 // The map view (MCP Apps): its page, MapLibre and the view's libraries (the MCP Apps SDK and Terra Draw), as text
 // (wrangler.toml's rules), put together once.
 import { uiOffered, mapAllowed, uiFromCapabilities, uiFromSession, sessionIdFor, mapHtml, mapUri, appSet } from "./apps.mjs";
@@ -36,14 +35,15 @@ let MAP_HTML = null, APPS = null;
 const mapPage = () => (MAP_HTML ||= mapHtml(MAP_VIEW, { js: MAPLIBRE_JS, css: MAPLIBRE_CSS, viewJs: VIEW_JS }));
 const apps = async () => (APPS ||= appSet(await mapUri(mapPage())));
 
-// Accounts (step 4, 17 Dec): keys are read from D1 first, then mcp/keys.json (for one release). ACCOUNTS is the D1
-// database tobler-web-beta signs people in with; without it (a local check) only the file is read.
+// Keys are read from D1 (accounts step 4, 17 Dec; mcp/keys.json retired 21 Dec). ACCOUNTS is the D1 database
+// tobler-web signs people in with; without it (a local check) only Tobler's own check keys work.
 const d1 = (env) => env.ACCOUNTS ? {
   all: async (sql, ...p) => (await env.ACCOUNTS.prepare(sql).bind(...p).all()).results || [],
   run: async (sql, ...p) => (await env.ACCOUNTS.prepare(sql).bind(...p).run()).meta?.changes ?? 0,
 } : null;
-const findKey = (env, k) => whichKey(k, { keys: KEYS.keys, checkSecret: env.ATLAS_MCP_KEY || "", db: d1(env),
-  onDbError: (e) => console.log(`keys: D1 not read, the file instead: ${e.message}`) });
+const findKey = (env, k) => whichKey(k, { checkSecret: env.ATLAS_MCP_KEY || "", db: d1(env) });
+// D1 couldn't be read, so nobody can say whether the key is good: "try again", never "this key doesn't work".
+const keysDown = (e) => { console.log(`keys: D1 not read: ${e.message}`); return json({ error: "Tobler can't check keys just now. Try again in a minute." }, 503, { "retry-after": "30" }); };
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 const day = () => new Date().toISOString().slice(0, 10);
@@ -63,7 +63,8 @@ export default {
     // against the old ones (9 Dec) or time out on a cold start (228 s) before its first tool call.
     if (request.method === "GET" && url.pathname === "/engine") {
       const bearer = (request.headers.get("authorization") || "").match(/^Bearer\s+(\S+)$/i)?.[1];
-      const key = await findKey(env, bearer);
+      let key;
+      try { key = await findKey(env, bearer); } catch (e) { if (e instanceof KeysUnreadable) return keysDown(e); throw e; }
       if (!["deploy-check", "grounding-check"].includes(key?.id)) return json({ error: "not found" }, 404);
       const worker = env.CF_VERSION_METADATA?.id || "";
       try {
@@ -73,9 +74,10 @@ export default {
     }
     const k = keyFrom(request);
     if (!k && url.pathname !== "/mcp" && !url.pathname.startsWith("/k/")) return json({ error: "not found" }, 404);
-    const key = await findKey(env, k?.key);
-    // A key that's unknown, turned off, or whose account was deleted (accounts step 7) is refused the same way: D1 keeps a
-    // deleted account's keys only as revoked markers, so the file fallback can't bring one back.
+    let key;
+    try { key = await findKey(env, k?.key); } catch (e) { if (e instanceof KeysUnreadable) return keysDown(e); throw e; }
+    // A key that's unknown, turned off, or whose account was deleted (accounts step 7; its key rows go with it) is
+    // refused the same way.
     if (!key) return json({ error: k?.key ? "This Tobler key doesn't work: it isn't known, has been turned off, or its account was deleted. Ask Rob for a new one." : "A Tobler key is needed. Ask Rob for one." }, 401, { "www-authenticate": "Bearer" });
     if (request.method === "GET") return new Response("Server-sent events are not used by this server.", { status: 405 });
     if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
