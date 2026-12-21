@@ -2,7 +2,6 @@
 // area's budget, the reach, re-run and share.
 import { runKey, runKeyOf } from "../runkey.js";
 import { markStates, setMarked } from "../statebadge.js";
-import { paintTabs } from "./tabs.js";
 import * as turf from "../vendor/turf.js";
 import { signedIn } from "./account.js";
 import { runReply, runShown } from "../runreply.js";
@@ -31,7 +30,7 @@ import { copyRunLink } from "../copylink.js";
 import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
-import { W, $, places, runs, onRepaint } from "./state.js";
+import { W, $, places, runs, onRepaint, changed } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { saveSoon, fillLayers, projectOf } from "./projects.js";
@@ -80,9 +79,7 @@ function treeModel() {
 }
 // One formatter for every run's time (making one per call cost about 10 ms a run on a slowed phone).
 const HHMM = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-// Many runs arriving at once (an account's open holds 20) ask for one repaint, not one each.
-let treeSoon = false;
-function paintTreeSoon() { if (treeSoon) return; treeSoon = true; queueMicrotask(() => { treeSoon = false; paintTree(); }); }
+// Many runs arriving at once (an account's open holds 20) ask for one repaint, not one each: changed() in ws/state.js.
 export function paintTree() {
   const slot = $("sitetree");
   if (!slot) return;
@@ -128,7 +125,6 @@ export function showAnalysis(key) {
   if (!e.card) { openHeld(e); return true; }
   showRunOnMap(e.record);
   e.card.scrollIntoView({ block: "start", behavior: "smooth" });
-  paintTree();
   return true;
 }
 export { newSite };
@@ -161,7 +157,7 @@ export function holdRun(record) {
   const r = record.tobler_run;
   const siteF = record.features.find((f) => f.properties.role === "site");
   runs.set(runKey(record), { record, card: null, held: true, km: r.assessed_within_km, area: isArea(siteF) });
-  paintTreeSoon();
+  changed("runs");
 }
 // A held screen made full by something else (a re-run of its place): the session gets it; its card waits to be picked.
 export function upgradeHeld(entry, full) {
@@ -212,7 +208,7 @@ export function showRun(record, { interim = false } = {}) {
   const siteF = record.features.find((f) => f.properties.role === "site");
   const entry = { record, card, km: r.assessed_within_km, area: isArea(siteF) };
   // An early card isn't a run yet: it joins the project's runs when the finished one replaces it.
-  if (!interim) { runs.set(key, entry); paintTreeSoon(); }
+  if (!interim) runs.set(key, entry);
   card.dataset.run = r.id; // the number people read; data-key is the page's (js/runkey.js)
   card.dataset.key = key;
   paintAdded(entry);
@@ -304,6 +300,7 @@ export function showRun(record, { interim = false } = {}) {
       sessionLog.push(done);
       sharer.share(done);
       paintRun(entry);
+      changed("runs"); // its record changed: the tabs show its report and data
       if (W.shownRun === runKey(record)) showRunOnMap(record, { fit: false });
     } catch (err) {
       btn.textContent = was;
@@ -330,6 +327,7 @@ export function showRun(record, { interim = false } = {}) {
   if (interim) card.querySelector(".checks > summary")?.addEventListener("click", () => { card.querySelector(".checks").dataset.touched = "1"; });
   if (early) { const was = early.querySelector(".checks"); if (was?.dataset.touched) { card.querySelector(".checks").dataset.painted = "1"; queueMicrotask(() => { card.querySelector(".checks").open = was.open; }); } }
   paintRun(entry);
+  changed("runs"); // a run joined the page (or its early card did): the tabs and the site header follow
   if (early?.isConnected) early.replaceWith(card);
   else if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply);
   else $("conversation").append(card);
@@ -379,7 +377,7 @@ export function checkRuns() {
     }
     prepShare(entry);
   }
-  if (moved) { paintTree(); paintTabs(); }
+  if (moved) changed("runs"); // an analysis went out of date, or came back: the tabs' strip and the site header say so
 }
 export function runSummaryLines() {
   const list = [...runs.values()];
@@ -661,7 +659,8 @@ export function paintRun(entry) {
   }
   card.querySelector('input[type="range"]').value = String(entry.km);
   paintReach(entry);
-  paintTabs(); // the tabs show this run's report and data; a re-assessment or a units switch redraws them
+  // The tabs show this run's report and data. Whoever changed the run asks for the repaint (showRun and a
+  // re-assessment here, a units switch in ws/map.js applyUnits); this paints the card and nothing else.
 }
 
 // The area budget (the developable area, 25 Nov): gross, each deduction with its hectares and share, the net, the soft
