@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~18:50): old gate runs out of the private repo's tree (H29); the state step agreed (H30)
+
+- **H29.** `tobler-skills` `eval/replay/runs` held 140 folders, 978 MB, in every chat's clone. Rob's yes to the list
+  (card, ~17:55): keep the last three UK runs and `latest.json`; archive the other 137. **Judgement call, then
+  Rob's:** the plan said a release asset, but a chat is refused when it tries to make a release, so the choice went
+  back to Rob (card, ~18:30) and he chose a branch: `gate-runs-archive`, one 36 MB file, sharing no history with main.
+  It's never merged and, like every branch, never deleted. `runs/ARCHIVED.md` on main lists each run and says how to
+  get one back.
+- **Checked:** the archive against the tree file for file before the delete (1,607 files, no differences), its
+  checksum after the push, the private repo's tests, and a fresh clone (60 MB, from 990 MB). No code, test or
+  workflow named an archived folder. A delete from the tree, not from history.
+- **H30.** Rob's yes (card, ~18:30) to the architect's first step, in its own chat, before ad-hoc questions.
+
 ## 21 Dec 2026 (~18:00): gate inputs are the person's words (H26); the page's state reviewed (H30)
 
 - **Why (H26).** The country gates' inputs were drafted by an agent, which chose `other` for five of seven sites,
