@@ -10,7 +10,7 @@ import { pageRelease, releaseWords } from "../release.js";
 import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
-import { W, $, asset, store, ref, places } from "./state.js";
+import { W, $, asset, store, ref, places, changed } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
 import { placeByName, placeNamed, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
@@ -56,7 +56,7 @@ export async function loadIndustry(stored) {
   const chip = document.querySelector(".chip[data-screen]");
   if (chip && W.profile.wording?.screen_chip) chip.textContent = W.profile.wording.screen_chip;
   paintExamples();
-  paintChips();
+  changed("profile"); // the chips offer the profile's skills
   return W.profile;
 }
 
