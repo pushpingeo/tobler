@@ -36,4 +36,14 @@ assert.match(web, /\[\[env\.beta\.r2_buckets\]\]\nbinding = "RUNS"\nbucket_name 
 assert.equal(table(api, "version_metadata").binding, "VERSION");
 assert.equal(table(api, "env.beta.version_metadata").binding, "VERSION");
 assert.match(web, /^preview_urls = true$/m);
+// Accounts on both sites (v3, 21 Dec): one database and one places bucket, and each site's pages hand logs to their own
+// API (the release never to the preview's).
+const top = web.slice(0, web.indexOf("\n[env.beta]\n")), prev = web.slice(web.indexOf("\n[env.beta]\n"));
+const dbId = (t) => (t.match(/binding = "ACCOUNTS"\ndatabase_name = "tobler-accounts"\ndatabase_id = "([0-9a-f-]+)"/) || [])[1];
+assert.ok(dbId(top) && dbId(top) === dbId(prev), "the release and the preview bind the same accounts database");
+assert.match(top, /binding = "PLACES"\nbucket_name = "tobler-places"/);
+assert.match(top, /binding = "API"\nservice = "tobler-api"\nentrypoint = "Accounts"/);
+assert.match(prev, /binding = "API"\nservice = "tobler-api-beta"\nentrypoint = "Accounts"/);
+const cron = (t) => (t.match(/crons = \["([^"]+)"\]/) || [])[1];
+assert.ok(cron(top) && cron(prev) && cron(top) !== cron(prev), "the two daily runs on one database don't start together");
 console.log("wrangler environment tests pass");

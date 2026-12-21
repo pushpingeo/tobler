@@ -43,6 +43,43 @@ namespace_id = "5001"
   limit = 20
   period = 60
 
+# Accounts on asktobler.com (v3; Rob's yes, 21 Dec ~08:30: the same accounts as the preview). One database, one places
+# bucket and one mailer for both sites, as tobler-mcp already shares them, so an account made on either is the same
+# account. Each binding is explained where the preview declares it, below. Undoing it: remove these blocks and release;
+# /auth/me then says accounts aren't available and the page hides sign-in. Nothing here makes a database, bucket or
+# secret: all exist already.
+[[d1_databases]]
+binding = "ACCOUNTS"
+database_name = "tobler-accounts"
+database_id = "f2e6bdcb-34b6-40a5-8ae3-bb2064e32c2d"
+
+[[send_email]]
+name = "MAILER"
+allowed_sender_addresses = ["sign-in@asktobler.com"]
+
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "5004"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+# The release's API, by its Accounts entrypoint (never the preview's).
+[[services]]
+binding = "API"
+service = "tobler-api"
+entrypoint = "Accounts"
+
+[[r2_buckets]]
+binding = "PLACES"
+bucket_name = "tobler-places"
+
+# Once a day, 04:11 UTC: half an hour after the preview's run of the same job on the same database, so the two never
+# work one deletion at once (the job picks up where it stopped either way).
+[triggers]
+crons = ["11 4 * * *"]
+
 # The preview (H6 step 2, 14 Dec; Rob's go 20:24): `wrangler deploy --env beta` makes tobler-web-beta on
 # beta.asktobler.com, a Custom Domain (Cloudflare makes its DNS record and certificate). Every push to main deploys it.
 # Until release.yml (step 4) the top level (asktobler.com) still deploys on every push too; then only from tags.
@@ -67,8 +104,9 @@ namespace_id = "5002"
   limit = 20
   period = 60
 
-# Accounts (step 3, 17 Dec; Rob's yeses at ~15:29, loose-ends R33): sign-in on the preview only. The release has no
-# ACCOUNTS binding, so /auth/me there says accounts aren't available and the page hides sign-in (web/accounts/auth.mjs).
+# Accounts (step 3, 17 Dec; Rob's yeses at ~15:29, loose-ends R33): sign-in, on the preview first and on asktobler.com
+# from v3 (above). Without an ACCOUNTS binding /auth/me says accounts aren't available and the page hides sign-in
+# (web/accounts/auth.mjs).
 # The database was made by .github/workflows/accounts-setup.yml (part d1), in western Europe.
 [[env.beta.d1_databases]]
 binding = "ACCOUNTS"
