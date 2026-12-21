@@ -5,11 +5,11 @@ import { mergeProject, projectSites } from "../projectmerge.js";
 import { startingSet } from "../workingset.js";
 import { capFor, capWords } from "../browsercap.js";
 import { mergeLayers } from "../placelayers.js";
-import { W, $, store, places, counts, runs } from "./state.js";
+import { W, $, store, places, counts, runs, changed } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
 import { host } from "./host.js";
-import { paintTree, showRun, checkRuns, holdRun, openHeld } from "./runcard.js";
+import { showRun, checkRuns, holdRun, openHeld } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
@@ -265,7 +265,7 @@ export async function restoreProject() {
       if (open.has(String(pid)) || (rec.id === project.id && !own.has(String(pid)))) { runsOf.push(r); if (!homes.has(pid)) homes.set(pid, rec.id); }
     }
   }
-  if (!ids.length && !runsOf.length) { startSet([]); paintTree(); return; }
+  if (!ids.length && !runsOf.length) { startSet([]); changed("set"); return; }
   runsOf.sort((x, y) => String(x.tobler_run.finished_at || "").localeCompare(String(y.tobler_run.finished_at || "")));
   const countsOf = {};
   for (const rec of records) for (const [k, v] of Object.entries(rec.counts || {})) countsOf[k] = Math.max(countsOf[k] || 0, v);
@@ -275,7 +275,7 @@ export async function restoreProject() {
   // empty, with one line offering the working set back.
   if (project.openNow) { applyRestore(saved, { homes, order: ids }); return; }
   offerResume(saved);
-  paintTree();
+  changed("load"); // the load has decided: the header shows if a site was drawn meanwhile (and that work is saved)
 }
 // Signed in: the account's working set (19 Dec): GET /places (the library) and GET /working-set, then only those
 // places (GET /places?open=1&ids=…), the newest screen of each full. Work kept in the browser from before signing in
@@ -292,13 +292,13 @@ async function restoreFromAccount() {
     saved = await restoreAccount({ full: project.openPlace || null, ids });
     saved.order = ids;
   }
-  catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); paintTree(); return; }
+  catch (e) { note(`Your account's places didn't load: ${e.message}. Reload to try again; places made now are saved to your account.`); changed("load"); return; }
   if (saved.places.length || saved.runs.length) {
     const more = saved.total > saved.shown ? `; ${saved.total - saved.shown} more ${saved.total - saved.shown === 1 ? "is" : "are"} saved there, and the site list opens ${saved.total - saved.shown === 1 ? "it" : "them"}` : "";
     applyRestore(saved, { where: `from your account${more}`, order: saved.order });
     baselineRestored();
     if (fillLayers([...runs.values()].map((e) => e.record))) saveSoon();
-  } else { startSet([]); paintTree(); }
+  } else { startSet([]); changed("set"); }
   // The browser's copies of what was moved in leave once the account is read back (step 7), before the offer counts
   // what's still here.
   project.cleaned = cleanMovedCopies().catch(() => null).finally(() => offerMove());
@@ -331,7 +331,7 @@ function startFresh() {
   project.id = null; project.created_at = null;
   store.set("project", null);
   startSet([]);
-  paintTree();
+  changed("set");
 }
 // adding (the working set's Open): one site joins the page as it is, without the "picked up" note or moving the view
 // for anything else. homes (signed out): which browser project each site and screen belongs to. order: the working
@@ -416,7 +416,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     const onPage = [...places.keys()].map(String);
     startSet([...(order || []).map(String).filter((id) => onPage.includes(id)), ...onPage.reverse().filter((id) => !(order || []).map(String).includes(id))]);
   }
-  paintTree();
+  changed("places");
   return true;
 }
 // A place on the map: its newest screen, or the place itself. False when the page doesn't hold it.
