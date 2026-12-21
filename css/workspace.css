@@ -231,15 +231,12 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape .answers[hidden] { display: none; }
 .shape .answers:not([hidden]) + .place-tools { margin-top: 8px; }
 .shape .actions .question { margin: 0; font-size: 13.5px; font-weight: 600; flex-basis: 100%; }
-.shape .actions .answer-hint { margin: -2px 0 2px; font-size: 12.5px; color: var(--ink-2); flex-basis: 100%; }
-.shape .actions .answer-hint:empty { display: none; }
 .shape .actions button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 11px; font-size: 13.5px; cursor: pointer; }
 .shape .actions button:hover { border-color: var(--ink-2); }
 .shape .actions .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 .shape .actions [data-op="adjust"].on { background: var(--pole-wash); border-color: var(--pole); }
 .shape .actions .icon { width: 32px; height: 32px; padding: 7px; border-color: transparent; background: none; color: var(--ink-2); }
 .shape .actions .icon:hover { color: var(--ink); border-color: var(--rule); }
-.shape .actions .card-delete { margin-left: auto; }
 .shape .actions .icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .shape .adjust { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--paper); }
 .shape .adjust-help { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }

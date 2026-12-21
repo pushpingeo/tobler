@@ -42,7 +42,7 @@ const send = async (page, words) => {
   await page.waitForTimeout(500);
 };
 const zoomButton = async (page, name) => {
-  await page.evaluate((n) => { const c = [...document.querySelectorAll(".shape")].find((x) => x.querySelector(".name")?.textContent === n); c.querySelector('[data-op="zoom"]').click(); }, name);
+  await page.evaluate((n) => { const c = [...document.querySelectorAll(".shape")].find((x) => x.querySelector(".name")?.textContent === n); c.click(); /* a click on the card zooms (no zoom icon since 21 Dec) */ }, name);
   await page.waitForTimeout(300);
   await page.waitForFunction(() => !window.__ws.map.isMoving(), null, { timeout: 15000 }); // a flight across the world takes seconds
 };

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=8488a9cc">
+<link rel="stylesheet" href="css/workspace.css?v=00a28764">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -117,7 +117,7 @@
   "./js/rundiff.js": "./js/rundiff.js?v=880f3975",
   "./js/runkey.js": "./js/runkey.js?v=520f17aa",
   "./js/runnav.js": "./js/runnav.js?v=dc96b229",
-  "./js/runreply.js": "./js/runreply.js?v=e340384a",
+  "./js/runreply.js": "./js/runreply.js?v=9faa811f",
   "./js/runsource.js": "./js/runsource.js?v=61cb37e9",
   "./js/screenconfig.js": "./js/screenconfig.js?v=91ae6cca",
   "./js/seavalues.js": "./js/seavalues.js?v=732032e6",
@@ -156,7 +156,7 @@
   "./js/ws/account.js": "./js/ws/account.js?v=0bb48858",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=c98a7af2",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=1ea50254",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=0523f4f6",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=4354ec60",
   "./js/ws/chat.js": "./js/ws/chat.js?v=4d3161c1",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=0103ac08",
@@ -493,20 +493,17 @@
     <dl class="facts"></dl>
     <ol class="history"></ol>
     <!-- Two rows (Rob, 20 Dec, the card review): answers to the card's question on top, tools on the place below,
-         with delete at the far end, away from the main button. Moving, reshaping, rotating and resizing show after
+         with delete beside Edit shape, away from the main button. No zoom icon: a click on the card zooms (Rob, 21 Dec). Moving, reshaping, rotating and resizing show after
          Edit shape. -->
     <div class="actions">
       <div class="answers" hidden>
         <p class="question">Is this the right place?</p>
-        <p class="answer-hint"></p>
         <button type="button" data-op="accept" class="primary">Yes, screen it</button>
         <button type="button" data-op="asset" hidden>Change what's planned</button>
-        <button type="button" data-op="revise">Wrong place, look again</button>
+        <button type="button" data-op="revise">No, try again</button>
       </div>
       <div class="place-tools">
         <button type="button" data-op="adjust" aria-expanded="false">Edit shape</button>
-        <button type="button" class="icon zoom" data-op="zoom" title="Zoom to this shape" aria-label="Zoom to this shape">
-          <svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
         <button type="button" class="icon card-delete" data-op="delete" title="Delete this shape" aria-label="Delete this shape">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
       </div>

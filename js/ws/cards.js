@@ -44,10 +44,10 @@ export function makeCard(p) {
   paintOrigin(p, card);
   paintStatus(p, card);
 
-  // The zoom button reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
+  // A click on the card reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
   // and the session log keeps it, rather than looking as if it worked.
-  // A click on the card body zooms too (Rob, 20 Dec, the card review: as in Felt and Google Maps, choosing a place's
-  // card takes the map there), so both report the same way.
+  // A click on the card body zooms (Rob, 20 Dec, the card review: as in Felt and Google Maps, choosing a place's card
+  // takes the map there). No zoom icon since 21 Dec (Rob).
   const zoomAndSay = async (by) => {
     const did = await zoomTo(p);
     if (did && !did.reached) {
@@ -55,7 +55,6 @@ export function makeCard(p) {
       sessionLog.push({ at: new Date().toISOString(), user: `[${by}]`, events: [{ zoom_failed: { place: p.name, why: did.why, view: did.view } }], reply: "[the map didn't move]" });
     }
   };
-  card.querySelector('[data-op="zoom"]').addEventListener("click", () => zoomAndSay("zoom button"));
   card.querySelector(".adjust-help").textContent = p.kind === "Point" ? "Drag the point on the map to move it." : SELECTED_HINT;
   card.querySelector('[data-op="adjust"]').addEventListener("click", () => {
     if (W.adjustingId === p.id) endAdjust();
@@ -169,7 +168,6 @@ export function paintStatus(p, card = p.card) {
   // ask a second time.
   const asking = p.status === "proposed" && held?.held !== "plan";
   card.querySelector(".answers").hidden = !asking;
-  card.querySelector(".answer-hint").textContent = asking ? (p.kind === "Point" ? "Check the point on the map first." : "Check the outline on the map first.") : "";
   // Asked which part of a lake, a country, a town or a road: the button uses all of it, said as a rough look.
   const accept = card.querySelector('[data-op="accept"]');
   if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Yes, screen it";

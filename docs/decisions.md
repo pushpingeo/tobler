@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~05:15): the place card trimmed (Rob, on beta)
+
+- **No, try again** replaces "Wrong place, look again" (Rob; also back within the three-word rule). The hint line
+  under the question goes. The zoom icon goes from the place card: a click on the card zooms (20 Dec), and the icon sat
+  apart from the bin. The bin now sits beside Edit shape, still a row away from Yes, screen it. While a shape is being
+  edited a card click doesn't zoom; the shape is already on screen then.
+- **Tested:** `npm test` 141 of 142 (MCP engine skipped); browser checks panel (bin next to Edit shape; screenshots
+  desktop and phone), cards, mapmoves (now zooms by clicking the card), run-card, choice, ux. Not tested: a real phone.
+
 ## 20 Dec 2026 (~22:30): the place card in two rows; the run card loses its report and share buttons (Rob)
 
 - **Why:** Rob (~21:26): the place card's bin ran onto a line of its own, the zoom icon isn't obvious, and a lay person
