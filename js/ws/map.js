@@ -23,7 +23,7 @@ import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDele
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
 import { toggleFileFeature } from "./sitefile.js";
-import { paintTree, paintRun, showRun } from "./runcard.js";
+import { paintRun, showRun } from "./runcard.js";
 import { refreshCard } from "./cards.js";
 import { el, note, activity, summaryNow } from "./chat.js";
 import { setSheet } from "./sheet.js";
@@ -472,7 +472,9 @@ export function scheduleRefresh() {
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
     map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(nameAt).filter(Boolean)));
-    paintTree();
+    // A place was made, changed, renamed or removed: the site header follows, and the save (ws/state.js). Once per
+    // refresh, and a drag gets here only as it starts and when the pointer lifts (the return above), never per move.
+    changed("places");
   });
 }
 // Where a place's name goes: its own point, a line's middle, an area's inside (labelAt). Kept per geometry object, so
@@ -684,6 +686,9 @@ export function clearFindings() {
   stopBuild();
   setFocus(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
+  // The tabs are painted here by hand as well as by the repaint setShownRun asks for: a view left open with nothing
+  // to show closes with a note (ws/tabs.js), and its words are about this moment. Put away takes the site off the
+  // page straight after this, and a note written at the end of the task would name a different state.
   setShownRun(null); paintMask(); paintTabs();
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
@@ -967,7 +972,7 @@ export function chooseRun(record, opts = {}) {
   if (W.shownRun !== runKey(record)) return showRunOnMap(record, opts);
   const p = record.tobler_run.place_id != null ? places.get(record.tobler_run.place_id) : null;
   if (p && W.focusName !== p.name) focusPlace(p, { scroll: false });
-  else paintTabs();
+  else paintTabs(); // by hand: nothing in W has changed, and the reach slider calls this on every step
 }
 // keepFocus: put on the map without moving the site in focus (a run landing, a project restored, a layer brought in):
 // only a person choosing a screen moves it.
@@ -1082,6 +1087,7 @@ export function applyUnits(u) {
   scaleCtl.setUnit(U.UNIT_SETS[U.getUnits()].scale);
   places.forEach((p) => refreshCard(p));
   runs.forEach((e) => paintRun(e));
+  changed("units"); // the tabs and the site header show sizes too
   scheduleRefresh(); // sizes on the map are words in the units
   if (W.draw) paintLive(W.draw.getSnapshot());
   // Rings sit on the reader's ladder: a run's rings are worked out again; others keep their distances.
