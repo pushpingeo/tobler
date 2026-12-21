@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~15:00): after v3: keys in D1 only, `/atlas` narrowed to finding, issue #2 closed
+
+- **Rob's tests on asktobler.com (13:16):** a real sign-in, a site screened, a throwaway account deleted, and his MCP
+  key listing his account's sites. All worked. (The "Delete project" button that stayed off was a typo in the typed
+  name; the dialog was right.)
+- **`mcp/keys.json` retired, and the revoked markers with it (Rob's yes, 13:2x).** Before: a read-only count
+  (`accounts-setup.yml` part `keys-check`) found all 9 of the file's keys in D1, live, and no markers. `whichKey`
+  reads D1 and the checks' derived keys; deleting an account deletes its key rows; `keys-import` and the file mode of
+  `mcp/new-key.mjs` went with the file.
+- **Judgement call: when D1 can't be read, MCP answers 503 ("try again"), not 401.** The file used to answer then.
+  Without it nobody can tell a good key from an unknown one, and a host told "this key doesn't work" may drop the
+  connector. Tobler's own check keys still work (they come from a secret). The alternative was to refuse (401).
+- **`/atlas` on tobler-api passes on finding only** (`find_datasets`, `get_dataset`): the last of the three steps
+  (the Worker took both; the page stopped asking 16 Dec and is the release since v3; now the Worker drops
+  `fetch_features` and `vocabulary`). A page old enough to ask gets 409 "reload", and the call never reaches the atlas.
+  On the preview's API now; asktobler.com's at the next release. The deploy's live check asks `find_datasets` (it
+  asked `vocabulary`); the nightly contract's tool list follows the Worker's, so it no longer checks that the atlas
+  lists `fetch_features` (the shadow scripts still use it, straight from the atlas).
+- **Found on the way:** `help/geodesy.html` still said a layer is read through the catalogue when its publisher
+  fails. Not so since 16 Dec 22:27; corrected.
+- **Session logs.** `logs-check` (new, read-only, counts and dates only): Rob's throwaway deletion left no row, so its
+  logs' deletion ran against the release's store without an error. One deletion from 18 Dec still waits (last tried
+  21 Dec 03:41, before v3, "does not implement forget"); the 22 Dec daily runs should finish it. **Not shown:** that a
+  signed-in page's log entry reached the release's store (one account logged today, which MCP use also explains); the
+  Monday digest will show it.
+- **Issue #2 closed:** the scheduled nightly of 21 Dec (on the Chrome 159 fix) was green.
+- **Tested:** `npm test` 142 of 142 before the keys change and all but the docs watch after it (then the watch, and
+  the tests each later edit touched); `web/` and `worker/` tests (31); an MCP Worker dry-run build; `mcp-deploy`'s live
+  check; `list_places` with Rob's key after the deploy (26 sites); `worker-deploy`'s staged check; by `curl`, the
+  preview's API answers 409 for `fetch_features` and 200 for `find_datasets`, the release's 200 for both.
+  **Not tested:** the 503 path live (unit test only); a full `npm test` after the last edits; no browser check (no
+  page code changed).
+- **Approximations:** none that can change an answer.
+
 ## 21 Dec 2026 (~12:10): v3 is on asktobler.com
 
 - **Released on Rob's word (12:00, "release v3"),** from main at `bf14909` and tobler-skills at `62f9d25`, gate
