@@ -10,7 +10,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { atlasCall } from "./atlas-client.mjs";
 
-export const TOOLS = ["find_datasets", "get_dataset", "fetch_features", "vocabulary"];
+// The tools a page may call (tobler-api's ATLAS_TOOLS; test/atlas-contract.test.mjs keeps the two the same). Finding
+// only since 21 Dec (invariant 15). The shadow scripts still read with fetch_features, straight from the atlas, and
+// say so themselves if it goes.
+export const TOOLS = ["find_datasets", "get_dataset"];
 export const RECORD_FIELDS = ["title", "publisher", "licence", "endpoints"];
 
 // Every atlas_id in the checkout's catalogue, with the files that bind it.

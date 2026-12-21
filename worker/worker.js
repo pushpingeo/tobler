@@ -9,8 +9,9 @@
 //                      16:33): { skill: { name, version }, document: { name, pages: [{ page, text }] } }. The text is
 //                      sent on to Anthropic and nothing of it is stored or logged here; it counts as one analyst call.
 //                      Its own size limit (READ_MAX_BODY), since a document is bigger than a conversation.
-//   POST /atlas        Read-only calls to the AI Living World Atlas (find_datasets, get_dataset,
-//                      fetch_features, vocabulary), adding the atlas key, through the ATLAS service
+//   POST /atlas        Finding only, in the AI Living World Atlas (find_datasets, get_dataset; invariant 15: the
+//                      atlas finds, Tobler keeps. fetch_features and vocabulary went 21 Dec: a page old enough to
+//                      ask for one is told to reload), adding the atlas key, through the ATLAS service
 //                      binding (a Worker can't fetch another Worker on the account by workers.dev: 1042).
 //   POST /firms        NASA FIRMS active fire / thermal hotspot detections (VIIRS, MODIS) for a box, with the
 //                      FIRMS MAP_KEY added here. Returns GeoJSON. Open data under NASA's open data policy.
@@ -37,7 +38,11 @@ import { buildRequest, manifest, RequestError } from "./private/src/index.mjs";
 // Anthropic's limits in plain words, shared with the page and MCP (robustness pass, 9 Dec).
 import { modelLimit } from "../js/modellimit.js";
 
-const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset", "fetch_features", "vocabulary"]);
+// Finding only (invariant 15; narrowed 21 Dec, the last of three steps: the Worker took both, the page stopped asking
+// on 16 Dec and that page is the release since v3, now the Worker drops the old). Only a page from before v3, still
+// open in a tab, asks for a retired tool: it's told to reload, as a page from before B3 is on /v1/messages.
+const ATLAS_TOOLS = new Set(["find_datasets", "get_dataset"]);
+const ATLAS_RETIRED = new Set(["fetch_features", "vocabulary"]);
 const MAX_BODY = 120_000;
 // A session log entry may be one place's outline as made (invariant 7, 17 Dec), which can be larger than a turn.
 const LOG_MAX_BODY = 1_000_000;
@@ -391,6 +396,7 @@ async function handle(request, env) {
     }
 
     if (route === "/atlas") {
+      if (body?.method === "tools/call" && ATLAS_RETIRED.has(body?.params?.name)) return reply(409, { message: "Tobler was updated a moment ago. Reload the page to carry on." });
       if (body?.method !== "tools/call" || !ATLAS_TOOLS.has(body?.params?.name)) return reply(403, { message: "Not allowed" });
       const used = await visitor.hit("atlas", +env.ATLAS_PER_VISITOR_DAILY || 2000);
       if (!used.ok) return reply(429, { message: "You've reached today's limit for map searches." });

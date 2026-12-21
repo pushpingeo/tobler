@@ -242,13 +242,20 @@ try {
     assert.ok(got.includes(bundle.skills["place-finding"].body.slice(0, 200)));
   });
 
-  await t("Atlas: only read tools; key added; sent over the binding", async () => {
+  await t("Atlas: finding only; a retired tool is told to reload and never reaches the atlas; key added; sent over the binding", async () => {
     assert.equal((await post("/atlas", atlas("reload_everything"))).status, 403);
     assert.equal((await post("/atlas", { method: "tools/list" })).status, 403);
-    const r = await post("/atlas", atlas("vocabulary"), { ip: "5.5.5.5" });
+    const before = upstreamCalls.atlas.length;
+    for (const old of ["fetch_features", "vocabulary"]) {
+      const gone = await post("/atlas", atlas(old), { ip: "5.5.5.5" });
+      assert.equal(gone.status, 409, old);
+      assert.match((await gone.json()).message, /Reload the page/);
+    }
+    assert.equal(upstreamCalls.atlas.length, before, "a retired tool is never passed on");
+    const r = await post("/atlas", atlas("get_dataset"), { ip: "5.5.5.5" });
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("access-control-allow-origin"), ORIGIN);
-    assert.equal((await r.json()).result.structuredContent.echo, "vocabulary");
+    assert.equal((await r.json()).result.structuredContent.echo, "get_dataset");
     const sent = upstreamCalls.atlas.at(-1);
     assert.equal(sent.url, "https://atlas-mcp/mcp");
     assert.equal(sent.auth, "Bearer atlas-test");

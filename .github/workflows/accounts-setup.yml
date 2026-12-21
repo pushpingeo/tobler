@@ -85,6 +85,9 @@ jobs:
           TODAY=$(date -u +%Y-%m-%d)
           npx wrangler d1 execute tobler-accounts --remote --yes --json --command "SELECT '$TODAY' AS today, (SELECT COUNT(*) FROM log_days WHERE day = '$TODAY') AS accounts_logged_today, (SELECT COUNT(*) FROM log_days) AS log_days, (SELECT COUNT(*) FROM log_days l WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.id = l.user_id AND u.deleted_at IS NULL)) AS log_days_of_deleted_accounts, (SELECT COUNT(*) FROM account_deletions) AS deletions, (SELECT COUNT(*) FROM account_deletions WHERE logs = 'waiting') AS logs_waiting, (SELECT COUNT(*) FROM account_deletions WHERE logs = 'to do') AS logs_to_do, (SELECT COUNT(*) FROM account_deletions WHERE logs = 'done') AS logs_done, (SELECT COUNT(*) FROM account_deletions WHERE last_error IS NOT NULL) AS with_error, (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) AS accounts" \
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s)[0].results[0])))'
+          # Each deletion still open: when it started and last moved, where its logs stand, its last error (no ids).
+          npx wrangler d1 execute tobler-accounts --remote --yes --json --command "SELECT d.started_at, d.updated_at, d.logs, substr(d.last_error, 1, 160) AS last_error, (SELECT group_concat(day, ' ') FROM log_days l WHERE l.user_id = d.user_id) AS log_days FROM account_deletions d ORDER BY d.started_at" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const r of JSON.parse(s)[0].results)console.log("deletion:",JSON.stringify(r))})'
       - name: Keys check
         if: env.PART == 'keys-check'
         run: |

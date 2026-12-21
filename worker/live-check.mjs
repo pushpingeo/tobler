@@ -46,8 +46,9 @@ const refused = await call("/v1/messages", { method: "POST", origin: "https://ex
 check(refused.status === 403, `a stranger's origin is refused (${refused.status})`);
 from(refused, "the refusal");
 
-const a = await call("/atlas", { method: "POST", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "vocabulary", arguments: {} } } });
-check(a.status === 200, `atlas vocabulary (${a.status}: ${a.text.slice(0, 120)})`);
+// A finding call: the only kind /atlas passes on since 21 Dec (it was vocabulary, retired with fetch_features).
+const a = await call("/atlas", { method: "POST", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_datasets", arguments: { text: "flood", limit: 1 } } } });
+check(a.status === 200, `atlas find_datasets (${a.status}: ${a.text.slice(0, 120)})`);
 from(a, "atlas");
 
 const k = await call("/skills");

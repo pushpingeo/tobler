@@ -282,8 +282,9 @@ test's `KNOWN` list or loosen a check without his say-so. Explaining it afterwar
    analyst's `find_data`) is looked up once with `get_dataset` ("Tobler can still use the atlas for lookup", Rob 22:27)
    and read by Tobler, never through `fetch_features` (`routeFor` in `js/nativefeatures.js`); the atlas's own copy with
    no pin is "not checked". `fetch_features` survives only as the shadows' atlas mode (`readerMode: "atlas"`), never in
-   runs. **Still open:** the Worker's `/atlas` route still allows `fetch_features` for older pages (narrow it after the
-   next release, three-step rollout); in a browser, publishers that send no CORS header (Derby, three EEA layers) read
+   runs. The Worker's `/atlas` route passes on finding only (`find_datasets`, `get_dataset`) since 21 Dec, and tells a
+   page old enough to ask for `fetch_features` to reload; that's on the preview's API, and reaches asktobler.com's with
+   the next release (until then v3's API still passes `fetch_features` on, which no v3 page asks for). **Still open:** in a browser, publishers that send no CORS header (Derby, three EEA layers) read
    "not checked"; native coordinates for the projected hosted copies wait on an atlas ask (item 5).
    The rest of this entry is the rule as agreed: The atlas is how Tobler
    finds data, and Tobler needs it for nothing else. When a layer is chosen (bound in `catalogue/config/`, or offered
