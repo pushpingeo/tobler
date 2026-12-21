@@ -23,6 +23,7 @@ import { CONFIG } from "../js/config.js";
 import { encodeRun, slimRun, shareCode } from "../js/share.js";
 import { scoreSite, regressions, gateReport, belowThreshold } from "./replay-score.mjs";
 import { trustChecks } from "./log-checks.mjs";
+import { gateInputs } from "./gate-inputs.mjs";
 import { judgeSite, judgementReport } from "./judgement-score.mjs";
 
 const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? true : d; };
@@ -110,6 +111,12 @@ async function screenSite(site) {
   const place = { id: `replay-${site.id}`, name: site.name, alias: "Area 1", feature: { type: "Feature", properties: {}, geometry: fc.features[0].geometry },
     origin: { method: "file", file: "site.geojson", note: "replay gate" }, status: "accepted", edits: [] };
   const list = [place];
+  // What's planned, settled from the person's words as a session settles it (H26; scripts/gate-inputs.mjs).
+  let offshore = false;
+  try { offshore = !!(await R.describe(ref, place.feature)).offshore; } catch { /* on land */ }
+  const said = gateInputs(site, data.assets, data.profile?.asset_picks || null, { offshore });
+  const inputs = said.inputs;
+  console.log(`   ${site.id}: ${inputs.asset_type}${inputs.planned ? ` (${inputs.planned})` : ""}, from ${said.by === "drafted" ? "the drafted inputs" : said.by === "pick" ? `the pick "${site.pick}"` : `the words "${inputs.asset_from?.words}"`}`);
   const events = [];
   let record = null;
   const host = {
@@ -121,7 +128,7 @@ async function screenSite(site) {
     atlas: offline ? async () => { throw new Error("offline"); } : process.env.ATLAS_MCP_KEY ? (tool, args) => atlasCall(tool, args) : null,
     places: () => list, findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
     addFindings() {}, showFindings: () => ({ shown: 0 }), clearFindings() {},
-    personSaid: () => `Screen ${site.name}`, lastPersonText: () => `Screen ${site.name}`,
+    personSaid: () => said.messages.join("\n"), lastPersonText: () => said.messages.at(-1),
   };
   // --atlas-log (invariant 15, phase 4's measure): every request a run makes to the atlas, by route, saved beside the
   // run as <site>.atlas.json. Measuring only: nothing is refused.
@@ -137,7 +144,7 @@ async function screenSite(site) {
   });
   const t0 = Date.now();
   let head;
-  try { head = await host.screening.screen(site.inputs, place); } finally { restoreFetch?.(); }
+  try { head = await host.screening.screen(inputs, place); } finally { restoreFetch?.(); }
   const ms = Date.now() - t0;
   if (alog) {
     const summary = alog.summarise();
@@ -146,10 +153,10 @@ async function screenSite(site) {
   }
   const r = record.tobler_run;
   // The same compact screen result the page logs (js/workspace.js), so the digest's checks read it unchanged.
-  events.unshift({ tool: "screen_site", input: site.inputs, ms, output: head });
+  events.unshift({ tool: "screen_site", input: inputs, ms, output: head });
   events.push({ screen_result: { run: r.id, flags: r.flags.map((f) => ({ risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance.class } : { confidence: f.confidence }), nearest_km: f.nearest_km, evidence: f.evidence.map((e) => `${e.name} ${e.distance_km} km${e.traced ? "" : " (not traced)"}`) })),
     checked: r.checked.map((c) => `${c.dataset}: ${c.result}${c.count ? ` ${c.count}` : ""}${c.why ? ` (${c.why})` : ""}`), gaps: r.data_gaps } });
-  return { record, events, ms };
+  return { record, events, ms, said };
 }
 
 // Saved runs keep the run record without feature geometry (the map's shapes aren't needed to score, and Whitelee's
@@ -167,7 +174,7 @@ for (const site of sites) {
     } else {
       console.log(`== ${site.id} ${site.name}`);
       modelCalls = [];
-      const { record, events, ms } = await screenSite(site);
+      const { record, events, ms, said } = await screenSite(site);
       // The share link's length, measured before the geometry is dropped (step 6: Rob asked how long a real link is).
       // first: the link at the page's first simplification; final: what Copy link would give (it simplifies harder past
       // the open limit). A failure here never stops the gate.
@@ -178,7 +185,7 @@ for (const site of sites) {
         link = { first, final: s.chars, long: s.long, tooLong: s.tooLong, flags };
         console.log(`   share link: ${first} characters (${s.chars} as copied${s.long ? ", long to paste" : ""}${s.tooLong ? ", too long" : ""})`);
       } catch (e) { link = { error: String(e.message || e).slice(0, 160) }; }
-      saved = { site: site.id, ms, model, model_calls: modelCalls, record: slim(record), events, link };
+      saved = { site: site.id, ms, model, inputs_by: said.by, model_calls: modelCalls, record: slim(record), events, link };
       writeFileSync(path, JSON.stringify(saved));
       console.log(`   model: ${modelCalls.map((c) => `${(c.ms / 1000).toFixed(1)} s, ${c.tokens_out} out (${c.text_chars} chars of text, ${c.stop})`).join("; ")}`);
       console.log(`   ${record.tobler_run.id}: ${(ms / 1000).toFixed(0)} s, ${record.tobler_run.flags.length} flags, ${record.features.filter((f) => f.properties.role === "evidence").length} evidence features`);
