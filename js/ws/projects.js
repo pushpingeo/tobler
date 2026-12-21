@@ -77,12 +77,12 @@ function showCapCard(c, adding) {
 /** A place's own layers (step 2, js/placelayers.js): merged from runs' brought-in layers, full records only (a slim
  *  one has no `added`; it's merged when it's opened). Returns true if any place's list changed. */
 export function fillLayers(records) {
-  let changed = false;
+  let any = false;
   for (const rec of records) {
     if (!rec?.tobler_run || isSlim(rec)) continue;
-    if (mergeLayers(places.get(rec.tobler_run.place_id), rec)) changed = true;
+    if (mergeLayers(places.get(rec.tobler_run.place_id), rec)) any = true;
   }
-  return changed;
+  return any;
 }
 let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume or Start new
 export function saveSoon() {

@@ -17,7 +17,7 @@ import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile
 import { makeChoiceCard, paintStatus } from "./cards.js";
 import { progressEvent, stopProgress } from "./progress.js";
 import { showRun } from "./runcard.js";
-import { el, note, activity, paintExamples, said, traceLine, paintChips, offerSkills, showOffer, askAssetType } from "./chat.js";
+import { el, note, activity, paintExamples, said, traceLine, offerSkills, showOffer, askAssetType } from "./chat.js";
 import { guardScreening } from "./accountsync.js";
 import { capMessage, fillLayers } from "./projects.js";
 
