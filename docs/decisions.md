@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~05:50): the run card's foot is one box, "Basis and limits" (Rob)
+
+- **Why:** Rob (05:20): the distances box, the "Screened as…" line and the disclaimer said the same things three times
+  ("screened" three times, the asset type three times, "onshore" twice more) and the distances box had no title like
+  the boxes above it.
+- **What:** one `details.basis` at the foot, titled **Basis and limits** in the other boxes' bold. The short disclaimer
+  sits under the title inside the summary, so it's in sight folded or open and at the text colour (not softened:
+  `docs/words.md` rule 10, and the 18 Dec UX review's "reads as small print"). Open: **What's planned** ("Onshore wind
+  farm, from your words: “…”. Change · greenfield (assumed) · screened on the area itself"; "Site" on a study),
+  **Search distances** ("From the site's edge: 500 m to 45 km, by check (defaults for what's planned)", then the scale,
+  extensions, changes and anything not used, as before), and "The report has the full wording." The feedback row
+  follows the box.
+- **Calls made:** the title (alternatives: "About this screening", "How this was screened"; "Basis and limits" fits a
+  study and a developable area too). The setting isn't repeated when the asset's own name holds the word (display
+  only; the record is unchanged). The box opens by itself when the person changed a distance or a change of theirs
+  wasn't used, so that is never folded away. No separate UX agent: a wording and grouping change inside the card's
+  existing box style.
+- **Not changed:** `reachLine` (the reply, the report and the model's input read it; `reachShort` and `reachWhy` in
+  `js/reach.js` are the card's form of the same range and reason), `DISCLAIMER_SHORT`, the report. No answer changes,
+  so no gate.
+- **Tested:** `npm test` 142 of 142; browser checks run-card (new: one box at the foot, the warning showing while
+  folded; screenshots desktop and phone, open and folded), search-area, tabs, budget, study, ux. Browser checks select
+  a run card by a click on the card itself now (the disclaimer is inside a summary, which toggles). **Not tested:** a
+  real phone; a legacy run (before 27 Nov) in a browser; a run with changed distances in a browser (the open-by-itself
+  rule is read from the record, not exercised by a check).
 ## 21 Dec 2026 (~05:15): the place card trimmed (Rob, on beta)
 
 - **No, try again** replaces "Wrong place, look again" (Rob; also back within the three-word rule). The hint line

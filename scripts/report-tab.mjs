@@ -6,7 +6,7 @@
 // a click on the card puts its analysis on the map, and the Report tab opens it.
 export async function openReport(page, card = ".run", { timeout = 45000 } = {}) {
   const before = await page.evaluate(() => document.querySelector("#tabview .tv-report")?.getAttribute("src") || "");
-  await page.locator(`${card} .disclaimer`).last().click();
+  await page.locator(card).last().dispatchEvent("click");
   await page.locator('#tabs [data-tab="report"]').click();
   await page.waitForFunction((was) => {
     const f = document.querySelector("#tabview .tv-report");

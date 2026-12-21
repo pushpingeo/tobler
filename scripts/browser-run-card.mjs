@@ -408,7 +408,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Copying a link is Share beside the tabs now (20 Dec); browser-tabs checks it.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:8000" });
   check(s.out === "50 km" && s.onMap === 4, `${label}: slider at 50 km, 3 findings (two pipelines from the check, the UK SAC) and the wide area on the map (${s.out}, ${s.onMap})`);
-  check(/^Each check looks out its own distance from the site's edge: 10 km to 50 km, by check \(defaults for an offshore oil or gas field\)/.test(s.dists), `${label}: each check's own distance and where it came from (${s.dists.slice(0, 90)})`);
+  check(/^From the site's edge: 10 km to 50 km, by check \(defaults for what's planned\)/.test(s.dists), `${label}: each check's own distance and where it came from (${s.dists.slice(0, 90)})`);
   check(s.sea === "Water depth about 120 m, 110–130 m across the site (NOAA). Vessel traffic: light on the site (0.3 h/km² a month) (AIS 2023, EMODnet).", `${label}: water depth and vessel traffic on the card (${s.sea.slice(0, 80)})`);
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: `/tmp/run-card-${label}-1.png` });
@@ -525,9 +525,13 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(await page.evaluate(() => /^Indicative desk screening from public data\./.test(document.querySelector(".run .disclaimer").textContent) && document.querySelector(".run .disclaimer").textContent.length < 200 && !document.querySelector('.run [data-op="download"]') && !document.querySelector(".run .more")), `${label}: short disclaimer on the card; no download or More on the card (data is on the report's toolbar)`);
   await page.evaluate(() => { document.querySelector(".run .disclaimer").scrollIntoView({ block: "end" }); });
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); return order.indexOf("asset-from") > order.indexOf("gaps") && order.indexOf("setup") > order.indexOf("gaps"); }), `${label}: what it was screened as sits at the foot of the card (Rob, 20 Dec)`);
+  check(await page.evaluate(() => { const c = document.querySelector(".run"); const order = [...c.children].map((e) => e.className.split(" ")[0]); const b = c.querySelector("details.basis"); return order.indexOf("basis") > order.indexOf("gaps") && !b.open && b.querySelector("summary b").textContent === "Basis and limits" && !!b.querySelector("summary .disclaimer").offsetHeight && !!b.querySelector(".asset-from, .setup") && !!b.querySelector(".dists") && !/Screened as|looks out its own/.test(b.textContent); }), `${label}: one box at the foot, Basis and limits: the warning in sight while it's folded, what's planned and the distances inside (Rob, 21 Dec)`);
+  await page.evaluate(() => { document.querySelector(".run details.basis").open = true; document.querySelector(".run details.basis").scrollIntoView({ block: "end" }); });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: `/tmp/run-card-${label}-foot-open.png` });
+  await page.evaluate(() => { document.querySelector(".run details.basis").open = false; });
   await page.screenshot({ path: `/tmp/run-card-${label}-foot.png` });
-  for (const [sel, name] of [[".run .asset-from", "foot"], [".run header", "header"]]) {
+  for (const [sel, name] of [[".run details.basis", "foot"], [".run header", "header"]]) {
     await page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "center" }), sel); await page.waitForTimeout(150);
     const bb = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect();
       const top = r.top; return { x: Math.max(0, r.left - 8), y: Math.max(0, top - 8), width: Math.min(innerWidth, r.width + 16), height: (r.bottom - top) + 16 }; }, sel);

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=00a28764">
+<link rel="stylesheet" href="css/workspace.css?v=3e6b9e5b">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -102,7 +102,7 @@
   "./js/publisherread.js": "./js/publisherread.js?v=7537ef34",
   "./js/qgisconnections.js": "./js/qgisconnections.js?v=d99b7f03",
   "./js/query.js": "./js/query.js?v=b430d63f",
-  "./js/reach.js": "./js/reach.js?v=0b972936",
+  "./js/reach.js": "./js/reach.js?v=5e7d4aa5",
   "./js/reference.js": "./js/reference.js?v=1fdb7539",
   "./js/regionfiles.js": "./js/regionfiles.js?v=a5414df7",
   "./js/relation.js": "./js/relation.js?v=ef793c24",
@@ -170,7 +170,7 @@
   "./js/ws/places.js": "./js/ws/places.js?v=e2b9fa4d",
   "./js/ws/progress.js": "./js/ws/progress.js?v=85ba75d6",
   "./js/ws/projects.js": "./js/ws/projects.js?v=03113d8a",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=2033a32a",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=41ddaed2",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=3c10b976",
@@ -615,12 +615,15 @@
     <details class="added" open hidden><summary></summary><ul></ul><p class="added-note"></p></details>
     <details class="checks" hidden><summary></summary><ul></ul><details class="nocheck" hidden><summary></summary><p></p></details></details>
     <details class="gaps"><summary></summary><ul></ul></details>
-    <details class="dists"><summary></summary><p class="why-dists"></p></details>
     <p class="sea" hidden></p>
-    <!-- What it was screened as, where that came from, then stage and setting: at the foot (Rob, 20 Dec ~21:41). -->
-    <p class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button><span class="rest"></span></p>
-    <p class="setup"></p>
-    <p class="disclaimer"></p>
+    <!-- One box at the foot (Rob, 21 Dec): the warning always in sight under its title; what it was screened as and how
+         far each check looked open under it. It was three paragraphs that each said "screened" and the asset type. -->
+    <details class="basis">
+      <summary><span class="basis-head"><b>Basis and limits</b><span class="disclaimer"></span></span></summary>
+      <p class="basis-row planned-row"><span class="k"></span><span class="v"><span class="asset-from" hidden><span></span> <button type="button" class="link" data-op="change-asset">Change</button><span class="rest"></span></span><span class="setup"></span></span></p>
+      <p class="basis-row dists-row"><span class="k">Search distances</span><span class="v"><span class="dists"></span><span class="why-dists"></span></span></p>
+      <p class="basis-more">The report has the full wording.</p>
+    </details>
   </article>
 </template>
 

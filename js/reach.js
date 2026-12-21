@@ -316,11 +316,23 @@ export function reachRecord({ asset, scale, plans, reaches, changes = [], protec
 
 // One line for the card, the reply and the analyst: "Each check looks out its own distance from the site's edge: 250 m to
 // 5 km, by check (general defaults for a site of this size)."
+// Why the reaches are what they are, in a few words. planned: the card's form, where what's planned is named on the line
+// above, so it isn't named again.
+export function reachWhy(reach, { planned = false } = {}) {
+  const an = (w) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
+  const why = reach.asset?.row ? (planned ? "defaults for what's planned" : `defaults for ${an(reach.asset.label)}`) : reach.asset?.note || !reach.scale_why ? "general defaults for a site of this size" : reach.scale_why;
+  return `${why}${reach.set_by === "person" ? ", with your changes" : ""}`;
+}
 export function reachLine(reach) {
   if (!reach) return "";
-  const an = (w) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
-  const why = reach.asset?.row ? `defaults for ${an(reach.asset.label)}` : reach.asset?.note || !reach.scale_why ? "general defaults for a site of this size" : reach.scale_why;
-  return `each check looks out its own distance from the site's edge: ${reach.range} (${why}${reach.set_by === "person" ? ", with your changes" : ""})`;
+  return `each check looks out its own distance from the site's edge: ${reach.range} (${reachWhy(reach)})`;
+}
+// The card's form, under its "Search distances" label: "From the site's edge: 500 m to 45 km, by check (defaults for
+// what's planned)". The same range and reason as reachLine, said once.
+export function reachShort(reach) {
+  if (!reach) return "";
+  const r = String(reach.range || "");
+  return `${/^\d/.test(r) ? `From the site's edge: ${r}` : `${r[0].toUpperCase()}${r.slice(1)}`} (${reachWhy(reach, { planned: true })})`;
 }
 export const changesLine = (reach) => (reach?.changes?.length ? `You changed: ${reach.changes.map((c) => c.line).join("; ")}.` : "");
 

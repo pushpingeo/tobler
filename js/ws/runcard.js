@@ -19,7 +19,7 @@ import * as U from "../units.js";
 import { experimentalLine } from "../countryconfig.js";
 import { whereWords } from "../relation.js";
 import { CLASSES as REL, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
-import { runDistancesLine, sliderSteps, changesLine } from "../reach.js";
+import { runDistancesLine, reachShort, sliderSteps, changesLine } from "../reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "../disclaimer.js";
 import { seaShort, seaMatters } from "../seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "../siterole.js";
@@ -223,24 +223,29 @@ export function showRun(record, { interim = false } = {}) {
   // One setup line (2 Dec): when the card says where what's planned came from, that sentence leads and the rest
   // (stage, setting, footprint) follows it; the asset's label isn't said twice.
   const fromShown = !r.study && !r.budget && !!r.site.asset_from;
+  const cap = (t) => (t ? `${t[0].toUpperCase()}${t.slice(1)}` : "");
+  // The setting isn't said again when the asset's own name says it ("onshore wind farm · onshore").
+  const rest = [r.site.stage, r.site.setting, r.site.footprint].filter((x) => x && !new RegExp(`\\b${String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(r.site.asset_label || ""));
   card.querySelector(".setup").hidden = fromShown;
-  card.querySelector(".asset-from .rest").textContent = fromShown ? [r.site.stage, r.site.setting, r.site.footprint].filter(Boolean).map((x) => ` · ${x}`).join("") : "";
+  card.querySelector(".asset-from .rest").textContent = fromShown ? rest.map((x) => ` · ${x}`).join("") : "";
   card.querySelector(".setup").textContent = (r.budget ? [`For a ${r.budget.asset_label}${r.budget.asset_assumed ? " (no asset type given)" : ""}`, "on the site's outline"]
     : r.study ? [r.site.setting, r.site.footprint] : [
-    `${r.site.asset_label[0].toUpperCase()}${r.site.asset_label.slice(1)}${r.site.asset_assumed ? " (assumed)" : ""}`, r.site.stage, r.site.setting, r.site.footprint,
+    `${cap(r.site.asset_label)}${r.site.asset_assumed ? " (assumed)" : ""}`, ...rest,
   ]).filter(Boolean).join(" · ");
-  // The short form on the card; the full wording is in the report and the downloaded run (Rob, 22 Nov).
-  card.querySelector(".disclaimer").textContent = `${DISCLAIMER_SHORT} The report has the full wording.`;
+  card.querySelector(".planned-row .k").textContent = r.study ? "Site" : "What's planned";
+  card.querySelector(".planned-row").hidden = !fromShown && !card.querySelector(".setup").textContent;
+  // The short form on the card, always in sight under the box's title; the full wording is in the report and the
+  // downloaded run (Rob, 22 Nov).
+  card.querySelector(".disclaimer").textContent = DISCLAIMER_SHORT;
   card.querySelector(".disclaimer").title = DISCLAIMER;
-  if (!interim) card.querySelector(".disclaimer").before(feedbackRow({ on: "run", run: r.id, excerpt: `${r.id} ${r.site.name}: ${r.decision?.value || ""}, ${r.flags.length} flags`, send: sendFeedback }));
+  if (!interim) card.querySelector(".basis").after(feedbackRow({ on: "run", run: r.id, excerpt: `${r.id} ${r.site.name}: ${r.decision?.value || ""}, ${r.flags.length} flags`, send: sendFeedback }));
   { const o = card.querySelector(".outside"); o.hidden = !r.site.outside_profile; o.textContent = r.site.outside_profile || ""; }
   // Where what's planned came from (package E): the person's words, quoted, with a way to change it and re-run.
   { const a = card.querySelector(".asset-from");
     if (a) {
       const f = r.site.asset_from;
       a.hidden = !!r.study || !!r.budget || !f;
-      const an = (t) => `${/^[aeiou]/i.test(t) ? "an" : "a"} ${t}`;
-      if (f) a.querySelector("span").textContent = f.general ? `A general screen, as you asked (“${f.words}”).` : f.by === "words" ? `Screened as ${an(r.site.asset_label)}, from your words: “${f.words}”.` : `Screened as ${an(r.site.asset_label)}, as you picked.`;
+      if (f) a.querySelector("span").textContent = f.general ? `A general screen, as you asked (“${f.words}”).` : f.by === "words" ? `${cap(r.site.asset_label)}, from your words: “${f.words}”.` : `${cap(r.site.asset_label)}, as you picked.`;
       a.querySelector("button").onclick = () => { const q = places.get(r.place_id); if (q && !W.busy) askAssetType(q.name, `Screen ${q.name} as something else? Picking one re-runs the screening.`); };
     } }
   // A search area says so first: the site's outline wasn't found, so nothing on this card is "on site".
@@ -562,15 +567,17 @@ export function paintRun(entry) {
     ? U.localise([`Screened at ${r.reach.scale} scale: ${r.reach.scale_why}.`,
       r.reach.extended?.length ? `Extended for ${r.reach.asset.label}: ${r.reach.extended.map((e) => `${e.label} to ${U.dist(e.to_km)} (was ${U.dist(e.from_km)})`).join("; ")}. Why: ${[...new Set(r.reach.extended.map((e) => e.why))].join("; ")}.` : ""].filter(Boolean).join(" "))
     : r.distances?.reasons?.length ? U.localise(`Why: ${r.distances.reasons.slice(0, 2).join("; ")}.`) : "";
-  dists.querySelector("summary").textContent = r.extent === "inside"
+  const areaOnly = r.extent === "inside" || (entry.area && r.assessed_within_km === 0);
+  dists.textContent = r.extent === "inside"
     ? "Inside the area only: findings inside it or touching its edge."
     : entry.area && r.assessed_within_km === 0
       ? U.localise(`Flags written for inside the area only. Findings were fetched out to ${r.fetched_to_km} km, so you can switch back to the surroundings.`)
       : U.localise(r.reach
-        ? [`${runDistancesLine(r).replace(/^e/, "E")}.`, r.reach.asset?.note || "", changesLine(r.reach), r.reach.not_used?.length ? `Not used: ${r.reach.not_used.map((n) => n.line).join("; ")}.` : ""].filter(Boolean).join(" ")
-        : `Distances from the site's edge: ${runDistancesLine(r)}.`);
-  dists.querySelector(".why-dists").textContent = why;
-  dists.classList.toggle("no-why", !why || r.extent === "inside" || (entry.area && r.assessed_within_km === 0));
+        ? [`${reachShort(r.reach)}.`, r.reach.asset?.note || "", changesLine(r.reach), r.reach.not_used?.length ? `Not used: ${r.reach.not_used.map((n) => n.line).join("; ")}.` : ""].filter(Boolean).join(" ")
+        : `From the site's edge: ${runDistancesLine(r)}.`);
+  card.querySelector(".why-dists").textContent = areaOnly ? "" : why;
+  // Open where the person changed a distance or one of their changes wasn't used: that isn't left folded away.
+  if (!areaOnly && (r.reach?.changes?.length || r.reach?.not_used?.length)) card.querySelector(".basis").open = true;
   // Sources read are listed in the Data tab, not on the card (U14, Rob 19 Dec: counts off the card).
   // Gaps in three groups: couldn't check (tools and the analyst), no data, caveats.
   const gaps = card.querySelector(".gaps");
