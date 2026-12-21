@@ -4,7 +4,7 @@ import * as turf from "../vendor/turf.js";
 import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
-import { W, $, C, store, applyColourCss, places, counts, runs } from "./state.js";
+import { W, $, C, store, applyColourCss, places, counts, runs, setFocus, changed } from "./state.js";
 import { deleteSiteWords } from "../library.js";
 import { signedIn } from "./account.js";
 import { endFind } from "./find.js";
@@ -46,7 +46,7 @@ export function renameTo(p, to, by) {
   const was = p.name;
   p.former = [...new Set([...(p.former || []), was])];
   p.name = uniqueName(clean, p);
-  if (W.focusName === was) W.focusName = p.name;
+  if (W.focusName === was) setFocus(p.name);
   p.card.querySelector("h2 .name").textContent = p.name;
   logEdit(p, `renamed from ${was} to ${p.name}${by ? ` (${by})` : ""}`);
   scheduleRefresh();
@@ -117,7 +117,7 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   W.deleted.delete(id); // back on the page (put back, or opened again): no longer a deletion
   paintChips();
   p.card = makeCard(p);
-  W.focusName = p.name;
+  setFocus(p.name);
   paintTabs(); // a new site: the last site's screen leaves the tabs (js/tabrules.js runForTabs)
   refreshCard(p);
   scheduleRefresh();
@@ -208,12 +208,11 @@ export function endAdjust() {
 // The place being talked about: its card lights up and the Screen chip names it.
 // scroll: false when a screen's card was chosen (its place follows it without the chat jumping to the place's card).
 export function focusPlace(p, { scroll = true } = {}) {
-  const moved = W.focusName !== p.name;
-  W.focusName = p.name;
+  // The chips, the tabs and the site header follow by themselves (ws/state.js: one repaint at the end of this task).
+  // A place already in focus still asks for it, as this always repainted the chips.
+  if (!setFocus(p.name)) changed("focus");
   places.forEach((q) => q.card.classList.toggle("active", q === p));
   if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  paintChips();
-  if (moved) paintTabs();
 }
 
 // The drawing tools sit in a tray above the input, opened by the Draw button beside it.
@@ -302,7 +301,7 @@ export function takeOffPlace(id) {
   park(p); // out of the drawing tool, if it was in it
   p.card?.remove();
   places.delete(id);
-  if (W.focusName === p.name) W.focusName = null;
+  if (W.focusName === p.name) setFocus(null);
   if (W.measureId === id) W.measureId = null;
   paintChips();
   scheduleRefresh();

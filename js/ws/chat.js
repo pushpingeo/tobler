@@ -22,7 +22,7 @@ import { coordinateNote } from "../coords.js";
 import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
-import { W, $, store, ref, places, runs } from "./state.js";
+import { W, $, store, ref, places, runs, onRepaint } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
 import { placeByName, placeNamed, drawReady, openTray } from "./places.js";
 import { saveSoon, fillLayers } from "./projects.js";
@@ -666,6 +666,7 @@ const speechApi = () => window.SpeechRecognition || window.webkitSpeechRecogniti
 let micRec = null, stopMic = () => {};
 
 export function initChat() {
+  onRepaint("chips", paintChips); // the chips follow the site in focus (ws/state.js)
   MEASURES = new Set(["find_features_near"]);
   say = $("say");
   say.addEventListener("input", grow);

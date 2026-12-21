@@ -4,6 +4,51 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~22:30): the page's state, first step: one setter each and one queued repaint (H30; F104 closed)
+
+- **Why.** The architect's review (the project's `claude/state-review-2026-12-21.md`): `W` is in good order; the cost
+  is that whoever changes focus or the run on the map has to remember which parts to repaint. F104 was one such miss.
+  Rob's yes to the first step (card, ~18:30).
+- **What changed.** `js/ws/state.js` gained `setFocus(name)`, `setShownRun(key)`, `changed(topic)` and one `repaint()`
+  queued as a microtask, which runs the chips, the tabs and the site header once, in that order. `W` is still the only
+  holder; no proxy, no subscription per field, no store. A paint joins with `onRepaint` in its init function
+  (`initChat`, `initTabs`, `initRunCards`; invariant 16). `focusPlace` (`ws/places.js`) and `showRunOnMap`
+  (`ws/map.js`) are on them and lost their hand calls (five: chips and tabs in one, tabs and the header in the other).
+  How it's built: `docs/page-map.md`.
+- **Judgement calls.**
+  - **The save isn't a fourth step of the repaint yet.** `paintTree` still reconciles the working set and asks for the
+    save, under its own conditions (signed out, an empty page saves nothing, so "Pick up where you left off?" stays
+    offered). A second, unconditional save in the repaint would have broken that, and a second copy of the conditions
+    would be a second owner. So the order is chips, tabs, header, and the save follows from the header as before. It
+    becomes its own step when paints stop saving (the review's "paints never save or reconcile").
+  - **Every writer of the two fields goes through the setters**, because the test forbids the assignment elsewhere:
+    also a rename, a new site, a site put away and `clearFindings`. Those keep their own paint calls for now (later
+    steps), so they paint once by hand and once more, to the same result, at the end of the task.
+  - **`chooseRun`'s plain `paintTabs()` stays** (the run already shown, focus not moved): nothing in `W` changes there,
+    and it's what the reach slider calls on every step, so it must not ask for a full repaint.
+  - **`focusPlace` asks for a repaint even when the site was already in focus**, as it always repainted the chips.
+  - **Two functions are called `setFocus`:** the new one (the site in focus) and `ws/map.js`'s (which findings are
+    picked out on the map). Left as Rob named it; `ws/map.js` doesn't import the new one. Renaming the map's is a
+    later, separate change if it confuses.
+- **What moves for a person.** Clicking another open site's card now moves the site header and the working set's
+  order (F104), and the change is saved as any other. No answer, record or run is touched: no gate.
+- **The review's counts, recounted** (grep on main before the change): 29 fields in `W`, yes. Written from one file
+  18, two 9, three 2 (`interim`, `library`), counting a set's `add` and a list's `unshift` as writes: yes. `places`
+  written only in `ws/places.js`, `runs` only in `ws/runcard.js`: yes. `paintTabs` 11 call sites in 4 files: yes.
+  `paintTree`: 15 direct calls in 6 files plus one inside `paintTreeSoon` (3 callers), not 14. `saveSoon`: 13 calls,
+  not 14 (the 14th is its definition). About 60 module-level `let`s: 60, of which 20 in `ws/map.js`, not 21. 22 of 26
+  files in one import cycle: not recounted.
+- **Tested.** `npm test` (4 new in `test/workspace.test.mjs`: the two fields assigned only in `state.js`, proved on
+  broken lines; two changes in one tick give one repaint in the fixed order, run on the block cut from `state.js`
+  because the page's modules can't be imported in Node; registration only in an init function; the init order in
+  `workspace.js`). New `scripts/browser-focus.mjs` (18, desktop and phone): 8 of its 18 fail on main, which is F104.
+  Every browser check before and after except `browser-web`, `browser-voice` and `browser-voice-speed`: 48 of 48
+  pass after; on main `browser-cap` failed one line while the unit tests ran beside it and passed alone.
+- **Not tested.** `browser-web` (needs `wrangler dev`), the two voice checks (need the voice files), Safari, a real
+  phone, signed in on the preview. Screenshots were compared pixel by pixel; the ones that differ also differ between
+  two runs of main (random welcome examples, map animation), except one crop of `ux-phone-plan` in one run of eight.
+- **Approximations.** None that can change an answer.
+
 ## 21 Dec 2026 (~18:50): old gate runs out of the private repo's tree (H29); the state step agreed (H30)
 
 - **H29.** `tobler-skills` `eval/replay/runs` held 140 folders, 978 MB, in every chat's clone. Rob's yes to the list

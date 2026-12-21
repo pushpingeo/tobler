@@ -31,7 +31,7 @@ import { copyRunLink } from "../copylink.js";
 import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
-import { W, $, places, runs } from "./state.js";
+import { W, $, places, runs, onRepaint } from "./state.js";
 import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { saveSoon, fillLayers, projectOf } from "./projects.js";
@@ -171,7 +171,10 @@ export function upgradeHeld(entry, full) {
   if (fillLayers([full])) saveSoon(); // its brought-in layers join its place (step 2)
 }
 /** On load (js/workspace.js): a held screen made full elsewhere comes to this file (invariant 16: nothing runs on import). */
-export function initRunCards() { whenFull(upgradeHeld); }
+export function initRunCards() {
+  whenFull(upgradeHeld);
+  onRepaint("tree", paintTree); // the site header follows focus and the run on the map (ws/state.js)
+}
 export async function openHeld(entry) {
   if (entry.opening) return entry.opening;
   activity(`Opening ${entry.record.tobler_run.id} (${entry.record.tobler_run.site.name}) from your account…`, true, "pulse");

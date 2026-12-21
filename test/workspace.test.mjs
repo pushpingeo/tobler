@@ -173,4 +173,124 @@ await test("MapLibre and Terra Draw are reached only from ws/map.js and the draw
   }
 });
 
+// ---- the page's state (H30, 21 Dec; claude/state-review-2026-12-21.md; the rules at the head of the block in ws/state.js) ----
+const wsFiles = () => [...readdirSync(new URL("../js/ws/", import.meta.url)).filter((n) => n.endsWith(".js")).map((n) => `ws/${n}`), "workspace.js"];
+const wsSrc = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), "utf8");
+
+await test("the site in focus and the run on the map are assigned only in ws/state.js", () => {
+  // Any assignment (=, ??=, ||=, +=…), never a comparison: W.focusName = x, but not W.focusName === x or !== x.
+  const ASSIGN = /\bW\s*\.\s*(focusName|shownRun)\s*(?:[-+*/%&|^]|\?\?|\|\||&&)?=(?!=)/;
+  const BRACKET = /\bW\s*\[\s*["'`](focusName|shownRun)["'`]\s*\]/; // W["focusName"]: no reason to write it that way
+  const SPREAD = /Object\.assign\(\s*W\b/;
+  for (const f of wsFiles()) {
+    if (f === "ws/state.js") continue;
+    wsSrc(f).split("\n").forEach((line, i) => {
+      if (/^\s*\/\//.test(line)) return;
+      const m = line.match(ASSIGN) || line.match(BRACKET);
+      assert.ok(!m, `${f}:${i + 1} writes W.${m?.[1]} itself; call ${m?.[1] === "shownRun" ? "setShownRun" : "setFocus"} in ws/state.js, which also asks for the repaint`);
+      assert.ok(!SPREAD.test(line), `${f}:${i + 1} writes W's fields with Object.assign; set each by name`);
+    });
+  }
+  // The checker is proved on broken lines (lessons: feed it broken outputs).
+  for (const bad of ["W.focusName = p.name;", "  W.shownRun=null;", "W.focusName ??= x", "W . shownRun ||= k"]) assert.ok(ASSIGN.test(bad), bad);
+  for (const fine of ["if (W.focusName === was) setFocus(p.name);", "W.shownRun !== key", "const a = W.shownRun == null"]) assert.ok(!ASSIGN.test(fine), fine);
+  // In state.js itself: one assignment each, inside its setter.
+  const state = wsSrc("ws/state.js");
+  for (const [field, setter] of [["focusName", "setFocus"], ["shownRun", "setShownRun"]]) {
+    const body = state.match(new RegExp(`export function ${setter}\\([^)]*\\) \\{([\\s\\S]*?)\\n\\}`))?.[1] || "";
+    const all = state.split("\n").filter((l) => !/^\s*\/\//.test(l) && new RegExp(`\\bW\\.${field}\\s*=(?!=)`).test(l));
+    assert.equal(all.length, 1, `W.${field} is assigned ${all.length} times in ws/state.js`);
+    assert.ok(body.includes(all[0].trim()), `W.${field} is assigned outside ${setter}`);
+    assert.match(body, /changed\(/, `${setter} must announce the change`);
+  }
+});
+
+// The block itself, run on a W of its own: ws/state.js can't be imported in Node (the page's modules import each other
+// and some need a browser), so its "one way to say this changed" section is cut out by its headings and run as written.
+function stateBlock(W) {
+  const state = wsSrc("ws/state.js");
+  const from = state.indexOf('// ---- one way to say "this changed"');
+  const to = state.indexOf("\n// ---- ", from + 10);
+  assert.ok(from > 0 && to > from, "the H30 block's headings in ws/state.js have moved; this test cuts the block out by them");
+  const code = state.slice(from, to).replace(/^export /gm, "");
+  assert.ok(!/\bimport\b|\bdocument\b|\bwindow\b/.test(code.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "")), "the block should need only W and queueMicrotask");
+  return new Function("W", `${code}\nreturn { onRepaint, changed, repaint, setFocus, setShownRun };`)(W);
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+await test("two changes in one tick give one repaint, in the fixed order", async () => {
+  const W = { focusName: null, shownRun: null };
+  const S = stateBlock(W);
+  const calls = [];
+  // Registered out of order on purpose: the order is the block's, not the order parts start in.
+  S.onRepaint("tree", (why) => calls.push(`tree:${[...why].sort()}`));
+  S.onRepaint("chips", () => calls.push("chips"));
+  S.onRepaint("tabs", () => calls.push("tabs"));
+  S.changed("focus"); S.changed("run"); S.changed("focus");
+  assert.deepEqual(calls, [], "a change repaints at the end of the task, not inside the call");
+  await tick();
+  assert.deepEqual(calls, ["chips", "tabs", "tree:focus,run"]);
+  // The setters: a real change asks once; the same value again asks for nothing.
+  calls.length = 0;
+  assert.equal(S.setFocus("Site A"), true); assert.equal(S.setShownRun("7:1"), true); assert.equal(S.setFocus("Site A"), false);
+  assert.deepEqual([W.focusName, W.shownRun], ["Site A", "7:1"]);
+  await tick();
+  assert.deepEqual(calls, ["chips", "tabs", "tree:focus,run"]);
+  calls.length = 0;
+  assert.equal(S.setFocus("Site A"), false); assert.equal(S.setShownRun("7:1"), false);
+  await tick();
+  assert.deepEqual(calls, [], "nothing changed, nothing repainted");
+  assert.equal(S.setShownRun(undefined), true); assert.equal(W.shownRun, null, "no run is null, never undefined");
+  await tick();
+  // A change made after a repaint has run gets a repaint of its own.
+  calls.length = 0;
+  S.changed("focus"); await tick(); S.changed("focus"); await tick();
+  assert.equal(calls.filter((c) => c === "chips").length, 2);
+  // A paint that throws doesn't stop the ones after it, and the error isn't swallowed.
+  const W2 = { focusName: null, shownRun: null }, S2 = stateBlock(W2), ran = [];
+  S2.onRepaint("chips", () => { throw new Error("chips broke"); });
+  S2.onRepaint("tree", () => ran.push("tree"));
+  assert.throws(() => S2.repaint(), /chips broke/);
+  assert.deepEqual(ran, ["tree"]);
+  assert.throws(() => S2.onRepaint("map", () => {}), /No "map" in the repaint/);
+});
+
+await test("a paint joins the repaint in an init function, and nothing on a pointer move asks for one", () => {
+  const seen = [];
+  for (const f of wsFiles()) {
+    let fn = null;
+    wsSrc(f).split("\n").forEach((line, i) => {
+      const m = line.match(/^(?:export\s+)?(?:async\s+)?(?:function\s+([\w$]+)|const\s+([\w$]+)\s*=)/);
+      if (m) fn = m[1] || m[2];
+      if (/^\s*\/\//.test(line)) return;
+      if (/\bonRepaint\(/.test(line) && !(f === "ws/state.js" && fn === "onRepaint")) {
+        assert.match(fn || "", /^init[A-Z]/, `${f}:${i + 1} registers a paint in ${fn || "top-level code"}; it belongs in an init… function (invariant 16)`);
+        seen.push(line.match(/onRepaint\("(\w+)"/)?.[1]);
+      }
+      // A tripwire, not a proof: a move, drag or scroll listener written on one line with changed( or setShownRun(.
+      // (setFocus isn't matched: ws/map.js has its own, for findings.) The rule itself is in ws/state.js and CLAUDE.md.
+      if (/(pointermove|mousemove|touchmove|drag|wheel|scroll)["'`]/.test(line)) assert.ok(!/\b(changed|setShownRun)\(/.test(line), `${f}:${i + 1} asks for a repaint on a pointer move`);
+    });
+  }
+  assert.deepEqual(seen.sort(), ["chips", "tabs", "tree"], "each paint is registered once");
+});
+
+await test("the page's parts start in a fixed order (invariant 16)", () => {
+  // The order workspace.js calls the init functions in. Parts lean on it (the settings before anything reads an
+  // asset's address; the map before the places; the run cards' paint registered before a project is restored), and
+  // 22 of the page's 26 files import each other in one cycle, so nothing else holds it. Changing it is a decision:
+  // change this list with it, and say why in docs/decisions.md.
+  const ORDER = ["initSettings", "initRunCards", "initReference", "initMap", "initProjects", "initKey", "initPlaces", "initHost",
+    "initSiteFile", "initServicePanel", "initChat", "initTypeahead", "initFind", "initSheet", "initGuide", "initVoicePrefetch",
+    "initAccount", "initAccountDelete", "initTabs", "initLibrary"];
+  const src = wsSrc("workspace.js");
+  const called = [...src.matchAll(/^(init[A-Z]\w*)\(\);/gm)].map((m) => m[1]);
+  assert.deepEqual(called, ORDER);
+  const imported = [...src.matchAll(/import \{([^}]+)\}/g)].flatMap((m) => m[1].split(",").map((x) => x.trim())).filter((x) => /^init[A-Z]/.test(x));
+  assert.deepEqual([...imported].sort(), [...ORDER].sort(), "every init imported is called once, and none is called that isn't imported");
+  // Nothing else at the entry's top level: an init call is the only statement there.
+  const other = src.split("\n").filter((l) => l.trim() && !/^\s*\/\//.test(l) && !/^import /.test(l) && !/^init[A-Z]\w*\(\);$/.test(l));
+  assert.deepEqual(other, [], "workspace.js holds only imports and init calls");
+});
+
 console.log(`${passed} workspace tests passed`);

@@ -25,6 +25,17 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   screens the map shows (each open site's newest, and `?place=`'s), the rest as their slim copy (saved beside the full
   record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
   tab or re-run (`fullRun`, `guardScreening` in `ws/accountsync.js`); a slim record is never saved back.
+- **How a part learns that focus or the run on the map changed** (H30's first step, 21 Dec; the review is the
+  project's `claude/state-review-2026-12-21.md`). `W` is still the only holder of state. `ws/state.js` has
+  `setFocus(name)` and `setShownRun(key)`, the only places `W.focusName` and `W.shownRun` are assigned, and
+  `changed(topic)`, which queues one `repaint()` for the end of the current task (a microtask): the chips
+  (`paintChips`), the tabs (`paintTabs`), then the site header (`paintTree`, which still reconciles the working set
+  and asks for the save). Each paint is registered by its part's init function with `onRepaint`. On them so far:
+  `focusPlace` (`ws/places.js`) and `showRunOnMap`, `chooseRun`, `clearFindings` (`ws/map.js`). **Not moved yet:**
+  the other hand calls of `paintTabs`, `paintTree`, `paintChips` and `saveSoon`; `paintTree` still saves and
+  reconciles. Two functions are called `setFocus`: the one in `ws/state.js` is the site in focus, the one in
+  `ws/map.js` is which findings are picked out on the map. Checked by `test/workspace.test.mjs` (the assignments, one
+  repaint per tick, registration in an init function, the init order) and `scripts/browser-focus.mjs` (F104).
 - **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
   on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has

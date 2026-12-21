@@ -19,7 +19,7 @@
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
 import { runKey, siblingKey } from "../runkey.js";
-import { W, $, runs, places } from "./state.js";
+import { W, $, runs, places, onRepaint } from "./state.js";
 import { placeNamed } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
@@ -279,6 +279,7 @@ export async function openTab(id, runKeyWanted = null) {
 }
 
 export function initTabs() {
+  onRepaint("tabs", paintTabs); // the tabs follow focus and the run on the map (ws/state.js)
   statusLine = Object.assign(document.createElement("div"), { className: "tv-status", hidden: true });
   statusText = Object.assign(document.createElement("p"), { className: "tv-status-text" });
   statusText.setAttribute("role", "status"); // the words alone are the live region, so the cross isn't read out with them

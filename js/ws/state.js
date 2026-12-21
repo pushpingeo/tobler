@@ -15,7 +15,7 @@ export const W = {
   fellBack: false, // the basemap couldn't be reached, so the plain outline map is shown (map)
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)
-  focusName: null, // the place the conversation is about (places)
+  focusName: null, // the place the conversation is about; written only by setFocus below (state)
   measureId: null, // the place whose size shows on the map at rest: last drawn or clicked there (map)
   adjustingId: null, // the place whose drag handles are out (Adjust) (places)
   findingLimit: Infinity, // how far out findings are shown: the run card's slider, in km (map)
@@ -28,7 +28,7 @@ export const W = {
   runSteps: null, // and for "How I worked this out" (host)
   siteFile: null, // a site file being read: { file, card, panel, picked: Set of fids, width, layers, at, why } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
-  shownRun: null, // the key of the run on the map (js/runkey.js: its site and number; map)
+  shownRun: null, // the key of the run on the map (js/runkey.js: its site and number); written only by setShownRun below (state)
   busy: false, // a turn is running (chat)
   pendingReply: null, // the reply being written; new cards go in above it (chat)
   lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)
@@ -40,6 +40,64 @@ export const W = {
 };
 
 export const $ = (id) => document.getElementById(id);
+
+// ---- one way to say "this changed" (H30, 21 Dec; claude/state-review-2026-12-21.md) -------------------------------
+// W stays the only holder of state. The few facts that several parts draw from have one setter each, here, and a
+// change is announced once: changed() queues one repaint for the end of the current task (a microtask), however
+// many changes that task makes. Whoever changes focus or the run on the map no longer has to know which parts show
+// it. Invalidate, then repaint once: what MapLibre does with setData and triggerRepaint.
+//
+// The rules (test/workspace.test.mjs holds the first two):
+// - W.focusName and W.shownRun are assigned only by setFocus and setShownRun below.
+// - A part offers its paint with onRepaint, inside its init… function (invariant 16); nothing registers on import.
+// - Nothing that runs on a pointer move calls changed(): a repaint redraws the chips, the tabs and the site header.
+// - A paint reads W and draws. It never calls a setter (a repaint that changes state would never settle).
+// Not here, on purpose: no proxy on W, no subscription per field, no store for places or runs.
+const PAINT_ORDER = ["chips", "tabs", "tree"]; // the save follows the tree: paintTree still asks for it (ws/runcard.js)
+const painters = new Map(); // part → its paint, registered by the part's init function
+let repaintQueued = false;
+let topics = new Set(); // what changed since the last repaint ("focus", "run"); every paint runs whatever it holds
+
+/** A part's paint joins the repaint. Called from that part's init… function, never at a module's top level. */
+export function onRepaint(part, paint) {
+  if (!PAINT_ORDER.includes(part)) throw new Error(`No "${part}" in the repaint: ${PAINT_ORDER.join(", ")}.`);
+  painters.set(part, paint);
+}
+/** Something the page draws from has changed: one repaint, queued for the end of this task. */
+export function changed(topic) {
+  topics.add(topic);
+  if (repaintQueued) return;
+  repaintQueued = true;
+  queueMicrotask(repaint);
+}
+/** Run the paints once, in their fixed order. A paint that throws doesn't stop the ones after it; the first error
+ *  is thrown again at the end, so it's still seen. */
+export function repaint() {
+  repaintQueued = false;
+  const why = topics;
+  topics = new Set();
+  let failed = null;
+  for (const part of PAINT_ORDER) {
+    try { painters.get(part)?.(why); } catch (e) { failed ??= e; }
+  }
+  if (failed) throw failed;
+}
+/** The place the conversation is about, by name (null for none). True when it moved. */
+export function setFocus(name) {
+  const next = name ?? null;
+  if (W.focusName === next) return false;
+  W.focusName = next;
+  changed("focus");
+  return true;
+}
+/** The run on the map, by its key (js/runkey.js; null for none). True when it changed. */
+export function setShownRun(key) {
+  const next = key ?? null;
+  if (W.shownRun === next) return false;
+  W.shownRun = next;
+  changed("run");
+  return true;
+}
 // Version-stamped URLs for fetched files (written into the page by scripts/stamp.mjs).
 let ASSETS;
 export const asset = (path) => ASSETS[path] || path;

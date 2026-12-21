@@ -18,7 +18,7 @@ import * as U from "../units.js";
 import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
-import { W, $, C, store, ref, places, runs } from "./state.js";
+import { W, $, C, store, ref, places, runs, setShownRun, changed } from "./state.js";
 import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDeleted } from "./places.js";
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
@@ -684,7 +684,7 @@ export function clearFindings() {
   stopBuild();
   setFocus(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
-  W.shownRun = null; paintMask(); paintTabs();
+  setShownRun(null); paintMask(); paintTabs();
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
   drawFindings();
@@ -907,6 +907,8 @@ function paintFocus() {
   }
   document.querySelectorAll(".feat-map").forEach((b) => { b.textContent = focus && b.closest(".feat-list") === W.focusOwner ? "Show all findings" : "Show these on the map"; });
 }
+// Which findings are picked out on the map ("Show these on the map"). Not the site in focus: that is setFocus in
+// ws/state.js, which this file doesn't import (it moves focus through focusPlace in ws/places.js).
 export function setFocus(ids, owner = null) {
   const was = focus;
   focus = ids?.length ? new Set(ids) : null;
@@ -990,12 +992,14 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
       ...(p.queries ? { queries: p.queries } : {}), ...(p.entities ? { entities: p.entities } : {}),
     } });
   }
-  W.shownRun = key;
+  setShownRun(key);
   // A screen on the map is about its site: choosing its card (or opening its report) puts that site in focus, so the
   // tabs show it (Rob, 18 Dec ~16:13; js/tabrules.js runForTabs). Without scrolling the chat to the site's card.
   const placeOf = r.place_id != null ? places.get(r.place_id) : null;
   if (placeOf && !keepFocus && W.focusName !== placeOf.name) focusPlace(placeOf, { scroll: false });
-  paintTabs();
+  // The tabs and the site header are repainted once, after this (ws/state.js). Asked for even when the same run is
+  // put back on the map (its record or its reach may have changed), as this always painted them.
+  changed("run");
   const site = record.features.find((f) => f.properties.role === "site");
   map.getSource("budget")?.setData(turf.featureCollection(record.features.filter((f) => f.properties.role === "budget")));
   W.findingLimit = runs.get(key)?.km ?? r.assessed_within_km;
@@ -1005,7 +1009,6 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   if (staged) buildUp(record, typeof staged === "function" ? staged : undefined); else { stopBuild(); drawFindings(); }
   paintMask();
   if (fit) fitRun(record, { instant });
-  paintTree();
 }
 
 // Fit the map to a run's site and the middle of its reach, changing nothing else on the map (a run card clicked while
