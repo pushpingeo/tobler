@@ -367,7 +367,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight,
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight, changed,
     fns: { readView, fitAroundSite, siteFloorZoom, fitPadding, showRun, chooseRun },
     summary: () => summaryNow(), // what the analyst reads about the project this turn (js/ws/chat.js), for the checks
     // A screen by its number, for checks and the console (the first held with that number; js/runkey.js keys by site too).

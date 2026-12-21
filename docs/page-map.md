@@ -25,17 +25,34 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   screens the map shows (each open site's newest, and `?place=`'s), the rest as their slim copy (saved beside the full
   record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
   tab or re-run (`fullRun`, `guardScreening` in `ws/accountsync.js`); a slim record is never saved back.
-- **How a part learns that focus or the run on the map changed** (H30's first step, 21 Dec; the review is the
-  project's `claude/state-review-2026-12-21.md`). `W` is still the only holder of state. `ws/state.js` has
-  `setFocus(name)` and `setShownRun(key)`, the only places `W.focusName` and `W.shownRun` are assigned, and
-  `changed(topic)`, which queues one `repaint()` for the end of the current task (a microtask): the chips
-  (`paintChips`), the tabs (`paintTabs`), then the site header (`paintTree`, which still reconciles the working set
-  and asks for the save). Each paint is registered by its part's init function with `onRepaint`. On them so far:
-  `focusPlace` (`ws/places.js`) and `showRunOnMap`, `chooseRun`, `clearFindings` (`ws/map.js`). **Not moved yet:**
-  the other hand calls of `paintTabs`, `paintTree`, `paintChips` and `saveSoon`; `paintTree` still saves and
-  reconciles. Two functions are called `setFocus`: the one in `ws/state.js` is the site in focus, the one in
-  `ws/map.js` is which findings are picked out on the map. Checked by `test/workspace.test.mjs` (the assignments, one
-  repaint per tick, registration in an init function, the init order) and `scripts/browser-focus.mjs` (F104).
+- **How a part learns that something changed, and when the page saves** (H30, 21 Dec; the review is the project's
+  `claude/state-review-2026-12-21.md`). `W` is still the only holder of state. `ws/state.js` has `setFocus(name)`
+  and `setShownRun(key)`, the only places `W.focusName` and `W.shownRun` are assigned, and `changed(topic)`, which
+  queues one `repaint()` for the end of the current task (a microtask). Whoever changes what the page shows or keeps
+  (a site made, renamed, deleted or closed; a run arriving, re-assessed or gone out of date; a layer taken off a
+  site; the profile; the units; the working set) says so with `changed`, and doesn't paint or save.
+  - **The repaint's five steps, in order** (`PAINT_ORDER`), each registered by its part's init function with
+    `onRepaint`: `set` (the working set's order follows the page: `reconcile` in `ws/workingset.js`), then the three
+    paints, `chips` (`paintChips`), `tabs` (`paintTabs`) and `tree` (the site header, `paintTree`), then `save`
+    (`saveAfterRepaint` in `ws/projects.js`). A paint reads and draws; it never saves, reorders the working set or
+    changes state.
+  - **When a repaint saves** has one owner, `saveAfterRepaint`: signed out, only while a site or an analysis is on
+    the page (a save on an empty page would be taken as new work and dismiss "Pick up where you left off?"); signed
+    in, always (an emptied page is a change for the account).
+  - **By hand, on purpose** (each says why beside the call, and `test/workspace.test.mjs` lists them): `paintTabs`
+    in `choose` and `initTabs` (`ws/tabs.js`: which tab is open is `T`'s, not `W`'s; the first paint), in `chooseRun`
+    (`ws/map.js`: nothing changed, and the reach slider calls it on every step) and in `clearFindings` (a view left
+    with nothing to show closes with a note about that moment). `saveSoon` in `onDeleted` (`ws/places.js`: deleting
+    the last site, signed out, leaves a page the repaint doesn't save). The flushes (`flushSave`, `flushAccount`)
+    save at once and wait, as before.
+  - **Mind the microtask.** Code that reads the chips, the tabs or the header straight after changing something
+    reads them as they were; the repaint is a microtask later. Nothing on a pointer move calls `changed`.
+  - Two functions are called `setFocus`: the one in `ws/state.js` is the site in focus, the one in `ws/map.js` is
+    which findings are picked out on the map.
+  - Checked by `test/workspace.test.mjs` (the assignments; one repaint per tick in the fixed order; registration in
+    an init function; the init order; a paint never saves or reorders; the hand calls are the listed ones),
+    `scripts/browser-focus.mjs` (F104) and `scripts/browser-repaint.mjs` (the save follows a repaint; the resume
+    offer survives one on an empty page).
 - **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
   on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has

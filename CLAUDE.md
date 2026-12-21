@@ -72,8 +72,10 @@ noun it belongs to. Don't build a noun ahead of the plan, or bend working code t
 - **The page is `js/ws/`,** started by `js/workspace.js`. Code that runs on load lives in a file's `init…` function,
   called from `workspace.js` in a fixed order (invariant 16). State that is reassigned and shared is a field of `W`
   in `ws/state.js`, read in place and never copied into a variable that outlives the call. The site in focus and the run
-  on the map are set only through `setFocus` and `setShownRun` there, which queue one repaint (`changed`); a paint
-  joins it with `onRepaint` in its init function, and nothing on a pointer move calls `changed`. What each part does (the
+  on the map are set only through `setFocus` and `setShownRun` there. Code that changes what the page shows or keeps
+  says so with `changed(topic)`, which queues one repaint: the working set's order, the paints, then the save. It
+  doesn't call a paint or `saveSoon` itself, and a paint never saves. A step joins with `onRepaint` in its init
+  function, and nothing on a pointer move calls `changed`. What each part does (the
   tabs, the working set, the library, the account's slim-first open, parked places): `docs/page-map.md`.
 - **The map engine is behind `ws/map.js`.** MapLibre and Terra Draw are called only there and in the drawing
   functions of `ws/places.js`. Other files ask in Tobler's terms (`fitTo`, `showHighlight`, `addShape`…); if a new

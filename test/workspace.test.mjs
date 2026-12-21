@@ -223,19 +223,23 @@ await test("two changes in one tick give one repaint, in the fixed order", async
   const S = stateBlock(W);
   const calls = [];
   // Registered out of order on purpose: the order is the block's, not the order parts start in.
+  S.onRepaint("save", () => calls.push("save"));
   S.onRepaint("tree", (why) => calls.push(`tree:${[...why].sort()}`));
   S.onRepaint("chips", () => calls.push("chips"));
+  S.onRepaint("set", () => calls.push("set"));
   S.onRepaint("tabs", () => calls.push("tabs"));
   S.changed("focus"); S.changed("run"); S.changed("focus");
   assert.deepEqual(calls, [], "a change repaints at the end of the task, not inside the call");
   await tick();
-  assert.deepEqual(calls, ["chips", "tabs", "tree:focus,run"]);
+  // The working set's order first, then the paints, and the save last (H30's second step): what's drawn is what's kept.
+  const ONCE = ["set", "chips", "tabs", "tree:focus,run", "save"];
+  assert.deepEqual(calls, ONCE);
   // The setters: a real change asks once; the same value again asks for nothing.
   calls.length = 0;
   assert.equal(S.setFocus("Site A"), true); assert.equal(S.setShownRun("7:1"), true); assert.equal(S.setFocus("Site A"), false);
   assert.deepEqual([W.focusName, W.shownRun], ["Site A", "7:1"]);
   await tick();
-  assert.deepEqual(calls, ["chips", "tabs", "tree:focus,run"]);
+  assert.deepEqual(calls, ONCE);
   calls.length = 0;
   assert.equal(S.setFocus("Site A"), false); assert.equal(S.setShownRun("7:1"), false);
   await tick();
@@ -250,8 +254,9 @@ await test("two changes in one tick give one repaint, in the fixed order", async
   const W2 = { focusName: null, shownRun: null }, S2 = stateBlock(W2), ran = [];
   S2.onRepaint("chips", () => { throw new Error("chips broke"); });
   S2.onRepaint("tree", () => ran.push("tree"));
+  S2.onRepaint("save", () => ran.push("save"));
   assert.throws(() => S2.repaint(), /chips broke/);
-  assert.deepEqual(ran, ["tree"]);
+  assert.deepEqual(ran, ["tree", "save"], "a paint that broke doesn't cost the save");
   assert.throws(() => S2.onRepaint("map", () => {}), /No "map" in the repaint/);
 });
 
@@ -272,7 +277,78 @@ await test("a paint joins the repaint in an init function, and nothing on a poin
       if (/(pointermove|mousemove|touchmove|drag|wheel|scroll)["'`]/.test(line)) assert.ok(!/\b(changed|setShownRun)\(/.test(line), `${f}:${i + 1} asks for a repaint on a pointer move`);
     });
   }
-  assert.deepEqual(seen.sort(), ["chips", "tabs", "tree"], "each paint is registered once");
+  assert.deepEqual(seen.sort(), ["chips", "save", "set", "tabs", "tree"], "each step of the repaint is registered once");
+});
+
+// ---- a paint only paints (H30's second step, 21 Dec) ------------------------------------------------------------------
+// The site header's paint used to put the working set in order and ask for the save, so both depended on someone
+// repainting, and every new caller of a paint was a new way to save. Now the repaint does both itself, first and last
+// (ws/state.js PAINT_ORDER), and a paint that saves or reorders is a fault.
+const fnBody = (src, name) => src.match(new RegExp(`(?:^|\\n)(?:export )?(?:async )?function ${name}\\([^)]*\\) \\{\\n([\\s\\S]*?)\\n\\}`))?.[1] ?? null;
+const code = (body) => body.split("\n").filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/ .*$/, "")).join("\n");
+// What a paint must never call: the save in any form, the working set's order, a setter, or a new repaint.
+const NOT_IN_A_PAINT = /\b(saveSoon|saveAfterRepaint|flushSave|saveBrowser|syncAccount|flushAccount|keepWorkingSet|reconcile|startSet|setFocus|setShownRun|changed)\(/;
+const paintFault = (body) => code(body).match(NOT_IN_A_PAINT)?.[1] ?? null;
+
+await test("a paint never saves, reorders the working set or changes state", () => {
+  // The paints, as registered: part → the function its init gives to onRepaint.
+  const registered = new Map();
+  for (const f of wsFiles()) for (const m of wsSrc(f).matchAll(/onRepaint\("(\w+)",\s*([\w$]+)\)/g)) registered.set(m[1], { f, fn: m[2] });
+  assert.deepEqual([...registered.keys()].sort(), ["chips", "save", "set", "tabs", "tree"]);
+  for (const part of ["chips", "tabs", "tree"]) {
+    const { f, fn } = registered.get(part);
+    const body = fnBody(wsSrc(f), fn);
+    assert.ok(body, `${fn} isn't a plain function in ${f}; this test reads its body`);
+    // ws/map.js has its own setFocus (picked-out findings), which a paint may not need either; none calls it today.
+    assert.equal(paintFault(body), null, `${fn} (${f}) calls ${paintFault(body)}(): a paint reads and draws. The working set's order and the save are the repaint's own first and last steps (ws/state.js)`);
+  }
+  // The two steps that aren't paints are where they should be: the order in the working set's file, the save in the
+  // projects' file, and the save's conditions in that one function.
+  assert.deepEqual(registered.get("set"), { f: "ws/workingset.js", fn: "reconcile" });
+  assert.deepEqual(registered.get("save"), { f: "ws/projects.js", fn: "saveAfterRepaint" });
+  assert.match(code(fnBody(wsSrc("ws/projects.js"), "saveAfterRepaint")), /if \(signedIn\(\) \|\| places\.size \|\| runs\.size\) saveSoon\(\);/, "signed out, an empty page saves nothing (the resume offer must stay offered); signed in, an emptied page still saves");
+  // The checker is proved on broken lines (lessons: feed it broken outputs): the header's paint as it was, and others.
+  const was = `  const slot = $("sitetree");
+  if (!slot) return;
+  reconcile(); // the working set follows the page (js/ws/workingset.js)
+  const model = treeModel();
+  if (model.length || signedIn()) saveSoon();`;
+  assert.equal(paintFault(was), "reconcile");
+  assert.equal(paintFault(was.replace("  reconcile(); // the working set follows the page (js/ws/workingset.js)\n", "")), "saveSoon");
+  for (const bad of ["  if (signedIn()) saveSoon();", "  await flushSave();", "  setShownRun(null);", "  if (x) changed(\"runs\");", "  syncAccount();"]) assert.ok(paintFault(bad), bad);
+  for (const fine of ["  // saveSoon() used to be called here", "  slot.hidden = !model.length; // the save follows: saveSoon() in ws/projects.js", "  const unchanged = same(a, b);", "  el.dataset.changed = \"1\";", "  paintView(entry);"]) assert.equal(paintFault(fine), null, fine);
+});
+
+await test("a paint is called by hand only where nothing the repaint follows has changed", () => {
+  // Everywhere else says what changed with changed(topic) and the repaint paints (and saves). The places listed
+  // each say why beside the call. A new hand call fails here: use changed(), or add it with its reason.
+  const BY_HAND = {
+    paintChips: [],
+    paintTree: [],
+    paintTabs: ["ws/tabs.js choose", "ws/tabs.js initTabs", "ws/map.js clearFindings", "ws/map.js chooseRun"],
+  };
+  const found = { paintChips: [], paintTree: [], paintTabs: [] };
+  for (const f of wsFiles()) {
+    let fn = null;
+    wsSrc(f).split("\n").forEach((line) => {
+      const m = line.match(/^(?:export\s+)?(?:async\s+)?function\s+([\w$]+)/);
+      if (m) { fn = m[1]; return; }
+      if (/^\s*\/\//.test(line)) return;
+      for (const p of Object.keys(found)) if (new RegExp(`\\b${p}\\(`).test(line.replace(/\s\/\/ .*$/, ""))) found[p].push(`${f} ${fn}`);
+    });
+  }
+  for (const p of Object.keys(found)) assert.deepEqual(found[p].sort(), [...BY_HAND[p]].sort(), `${p}() by hand`);
+  // And the save: by hand only where it must not wait for a repaint's conditions (a deletion, signed out).
+  const saves = [];
+  for (const f of wsFiles()) {
+    let fn = null;
+    wsSrc(f).split("\n").forEach((line) => {
+      const m = line.match(/^(?:export\s+)?(?:async\s+)?function\s+([\w$]+)/);
+      if (m) { fn = m[1]; return; }
+      if (!/^\s*\/\//.test(line) && /\bsaveSoon\(/.test(line.replace(/\s\/\/ .*$/, ""))) saves.push(`${f} ${fn}`);
+    });
+  }
+  assert.deepEqual(saves.sort(), ["ws/places.js onDeleted", "ws/projects.js saveAfterRepaint"], "saveSoon() by hand");
 });
 
 await test("the page's parts start in a fixed order (invariant 16)", () => {
@@ -280,7 +356,7 @@ await test("the page's parts start in a fixed order (invariant 16)", () => {
   // asset's address; the map before the places; the run cards' paint registered before a project is restored), and
   // 22 of the page's 26 files import each other in one cycle, so nothing else holds it. Changing it is a decision:
   // change this list with it, and say why in docs/decisions.md.
-  const ORDER = ["initSettings", "initRunCards", "initReference", "initMap", "initProjects", "initKey", "initPlaces", "initHost",
+  const ORDER = ["initSettings", "initRunCards", "initReference", "initMap", "initProjects", "initWorkingSet", "initKey", "initPlaces", "initHost",
     "initSiteFile", "initServicePanel", "initChat", "initTypeahead", "initFind", "initSheet", "initGuide", "initVoicePrefetch",
     "initAccount", "initAccountDelete", "initTabs", "initLibrary"];
   const src = wsSrc("workspace.js");
