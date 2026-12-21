@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~07:00): the tabs' status note can be dismissed (Rob, on beta)
+
+- The note under a tab's head ("10 sheets, ready. Save as PDF prints them on A3 landscape…", a download's progress,
+  an error) has a small cross at its top right (`.tv-status-x` in `js/ws/tabs.js`; 28 px, 40 on a phone). Pressing it
+  hides the note; the next message shows again, so a failure after a dismissed progress line is still seen. The words
+  alone are the live region (`.tv-status-text`), so the cross isn't read out with them.
+- **Judgement calls:** a dismissal isn't remembered: the note comes back the next time the figures are drawn. The
+  figures page opened on its own (`series.html`, `sheet.html`) keeps its plain line with no cross.
+- **Tested:** `npm test` 142 of 142; `browser-tabs` 102 of 102, desktop and phone (the cross's place and size,
+  dismiss, a new message showing again), screenshots looked at. Not tested: a real phone, Safari. No answer changed.
+
 ## 21 Dec 2026 (~06:00): the place card's header matches the analysis card's (Rob, on beta)
 
 - The zoom icon is back on a site's card, in the header beside the fold arrow, as on the analysis card (`icon-btn`,

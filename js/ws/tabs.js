@@ -36,8 +36,9 @@ const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {}, fra
 let strip, list, shareBtn, view, head, dataBox;
 // A line under the head for what a tab's action or page is doing (a download, the figures' basemaps), styled like the
 // out-of-date line; role=status, so it's read out. Kept across repaints of the head; cleared when the tab changes.
-let statusLine; // made in initTabs (invariant 16)
-function say(text, error = false) { if (!statusLine) return; statusLine.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
+// It has a small cross (Rob, 21 Dec): once read, a note like "10 sheets, ready…" needn't stay. A new message shows again.
+let statusLine, statusText; // made in initTabs (invariant 16)
+function say(text, error = false) { if (!statusLine) return; statusText.textContent = text || ""; statusLine.hidden = !text; statusLine.classList.toggle("error", !!error); }
 // The tabs that show a page of the run in a frame: which page, and the frame (made in initTabs).
 const FRAMES = { report: { page: "report", title: "The analysis report", cls: "tv-report" }, briefing: { page: "video", title: "The analysis briefing", cls: "tv-briefing" }, figures: { page: "series", title: "The analysis map figures", cls: "tv-figures" } };
 const pageOf = (tab) => FRAMES[tab]?.page || (tab === "data" ? "data" : "report");
@@ -278,8 +279,13 @@ export async function openTab(id, runKeyWanted = null) {
 }
 
 export function initTabs() {
-  statusLine = Object.assign(document.createElement("p"), { className: "tv-status", hidden: true });
-  statusLine.setAttribute("role", "status");
+  statusLine = Object.assign(document.createElement("div"), { className: "tv-status", hidden: true });
+  statusText = Object.assign(document.createElement("p"), { className: "tv-status-text" });
+  statusText.setAttribute("role", "status"); // the words alone are the live region, so the cross isn't read out with them
+  const dismiss = Object.assign(document.createElement("button"), { className: "tv-status-x", type: "button", textContent: "×", title: "Dismiss" });
+  dismiss.setAttribute("aria-label", "Dismiss this message"); dismiss.dataset.op = "status-dismiss";
+  dismiss.addEventListener("click", () => say(""));
+  statusLine.append(statusText, dismiss);
   strip = $("tabs"); view = $("tabview");
   head = view.querySelector(".tv-head"); dataBox = view.querySelector(".tv-data");
   dataBox.classList.add("dt-view"); // the tables' own rules (css/datatables.css), shared with the Data page

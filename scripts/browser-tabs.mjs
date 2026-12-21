@@ -319,11 +319,23 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: Figures shows the run's map sheets inside its tab, from the whole run in the workspace (${fig.error || `${fig.sheets} sheets`}; ${fig.search})`);
   const figBar = await fg.evaluate(() => getComputedStyle(document.querySelector(".bar")).display);
   const headFig = await headOf();
-  const figSaid = await page.evaluate(() => { const s = document.querySelector("#tabview .tv-status"); return { text: s?.textContent || "", shown: !!s && !s.hidden, role: s?.getAttribute("role") }; });
+  const figSaid = await page.evaluate(() => { const s = document.querySelector("#tabview .tv-status"); return { text: s?.querySelector(".tv-status-text")?.textContent || "", shown: !!s && !s.hidden, role: s?.querySelector(".tv-status-text")?.getAttribute("role") }; });
   const figOwn = await fg.evaluate(() => getComputedStyle(document.getElementById("status")).display);
   check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-pdf,open") && headFig.height === headRep.height,
     `${label}: the Figures tab's own bar is gone; its head has ${headFig.ops}, the same height as the others (${headFig.height} px)`);
   check(figSaid.shown && figSaid.role === "status" && /sheets/.test(figSaid.text) && figOwn === "none", `${label}: the figures' progress is said in a status line under the head, not in the page (${figSaid.text.slice(0, 60)})`);
+  // The note has a cross at its top right that dismisses it (Rob, 21 Dec); the next message shows again. One evaluate,
+  // so a progress line from the figures page can't land between the click and the look.
+  const cross = await page.evaluate(() => {
+    const s = document.querySelector("#tabview .tv-status"), x = s.querySelector(".tv-status-x"), sb = s.getBoundingClientRect(), xb = x.getBoundingClientRect();
+    const at = { right: Math.round(sb.right - xb.right), top: Math.round(xb.top - sb.top), w: Math.round(xb.width), h: Math.round(xb.height), name: x.getAttribute("aria-label"), display: getComputedStyle(s).display };
+    x.click();
+    const gone = s.hidden && getComputedStyle(s).display === "none" && s.querySelector(".tv-status-text").textContent === "";
+    window.__toblerTabs.status("figures", "6 sheets, ready.");
+    return { ...at, gone, back: !s.hidden && s.querySelector(".tv-status-text").textContent === "6 sheets, ready." };
+  });
+  check(cross.display === "flex" && cross.right >= 0 && cross.right <= 12 && cross.top >= 0 && cross.top <= 12 && cross.w === (label === "phone" ? 40 : 28) && cross.h === cross.w && /Dismiss/.test(cross.name) && cross.gone && cross.back,
+    `${label}: the status note has a dismiss cross at its top right (${cross.w} px, ${cross.right} px from the right edge, ${cross.top} px down); pressing it hides the note, and the next message shows again (gone ${cross.gone}, back ${cross.back})`);
   if (label === "desktop") {
     await fg.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
     await page.click('#tabview [data-op="tab-pdf"]');

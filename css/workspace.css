@@ -1058,7 +1058,14 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .tv-open { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); flex: none; }
 .tv-open:hover { color: var(--ink); background: var(--paper); }
 .tv-open .ic { width: 18px; height: 18px; }
-.tv-status { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--rule); background: #f1f1ee; font-size: 13.5px; }
+.tv-status { margin: 8px 0 0; padding: 7px 6px 7px 10px; border-left: 4px solid var(--rule); background: #f1f1ee; font-size: 13.5px; display: flex; align-items: flex-start; gap: 8px; }
+.tv-status[hidden] { display: none; }
+.tv-status-text { margin: 0; flex: 1; min-width: 0; }
+/* The cross that dismisses it, top right (Rob, 21 Dec): small to look at, 28 px to hit (40 on a phone). */
+.tv-status-x { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: var(--radius-control); background: none; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.tv-status-x:hover { background: #e4e4df; color: var(--ink); }
+.tv-status-x:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }
+@media (max-width: 720px) { .tv-status-x { width: 40px; height: 40px; font-size: 20px; } }
 .tv-status.error { border-left-color: var(--alert); }
 .tv-outdated { margin: 8px 0 0; padding: 7px 10px; border-left: 4px solid var(--ink); background: #f1f1ee; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tv-outdated .chip { font-weight: 600; }
