@@ -4,6 +4,46 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~07:30): the developable area card says "not checked" once; a deduction with a failed check is partly checked (Rob)
+
+- **Why:** Rob (06:02): the developable area card still had a wall of text under its table. Reading the card with
+  OpenStreetMap down: "not checked" was said five times with three counts (the summary's "7 of 13 deductions", the
+  paragraph, "What was checked: 19 … 8 not checked", "Checks: 20 … 8 not checked", "What still needs checking: 8
+  checks not checked" by dataset name and without steep ground), and the same failure sentence once per deduction.
+  The cause: the card drew both layers in full, the checks (shared with screening) and the deductions the skill
+  builds from them.
+- **Rob's cards (~06:20):** not checked goes in **What still needs checking**, not Basis and limits (how it was done
+  against what's left to do; `docs/words.md` rule 10); the card keeps **one** list of what was looked for, the
+  deductions; the report changes the same way.
+- **A fault found on the way, and Rob's call (~06:40):** a deduction built from several checks (statutory nature
+  sites reads four; main roads and railways two) read "checked, nothing to take off", and the net as exact, when one
+  of its checks failed outright (reproduced: SAC unanswered, SSSI none gave "36.5 ha of 36.5 ha (100%)"). Only the
+  checks' own box showed it, and that box was leaving the card. Now such a deduction is **partly checked**: it keeps
+  what its other checks found, its `partly` names the failed check and its reason, and `netBound` reads "at most"
+  (`budgetFrom` in `js/workflows/budget.js`). A check that was "not checked" with its own partly text keeps that text
+  as before, so the golden budget is unchanged. **This changes an answer:** some nets that read exact now read "at
+  most". No hectare figure changes.
+- **What:** `budgetGaps` in `js/developable.js` is the one list: by deduction, a reason shared by several said once
+  with the deductions it covers, partly checked rows after. `gapsOf` in `js/report.js` is the one owner of "what a run
+  still needs checking" for the card and the report; for a developable area it returns `budgetGaps` (the checks'
+  own lines would say each gap again in other words) and its count is in deductions (`bits`, read by `gapSummary`).
+  The card: the paragraph under the table is gone; "What was checked" says "not checked" or "partly checked" per row
+  without the reason; the checks' box isn't drawn on a developable area (Data tab and report keep them); "Your
+  changes", what was asked for and not used, and the buffer notes ("Protection distances") are rows in Basis and
+  limits, which opens when there's a change or an unused ask. The report's Area budget section lists the same lines
+  under "Not checked" and its later gaps list no longer repeats them. Fixed: the 05:50 box labelled a developable
+  area's line "Site" (a budget carries a study part); it reads "What's planned".
+- **Not changed:** `budgetLines` (the model's input after a re-assess), `budgetSummary`, `netWords`, the Data tab.
+- **Approximation:** reasons are grouped only when their text is identical, so two failures of the same service worded
+  differently (main roads and railways, whose reason joins two sources) stay on separate lines. Display only.
+- **Tested:** `npm test` 142 of 142 (new in `test/networds.test.mjs`: the failed-check case through `budgetFrom` to
+  the headline, and the one list through `gapsOf` and `gapSummary`); browser checks budget (usual, OpenStreetMap
+  down, everything down; desktop and phone; new foot screenshots), run-card, study, search-area, tabs, ux, help. Help:
+  `developable-area.html` says partly checked and where the list is; `flags.html` read, unchanged. **Not gated:** the
+  replay gate screens sites and runs no developable area, so it can't see this change; the next release's gate
+  covers these commits for screens. **Not tested:** a real phone; a live developable area with a real outage;
+  through Claude or ChatGPT (their words come from `budgetSummary` and `budgetLines`, unchanged, but a partly checked
+  row's text is new).
 ## 21 Dec 2026 (~07:00): the tabs' status note can be dismissed (Rob, on beta)
 
 - The note under a tab's head ("10 sheets, ready. Save as PDF prints them on A3 landscape…", a download's progress,

@@ -3,7 +3,9 @@
 // comparison, the map feature, the share link and the data pack. Tested here at each far end (lesson 8).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { netBound, netWords, budgetSummary, budgetRules, resolveDeductions } from "../js/developable.js";
+import { netBound, netWords, budgetSummary, budgetGaps, budgetRules, resolveDeductions } from "../js/developable.js";
+import { gapsOf } from "../js/report.js";
+import { gapSummary } from "../js/gaps.js";
 import { budgetLines } from "../js/areabudget.js";
 import { budgetHeadline } from "../js/run/reassess.js";
 import { budgetFrom } from "../js/workflows/budget.js";
@@ -129,6 +131,39 @@ test("the run comparison uses the same words", () => {
   const b = record(run([{ check: { id: "water.water-bodies" }, sources: [] }], new Map([["water.water-bodies", { state: "none" }]])), "R2");
   const d = runDiff(a, b);
   assert.ok(JSON.stringify(d).includes("Net area: was not worked out, now at most "), JSON.stringify(d).slice(0, 400));
+});
+
+test("a deduction with one check not checked is partly checked, and the net is at most (Rob, 21 Dec)", () => {
+  // Statutory nature sites reads four checks. One failing outright used to leave "checked, nothing to take off" and an
+  // exact net beside a gap that only the checks' own box showed.
+  const ids = rules.deductions.find((d) => d.id === "nature-sites").checks;
+  assert.ok(ids.length > 1);
+  const plans = rules.deductions.flatMap((d) => d.checks).map((id) => ({ check: { id, label: id === ids[0] ? "Special Areas of Conservation" : id }, sources: [] }));
+  const results = new Map(plans.map((p) => [p.check.id, { state: "none" }]));
+  results.set(ids[0], { state: "not_checked", why: "JNCC didn't answer." });
+  const b = run(plans, results).budget;
+  const row = b.rows.find((r) => r.id === "nature-sites");
+  assert.equal(row.state, "none");
+  assert.equal(row.partly, "Special Areas of Conservation not checked (JNCC didn't answer)");
+  assert.equal(b.net_bound, "at_most");
+  assert.match(netWords(b).headline, /^Net developable: at most .* 1 of \d+ deductions not fully checked\.$/);
+  assert.ok(budgetGaps(b).lines.includes("Statutory nature sites, partly checked: Special Areas of Conservation not checked (JNCC didn't answer)"));
+});
+
+test("what still needs checking, by deduction: a shared reason once, the count in deductions, one list for card and report", () => {
+  const osm = "Tobler's copy of OpenStreetMap couldn't be read (timed out after 45 s).";
+  const b = budget([row("a", "hard", "not_checked", { label: "Open water", why: osm }), row("b", "hard", "not_checked", { label: "Existing buildings", why: osm }),
+    row("c", "buffer", "none", { label: "Main roads and railways", partly: "OpenStreetMap: b road didn't answer" }), row("d", "hard", "found", { label: "Statutory nature sites", ha: 2 })], [slope]);
+  const g = budgetGaps(b);
+  assert.deepEqual(g.lines, [
+    "Open water, existing buildings: Tobler's copy of OpenStreetMap couldn't be read (timed out after 45 s)",
+    "Steep ground: Tobler can't read slope across an area yet",
+    "Main roads and railways, partly checked: OpenStreetMap: b road didn't answer"]);
+  assert.equal(g.count, 3);
+  const groups = gapsOf({ budget: b, data_gaps: [], checked: [{ dataset: "OpenStreetMap: homes", result: "not checked", why: osm }], checks: [] });
+  assert.deepEqual(groups.couldnt, g.lines, "the checks' own lines aren't listed beside the deductions'");
+  assert.equal(gapSummary(groups, { checksNotChecked: 7 }), "What still needs checking: 3 not checked, 1 partly checked");
+  assert.equal(gapSummary(gapsOf({ budget: budget([row("d", "hard", "found", { ha: 2 })]) })), "What still needs checking: nothing flagged");
 });
 
 console.log(`networds: ${passed} passed`);

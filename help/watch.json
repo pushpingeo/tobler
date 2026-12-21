@@ -173,10 +173,10 @@
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
         "js/relevance.js#headlineFor": "cff8cce0156a",
-        "js/gaps.js#gapSummary": "e3b534640d6c",
+        "js/gaps.js#gapSummary": "e4dea5717c40",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-21"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",
@@ -194,12 +194,14 @@
         "js/developable.js#protectionFor": "ae8d3125f6fc",
         "js/developable.js#netBound": "077c20f2b853",
         "js/developable.js#netWords": "359d88646f51",
+        "js/developable.js#budgetGaps": "899b6543de16",
+        "js/workflows/budget.js#budgetFrom": "9dc2c054c139",
         "js/areabudget.js#areaBudget": "1064eeb1686c",
         "catalogue/assets.json#protection.about": "f3ae636dac8f",
         "js/developable.js#BUFFER_MAX_M": "60a42f693831",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-21"
     },
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",

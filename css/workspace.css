@@ -736,8 +736,6 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .run .brow .bbody p { margin: 2px 0; }
 .run .brow .bbody .kindtag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
 .run .brow .bbody .facts, .run .brow .bbody .src { color: var(--ink-2); }
-.run .budget .bnc, .run .budget .bclear, .run .budget .bchanges { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
-.run .budget .bnc { color: var(--ink); }
 
 /* A site from a service (26 Nov): a floating panel over the map, with its own small map. */
 .svc-panel { position: fixed; z-index: 40; top: 16px; right: 16px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;

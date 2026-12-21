@@ -18,7 +18,7 @@ import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevance.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
-import { distanceNote, netWords } from "./developable.js";
+import { distanceNote, netWords, budgetGaps } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun, pageCode, pageRef } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
@@ -323,7 +323,7 @@ function render(record) {
     ct.tBodies[0].append(tr);
   }
   evSec.append(ct);
-  const groups = gapsOf(r);
+  const groups = r.budget ? { couldnt: [], nodata: [], caveat: [] } : gapsOf(r); // a budget's are beside its table
   const gaps = el("div", null, "gaps");
   for (const [k, label] of [["couldnt", "Couldn't check"], ["nodata", "No data"], ["caveat", "Caveats"]]) {
     if (!groups[k].length) continue;
@@ -709,8 +709,10 @@ function budgetSection(r, sec, searchArea) {
     for (const x of soft) row("soft", x.label, U.hectares(x.ha), pct(x.share), [x.reason, src(x) ? `Source: ${src(x)}.` : ""].filter(Boolean).join(" "), x.topic);
   }
   sec.append(t);
-  const nc = [...b.rows, ...b.soft].filter((x) => x.state === "not_checked");
-  if (nc.length) sec.append(el("p", `Not checked: ${nc.map((x) => `${x.label.toLowerCase()} (${x.why})`).join("; ")}. Not checked is not the same as none.`, "nc"));
+  // What wasn't checked, the one list (budgetGaps, 21 Dec): each reason once with the deductions it covers, beside the
+  // table it qualifies. The report's later gaps section doesn't repeat it for a budget.
+  { const g = budgetGaps(b);
+    if (g.lines.length) { const ul = el("ul", null, "nc"); g.lines.forEach((l) => ul.append(el("li", U.localise(l)))); sec.append(el("h3", g.count ? "Not checked" : "Partly checked"), ul, el("p", "Not checked is not the same as none.", "made")); } }
   const clear = [...b.rows, ...b.soft].filter((x) => x.state === "none" || (x.state === "found" && !(x.ha > 0)));
   if (clear.length) sec.append(el("p", `Checked, nothing taken off: ${clear.map((x) => x.label.toLowerCase()).join(", ")}.`, "made"));
   if (b.changes?.length) sec.append(el("p", `Changes the person asked for: ${b.changes.join("; ")}.`, "made"));

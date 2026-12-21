@@ -13,8 +13,9 @@ import { isArea } from "../ntrrun.js";
 import { evidenceWithin, flagBeyond, reassess } from "../run/reassess.js";
 import { lineKeys } from "../lines.js";
 import { distanceNote, netWords } from "../developable.js";
-import { groupGaps, gapSummary, GAP_GROUPS } from "../gaps.js";
-import { checksView, noCheckGap } from "../checks.js";
+import { gapSummary, GAP_GROUPS } from "../gaps.js";
+import { gapsOf } from "../report.js";
+import { checksView } from "../checks.js";
 import * as U from "../units.js";
 import { experimentalLine } from "../countryconfig.js";
 import { whereWords } from "../relation.js";
@@ -232,7 +233,7 @@ export function showRun(record, { interim = false } = {}) {
     : r.study ? [r.site.setting, r.site.footprint] : [
     `${cap(r.site.asset_label)}${r.site.asset_assumed ? " (assumed)" : ""}`, ...rest,
   ]).filter(Boolean).join(" · ");
-  card.querySelector(".planned-row .k").textContent = r.study ? "Site" : "What's planned";
+  card.querySelector(".planned-row .k").textContent = r.study && !r.budget ? "Site" : "What's planned";
   card.querySelector(".planned-row").hidden = !fromShown && !card.querySelector(".setup").textContent;
   // The short form on the card, always in sight under the box's title; the full wording is in the report and the
   // downloaded run (Rob, 22 Nov).
@@ -582,7 +583,7 @@ export function paintRun(entry) {
   // Gaps in three groups: couldn't check (tools and the analyst), no data, caveats.
   const gaps = card.querySelector(".gaps");
   const ncChecks = (r.checks || []).filter((c) => c.state === "not_checked");
-  const groups = groupGaps(r.data_gaps, r.checked, [noCheckGap(r)], ncChecks.map((c) => c.label));
+  const groups = gapsOf(r); // the one list, for the card and the report; a developable area's is by deduction
   // Folded at the foot of the card (Rob, 1 Dec): the title carries the count, in the gap colour, and the headline at
   // the top says it too. "Not checked" is never out of sight, only its list.
   ncWords(gaps.querySelector("summary"), gapSummary(groups, Array.isArray(r.checks) ? { checksNotChecked: ncChecks.length } : {}));
@@ -605,8 +606,10 @@ export function paintRun(entry) {
   // that opens into the list (Rob, 23 Nov). Open on a desktop, closed on a phone. Runs from before checks have none.
   const cv = checksView(r, U.getUnits());
   const ck = card.querySelector(".checks");
-  ck.hidden = !cv;
-  if (cv) {
+  // A developable area lists its deductions ("What was checked"), each built from these checks, so the checks' own
+  // box isn't drawn on its card (Rob, 21 Dec); they stay in the Data tab and the report.
+  ck.hidden = !cv || !!r.budget;
+  if (cv && !r.budget) {
     ncWords(ck.querySelector(":scope > summary"), cv.summary);
     ck.querySelector(":scope > ul").replaceChildren(...cv.groups.map((g) => {
       const li = el("li", null, "check-topic");
@@ -726,7 +729,8 @@ function paintBudget(entry) {
   }
   const notes = [];
   const nc = [...b.rows, ...b.soft].filter((x) => x.state === "not_checked");
-  if (nc.length) notes.push(el("p", `Not checked: ${nc.map((x) => `${x.label.toLowerCase()} (${x.why})`).join("; ")}.`, "bnc"));
+  // What wasn't checked, and why, is in "What still needs checking" at the foot (gapsOf, 21 Dec): once, not in a
+  // paragraph here as well. The summary above still names them.
   const clear = [...b.rows, ...b.soft].filter((x) => x.state === "none" || (x.state === "found" && !(x.ha > 0)));
   // Exactly what was looked for (Rob, 1 Dec: "I don't know whether it's checking buildings or not"): every deduction
   // and soft constraint the run had, found or not, with its buffer, what came of it and the data it was read from.
@@ -736,19 +740,25 @@ function paintBudget(entry) {
     const d = el("details", null, "bchecked");
     d.append(el("summary", `What was checked: ${all.length} thing${all.length === 1 ? "" : "s"} looked for (${[took && `${took} found on the site`, clear.length && `${clear.length} checked, nothing to take off`, nc.length && `${nc.length} not checked`].filter(Boolean).join(", ")})`));
     const ul = el("ul");
-    for (const x of all) {
-      const what = x.soft ? "usable at a cost" : KIND[x.kind] || x.kind;
-      const came = x.state === "not_checked" ? `not checked (${x.why})` : x.state === "found" && x.ha > 0 ? `${U.hectares(x.ha)} ${x.soft ? "of what's left" : "taken off"}` : "checked, nothing to take off";
-      const src = (x.source || []).map((y) => `${y.dataset}${y.publisher && !String(y.dataset).includes(y.publisher) ? ` (${y.publisher})` : ""}`).join("; ");
-      const li = el("li", null, x.state === "not_checked" ? "nc" : "");
-      li.append(el("b", `${x.label}${x.buffer_m ? ` + ${x.buffer_m} m` : ""}`), document.createTextNode(` (${what}): ${came}.`), ...(src && x.state !== "not_checked" ? [el("span", ` ${src}`, "src")] : []));
+    for (const row of all) {
+      const what = row.soft ? "usable at a cost" : KIND[row.kind] || row.kind;
+      const came = `${row.state === "not_checked" ? "not checked" : row.state === "found" && row.ha > 0 ? `${U.hectares(row.ha)} ${row.soft ? "of what's left" : "taken off"}` : "checked, nothing to take off"}${row.state !== "not_checked" && row.partly ? "; partly checked" : ""}`;
+      const src = (row.source || []).map((y) => `${y.dataset}${y.publisher && !String(y.dataset).includes(y.publisher) ? ` (${y.publisher})` : ""}`).join("; ");
+      const li = el("li", null, row.state === "not_checked" || row.partly ? "nc" : "");
+      li.append(el("b", `${row.label}${row.buffer_m ? ` + ${row.buffer_m} m` : ""}`), document.createTextNode(` (${what}): ${came}.`), ...(src && row.state !== "not_checked" ? [el("span", ` ${src}`, "src")] : []));
       ul.append(li);
     }
     d.append(ul, el("p", "Nothing else is taken off. Access, layout, drainage and anything not in this list are for later work.", "bnote"));
     notes.push(d); }
-  if (b.changes?.length) notes.push(el("p", `Your changes: ${b.changes.join("; ")}.`, "bchanges"));
-  if (b.unknown?.length) notes.push(el("p", `Not something Tobler measures yet, so ignored: ${b.unknown.join(", ")}.`, "bchanges"));
-  if (b.notes?.length) notes.push(el("p", `Distances: ${b.notes.join("; ")}.`, "bchanges"));
+  // How it was done goes in Basis and limits with what's planned (21 Dec): the person's changes, what was asked for
+  // and not used, and where a protection distance came from. A change or an unused ask opens the box, as on a screen.
+  const basis = (k, v) => { const p = el("p", null, "basis-row"); p.append(el("span", k, "k"), el("span", v, "v")); return p; };
+  card.querySelector(".basis-extra").replaceChildren(...[
+    b.changes?.length && basis("Your changes", `${b.changes.join("; ")}.`),
+    b.unknown?.length && basis("Not used", `${b.unknown.join(", ")}: not something Tobler measures yet.`),
+    b.notes?.length && basis("Protection distances", `${b.notes.join("; ")}.`),
+  ].filter(Boolean));
+  if (b.changes?.length || b.unknown?.length) card.querySelector(".basis").open = true;
   box.replaceChildren(el("p", U.localise(r.summary), "bsummary"), ol, ...notes);
 }
 

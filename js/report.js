@@ -8,6 +8,7 @@ import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
 import { groupGaps } from "./gaps.js";
+import { budgetGaps } from "./developable.js";
 import { noCheckGap, checksView, checkLine, bandLabel } from "./checks.js";
 import { pageOneOf } from "./statement.js";
 import * as M from "./measure.js";
@@ -145,7 +146,9 @@ export function sourcesOf(record) {
   return [...seen.values()].sort((a, b) => a.dataset.localeCompare(b.dataset));
 }
 
-export const gapsOf = (run) => groupGaps(run.data_gaps || [], run.checked || [], [noCheckGap(run)], (run.checks || []).filter((c) => c.state === "not_checked").map((c) => c.label));
+// What a run still leaves to check: the one list for the card and the report. A developable area's is by deduction
+// (budgetGaps): its checks are the deductions' parts, so listing them too would say each gap twice in other words.
+export const gapsOf = (run) => run?.budget ? (() => { const g = budgetGaps(run.budget); return { couldnt: g.lines, nodata: [], caveat: [], beyond_checks: 0, bits: g.bits }; })() : groupGaps(run.data_gaps || [], run.checked || [], [noCheckGap(run)], (run.checks || []).filter((c) => c.state === "not_checked").map((c) => c.label));
 // The checks table (null for runs from before checks): the table a consultant would otherwise build by hand.
 export const checksOf = (run, units = "metric") => checksView(run, units);
 

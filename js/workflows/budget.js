@@ -91,7 +91,13 @@ export function budgetFrom({ budget, plans, results, layerAnswers, keyOf, catalo
         if (used && a.meta) sources.push({ dataset: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, checked_at: a.meta.checked_at });
       }
     }
-    const partly = rs.map((r) => r.partly).filter(Boolean).join("; ");
+    // A deduction built from several checks, one of which wasn't checked at all, is partly checked (Rob, 21 Dec): it
+    // keeps what the others found, names the check that failed, and the net reads "at most" (netBound). Before, it
+    // read "checked, nothing to take off" and the net as exact.
+    // A check that read some of its sources and found nothing in them is "not checked" with its own partly text
+    // (js/checks.js), kept as given; one that failed outright is named with its reason.
+    const partly = ps.map((p) => { const r = results.get(p.check.id); if (!r) return "";
+      return r.partly || (r.state === "not_checked" ? `${p.check.label || p.check.id} not checked${r.why ? ` (${String(r.why).replace(/\.$/, "")})` : ""}` : ""); }).filter(Boolean).join("; ");
     return { ...base, state: count ? "found" : "none", geometries, count, ...(centreOnly ? { centre_only: centreOnly } : {}), ...(partly ? { partly } : {}), source: sources };
   });
   for (const n of budget.not_checked || []) ded.push({ id: n.id, label: n.label, kind: n.kind || "soft", state: "not_checked", why: n.why, reason: "" });

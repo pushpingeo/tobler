@@ -91,10 +91,12 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
     return {
       title: c.querySelector("h2")?.textContent || "", setup: c.querySelector(".setup")?.textContent || "",
       summary: c.querySelector(".bsummary")?.textContent || "", rows,
-      nc: c.querySelector(".bnc")?.textContent || "",
+      nc: c.querySelector(".gaps")?.textContent || "", ncPara: !!c.querySelector(".bnc"), checksShown: !c.querySelector(".checks").hidden,
+      basis: c.querySelector(".basis")?.textContent || "", gapItems: [...c.querySelectorAll(".gaps .gap-group li")].map((li) => li.textContent),
+      looked: c.querySelector(".bchecked")?.textContent || "",
       flagsShown: getComputedStyle(c.querySelector(".flags")).display !== "none",
       reachShown: getComputedStyle(c.querySelector(".reach")).display !== "none",
-      checks: c.querySelector(".checks")?.textContent || "",
+
     };
   });
   const slug = label.replace(/[^a-z]+/gi, "-");
@@ -114,10 +116,15 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
       check(/^net unknown/.test(net[0] || "") && net[2] === "not worked out" && !net[3], `${label}: the card's net row reads not worked out, no share (${net.join(" | ")})`);
       check(!mapParts.some((x) => x.startsWith("net:")), `${label}: no net shape on the map (${mapParts.join(", ") || "nothing drawn"})`);
     }
+    if (mode === "osm-down") check(card.gapItems.filter((x) => /OpenStreetMap couldn't be read/.test(x)).length <= 2 && card.gapItems.some((x) => /^Open water, existing buildings, .*: Tobler's copy of OpenStreetMap/.test(x)) && /^What still needs checking: 8 not checked/.test(card.nc),
+      `${label}: the OpenStreetMap reason is said once for the deductions it covers, and the count is the summary's (${card.nc.slice(0, 60)}; ${card.gapItems.length} lines)`);
     check(!/100%/.test(reply) || mode === "osm-down", `${label}: the reply has no 100% (${reply.slice(0, 80)})`);
     await page.locator(".run .brow.net details").evaluate((d) => { d.open = true; }).catch(() => {});
     await page.waitForTimeout(300);
     await page.locator(".run").screenshot({ path: `/tmp/budget-card-${slug}.png` });
+    await page.evaluate(() => { const c = document.querySelector(".run"); c.querySelector(".gaps").open = true; c.querySelector(".basis").open = true; c.querySelector(".gaps").scrollIntoView({ block: "start" }); });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `/tmp/budget-foot-${slug}.png` });
     if (/^desktop/.test(label)) {
       const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
       await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
@@ -138,9 +145,11 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   const lab = (card?.rows || []).map((r) => r[1]).join(" | ");
   check(/Gross site area/.test(lab) && /Statutory nature sites/.test(lab) && /Overhead power lines \+ 30 m/.test(lab) && /Existing buildings/.test(lab) && /Flood Zone 3/.test(lab) && /Net developable/.test(lab), `${label}: gross, the deductions with buffers, and the net (${lab.slice(0, 200)})`);
   check(/Best and most versatile farmland/.test(lab) && /Of which, usable at a cost/.test(lab), `${label}: soft constraints under the net`);
-  check(/Not checked:.*steep ground/.test(card?.nc || ""), `${label}: slope not checked, said (${card?.nc?.slice(0, 80)})`);
+  check(/^What still needs checking: 1 not checked, 1 partly checked/.test(card?.nc || "") && card.gapItems.some((x) => /^Steep ground: Tobler can't read slope/.test(x)) && card.gapItems.some((x) => /^Main roads and railways, partly checked: /.test(x)) && !card.ncPara,
+    `${label}: what wasn't checked is in What still needs checking, by deduction, and nowhere else under the table (${card?.nc?.slice(0, 110)})`);
+  check(/What's planned/.test(card?.basis || "") && !/Search distances.*Search distances/.test(card?.basis || ""), `${label}: Basis and limits says what's planned`);
   check(card && !card.flagsShown && !card.reachShown, `${label}: no flags list or distance slider on a budget`);
-  check(/Can't build/.test(card?.checks || "") && /Keep clear/.test(card?.checks || "") && !/Nearest homes.*500 m/.test(card?.checks || ""), `${label}: the checks grouped by kind`);
+  check(card && !card.checksShown && /^What was checked: 19 things looked for/.test(card.looked) && !/couldn't be read|didn't answer/.test(card.looked), `${label}: one list of what was looked for, the deductions; no checks box, and no reasons repeated in it`);
   check(map && map.includes("net:") && map.some((x) => x.startsWith("taken:nature-sites")), `${label}: the map shows what's left and what was taken off (${(map || []).join(", ")})`);
   check(/way\["building"\]/.test(osmQ) && !/aerodrome/.test(osmQ), `${label}: one Overpass query, with buildings and only the budget's kinds`);
   check(!seen.some((x) => /prompt:(screen|study)/.test(x.sys)), `${label}: no model call inside the run (${seen.length} calls, all the conversation's)`);
@@ -159,7 +168,7 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
     await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
     const rep = await rp.evaluate(() => ({ h1: document.querySelector("h1")?.textContent, error: window.__report?.error || "", body: document.body.textContent, rows: document.querySelectorAll("table.budget tbody tr").length }));
     check(!rep.error && rep.h1 === "Developable areaArea 1", `report opens with the skill's title (${rep.error || rep.h1})`);
-    check(/Net developable: /.test(rep.body) && rep.rows >= 6 && /Not checked:.*steep ground/.test(rep.body), `the report has the budget table and what wasn't checked (${rep.rows} rows)`);
+    check(/Net developable: /.test(rep.body) && rep.rows >= 6 && /Not checked\s*Steep ground: Tobler can't read slope/.test(rep.body), `the report has the budget table and what wasn't checked (${rep.rows} rows)`);
     await page.screenshot({ path: "/tmp/budget-report.png" });
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);

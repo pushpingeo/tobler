@@ -81,6 +81,8 @@ export const GAP_GROUPS = [
 // "What still needs checking: 2 not checked, 3 no data, 1 caveat" ("not checked" since 2 Dec: the product's own words,
 // and what the folded title at the foot of the card has to say).
 export function gapSummary(groups, { checksNotChecked = null } = {}) {
+  // A run whose gaps are counted in its own units (a developable area counts deductions: js/report.js gapsOf).
+  if (groups.bits) return groups.bits.length ? `What still needs checking: ${groups.bits.join(", ")}` : "What still needs checking: nothing flagged";
   const bits = [];
   // Counted as the Checks line counts (U14, Rob 19 Dec: the two numbers must agree): checks not checked, then the gaps
   // no check covers (topics with no check yet, and what the analyst named beyond the checks), each said for what it is.

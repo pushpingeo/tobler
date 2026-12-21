@@ -150,6 +150,24 @@ export function netWords(b, { ha = fmtHa } = {}) {
     line: `Net developable: ${net} (${sharePct(b.net_share)} of gross)` };
 }
 
+// What a budget still leaves to check, by deduction (Rob, 21 Dec): the one list the card's and the report's "What still
+// needs checking" read, in the table's own words. A reason shared by several deductions is said once, with the
+// deductions it covers; a deduction only partly checked says which part. Before, each copy wrote its own paragraph and
+// the same reason was printed once per deduction.
+export function budgetGaps(b) {
+  const all = [...(b?.rows || []), ...(b?.soft || [])];
+  const tidy = (w) => String(w || "").trim().replace(/\.$/, "");
+  const by = new Map();
+  for (const r of all.filter((x) => x.state === "not_checked")) { const why = tidy(r.why) || "no data"; by.set(why, [...(by.get(why) || []), r.label]); }
+  const notChecked = [...by].map(([why, labels]) => ({ why, labels }));
+  const partly = all.filter((r) => r.state !== "not_checked" && r.partly).map((r) => ({ label: r.label, why: tidy(r.partly) }));
+  const list = (labels) => labels.map((l, i) => (i ? l.toLowerCase() : l)).join(", ");
+  const n = notChecked.reduce((t, g) => t + g.labels.length, 0);
+  return { not_checked: notChecked, partly, count: n,
+    lines: [...notChecked.map((g) => `${list(g.labels)}: ${g.why}`), ...partly.map((x) => `${x.label}, partly checked: ${x.why}`)],
+    bits: [n && `${n} not checked`, partly.length && `${partly.length} partly checked`].filter(Boolean) };
+}
+
 // The budget in a few plain sentences: the card's and report's summary, and nothing the table doesn't say.
 export function budgetSummary(b) {
   const w = netWords(b);
