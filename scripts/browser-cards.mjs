@@ -28,12 +28,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
 
   // 1. A long name stays inside the card: nothing in the header is wider than the card, and the name is cut with "…".
   const hdr = await page.evaluate(() => {
-    const c = document.querySelector(".shape"), h = c.querySelector("h2"), n = h.querySelector(".name"), b = c.querySelector(".badge");
+    const c = document.querySelector(".shape"), h = c.querySelector("h2"), n = h.querySelector(".name"), b = c.querySelector('header [data-op="zoom"]');
     const cr = c.getBoundingClientRect(), hr = h.getBoundingClientRect(), br = b.getBoundingClientRect();
-    return { inside: hr.right <= cr.right && (!b.textContent || br.right <= cr.right), noScroll: c.scrollWidth <= c.clientWidth,
-      cut: n.scrollWidth > n.clientWidth && getComputedStyle(n).textOverflow === "ellipsis", badge: b.textContent };
+    return { inside: hr.right <= cr.right && br.right <= cr.right, noScroll: c.scrollWidth <= c.clientWidth,
+      cut: n.scrollWidth > n.clientWidth && getComputedStyle(n).textOverflow === "ellipsis", zoom: !!b && !c.querySelector(".badge") };
   });
-  check(hdr.inside && hdr.noScroll && hdr.cut, `${label}: a long name stays inside its card and ends in an ellipsis (badge "${hdr.badge}" still shown)`);
+  check(hdr.inside && hdr.noScroll && hdr.cut && hdr.zoom, `${label}: a long name stays inside its card and ends in an ellipsis, the zoom icon still in the header, no badge`);
   await page.screenshot({ path: `${SHOTS}/cards-${label}-header.png` });
 
   // 2. Drag the shape on the map. During the drag our copy is held back (Terra Draw draws the shape), and after it

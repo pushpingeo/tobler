@@ -44,10 +44,11 @@ export function makeCard(p) {
   paintOrigin(p, card);
   paintStatus(p, card);
 
+  card.querySelector('[data-op="zoom"]').addEventListener("click", (e) => { e.stopPropagation(); zoomAndSay("zoom button"); });
   // A click on the card reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
   // and the session log keeps it, rather than looking as if it worked.
   // A click on the card body zooms (Rob, 20 Dec, the card review: as in Felt and Google Maps, choosing a place's card
-  // takes the map there). No zoom icon since 21 Dec (Rob).
+  // takes the map there), as does the zoom icon in the header (Rob, 21 Dec), so both report the same way.
   const zoomAndSay = async (by) => {
     const did = await zoomTo(p);
     if (did && !did.reached) {
@@ -173,7 +174,6 @@ export function paintStatus(p, card = p.card) {
   if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Yes, screen it";
   const asset = card.querySelector('[data-op="asset"]');
   if (asset) asset.hidden = true; // what's planned is changed on the plan card now
-  card.querySelector(".badge").textContent = p.status === "proposed" ? "Proposed" : "";
 }
 
 function paintOrigin(p, card = p.card) {

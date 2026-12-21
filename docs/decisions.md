@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 14 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14 and 16 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~06:00): the place card's header matches the analysis card's (Rob, on beta)
+
+- The zoom icon is back on a site's card, in the header beside the fold arrow, as on the analysis card (`icon-btn`,
+  `data-op="zoom"`); a click on the card body still zooms too. The "Proposed" badge goes: it was the only thing the
+  badge ever said, and a place is accepted only by using it (Yes, screen it, or any skill), never on its own; No, try
+  again or the bin get rid of one. The dashed border on a proposed card stays (the card's `proposed` class), the one
+  quiet cue left that it's Tobler's guess. Code keeps `p.status` as it was.
+- **Tested:** `npm test` 141 of 142 (MCP engine skipped); browser checks cards (a long name still ends in "…" with the
+  icon in the header; no badge), mapmoves (zooms from the header icon), panel, run-card, choice, ux. Phone screenshot
+  looked at. Not tested: a real phone.
+
 ## 21 Dec 2026 (~05:50): the run card's foot is one box, "Basis and limits" (Rob)
 
 - **Why:** Rob (05:20): the distances box, the "Screened as…" line and the disclaimer said the same things three times

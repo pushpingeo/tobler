@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=3e6b9e5b">
+<link rel="stylesheet" href="css/workspace.css?v=61f34fb3">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -156,7 +156,7 @@
   "./js/ws/account.js": "./js/ws/account.js?v=0bb48858",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=c98a7af2",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=1ea50254",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=4354ec60",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=e853d4d2",
   "./js/ws/chat.js": "./js/ws/chat.js?v=4d3161c1",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=0103ac08",
@@ -485,7 +485,9 @@
   <article class="msg analyst shape">
     <header>
       <h2></h2>
-      <span class="badge"></span>
+      <!-- Zoom where the analysis card has it (Rob, 21 Dec). No "Proposed" badge: the question says it, and the only
+           way to accept a place is to use it. -->
+      <button type="button" class="icon-btn" data-op="zoom" aria-label="Zoom to this site" title="Zoom to this site"><svg class="ic-site" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="8.2"/><circle class="dot" cx="12" cy="12" r="2.6"/></svg></button>
       <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"><span class="chev" aria-hidden="true"></span></button>
     </header>
     <p class="summary"></p>
@@ -493,7 +495,7 @@
     <dl class="facts"></dl>
     <ol class="history"></ol>
     <!-- Two rows (Rob, 20 Dec, the card review): answers to the card's question on top, tools on the place below,
-         with delete beside Edit shape, away from the main button. No zoom icon: a click on the card zooms (Rob, 21 Dec). Moving, reshaping, rotating and resizing show after
+         with delete beside Edit shape, away from the main button. Zoom is in the header, as on the analysis card (Rob, 21 Dec). Moving, reshaping, rotating and resizing show after
          Edit shape. -->
     <div class="actions">
       <div class="answers" hidden>

@@ -188,7 +188,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape.gone { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; }
 .shape.gone > :not(header):not(.summary) { display: none; }
 .shape.gone header { margin: 0; flex: none; max-width: 55%; }
-.shape.gone header .badge, .shape.gone header .fold-btn { display: none; }
+.shape.gone header .icon-btn, .shape.gone header .fold-btn { display: none; }
 .shape.gone h2 { font-size: 14px; font-weight: 600; min-width: 0; }
 .shape.gone h2 .swatch { display: none; }
 .shape.gone h2, .shape.gone .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -221,8 +221,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .history:empty { display: none; }
 .history li::before { content: "Edited: "; }
 
-.shape header .badge:empty { display: none; }
-.shape .badge { font-size: 12px; font-weight: 650; color: var(--pole); margin-right: auto; }
+.shape header .icon-btn { margin-left: auto; flex-shrink: 0; }
 .shape.proposed { border-style: dashed; }
 /* A shape card's actions in two rows (20 Dec, the card review): the answers to its question, then the tools on the
    place, delete at the far end. Edit shape opens the move, reshape, rotate and resize controls below. */
@@ -537,7 +536,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape .actions .card-delete:hover { color: var(--alert); }
 .shape.gone .card-delete { display: none; }
 .shape h2 { white-space: nowrap; min-width: 0; flex: 1 1 auto; } /* shrink inside the header so a long name ends in an ellipsis */
-.shape h2 .swatch, .shape header .badge { flex-shrink: 0; }
+.shape h2 .swatch { flex-shrink: 0; }
 .shape h2 .name { min-width: 0; }
 /* The disclaimer as a note to read, not small print under a rule (U5, 19 Dec; the review: 11.5 px grey read as fine
    print, which undersells what it says). */
