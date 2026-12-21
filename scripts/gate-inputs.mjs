@@ -31,5 +31,7 @@ export function gateInputs(site, table, picks, { offshore = false } = {}) {
     if (!settled.input) throw new Error(`${site.id}: the pick "${site.pick}" didn't settle what's planned.`);
   }
   // The record keeps what a session would: a pick is the person's words too ("Screen X as a mine site.").
-  return { inputs: { ...settled.input, asset_from: settled.from }, messages, by };
+  // No analyst read these words, so there's no differing reading of the model's to keep.
+  const { model, ...from } = settled.from; // eslint-disable-line no-unused-vars
+  return { inputs: { ...settled.input, asset_from: from }, messages, by };
 }

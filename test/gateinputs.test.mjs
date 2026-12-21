@@ -17,7 +17,7 @@ test("words Tobler reads settle the asset, and a drafted asset type is ignored",
   assert.equal(r.inputs.capacity_mw, 50);
   assert.equal(r.inputs.tip_height_m, 180);
   assert.equal(r.inputs.assumed, false);
-  assert.equal(r.inputs.asset_from.by, "words");
+  assert.deepEqual(r.inputs.asset_from, { by: "words", words: "a 50 MW wind farm" });
 });
 
 test("something with no row keeps the table's label for it", () => {
