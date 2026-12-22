@@ -62,7 +62,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "14.?.2-56cc8843"
+   "version": "14.?.2-a297328f"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -455,7 +455,7 @@
     "evidence": "ground-soil",
     "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
     "publisher": "Environment Agency",
-    "licence": "Licence not stated by the publisher",
+    "licence": "licence not stated",
     "checked_at": "2026-12-14T06:00:00.000Z",
     "result": "none in dataset",
     "count": 0,
@@ -2139,7 +2139,7 @@
      "atlas_id": "7719defbb5b780ef",
      "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
      "publisher": "Environment Agency",
-     "licence": "Licence not stated by the publisher",
+     "licence": "licence not stated",
      "checked_at": "2026-12-14T06:00:00.000Z",
      "query": "q:7719defbb5b780ef|name",
      "state": "answered",
@@ -2184,7 +2184,7 @@
       "atlas_id": "7719defbb5b780ef",
       "dataset": "Inventory of Closed Mining Waste Facilities, England (Environment Agency)",
       "publisher": "Environment Agency",
-      "licence": "Licence not stated by the publisher",
+      "licence": "licence not stated",
       "checked_at": "2026-12-14T06:00:00.000Z",
       "query": "q:7719defbb5b780ef|name",
       "state": "answered",
