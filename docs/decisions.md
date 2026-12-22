@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:50): a chip's request follows the site in focus (low faults 21, 5 and 26, Tidy)
+
+- **21, fixed.** A chip writes "Run the contamination desk study for Alpha" in the box. Moving to Beta left Alpha's name there, ready to send. It
+  now names the site in focus, unless the person has changed the words (`fillFor`, `js/ws/chat.js`). `browser-focus` failed before, passes now.
+- **5, already fixed.** `find_place` reads typed latitude and longitude in every form tried (13), and a grid reference. A pair that could be
+  either way round ("-3.6, 55.97") is read latitude first, and the place says so.
+- **26, mostly done since it was written.** Live regions and the progress bar's value are in, and phone buttons are measured by
+  `browser-ux`. The thumbs are still emoji, which is a look, so Rob's.
+- No answer changes.
+
 ## 22 Dec 2026 (~22:22): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
 
 - **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The

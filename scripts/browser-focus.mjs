@@ -73,6 +73,17 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   check(paints >= 1 && paints <= 2, `${label}: one click repaints the header once, twice at most with the map's own redraw (${paints})`);
   const chip = await page.evaluate(() => { const r = document.querySelector(".chips"); return { shown: r && !r.hidden }; });
   check(chip.shown, `${label}: the chips are shown for the site in focus`);
+  // A chip's request waiting in the box follows the site in focus (low fault 21, 22 Dec); words a person changed stay.
+  const box = () => page.evaluate(() => document.getElementById("say").value);
+  await page.evaluate(() => document.querySelector(".chips .chip[data-skill='contamination-desk-study']").click());
+  const asked = await box();
+  await clickCard("Beta"); await page.waitForTimeout(400);
+  const moved = await box();
+  check(/for Alpha$/.test(asked) && /for Beta$/.test(moved), `${label}: a chip's request waiting in the box names the site now in focus ("${asked}" → "${moved}")`);
+  await page.fill("#say", `${moved}, and look at the old tip`);
+  await clickCard("Alpha"); await page.waitForTimeout(400);
+  check((await box()) === `${moved}, and look at the old tip`, `${label}: words the person added are left alone`);
+  await page.fill("#say", "");
   await page.screenshot({ path: `${SHOTS}/focus-${label}-1-other-card.png` });
 
   // The card already in focus: nothing moves.

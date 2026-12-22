@@ -384,11 +384,23 @@ export function focusedOrLatest() {
 // The developable area's words for a place's screened asset type, when it has one of its own.
 const BUDGET_WORDS = { solar: "a solar farm", "wind-onshore": "onshore wind" };
 const assetLabelOf = (t) => BUDGET_WORDS[t] || null;
+// A chip's request in the box, for the site in focus: said again for the next one if focus moves while it's still as
+// the chip wrote it (low fault 21, 22 Dec). Words the person has changed are theirs.
+let filled = null; // { words: (place) → text, text }
+function fillFor(words) {
+  const p = focusedOrLatest();
+  if (!p) return;
+  filled = { words, text: words(p) };
+  say.value = filled.text; grow(); say.focus();
+  say.setSelectionRange(say.value.length, say.value.length);
+}
 export function paintChips() {
   if (W.lineAbout && !places.has(W.lineAbout)) activity(""); // the line about a site no longer open (H34)
   const row = document.querySelector(".chips");
   row.hidden = !places.size;
   const p = focusedOrLatest();
+  if (filled && say.value !== filled.text) filled = null;
+  else if (filled && p && filled.words(p) !== filled.text) { filled.text = filled.words(p); say.value = filled.text; grow(); }
   const role = p ? placeRole(p.origin || {}, p.feature.geometry).role : null;
   row.querySelectorAll(".chip[data-skill]").forEach((b) => b.remove());
   for (const s of W.profile?.skills_offered || []) {
@@ -405,9 +417,7 @@ export function paintChips() {
       const q = focusedOrLatest();
       if (!q || W.busy) return;
       // The developable area depends on what's planned: say it when the place already knows (from a screen).
-      const planned = s.kind === "budget" && assetLabelOf(q.assetType) ? ` for ${assetLabelOf(q.assetType)}` : "";
-      say.value = `Run the ${s.label.toLowerCase()} for ${q.name}${planned}`; grow(); say.focus();
-      say.setSelectionRange(say.value.length, say.value.length);
+      fillFor((x) => `Run the ${s.label.toLowerCase()} for ${x.name}${s.kind === "budget" && assetLabelOf(x.assetType) ? ` for ${assetLabelOf(x.assetType)}` : ""}`);
     });
     row.append(b);
   }
@@ -698,8 +708,7 @@ export function initChat() {
     // 110 flats" in the first message, then the chip asked again, without housing). The screen reads the words itself.
     // The plan card comes up first (1 Dec), with the picks on it when nothing was said; no model call for that.
     if (!p.assetType) { const t = `Screen ${p.name} for environmental constraints`; send(t, t, { name: "screen_site", input: { place: p.name } }); return; }
-    say.value = `Screen ${p.name} for environmental constraints`; grow(); say.focus();
-    say.setSelectionRange(say.value.length, say.value.length);
+    fillFor((x) => `Screen ${x.name} for environmental constraints`);
   });
   host.onRunChanged = runChanged;
   watchSaid();
