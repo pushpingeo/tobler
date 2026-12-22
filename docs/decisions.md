@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~20:15): v4's gates, in all four markets
+
+- **UK `v4-uk-2026-12-22`: 65 of 65, no regressions,** on the commit to be released (`0464f5e`; tobler-skills' skills as
+  of `6af8154`). No check's state, count or nearest moved from the run before. Code put one line right ("inside a Wild Land Area", for
+  0.2% of Kirkton). Nothing cut off.
+- **US 19 of 31, AU 25 of 37, NL 18 of 22,** all as before and no regressions (`v4-us-`, `v4-au-`, `v4-nl-2026-12-22`, report
+  only): the first runs there with screening skill 4.8-draft. One Dutch check (landfill) read "not checked": its service failed.
+- **Rob's call (19:15): the maps in the data pack stay as they are.** They picture layers whose licence keeps their shapes out
+  of the GeoPackage, as the report and Figures do; each map names its sources and the README says so. The cold read raised it.
+
 ## 22 Dec 2026 (~20:00): the cold read before v4: code no longer "corrects" what may be right
 
 - **The checklist in `docs/releasing.md` was run** (steps 1 to 6: entries to the archive, `loose-ends.md` cleared, the index
