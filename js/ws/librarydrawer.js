@@ -254,7 +254,8 @@ function screensList(s, runs, away) {
   const wrap = el("div", null, "lib-screens");
   const row = (r, on) => {
     const li = el("li");
-    li.append(el("b", r.id || "An analysis"), el("span", day(r.at), "time"));
+    // The kind first, then the number (docs/words.md rule 4): "Constraints screening · R3".
+    li.append(el("b", [r.what, r.id].filter(Boolean).join(" · ") || "An analysis"), el("span", day(r.at), "time"));
     li.append(button(on ? "Archive" : "Restore", "lib-link", on ? "lib-archive-screen" : "lib-restore-screen", () => act(() => L.archiveScreen(s, r, on)), `${on ? "Archive" : "Restore"} ${r.id} of ${s.name}`));
     return li;
   };

@@ -13,6 +13,7 @@
 // architect fault 3); edits to a site that isn't open go straight to its store. Archiving an open site puts it away
 // first. Signed out, nothing here sends a request (invariant 7).
 import { NONE, archiveSites, withScreen, moveSite, newSitesInto, dropSite } from "../library.js";
+import { analysisName } from "../runname.js";
 import { capFor, capWords, CAP } from "../browsercap.js";
 import { saveProject, updateProject, moveBetween, deleteProject as dropRecord, newProjectId, movedOut } from "../projectstore.js";
 import { projectSites } from "../projectmerge.js";
@@ -40,7 +41,7 @@ export function sizeOf(p) {
   if (p.kind === "Line") return U.dist(M.lengthKm({ type: "Feature", properties: {}, geometry: g }));
   return U.area(M.areaKm2(g));
 }
-const screenOf = (r) => ({ id: r?.tobler_run?.id, at: r?.tobler_run?.started_at || r?.tobler_run?.finished_at || null });
+const screenOf = (r) => ({ id: r?.tobler_run?.id, what: analysisName(r?.tobler_run), at: r?.tobler_run?.started_at || r?.tobler_run?.finished_at || null });
 
 // Hashes of browser run records, kept across reads (a record is re-read whole after every save): by site, number and
 // start time, which a save never changes for one screen.
@@ -104,7 +105,7 @@ async function readAccount() {
 
 const sizes = new Map(); // signed in: a site's size once its body has been read
 /** Signed in: sizes and screens for these sites, in one request (bodies, and every screen slim). → Map id → { size,
- *  runs: [{ hash, id, at }], away }. Signed out the rows already hold them. */
+ *  runs: [{ hash, id, what, at }], away }. Signed out the rows already hold them. */
 export async function details(ids) {
   const out = new Map();
   if (!inAccount() || !ids.length) return out;

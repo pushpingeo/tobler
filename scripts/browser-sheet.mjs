@@ -6,7 +6,8 @@
 // basemap looks is for Rob's browser.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-sheet.mjs [chrome path]
 import { chromium } from "playwright-core";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import geojsonvt from "geojson-vt";
 import vtpbf from "vt-pbf";
 import * as R from "../js/reference.js";
@@ -297,6 +298,47 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   }
   // A sheet at 1:2500 or 1:5000 can hold none of the dots (2 km apart); three sheets after the first must hold some.
   check(perSheet.every((x) => x.n === 0 || (x.ok === x.n && x.worst < 1)) && perSheet.slice(1).filter((x) => x.n > 0).length >= 3, `${label}: every series sheet's basemap dots land within a pixel of the projector's place, sheet after sheet from one engine (${perSheet.map((x) => `${x.ok}/${x.n}, worst ${x.worst.toFixed(2)} px`).join("; ")})`);
+  // The georeferenced PDF (V2, 22 Dec): every sheet as a picture on its page, the frame tied to the ground in the run's
+  // grid. Desktop only here (it draws all six sheets again at 200 dpi). The PDF is saved and read back with GDAL where
+  // this machine has it: each page's neatline must be that sheet's ground rectangle. Without GDAL that part says so.
+  if (label === "desktop") {
+    await page.waitForFunction(() => !document.getElementById("geopdf").disabled, null, { timeout: 30000 }).catch(() => {});
+    await page.click("#geopdf");
+    await page.waitForFunction(() => window.__series.geopdf, null, { timeout: 180000 }).catch(() => {});
+    const gp = await page.evaluate(() => { const g = window.__series.geopdf || {}; let bin = ""; const b = g.last || new Uint8Array(); for (let k = 0; k < b.length; k += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return { error: g.error || null, name: g.name, pages: g.pages, epsg: g.epsg, geo: g.geo, b64: btoa(bin), status: document.getElementById("status").textContent, enabled: !document.getElementById("geopdf").disabled }; });
+    const pdfPath = `${OUT}/series-georeferenced.pdf`;
+    writeFileSync(pdfPath, Buffer.from(gp.b64 || "", "base64"));
+    check(!gp.error && gp.pages === 6 && gp.epsg === pc.code && /^tobler-[\w-]+-maps-georeferenced\.pdf$/.test(gp.name || "") && /^Saved tobler-.*6 pages, each georeferenced in EPSG:27700/.test(gp.status) && gp.enabled,
+      `${label}: Georeferenced PDF saves the six sheets as one file in the run's grid and says so (${gp.error || gp.name}; ${gp.status.slice(0, 90)})`);
+    // The corner points are on the grid's own datum, not WGS 84: at Culham the two differ by about 100 m.
+    const g0 = gp.geo?.[0];
+    const wgs = g0 ? P.inverse(g0.corners[0]) : [0, 0];
+    const offM = g0 ? Math.hypot((g0.gpts[1] - wgs[0]) * 111320 * Math.cos(wgs[1] * Math.PI / 180), (g0.gpts[0] - wgs[1]) * 110574) : 0; // rough, to tell 100 m from 0
+    check(g0 && g0.base === 4277 && offM > 60 && offM < 160, `${label}: the PDF's corner points are on OSGB36 (EPSG:${g0?.base}), about ${offM.toFixed(0)} m from the same corner's WGS 84 position, as the datums differ there`);
+    const gd = spawnSync("gdalinfo", ["-json", pdfPath], { encoding: "utf8" });
+    if (gd.error || gd.status !== 0) results.push(`NOT CHECKED ${label}: the saved PDF wasn't read back with GDAL (none on this machine); scripts/geopdf-check.py does that`);
+    else {
+      const subs = Object.entries(JSON.parse(gd.stdout).metadata?.SUBDATASETS || {}).filter(([k]) => k.endsWith("_NAME")).sort((a, b) => parseInt(a[0].split("_")[1], 10) - parseInt(b[0].split("_")[1], 10)).map(([, v]) => v);
+      const worst = [];
+      for (const [i, sub] of subs.entries()) {
+        const j = JSON.parse(spawnSync("gdalinfo", ["-json", sub], { encoding: "utf8" }).stdout);
+        const nums = (j.metadata?.[""]?.NEATLINE || "").match(/-?\d+\.?\d*/g)?.map(Number) || [];
+        const xs = nums.filter((_, k) => k % 2 === 0), ys = nums.filter((_, k) => k % 2 === 1), G = ser.sheets[i].ground;
+        const epsgOk = /ID\["EPSG",27700\]\]\s*$/.test(j.coordinateSystem?.wkt || "");
+        worst.push(nums.length && epsgOk ? Math.max(Math.abs(Math.min(...xs) - G.e0), Math.abs(Math.max(...xs) - G.e1), Math.abs(Math.min(...ys) - G.n0), Math.abs(Math.max(...ys) - G.n1)) : Infinity);
+      }
+      check(subs.length === 6 && worst.every((v) => v < 0.01), `${label}: GDAL reads the saved PDF as six pages in EPSG:27700, each page's map frame on its sheet's ground rectangle (worst ${Math.max(...worst).toFixed(4)} m)`);
+    }
+    // The picture is set in the page's own face: the same words drawn with and without the fonts inside differ.
+    const face = await page.evaluate(async () => {
+      const P = await import("./js/sheetpdf.js");
+      const css = await P.fontCssFromPage(document, (u) => fetch(u).then((r) => r.arrayBuffer()));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm" font-family="'Public Sans', monospace"><rect width="420" height="297" fill="#fff"/><text x="10" y="60" font-size="40">Tobler sheet 0123</text></svg>`;
+      const sum = async (fontCss) => { const { jpeg } = await P.rasterise(svg, { dpi: 40, fontCss }); let h = 0; for (const v of jpeg) h = (h * 31 + v) >>> 0; return `${jpeg.length}:${h}`; };
+      return { rules: (css.match(/@font-face/g) || []).length, ranged: /unicode-range/.test(css), withFont: await sum(css), without: await sum("") };
+    });
+    check(face.rules >= 2 && face.ranged && face.withFont !== face.without, `${label}: the sheets' pictures are set in the page's own face: its ${face.rules} font rules go inside the picture, and the words draw differently without them`);
+  }
   check(ser.contents.join("|") === "On the site|Around the site|Water|Community and health|Material assets|Land use" && /6 sheets, ready/.test(ser.status) && !ser.wide,
     `${label}: its contents line names the sheets in the card's order, and the page isn't wider than the screen (${ser.contents.join(" | ")})`);
   const seriesFaults = auditOutputs({ record, sheets: await page.evaluate(() => [...document.querySelectorAll("#sheets .page svg")].map((svg, i) => ({ name: `series sheet ${i + 1}`, svg: svg.outerHTML }))) });

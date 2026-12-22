@@ -59,6 +59,99 @@ Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   road with different names are still two rows ("CA 94 (Campo Road)", "CA 94 (State Route 94)"). All three can
   move a count by one or two; none changes a "found" to a "none".
 
+## 22 Dec 2026 (~10:30): the V4 trial took Tobler's AI down: the shared key hit its spending limit
+
+- **What happened.** The first "without Tobler" trial (two sites, both styles, once; 09:09 to 09:16) ran on
+  `ANTHROPIC_API_KEY`, the key the live Workers use. One conversation finished (R19 named: $3.32, 20 searches, 19
+  fetches). Both R1 conversations failed with "prompt is too long" (over 1,000,000 tokens); the fourth and the judge
+  were refused: the key had reached its monthly spending limit. From then `tobler-api` and `tobler-api-beta` answer
+  `spend_cap` ("AI review isn't available right now…") until 1 Jan or until Rob raises the limit. Checked with one
+  five-token call to each at about 10:25. Rob told at once.
+- **Why it happened.** An open-ended web-searching conversation on Opus costs several dollars, not the one dollar
+  estimated; the budget counted only conversations that finished; and nothing kept an evaluation's spend apart from
+  the live site's. What the two failed conversations cost isn't known here (the Console shows it). Why they grew past
+  a million tokens isn't confirmed: the fetch cap doesn't apply to PDFs, and EIA chapters are large PDFs, is the guess.
+- **What changed.** `scripts/without-tobler.mjs` runs only on `EVAL_ANTHROPIC_API_KEY` (a key in its own workspace
+  with its own cap; no fallback to the shared key), and a conversation that fails counts as its $6 cap against the
+  budget. The workflow passes only that secret. It doesn't exist yet, so the workflow can't spend until Rob makes it.
+- **Not changed, for Rob:** the grounding check, the gate, the place eval and the digest still use the shared key.
+  Whether evaluations should all move to the separate key is his call (it's a new secret, and a cost boundary).
+- **No results.** Nothing was scored. V4 waits on the key and on a tighter runner (PDF fetches, lower caps).
+
+## 22 Dec 2026 (~10:15): the map sheets as a georeferenced PDF (V2)
+
+- **Why.** The plan's v4, item 3: a sheet that drops into GIS in the right place. Rob's steer (22 Dec ~08:35): the
+  picture is what needs placing; the vectors are already in the data pack.
+- **What's built.** "Georeferenced PDF" on the series page, and in the Figures tab's head on a desktop: every sheet
+  of the series as one PDF, a sheet a page, each page the sheet as a picture (200 dpi JPEG) with its map frame tied
+  to the ground (`js/sheetpdf.js`). The browser's Save as PDF stays as it was.
+- **How the position is stated.** ISO 32000's geospatial viewport (`/VP`, `/Measure` of subtype `/GEO`), which GDAL
+  and so QGIS read. The frame's page rectangle and ground rectangle come straight from the sheet's plan, so nothing
+  is fitted. The CRS is the run's presentation CRS by EPSG code (invariant 10). The format wants corner points as
+  latitude and longitude **on the grid's own datum**; they come from a new `ownGeographic` in `js/presentation.js`
+  (the projection undone, no datum changed, so invariant 1 holds: no transformation is chosen). WGS 84 there would
+  be about 100 m out in Great Britain (89 to 115 m at the two test sites).
+- **Judgement calls.**
+  - **A picture, not vectors** (Rob's steer): no new dependency; `pdf-lib` was already vendored for reading PDFs.
+    The cost: text isn't selectable, and the whole page is placed, so the title panel sits on the ground beside the
+    map in QGIS. GDAL reports the frame as the page's neatline; whether QGIS can clip to it wasn't tried.
+  - **JPEG at 0.92**, not PNG: `pdf-lib` stores a JPEG as it is. Six sheets came to 2.4 MB in the check.
+  - **The fonts go inside the picture.** An SVG drawn as a picture can't see the page's fonts, so the page's own
+    `@font-face` rules are read and their files put in as data addresses; without them the words are set in another
+    face and stop fitting their boxes.
+  - **Not on a phone** in the tab's head: it's for a desk with a GIS on it. The series page opened alone has it.
+  - **EPSG code only, no WKT** in the PDF. GDAL reads the code. A reader that wants WKT isn't served yet.
+- **Tested.** `test/sheetpdf.test.mjs` (4: own-datum positions against pyproj to a millimetre in three grids; the
+  frame's corners; refusals; the PDF's dictionaries read back). `scripts/geopdf-check.py`: six sheets in five grids
+  (British National Grid twice, Irish Transverse Mercator, RD New, MGA zone 55, UTM 11N) and a six-page series, each
+  read by GDAL 3.8.4 (CRS, the frame's corners on the page, the neatline to 1 cm) and by pyproj (corner points to
+  0.009 mm). `scripts/browser-sheet.mjs`, desktop: the real series page saves the file, GDAL reads its six pages on
+  each sheet's ground rectangle, the fonts are in the picture; also on the built pages (`TOBLER_DIST=1`).
+  `browser-tabs` 106 of 106 (the head's buttons). `npm test`.
+- **Not tested.** Opened in QGIS (Rob). The button pressed inside the Figures tab (only that it's there). Safari and
+  Firefox drawing the picture with its fonts. A phone. A real run's sheets with the real basemap. A run in UTM or
+  outside Great Britain through the page (those grids are proved by the script, not in a browser).
+- **Approximations.** None in position. No answer, record or run changes: no gate.
+## 22 Dec 2026 (~09:40): the library lists an analysis by its kind and number
+
+- **Why.** Rob: "R3", "R2" under a site's Analyses mean nothing now the page no longer says "run".
+- **What changed.** Each row reads "Constraints screening · R3" (`docs/words.md` rule 4). The kind comes from the
+  record, full or slim, through `js/runname.js` (`analysisName`): a budget is "Developable area", a study its own
+  label, anything else the constraints screening. The R number stays as the id.
+- **Not changed.** The report, data pack and tab picker still each write `study?.label || …` themselves; moving them
+  to `analysisName` is in `claude/loose-ends.md` with the wider question of where "R" should still show.
+
+## 22 Dec 2026 (~09:30): "can the model do it without Tobler?": the runner and how it's scored (V4)
+
+- **Why.** The release's headline comparison (the plan's v4, item 5): the eight UK gate sites through Claude with web
+  and code and no Tobler, scored on the same answer sheets. Rob's go by card, 22 Dec ~08:40: both input styles, each
+  case twice, Opus.
+- **What's built.** `scripts/without-tobler.mjs` (here, public, no answers in it) and the "Without Tobler" Action in
+  `tobler-skills` (private: it reads `expected.json`). Results go to `tobler-skills` `eval/without/runs/<label>/`.
+- **Judgement calls.**
+  - **Two input styles, reported apart.** Named (the project's name and the red line: what a consultant types, but the
+    EIA is published, so it partly measures finding a document) and unnamed (the red line with its properties
+    stripped, and what's proposed). Neither removes hindsight: today's web shows today's world.
+  - **The words are the gate's.** Each site's opening is its `said` line from `sites.json` (H26), then one fixed ask
+    for the full list with names, positions and sources. One turn, no follow-up.
+  - **A judge reads; code scores.** The answer is prose, so a judge model (Sonnet 5.6, thinking off, JSON out) says
+    per fact whether the answer names it, where it puts it and the words it rests on. It isn't shown the document's
+    distance. Code refuses a verdict whose quote isn't in the answer, and decides position with the gate's `inPlace`.
+    The alternative, having the judge give the outcome, would put a rule in a model that code already holds.
+  - **Not the gate's measure, and said so.** The gate credits a check that surfaced a feature in the record; this
+    credits prose that names it. So two figures: "named" (lenient) and "in place" (strict), beside Tobler's own
+    outcome per fact from its last gate.
+  - **Host: Opus 5.6** (the enhancement note said 5.5; 5.6 is the current Opus), thinking as the model ships
+    (adaptive, on). Web search and fetch capped at 20 each per conversation, a fetched page at 15,000 tokens.
+  - **Cost is capped in code:** `--budget` (default $40) stops new conversations; a conversation isn't carried on
+    past a pause once it has cost $6.
+  - **The judge's verdicts aren't checked by this chat.** The spot check names the sheets' facts, so it's Rob's or a
+    separate agent's; the report lists every verdict with its quote for it. No number is quoted before that.
+- **Approximations.** A fact named with no position counts as named, not in place. "Adjacent" is read as 0.3 km.
+  The judge sees at most 90,000 characters of an answer. None of this touches Tobler's own answers.
+- **Tested.** `test/withouttobler.test.mjs` (9, made-up facts: the unnamed case names nothing, the quote rule,
+  position, totals, the spread between two runs, the report's top holds no fact). `--dry` on two sites. **Not
+  tested here:** the API calls and the judge (no key in a chat): the first two-site run in the Action is their test.
 ## 22 Dec 2026 (~09:30): the OpenStreetMap copy can't answer for a region that lacks a group's file (F107)
 
 - **Why.** Found while diagnosing the country gates' repeat misses (H19). The AU release has no `minor-roads` file
