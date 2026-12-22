@@ -69,9 +69,22 @@ export function pickNameFrom(p = {}) {
 // capitals ("BLACKNESS ROAD, BOGHALL LODGE") put in title case, keeping short joining words lower case, Roman
 // numerals and Mc names. Mixed-case names keep their own capitals.
 const SMALL = new Set(["of", "and", "the", "in", "on", "at", "to", "for", "by", "with", "de", "la", "le", "du", "des", "van", "von", "upon"]);
+// Some registers put a site's name and its address in one field, "Meadowbank Farm, Torrance --- MEADOWBANK FARM, TORRANCE."
+// (SEPA's authorisations): each part is tidied, and said once where the address already has every word of the name.
+const words = (t) => t.toLowerCase().match(/[a-z0-9'’]+/g) || [];
+const POSTCODE = /\b([a-z]{1,2}\d[a-z\d]?) ?(\d[a-z]{2})(?![a-z\d])/gi;
 export function tidyName(s) {
   if (s == null) return s;
-  let t = String(s).replace(/\s+/g, " ").replace(/\s*,\s*(?=\S)/g, ", ").trim();
+  const parts = String(s).split(/\s+-{2,}\s+/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 2) {
+    const name = tidyName(parts[0]).replace(/\.$/, "");
+    // The name's own capitals are kept in the address ("SSE", "MacDonald"), where the name isn't all capitals itself.
+    const own = new Map(/[a-z]/.test(parts[0]) ? (name.match(/[A-Za-z0-9'’]+/g) || []).map((w) => [w.toLowerCase(), w]) : []);
+    const address = tidyName(parts[1]).replace(/\.$/, "").replace(/[A-Za-z0-9'’]+/g, (w) => own.get(w.toLowerCase()) || w);
+    const has = new Set(words(address));
+    return words(name).every((w) => has.has(w)) ? address : `${name}, ${address}`;
+  }
+  let t = String(s).replace(/\s+/g, " ").replace(/(\d),(?=\d{3}(?!\d))|\s*,\s*(?=\S)/g, (m, d) => (d ? m : ", ")).trim(); // "1 in 1,000 years" is one number
   const letters = t.replace(/[^A-Za-z]/g, "");
   if (letters.length >= 4 && letters === letters.toUpperCase()) {
     let first = true;
@@ -81,7 +94,7 @@ export function tidyName(s) {
       if (!lead && SMALL.has(w)) return w;
       const c = w.charAt(0).toUpperCase() + w.slice(1);
       return /^Mc[a-z]/.test(c) ? `Mc${c.charAt(2).toUpperCase()}${c.slice(3)}` : c;
-    });
+    }).replace(POSTCODE, (m) => m.toUpperCase());
   }
   return t;
 }

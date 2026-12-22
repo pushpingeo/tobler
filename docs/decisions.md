@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~21:15): SEPA's permitted sites are named once, not twice with half in capitals (Rob, from a report)
+
+- **Why.** SEPA puts the site's name and its address in one field, "Barraston Quarry, Torrance --- BARRASTON QUARRY, TORRANCE.".
+  `tidyName` (`js/atlasfeatures.js`) only tidied names wholly in capitals, so these reached the report as sent.
+- **What.** Each part is tidied; the address alone is shown where it already has every word of the name, else "name,
+  address". The words are the publisher's own. A UK postcode keeps its capitals (any name in capitals used to give "G64 4bp").
+- **Found beside it, fixed:** a number in a layer's title was split, "1 in 1, 000 years" and "1:250, 000".
+- **Tested.** `npm test`. Rob's site screened here before and after, live data, no model: six names change, as meant; none of 52
+  checks' states, counts or nearest distances moves, and the same 1,066 features. Scoop Hill and Learielaw: no check moves.
+- **Not gated:** only names change. The next release's gate covers it.
+- **Approximations.** Analyses already made keep the words they were saved with. A name in capitals that isn't in the
+  first part takes title case ("Sse"), as before.
+
 ## 22 Dec 2026 (~20:45): v4 is on asktobler.com
 
 - Rob's yes at 20:35. `release.yml` run 51163545904: tobler `cf234781`, tobler-skills `7a12d52`, both tagged v4, gate

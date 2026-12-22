@@ -465,6 +465,17 @@ await test("World Heritage Sites and their buffer zones apart; names tidied, not
   assert.equal(tidyName("Bonhard House,enclosure 500m SSW of"), "Bonhard House, enclosure 500m SSW of", "mixed case keeps its capitals");
   assert.equal(tidyName("CHURCH OF ST MICHAEL AND ALL ANGELS"), "Church of St Michael and All Angels");
   assert.equal(tidyName("WAR MEMORIAL, KING GEORGE V PARK"), "War Memorial, King George V Park");
+  // A name and its address in one field (SEPA's authorisations, a real report, 22 Dec): once, readable, postcode kept.
+  for (const [from, to] of [
+    ["Ferrymill Motors, Campsie Road, Torrance --- FERRYMILL MOTORS, 93 CAMPSIE ROAD, TORRANCE, GLASGOW G64 4BP", "Ferrymill Motors, 93 Campsie Road, Torrance, Glasgow G64 4BP"],
+    ["Barraston Quarry, Torrance --- BARRASTON QUARRY, TORRANCE.", "Barraston Quarry, Torrance"],
+    ["Kirkintilloch Ready Mix Plant, Torrance --- KIRKINTILLOCH READY MIX PLANT, BALMORE ROAD, TORRANCE, GLASGOW G64 4AB", "Kirkintilloch Ready Mix Plant, Balmore Road, Torrance, Glasgow G64 4AB"],
+    ["PPC/B/1148182 - Mobile Plant --- PPC/B/1148182 - Mobile Plant, Straiton", "PPC/B/1148182 - Mobile Plant, Straiton"],
+    ["SSE Depot, Perth --- SSE DEPOT, 1 INVERALMOND ROAD, PERTH PH1 3AQ", "SSE Depot, 1 Inveralmond Road, Perth PH1 3AQ"],
+    ["Site A --- 12 HIGH STREET, AYR", "Site A, 12 High Street, Ayr"],
+    ["125 Balmore Road, Torrance, G64 4AF", "125 Balmore Road, Torrance, G64 4AF"], ["DEPOT, 5 MAIN ST, EH49 7AA", "Depot, 5 Main St, EH49 7AA"], ["Smith - Jones Works", "Smith - Jones Works"],
+    ["River flooding (1 in 1,000 years,1 in 200)", "River flooding (1 in 1,000 years, 1 in 200)"], ["Unit 5,12 Mill Road", "Unit 5, 12 Mill Road"],
+  ]) assert.equal(tidyName(from), to);
   // A row's detail: the grade with its word.
   const lb = plan("heritage.listed-buildings");
   const hesLb = lb.check.sources.find((x) => x.region === "Scotland");
