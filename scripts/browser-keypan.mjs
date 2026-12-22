@@ -26,7 +26,7 @@ for (const [label, viewport, reducedMotion] of runs) {
     const ws = window.__ws, m = ws.map, c = m.getCanvas(), w = c.clientWidth, h = c.clientHeight;
     const at = (x, y) => { const p = m.unproject([x, y]); return { type: "Point", coordinates: [p.lng, p.lat] }; };
     const hidden = phone ? [at(w * 0.5, h - 120), at(w * 0.3, h - 160)] : [at(150, 420), at(220, 520)];
-    const seen = phone ? [at(w * 0.5, 230)] : [at(900, 450)];
+    const seen = phone ? [at(w * 0.5, 340)] : [at(900, 450)];
     const wide = phone ? [at(-w, 250), at(2 * w, 260)] : [at(-800, 400), at(2400, 420)];
     ws.host.addFindings(hidden.map((g, i) => ({ id: `H${i}`, name: `Hidden ${i}`, geometry: g, distance_km: 3 + i })), { theme: "heritage" });
     ws.host.addFindings(seen.map((g, i) => ({ id: `V${i}`, name: `Seen ${i}`, geometry: g, distance_km: 2 })), { theme: "water" });
@@ -77,7 +77,7 @@ for (const [label, viewport, reducedMotion] of runs) {
   await page.evaluate(() => window.__ws.map.jumpTo({ center: [60, 60], zoom: 5 }));
   await open("Heritage"); await page.waitForTimeout(700);
   const clear = await page.evaluate(() => { const ws = window.__ws, m = ws.map, c = m.getCanvas().getBoundingClientRect(), k = document.getElementById("key").getBoundingClientRect();
-    const pts = m.getSource("find-points")._data.features.filter((f) => f.properties.id.startsWith("H")).map((f) => m.project(f.geometry.coordinates)).map((p) => [p.x + c.left, p.y + c.top]);
+    const pts = (m.getSource("find-points")._data.features || []).concat(m.getSource("findings")._data.features || []).filter((f) => f.properties.id.startsWith("H")).map((f) => m.project(f.geometry.coordinates)).map((p) => [p.x + c.left, p.y + c.top]);
     return { n: pts.length, under: pts.filter(([x, y]) => x > k.left && x < k.right && y > k.top && y < k.bottom).length, key: [Math.round(k.width), Math.round(k.bottom)] }; });
   check(clear.n > 0 && (!phone || clear.under === 0) && (await inView("H")), `${label}: ${phone ? "what the open key brings into view isn't under it" : "opened from far away, it's in view"} (${JSON.stringify(clear)})`);
   await page.screenshot({ path: `/tmp/keypan-${label}-ticked.png` });
