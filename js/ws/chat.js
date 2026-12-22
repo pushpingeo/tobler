@@ -55,7 +55,6 @@ export function activity(text, isBusy = false, icon = "dot") {
 // The site the line describes, when it's one (cards.js refreshCard): the line goes when that site is closed or deleted
 // (H34, 22 Dec: a phone read "Area 2: 1.01 km²…" under "No sites open").
 export function activityAbout(id, text) { activity(text); W.lineAbout = id; }
-function dropClosedLine() { if (W.lineAbout && !places.has(W.lineAbout)) activity(""); }
 let MEASURES;
 const SEARCHES = new Set(["find_place", "find_features_near"]);
 const iconFor = (name) => (MEASURES.has(name) ? "pulse" : SEARCHES.has(name) ? "search" : "dot");
@@ -386,6 +385,7 @@ export function focusedOrLatest() {
 const BUDGET_WORDS = { solar: "a solar farm", "wind-onshore": "onshore wind" };
 const assetLabelOf = (t) => BUDGET_WORDS[t] || null;
 export function paintChips() {
+  if (W.lineAbout && !places.has(W.lineAbout)) activity(""); // the line about a site no longer open (H34)
   const row = document.querySelector(".chips");
   row.hidden = !places.size;
   const p = focusedOrLatest();
@@ -672,7 +672,7 @@ const speechApi = () => window.SpeechRecognition || window.webkitSpeechRecogniti
 let micRec = null, stopMic = () => {};
 
 export function initChat() {
-  onRepaint("chips", () => { dropClosedLine(); paintChips(); }); // the chips, and the line above the box, follow the sites open (ws/state.js)
+  onRepaint("chips", paintChips); // the chips, and the line above the box, follow the sites open (ws/state.js)
   MEASURES = new Set(["find_features_near"]);
   say = $("say");
   say.addEventListener("input", grow);
