@@ -525,6 +525,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(t.stripHidden && t.current === "map" && iClosed >= 0 && iReport > iClosed && /Report closed: there's no analysis to show any more\./.test(after[iReport]) && after.filter((x) => /closed:/.test(x)).length === 1,
     `${label}: closing a site with its Report open says "Closed Area 1…" and then "Report closed: there's no analysis to show any more." (${after.map((x) => x.slice(0, 62)).join(" | ") || "no notes"})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-8-closed-site.png` });
+  const line = await page.evaluate(() => document.querySelector("#activity .activity-text").textContent);
+  check(!/Area \d/.test(line), `${label}: with every site closed, the line above the ask box names none (H34; "${line}")`);
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;

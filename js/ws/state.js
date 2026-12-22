@@ -15,6 +15,7 @@ export const W = {
   fellBack: false, // the basemap couldn't be reached, so the plain outline map is shown (map)
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)
+  lineAbout: null, // the id of the site the line above the ask box describes, if it's one (chat.js activityAbout)
   focusName: null, // the place the conversation is about; written only by setFocus below (state)
   measureId: null, // the place whose size shows on the map at rest: last drawn or clicked there (map)
   adjustingId: null, // the place whose drag handles are out (Adjust) (places)

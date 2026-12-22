@@ -8,7 +8,7 @@ import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
-import { el, activity, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
+import { el, activity, activityAbout, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
 
@@ -258,7 +258,7 @@ export async function refreshCard(p) {
     // A switch of units is said once, on the redrawn line of the place that caused it.
     const why = W.unitsSwitched?.p === p && U.getUnits() === W.unitsSwitched.units ? ` ${W.unitsSwitched.text}` : "";
     if (why) W.unitsSwitched = null;
-    if (!W.busy) activity(`${p.name}: ${R.summaryLine(d, U.forPage(), { withParts: true })}.${why}`.replace(/\.\./g, "."));
+    if (!W.busy && places.get(p.id) === p) activityAbout(p.id, `${p.name}: ${R.summaryLine(d, U.forPage(), { withParts: true })}.${why}`.replace(/\.\./g, "."));
   } catch (e) {
     sum.textContent = `Couldn't place this shape: ${e.message}`;
   }
