@@ -86,7 +86,7 @@ export function traced(n, values) {
 function screenEvents(log) {
   const ev = (log.events || []).filter(isObj);
   return {
-    screens: ev.filter((e) => e.tool === "screen_site" || e.tool === "area_budget"),
+    screens: ev.filter((e) => e.tool === "screen_site" || e.tool === "area_budget").filter((e) => !e.output?.held), // a plan held for a yes ran nothing (F115)
     results: ev.filter((e) => e.screen_result).map((e) => e.screen_result),
     datasets: ev.filter((e) => (e.tool === "find_data" || e.screen_tool === "find_data") && isObj(e.output)).flatMap((e) => e.output.datasets || []),
   };

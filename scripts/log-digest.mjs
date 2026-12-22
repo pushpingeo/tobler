@@ -65,7 +65,8 @@ export function turnLines(log) {
     const what = f.rating === "up" ? "thumbs up" : f.rating === "down" ? "thumbs down" : "a note";
     return [`  [FEEDBACK on the ${f.on === "run" ? `run card ${f.run || ""}`.trim() : "reply"}: ${what}${f.note ? `, saying "${cut(f.note, 600)}"` : ""}${f.about ? ` (about: ${cut(f.about, 160)})` : ""}]`];
   }
-  L.push(`  PERSON: ${cut(log.user, 600)}`);
+  if (isPlace(log)) return [`  [place ${cut(log.place.name || log.place.id, 80)}: ${log.place.made || "made some way"}${log.place.role ? `, ${log.place.role}` : ""}, its outline logged]`];
+  L.push(log.rerun ? `  [re-run of ${log.rerun} from its card]` : `  PERSON: ${cut(log.user, 600)}`);
   for (const e of log.events || []) {
     if (e.tool) L.push(`    tool ${e.tool} ${cut(JSON.stringify(e.input), 160)} → ${e.error ? `ERROR ${cut(e.error, 160)}` : cut(JSON.stringify(e.output), 220)} (${e.ms ?? "?"} ms)`);
     else if (e.screen_tool) L.push(`    screen ${e.screen_tool}${e.baseline ? " (baseline)" : ""} → ${e.error ? `ERROR ${cut(e.error, 160)}` : cut(JSON.stringify(e.output), 120)}`);
@@ -78,16 +79,27 @@ export function turnLines(log) {
   return L;
 }
 
+// Tobler's own sessions aren't visitors (F115, 22 Dec): the deploy checks mark their page; a session a chat or script named
+// by hand ("deploy-check-…", "load-test-3") says so in its name. A page's own id is random and MCP's is "mcp-<key>-<day>".
+const OWN = /(^|[-_ ])(check|test|smoke|load|probe|trial)(s|[-_ ]|\d|$)/i;
+export const isOwnSession = (e) => e.page === "deploy-check" || (!/^mcp-/.test(e.session || "") && OWN.test(e.session || ""));
+// A run that ran: asked through a tool, not held for its plan or a place, and not failed.
+const RUNS = new Set(["screen_site", "run_study", "area_budget"]);
+const ran = (e) => RUNS.has(e.tool) && !e.error && !e.output?.held;
+
+// A place's outline, sent beside the turn that used it (js/sharelog.js sharePlaces): kept with the session, not a turn.
+const isPlace = (l) => !!l?.place && typeof l.place === "object" && !("user" in l);
+
 export function summarise(entries) {
-  const sessions = new Map();
+  const sessions = new Map(), own = new Set();
   for (const e of entries) {
-    if (e.page === "deploy-check") continue;
+    if (isOwnSession(e)) { own.add(e.session); continue; }
     const s = sessions.get(e.session) || { session: e.session, visitor: e.visitor, first: e.at, turns: [] };
     s.turns.push(e);
     sessions.set(e.session, s);
   }
   const list = [...sessions.values()].map((s) => ({ ...s, turns: s.turns.sort((a, b) => a.seq - b.seq) }));
-  const turns = list.flatMap((s) => s.turns.map((t) => t.log)).filter((l) => !l.reassess && !l.feedback && !l.mcp);
+  const turns = list.flatMap((s) => s.turns.map((t) => t.log)).filter((l) => !l.reassess && !l.feedback && !l.mcp && !isPlace(l));
   const mcp = list.flatMap((s) => s.turns.map((t) => t.log.mcp)).filter(Boolean);
   const mcpErrors = {};
   for (const m of mcp) if (m.error) mcpErrors[m.tool] = (mcpErrors[m.tool] || 0) + 1;
@@ -101,7 +113,12 @@ export function summarise(entries) {
     visitors: new Set(list.map((s) => s.visitor)).size,
     turns: turns.length,
     failed_turns: turns.filter((l) => l.error).length,
-    screens: tools.filter((e) => e.tool === "screen_site").length,
+    // Analyses that ran, by what asked for them: a tool, or the card's re-run button. A plan held for a yes isn't one.
+    analyses: tools.filter(ran).length + turns.filter((l) => l.rerun && !l.error).length,
+    screens: tools.filter((e) => e.tool === "screen_site" && ran(e)).length,
+    held: tools.filter((e) => RUNS.has(e.tool) && e.output?.held).length,
+    places_logged: list.flatMap((s) => s.turns).filter((t) => isPlace(t.log)).length,
+    own_sessions_left_out: own.size,
     reassesses: list.flatMap((s) => s.turns).filter((t) => t.log.reassess).length,
     feedback_up: feedback.filter((f) => f.rating === "up").length,
     feedback_down: feedback.filter((f) => f.rating === "down").length,
@@ -121,7 +138,7 @@ export function summarise(entries) {
 }
 
 export function transcript(sessions, max = MAX_TRANSCRIPT) {
-  const blocks = sessions.map((s, i) => [`SESSION ${i + 1} (${s.session.slice(0, 8)}, ${s.first.slice(0, 16)}Z, ${s.turns.length} turns)`, ...s.turns.flatMap((t) => turnLines(t.log))].join("\n"));
+  const blocks = sessions.map((s, i) => [`SESSION ${i + 1} (${s.session.slice(0, 8)}, ${s.first.slice(0, 16)}Z, ${s.turns.filter((t) => !isPlace(t.log)).length} entries)`, ...s.turns.flatMap((t) => turnLines(t.log))].join("\n"));
   let text = blocks.join("\n\n");
   if (text.length > max) text = `${text.slice(0, max)}\n…(cut: the week was longer than one read)`;
   return text;
@@ -167,7 +184,7 @@ async function main() {
   console.log(`Trust checks: ${JSON.stringify(checks.counts)}`);
   mkdirSync(OUT_DIR, { recursive: true });
   const head = `# Tobler session digest, ${days[0]} to ${days.at(-1)}\n\n` +
-    `${stats.sessions} sessions from ${stats.visitors} visitors, ${stats.turns} turns (${stats.failed_turns} failed), ${stats.screens} screens, ${stats.reassesses} re-assessments. ` +
+    `${stats.sessions} sessions from ${stats.visitors} visitors, ${stats.turns} turns (${stats.failed_turns} failed), ${stats.analyses} analyses run (${stats.held} more held for a yes to the plan or place), ${stats.reassesses} re-assessments. ` +
     `Feedback: ${stats.feedback_up} up, ${stats.feedback_down} down, ${stats.feedback_notes} notes, ${stats.feedback_mcp} through MCP. ` +
     `Turn time: median ${stats.turn_seconds_median ?? "–"} s, slowest ${stats.turn_seconds_slowest ?? "–"} s. ` +
     `Tool errors: ${Object.entries(stats.tool_errors).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}.\n\n` +

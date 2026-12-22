@@ -99,6 +99,27 @@ assert.deepEqual(feedbackEntry({ on: "nonsense", rating: "maybe", at: "t" }), { 
 assert.equal(feedbackEntry({ on: "reply", note: "x".repeat(5000), at: "t" }).feedback.note.length, 1000);
 console.log("log digest tests passed");
 
+// What the digest doesn't count (F115, 22 Dec): outlines beside a turn, plans held for a yes, Tobler's own sessions.
+{
+  const P = (session, seq) => E(session, seq, { at: "t", place: { id: "p1", name: "Area 1", made: "drawn", role: "site", geometry: { type: "Point", coordinates: [0, 51] } } });
+  const run = (output, extra = {}) => ({ tool: "screen_site", input: { place: "Area 1" }, output, ms: 9, ...extra });
+  const { sessions: ss, stats: st } = summarise([
+    E("aaaaaaaa-1", 0, { user: "Screen Area 1", ms: 5000, events: [run({ held: "plan", place: "Area 1" })], reply: "Here's the plan." }), P("aaaaaaaa-1", 1),
+    E("aaaaaaaa-1", 2, { user: "Yes, go ahead", ms: 50000, events: [run({ run: "R1" })], reply: "Six flags." }), P("aaaaaaaa-1", 3),
+    E("aaaaaaaa-1", 4, { user: "Again", ms: 5000, events: [run(undefined, { error: "timed out" })], reply: "It failed." }),
+    E("aaaaaaaa-1", 5, { rerun: "R1", place: "p1", events: [], ms: 40000, reply: "Seven flags." }), // a re-run names its place by id: still a turn
+    E("deploy-check-0001", 0, { user: "hello" }), E("load-test-7", 0, { user: "hello" }), E("f115 test", 0, { user: "hello" }),
+    E("mcp-load-tester-2026-12-20", 0, { mcp: { key: "load-tester", tool: "find_place", ok: true } }),
+  ]);
+  assert.deepEqual([st.turns, st.analyses, st.screens, st.held, st.places_logged, st.own_sessions_left_out], [4, 2, 1, 1, 2, 3]);
+  assert.deepEqual([st.sessions, st.visitors], [2, 2], "a person's MCP key isn't left out for its name");
+  const t = transcript(ss);
+  assert.match(t, /\[place Area 1: drawn, site, its outline logged\]/);
+  assert.match(t, /\[re-run of R1 from its card\]/);
+  assert.doesNotMatch(t, /PERSON: undefined|PERSON: $/m);
+  console.log("ok - sharelog: the digest counts turns and runs, not outlines, held plans or Tobler's own sessions");
+}
+
 // No shared turn carries an ArcGIS REST address, however it got into the turn (4 Dec).
 {
   const { trimLog } = await import("../js/sharelog.js");

@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:55): the digest counts what people did, not Tobler's bookkeeping (F115, Tidy)
+
+- **What.** `scripts/log-digest.mjs` no longer counts a place's outline (sent beside its turn since 17 Dec) as a turn, or a plan held
+  for a yes as a screen. It now gives analyses run, the studies and re-runs included, and how many were held. The trust checks
+  leave held plans out too. A re-run from its card reads as that, where it read "PERSON: undefined".
+- **Tobler's own sessions** are left out when their name says so (a session id with check, test, load, smoke, probe or trial as a
+  word), beside the deploy check's page mark. `scripts/measure-load.mjs` switches session sharing off for its own conversation.
+- **Can't be fixed backwards:** a load test already logged under a random id looks like a person, so this week's digest can
+  still count some.
+- **Not tested:** on the real logs (`tobler-logs` isn't attached to a Tidy chat). Monday's digest will show it. No answer changes.
+
 ## 22 Dec 2026 (~22:50): a layer found in a session is read over https on the page (what was left of F114, Tidy)
 
 - **Why.** The atlas gives some layers an `http://` address. A browser won't read one from an https page, so an offer's look or a

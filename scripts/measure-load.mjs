@@ -39,6 +39,8 @@ async function pass(name, prof) {
   const ctx = await browser.newContext(DEVICE === "desktop" ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }
     : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
       userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" });
+  // Its conversation isn't a person's: keep it out of the session logs, so the digest doesn't count it (F115).
+  await ctx.addInitScript(() => { try { localStorage.setItem("tobler.shareSessions", "no"); } catch { /* no storage */ } });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Network.enable");
