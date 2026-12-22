@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:55): "no green belt" says when it rests on a plan nobody has read through (F85, Tidy; on a branch until Rob's yes)
+
+- **Why.** The Scottish layer has 20 councils' green belt. For Highland, Dumfries and Galloway and the Borders the atlas read part of each
+  plan and found none; for Orkney, Shetland and the Western Isles it read none. All six said a plain "none" (atlas reply, 9 Dec).
+- **What.** For a site there the line reads "no green belt found here, but this isn't a clear answer: …", with why. Two lines in
+  `uk.json`, the way Wales and Northern Ireland answer. The state stays "none", so the count of checks not checked doesn't move.
+- **The other way** was "not checked", as South Ayrshire's is. There the council does have green belt; here none is known or likely,
+  and every Highland site would carry a gap that isn't one.
+- **Their outlines** are new in `uk-areas.json`, from the same ONS source by the same script: 0.98 MB to 1.29 MB, read in packs near a site.
+  England's, Scotland's and South Ayrshire's shapes were simplified again beside the new neighbours, within the same 100 m.
+- **Can it change an answer?** Words, for those six councils. A site within 100 m of a border could in principle change sides.
+
 ## 22 Dec 2026 (~22:40): MCP says what's on the site that no flag raised, with its answer (F60, Tidy; on a branch until Rob's yes)
 
 - **Why.** The reply's headline names such checks ("Also found on the site, not raised as flags: radon potential…") but not what they

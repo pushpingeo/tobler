@@ -3978,6 +3978,40 @@
     "role": "primary"
    },
    {
+    "id": "uk.land.green-belt.scotland-plans-read-in-part",
+    "region": "Scotland: councils whose plans were read in part",
+    "policy": "no green belt found here, but this isn't a clear answer: the national layer has none for this council, and its development plan was read only in part",
+    "record": {
+     "title": "Local development plans: Inner Moray Firth (Highland), Dumfries and Galloway, Scottish Borders",
+     "publisher": "The councils named",
+     "licence": "not stated",
+     "as_of": "2026-12-09"
+    },
+    "in": [
+     "Highland",
+     "Dumfries and Galloway",
+     "Scottish Borders"
+    ],
+    "role": "primary"
+   },
+   {
+    "id": "uk.land.green-belt.scotland-plans-not-read",
+    "region": "Scotland: island councils",
+    "policy": "no green belt known here, but this isn't a clear answer: the national layer has none for this council, and its development plan hasn't been read",
+    "record": {
+     "title": "Local development plans: Orkney Islands, Shetland Islands, Na h-Eileanan Siar",
+     "publisher": "The councils named",
+     "licence": "not stated",
+     "as_of": "2026-12-09"
+    },
+    "in": [
+     "Orkney Islands",
+     "Shetland Islands",
+     "Na h-Eileanan Siar"
+    ],
+    "role": "primary"
+   },
+   {
     "id": "uk.land.green-belt.wales",
     "region": "Wales",
     "policy": "no Green Belt is designated in Wales outside Newport (Future Wales, 2021; green wedges are a council designation, not Green Belt)",
