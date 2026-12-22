@@ -185,14 +185,16 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
       if (d == null || d > within + 1e-9) continue;
-      const own = t.name || t["name:en"] || def.name(t);
-      const name = def.ref && t.ref && (t.name || t["name:en"]) ? `${refWords(t.ref)} (${own})` : own;
+      // A road with a number and a name is shown by both (def.ref). The row it joins is still decided by its name
+      // alone, as before, so no count moves: `shown` is put on once the rows are made, below.
+      const name = t.name || t["name:en"] || def.name(t);
+      const shown = def.ref && t.ref && (t.name || t["name:en"]) ? `${refWords(t.ref)} (${name})` : null;
       const extra = Object.fromEntries(["voltage", "operator", "ref", "highway", "substance", "amenity", "usage"].filter((f) => t[f]).map((f) => [f, t[f]]));
       // A stock name ("Reservoir", "Wind turbine") says what it is, not which one: never a reason to count two as one.
       // A ref is a name only where the kind's name is its ref (a road's "A9"); a power line's or turbine's ref ("ZA",
       // "22") isn't in its stock name, so it doesn't make two of them one (Fable, step 5 review).
-      const proper = t.name || t["name:en"] || (t.ref && own === t.ref);
-      features.push({ name, ...(proper ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
+      const proper = t.name || t["name:en"] || (t.ref && name === t.ref);
+      features.push({ name, ...(shown ? { shown } : {}), ...(proper ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
         osm: `${el.type}/${el.id}` });
     }
     // Nearest first; ties by OSM id, so which way heads a row never depends on the order the copy or Overpass sent
@@ -210,9 +212,11 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       for (const f of features) delete f.on_site;
       // A piece keeps its own name (its tags', or its kind's stock name): R1's headwater streams are streams, though
       // the river they form heads the row (the statement step).
-      for (const r of rows) if (r.pieces) r.pieces = r.pieces.map((p) => ({ geometry: p.geometry, osm: p.osm, distance_km: p.distance_km, name: p.name, ...(p.unnamed ? { unnamed: true } : {}) }));
+      for (const r of rows) if (r.pieces) r.pieces = r.pieces.map((p) => ({ geometry: p.geometry, osm: p.osm, distance_km: p.distance_km, name: p.shown || p.name, ...(p.unnamed ? { unnamed: true } : {}) }));
       features.length = 0; features.push(...rows);
     }
+    // The number goes on now the rows are made: a row reads as its nearest way does ("B6325 (Great North Road)").
+    for (const f of features) { if (f.shown) f.name = f.shown; delete f.shown; }
     // How each sits against the site, the pieces of one thing taken together (js/relation.js).
     for (const f of features) Object.assign(f, relationFieldsAll(site.geometry, [f.geometry, ...(f.pieces || []).map((x) => x.geometry)], f.distance_km, { accuracy }));
     // A line's pieces are parts of the entity, each its own evidence row (the entity, step 6), so each says how it sits

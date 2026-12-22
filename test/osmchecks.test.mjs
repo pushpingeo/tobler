@@ -165,6 +165,21 @@ await test("a road with a number and a name is shown by both, number first; eith
   assert.ok(got.get("b road").features.find((f) => f.name === "Secondary road").unnamed, "a stock name isn't");
   assert.equal(got.get("b road").features.find((f) => /C174/.test(f.name)).extra.ref, "C174");
 });
+await test("the number is shown, but the row a road joins is still decided by its name: no count moves (R17's Great North Road)", async () => {
+  // Three numbered roads share one street name off the site. They were one row before the number was shown, and
+  // still are: the row reads as its nearest way does, and each piece keeps its own number.
+  const line = (id, tags, x) => way(id, tags, [[x, 52.68], [x, 52.72]]);
+  const copy = async () => ({ kinds: ["main road"], elements: [
+    line(31, { highway: "primary", name: "Great North Road" }, -0.431),
+    line(32, { highway: "primary", ref: "A1", name: "Great North Road" }, -0.434),
+    line(33, { highway: "trunk", ref: "A616", name: "Great North Road" }, -0.437)] });
+  const got = await osmAnswers({ wants: new Map([["main road", 3]]), site, query: async () => { throw new Error("not asked"); }, snapshot: copy });
+  const rows = got.get("main road").features;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, "A616 (Great North Road)");
+  assert.deepEqual(rows[0].pieces.map((p) => p.name).sort(), ["A1 (Great North Road)", "Great North Road"]);
+  assert.equal(rows[0].shown, undefined);
+});
 await test("minor roads: read in a 2 km box first, widened to the check's reach only when that box holds none (atlas, 2 Dec)", async () => {
   const boxes = [];
   const near = way(20, { highway: "unclassified", name: "Ryhall Lane" }, [[-0.445, 52.69], [-0.445, 52.70]]);

@@ -136,6 +136,27 @@ function element(f) {
   return { type: p.osm_type, id: p.osm_id, tags, geojson: g };
 }
 
+// A time limit that counts only time the thread was free to take the answer (22 Dec, H19). A read is given
+// timeoutMs to arrive, but a run measures shapes on the same thread, and on a large site that holds it for tens of
+// seconds (the Great North Road solar park: 10 s, then 30 s). A plain timer then fires the moment the thread is
+// free, before the answer that arrived meanwhile is taken, and every OpenStreetMap check reads "not checked" for
+// want of a turn. So the clock ticks, and a tick that comes late counts as one tick, not as the time it was held
+// up. A read that really is stuck still runs out of time. out: a promise that only ever rejects; stop() ends it.
+export function freeTimeLimit(timeoutMs) {
+  const tick = Math.max(5, Math.min(500, timeoutMs / 4));
+  let timer = null, free = 0, last = Date.now();
+  const out = new Promise((_, no) => {
+    timer = setInterval(() => {
+      const now = Date.now();
+      free += Math.min(now - last, 2 * tick);
+      last = now;
+      if (free >= timeoutMs) { clearInterval(timer); no(new Error(`timed out after ${timeoutMs / 1000} s`)); }
+    }, tick);
+  });
+  out.catch(() => {});
+  return { out, stop: () => clearInterval(timer) };
+}
+
 // The source osmAnswers takes: (kinds, boxOf) → { elements, via, data_as_of, release, capped, kinds } | null, where
 // kinds are the ones it answered (each kind's own box inside the copy's outline); the rest are Overpass's.
 // options: base (URL ending in /, default CONFIG.osmSnapshotBase), markets (default CONFIG.osmSnapshotMarkets),
@@ -212,12 +233,12 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
         }
       }));
     };
-    let timer;
+    const wait = freeTimeLimit(timeoutMs);
     try {
-      await Promise.race([read(), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`timed out after ${timeoutMs / 1000} s`)), timeoutMs); })]);
+      await Promise.race([read(), wait.out]);
     } catch (e) {
       throw new Error(`Tobler's copy of OpenStreetMap couldn't be read (${fetchWhy(e)}${retried ? ", after one more try" : ""})`);
-    } finally { clearTimeout(timer); }
+    } finally { wait.stop(); }
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
     // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
     // kind as a sample (the query, 8 Dec; Fable's review).

@@ -14,7 +14,12 @@ Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   100 m). Rob chose all three by card, 22 Dec ~08:55.
 - **A road's number is shown with its name, number first** (`js/osmchecks.js`, `ref` on the road kinds): "I 10
   (Pearl Harbor Memorial Highway)", "B7020 (Lochmaben Road)". A number alone, or a name alone, reads as before.
-  The row's key is the whole string, so two roads sharing a street name but not a number are now two rows.
+  The row a road joins is still decided by its name alone, so a row reads as its nearest way does and counts
+  within one source don't move. One count did move in the UK: at R17 the A616 (a trunk road) and the B6325 (a
+  secondary road) are both "Great North Road" on the site, and were counted as one road across the two sources;
+  shown by their numbers they are two (main roads 14 to 15). That's the truer count. Still open, for the main chat
+  (identity's question): one street name shared by several numbered roads is one row within a source, and one
+  numbered road under several street names is several (F108).
 - **Secondary roads are the main roads check's second source everywhere** (`catalogue/config/world.json`; the
   UK's own line is gone, so the UK reads the same ways as before). The source is titled "secondary roads", where
   the UK's read "B roads", and a secondary road with no name or number reads "Secondary road".
@@ -36,6 +41,13 @@ Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
     link; the count's source is on the check. Rob should say if he wants the footprints drawn.
   - Not added to the contamination desk study's receptors, or to the developable area (it has its own buildings
     deduction).
+- **The copy's time limit counts the time the thread was free** (`freeTimeLimit` in `js/osmsnapshot.js`). The first
+  gate on this branch lost every OpenStreetMap check at R17 (four regressions): the buildings file takes more
+  round trips to read, and R17's screen holds the thread for 10 s and then 30 s measuring shapes (measured on main
+  too, so not new), so the read's 45 s timer fired the moment the thread came free, before the answer that had
+  arrived was taken. Reproduced locally twice, then fixed: a late tick counts as one tick. A read that is really
+  stuck still times out (tested both ways; the new test fails on a plain clock). What holds R17's thread for 30 s
+  isn't identified: F109.
 - **The gate's scorer has a rule for numbered roads** (`scripts/replay-score.mjs` `sameRoadNumber`): a road fact
   whose every number is in the found road's name, where the document puts it, counts as found and is listed as
   "named differently". Without it "Interstate 10" can never match "I 10". By kind and position, not an alias

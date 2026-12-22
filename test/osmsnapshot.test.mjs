@@ -7,7 +7,7 @@ import http from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { OSM_KINDS, osmAnswers } from "../js/osmchecks.js";
-import { osmSnapshot, covers, hasFiles, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
+import { osmSnapshot, covers, hasFiles, freeTimeLimit, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
 import { findFeaturesNear, overpassQuery, overpassLatched, resetOverpass, OVERPASS_SPEEDS, ServiceDown } from "../js/gazetteer.js";
 import { osmQuery } from "../js/osmchecks.js";
 import * as M from "../js/measure.js";
@@ -19,9 +19,11 @@ const spec = JSON.parse(readFileSync(new URL("../catalogue/osm-snapshot.json", i
 
 // A static server that answers range requests, as R2 does; it counts requests and bytes.
 const root = new URL("./fixtures/osm-copy/", import.meta.url);
-const served = { requests: 0, bytes: 0, refuse: false, drop: 0 };
-const server = http.createServer((req, res) => {
+const served = { requests: 0, bytes: 0, refuse: false, drop: 0, slowMs: 0 };
+const server = http.createServer(async (req, res) => {
   served.requests++;
+  // slowMs: every file read answers this late, as a far or busy server does.
+  if (served.slowMs && /\.fgb/.test(req.url)) await new Promise((r) => setTimeout(r, served.slowMs));
   if (served.refuse) { res.writeHead(503); return res.end(); }
   // drop: close the connection on the next n file reads with no answer, as a dropped connection does (9 Dec gate).
   if (served.drop > 0 && /\.fgb/.test(req.url)) { served.drop--; return req.socket.destroy(); }
@@ -216,6 +218,38 @@ await test("hasFiles: an empty file is an answer; a missing one isn't; a region 
   assert.equal(hasFiles(m, "water", [0.2, 0.2, 0.3, 0.3]), true);
   assert.equal(hasFiles(m, "water", [0.2, 0.2, 5.5, 5.5]), false);
   assert.equal(hasFiles(m, "minor-roads", [0.2, 0.2, 0.3, 0.3]), false);
+});
+
+// 22 Dec (H19): a run measures shapes on the thread the read comes back on, and on a big site holds it for tens of
+// seconds. The read's limit counts the time the thread was free, so an answer that arrived meanwhile is taken.
+const holdThread = (ms) => { const end = Date.now() + ms; while (Date.now() < end) { /* busy, as a long overlay is */ } };
+await test("the thread held past the read's limit: the answer that arrived meanwhile is still taken", async () => {
+  forgetManifests(); served.slowMs = 40;
+  try {
+    const snap = osmSnapshot({ base, markets: ["uk"], timeoutMs: 400 });
+    const reading = snap(["railway"], () => turf.bbox(turf.buffer(site, 1, { units: "kilometers" })));
+    setTimeout(() => holdThread(900), 20); // held from just after the read starts until long past its 400 ms
+    const j = await reading;
+    assert.ok(j.elements.length > 0, "the railway came back");
+  } finally { served.slowMs = 0; }
+});
+await test("a read that really is stuck still runs out of time", async () => {
+  forgetManifests(); served.slowMs = 1500;
+  try {
+    const t0 = Date.now();
+    await assert.rejects(osmSnapshot({ base, markets: ["uk"], timeoutMs: 300 })(["railway"], () => turf.bbox(turf.buffer(site, 1, { units: "kilometers" }))), /couldn't be read \(timed out after 0\.3 s\)/);
+    assert.ok(Date.now() - t0 < 1200, `gave up in about its limit (${Date.now() - t0} ms)`);
+  } finally { served.slowMs = 0; await new Promise((r) => setTimeout(r, 1600)); }
+});
+await test("freeTimeLimit: a late tick counts as one tick, so time the thread was held isn't spent", async () => {
+  const w = freeTimeLimit(200);
+  let out = false; w.out.catch(() => { out = true; });
+  holdThread(600);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(out, false, "600 ms held, 60 ms free: not out of time");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(out, true, "out once it has had its 200 ms free");
+  w.stop();
 });
 
 await test("the copy can't be read: Overpass answers, and the record says the copy failed", async () => {
