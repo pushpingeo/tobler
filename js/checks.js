@@ -11,6 +11,7 @@ import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
 import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
 import * as M from "./measure.js";
+import { clipWords } from "./clipwords.js";
 
 export const STATES = { found: "found", none: "none found", not_checked: "not checked" };
 // Why a check wasn't checked: the statement's (js/statement.js), kept here for callers.
@@ -191,7 +192,7 @@ export function nearer(a, b) {
 // Not checked, from a tool's own words: a licence that's switched off, or a service that didn't answer.
 export function notChecked(plan, why, extra = {}) {
   const reason = /licen[cs]e|non-commercial|Master License/i.test(why || "") ? "licence" : "failed";
-  return { ...base(plan), state: "not_checked", reason, why: String(plainWhy(why) || REASONS[reason]).split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0].slice(0, 200), source: srcOf(plan, extra) };
+  return { ...base(plan), state: "not_checked", reason, why: firstSentence(why) || REASONS[reason], source: srcOf(plan, extra) };
 }
 
 // Features on the edge within positional accuracy (js/relation.js): not on the site and not cleared (Rob, 12 Dec 2026).
@@ -285,7 +286,7 @@ export const kindOf = (plan, src = {}) => src.kind || plan?.check?.kind || "item
 // Short reason for one source, for the partly-checked note: "Natural England: didn't answer".
 // A licence reason in the words that fit any dataset (the tool's own wording names WDPA as its example).
 const plainWhy = (t) => (/non-commercial/i.test(t || "") ? "non-commercial licence: off unless switched on in Settings" : /share-alike/i.test(t || "") ? "share-alike licence: switched off in Settings" : /Master License/i.test(t || "") ? "Esri licence: off unless you hold one (Settings)" : t);
-const firstSentence = (t) => String(plainWhy(t) || "").split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0].slice(0, 200);
+const firstSentence = (t) => clipWords(String(plainWhy(t) || "").split(/(?<=(?:\w{2}|\))\.)\s+(?=[A-Z])/)[0]);
 const whoOf = (x) => String(x.source?.label || x.source?.record?.publisher || x.source?.region || "a source").replace(/\s*\([^)]*\)\s*$/, "");
 // What happened to a source that didn't answer, in a few words; the full reason is in the gaps list.
 const shortWhy = (a) => (a.source.restricted ? "is a restricted register" : a.source.not_published ? "isn't published as GIS data" : a.source.pending || a.not_in_copy ? "isn't in Tobler's data yet" : /licen[cs]e|non-commercial|Master License|share-alike/i.test(a.not_checked || "") ? "is left out (licence)" : "didn't answer");

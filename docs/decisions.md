@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~12:15): a "not checked" reason is never cut mid-word (V3; on a branch until gated)
+
+- **Why.** The cold read of a real report (V3) found "ask SEPA, and Scottish Water for pub". A share link cut each
+  reason at 160 characters and the check at 200, wherever that fell.
+- **What.** `clipWords` in `js/clipwords.js`: whole up to 400 characters, else ended at a word with "…". Used by
+  `js/checks.js` and `js/share.js`. Test: `test/clipwords.test.mjs`, which also holds every reason in the config under
+  the limit. The analyst's own compact lists still cut at 160 (`js/run/session.js`): not something a person reads.
+- **Gate before merging:** the AI review may read these reasons, so a longer one could move its words.
+
 ## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; on a branch until Rob's yes)
 
 - **Why.** The country gates' first runs on real boundaries (22 Dec) missed the same things in three countries.

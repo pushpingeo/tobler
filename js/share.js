@@ -8,6 +8,7 @@ import { lineKeys } from "./lines.js";
 import { isOnSite } from "./relation.js";
 import { entityGroups, runJoins } from "./joins.js";
 import { collectShapes } from "./collect.js";
+import { clipWords } from "./clipwords.js";
 
 export const SHARE_PREFIX = "v1.";
 export const LONG_LINK = 8000; // characters: fine to open, but some chat apps cut links this long
@@ -104,7 +105,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     flags: r.flags.map((f) => ({ id: f.id, risk: f.risk, theme: f.theme, ...(f.relevance ? { relevance: f.relevance } : { severity: f.severity ?? null, confidence: f.confidence }), why: f.why, next_step: f.next_step || "",
       nearest_km: f.nearest_km, fids: [...new Set((f.fids || []).map(asFid))], ...(f.relevance?.ref ? { relevance: { ...f.relevance, ref: asFid(f.relevance.ref) } } : {}), ...pick(f, ["relation", "coverage", "confidence_capped", "linkage", "what", "concern", "analyst_words", "overruled"]),
       evidence: f.evidence.map((e) => ({ ...pick(e, ["name", "distance_km", "band", "dataset", "publisher", "licence", "checked", "traced", "fid", "ref", "check", "from_values", "in_search_area", "coverage", "side", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge", "position"]), ...(e.fid ? { fid: asFid(e.fid) } : {}) })) })),
-    checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query", "positions", "read_by", "via", "data_as_of", "osm_release"]), ...(c.why ? { why: String(c.why).slice(0, 160) } : {}) })),
+    checked: r.checked.map((c) => ({ ...pick(c, ["evidence", "dataset", "publisher", "licence", "checked_at", "result", "count", "outline_detail", "query", "positions", "read_by", "via", "data_as_of", "osm_release"]), ...(c.why ? { why: clipWords(c.why) } : {}) })),
     ...(r.checks ? { checks: r.checks.map((c) => ({ ...pick(c, ["id", "topic", "label", "must", "answer", "scale", "map", "reached_by", "reach_km", "reach_wanted_km", "reach_from", "reach_default_km", "reach_note", "caveat", "state", "reason", "count", "on_names", "bands", "bands_imperial", "around", "nearest", "inside", "text", "capped", "partly", "partial", "only_partial", "on_site_unclear", "on_edge", "near_sampled", "whole_within_km", "none_within_km", "sampled", "presence", "search_area", "classes", "irz_codes", "adjacent", "site_share", "zones", "next_to", "policy"]),
       ...(c.irz ? { irz: c.irz.map((z) => ({ key: z.key, category: z.category, consult: z.consult })) } : {}),
       // How each reach was arrived at, step by step (step 1b, 6 Dec): the steps travel, their long why stays in the run.
@@ -115,7 +116,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge", "position"]), ...(f.fid && flagged.has(f.fid) ? { fid: asFid(f.fid) } : {}) })), features_total: c.features.length,
         // The check's other features whose shapes travel, by map id only, so a link's joins name the same check as the run's.
         ...((also) => (also.length ? { fids_also: also } : {}))([...new Set(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && flagged.has(fid)).map(asFid))]) } : {}),
-      ...(c.why ? { why: String(c.why).slice(0, 160) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
+      ...(c.why ? { why: clipWords(c.why) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
       ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query_completeness", "query_reason", "service_limit", "supplementary", "query", "ids_set_aside", "policy", "no_data", "positions"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     // What Tobler kept for each layer the run read (invariant 15; Rob, 15 Dec: carried in full, short links are the norm).
