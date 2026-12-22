@@ -129,4 +129,17 @@ t("Scotland: the Spatial Hub's layer; South Ayrshire has Green Belt Tobler can't
   assert.deepEqual(fife.sources.map((s) => s.atlas_id), ["f7e8eea9a381b07e"]);
 });
 
+// Six councils whose plans were read in part, or not at all (F85, 22 Dec): the none says so; elsewhere it's plain.
+t("Scotland: green belt 'none' says when it rests on a plan read in part, or not read", () => {
+  const at = (lon, lat, council) => { const p = gbAt(lon, lat, { Scotland: 0, [council]: 0 }); return answerGb(p, [{ source: p.sources[0], features: [], meta: { dataset: "Green Belt, Scotland", completeness: "complete", fetched_km: 0 } }]); };
+  for (const [lon, lat, council, words] of [[-4.2, 57.48, "Highland", /read only in part/], [-3.6, 55.07, "Dumfries and Galloway", /read only in part/], [-2.8, 55.6, "Scottish Borders", /read only in part/],
+    [-2.96, 58.98, "Orkney Islands", /hasn't been read/], [-1.2, 60.2, "Shetland Islands", /hasn't been read/], [-6.4, 58.2, "Na h-Eileanan Siar", /hasn't been read/]]) {
+    const r = at(lon, lat, council), l = line(statementOf(r));
+    assert.equal(r.state, "none", council);
+    assert.match(l, words, council); assert.match(l, /isn't a clear answer/, council);
+  }
+  const fife = gbAt(-3.2, 56.2, { Scotland: 0 });
+  assert.doesNotMatch(line(statementOf(answerGb(fife, [{ source: fife.sources[0], features: [], meta: { dataset: "Green Belt, Scotland", completeness: "complete", fetched_km: 0 } }]))), /clear answer/);
+});
+
 console.log(`${passed} UK gap tests passed`);
