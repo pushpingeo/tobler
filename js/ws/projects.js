@@ -409,7 +409,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
     note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier analysis is" : `${held} earlier analyses are`} saved with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the list.` : ""}`);
-    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two analyses called ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still saved${project.account ? " in your account" : ""}.`);
+    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two analyses numbered ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still saved${project.account ? " in your account" : ""}.`);
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
     if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still saved, and its analyses load" : "They're still saved, and their analyses load"} as usual.`);
   } finally {

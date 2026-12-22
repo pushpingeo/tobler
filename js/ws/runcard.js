@@ -1,6 +1,7 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
 import { runKey, runKeyOf } from "../runkey.js";
+import { analysisRef } from "../runname.js";
 import { markStates, setMarked } from "../statebadge.js";
 import * as turf from "../vendor/turf.js";
 import { runReply, runShown } from "../runreply.js";
@@ -170,7 +171,7 @@ export function initRunCards() {
 }
 export async function openHeld(entry) {
   if (entry.opening) return entry.opening;
-  activity(`Opening ${entry.record.tobler_run.id} (${entry.record.tobler_run.site.name}) from your account…`, true, "pulse");
+  activity(`Opening ${analysisRef(entry.record.tobler_run)} of ${entry.record.tobler_run.site.name} from your account…`, true, "pulse");
   entry.opening = (async () => {
     try {
       const full = isSlim(entry.record) ? await fullRun(entry.record) : entry.record;
@@ -395,7 +396,7 @@ async function rerun(entry) {
   W.busy = true; btn.disabled = true; btn.textContent = "Re-running…";
   $("ask").classList.add("busy");
   const reply = el("div", null, "msg analyst");
-  reply.append(el("p", `Screening ${place.name} again on its edited outline (${entry.change?.text || "changed"}), with the same settings as ${r.id}.`));
+  reply.append(el("p", `Screening ${place.name} again on its edited outline (${entry.change?.text || "changed"}), with the same settings as ${analysisRef(r)}.`));
   entry.card.after(reply);
   W.pendingReply = reply;
   const turnLog = { at: new Date().toISOString(), rerun: r.id, place: r.place_id ?? null, change: entry.change?.text || "", events: [] };
@@ -415,7 +416,7 @@ async function rerun(entry) {
     remember("assistant", `(I re-ran ${r.id} on ${place.name}'s edited outline as ${head.run}. ${text})`);
   } catch (err) {
     btn.disabled = false; btn.textContent = "Re-run on the edited site";
-    reply.replaceChildren(el("p", err instanceof LimitReached ? err.message : `The re-run didn't work: ${err.message}. ${r.id} is unchanged.`));
+    reply.replaceChildren(el("p", err instanceof LimitReached ? err.message : `The re-run didn't work: ${err.message}. ${analysisRef(r)} is unchanged.`));
     reply.classList.add("error");
     turnLog.error = String(err.message || err);
   } finally {

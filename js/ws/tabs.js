@@ -19,6 +19,7 @@
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
 import { runKey, siblingKey } from "../runkey.js";
+import { analysisRef } from "../runname.js";
 import { W, $, runs, places, onRepaint } from "./state.js";
 import { placeNamed } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
@@ -67,7 +68,7 @@ export function paintTabs() {
   const visible = TABS.filter((t) => has[t.id]);
   strip.hidden = visible.length < 2;
   shareBtn.hidden = !entry;
-  if (entry) shareBtn.title = `Share ${entry.record.tobler_run.id} · ${entry.record.tobler_run.site?.name || "site"}: copies a link`;
+  if (entry) shareBtn.title = `Share ${analysisRef(entry.record.tobler_run)} of ${entry.record.tobler_run.site?.name || "the site"}: copies a link`;
   document.body.classList.toggle("has-tabs", !strip.hidden);
   for (const b of strip.querySelectorAll("[data-tab]")) {
     b.hidden = !has[b.dataset.tab];
@@ -100,13 +101,13 @@ function paintHead(entry) {
     pick.setAttribute("aria-label", "Which analysis of this site");
     for (const e of same) {
       const x = e.record.tobler_run;
-      const o = el("option", `${x.id} · ${x.study?.label || x.site?.asset_label || "analysis"} · ${new Date(x.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
+      const o = el("option", `${analysisRef(x)} · ${new Date(x.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${x.replaced_by ? " (replaced)" : ""}`);
       o.value = runKey(e.record); o.selected = e === entry;
       pick.append(o);
     }
     pick.addEventListener("change", () => showRunFor(pick.value));
     row.append(pick);
-  } else row.append(el("p", `${r.id} · ${r.site?.name || "site"}`, "tv-title"));
+  } else row.append(el("p", `${analysisRef(r)} · ${r.site?.name || "site"}`, "tv-title"));
   // The view's head, the same in all four tabs (Rob, 19 Dec ~09:05): left the run and site (or the picker); right, in
   // this order, [Download data] (Report, Data) [Save as PDF] (Report, Data, Figures) [open in new tab] (all four). A tab
   // without an action has nothing in its slot, so the last never moves. The pages inside keep their own buttons only

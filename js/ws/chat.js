@@ -1,5 +1,6 @@
 // The conversation: the composer, sending a turn, the analyst's replies, chips, offers and the session log.
 import { runKey } from "../runkey.js";
+import { analysisRef } from "../runname.js";
 import { tableStart, readTable } from "../replytable.js";
 import * as R from "../reference.js";
 import { placeToolDefs, analystSummary } from "../placetools.js";
@@ -460,7 +461,7 @@ export function showOffer(record) {
   const card = el("div", null, "msg analyst layer-offer");
   card.dataset.run = r.id;
   card.dataset.key = runKey(record);
-  card.append(el("p", `Add data from Tobler's catalogue to ${r.id}?`));
+  card.append(el("p", `Add data from Tobler's catalogue to ${analysisRef(r)}?`));
   const row = el("div", null, "picks");
   const go = (layers, words) => {
     if (W.busy) return;

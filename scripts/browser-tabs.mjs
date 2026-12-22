@@ -271,7 +271,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.pdf?.({ path: `${SHOTS}/tabs-${label}-data.pdf`, format: "A4" }).catch(() => {});
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => document.body.classList.remove("print-data"));
-  check(pr.printed === 1 && pr.cls && pr.tables && pr.headShown && /^R1 · Area 1 · screened /.test(pr.head) && !pr.panel && !pr.map && !pr.tabs && !pr.acts && !pr.tvhead,
+  check(pr.printed === 1 && pr.cls && pr.tables && pr.headShown && /^Constraints screening · R1 · Area 1 · screened /.test(pr.head) && !pr.panel && !pr.map && !pr.tabs && !pr.acts && !pr.tvhead,
     `${label}: Save as PDF prints the two tables alone, headed with the run and site (${pr.head}; ${JSON.stringify({ panel: pr.panel, map: pr.map, tabs: pr.tabs, buttons: pr.acts })})`);
   const headData = await headOf();
   check(headData.ops === (label === "phone" ? "tab-download,tab-pdf" : "tab-download,tab-pdf,open") && headData.height === headRep.height && (label === "phone" || headData.openLabel === "Open the data in a new tab"),
@@ -380,8 +380,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(t.current === "map", `${label}: the tab's re-run goes back to the map to show it running (${t.current})`);
   await page.click('#tabs [data-tab="report"]');
   await page.waitForSelector("#tabview .tv-pick", { timeout: 5000 }).catch(() => {});
-  const pick = await page.evaluate(() => [...document.querySelectorAll("#tabview .tv-pick option")].map((o) => `${o.textContent.split(" ")[0]}${o.selected ? "*" : ""}`));
+  const pick = await page.evaluate(() => [...document.querySelectorAll("#tabview .tv-pick option")].map((o) => `${o.textContent.match(/\bR\d+\b/)?.[0]}${o.selected ? "*" : ""}`));
   check(pick.join() === "R1,R2*", `${label}: two screens of the site: a picker, on the newest (${pick.join()})`);
+  { const words = await page.evaluate(() => document.querySelector("#tabview .tv-pick option")?.textContent || ""); check(/^Constraints screening · R1 · /.test(words), `${label}: the picker names each analysis by its kind, then its number (${words})`); }
   await page.selectOption("#tabview .tv-pick", { index: 0 });
   await page.waitForFunction(() => window.__toblerTabs.state().shownId === "R1", null, { timeout: 5000 }).catch(() => {});
   const f3 = await (await page.$("#tabview .tv-report")).contentFrame();
