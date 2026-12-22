@@ -267,7 +267,7 @@ async function share() {
     T.shared = r;
     const run = entry.record.tobler_run;
     if (typeof navigator.share === "function") {
-      try { await navigator.share({ title: `Tobler: ${run.site?.name || "site"} (${run.id})`, url: r.link }); T.shared = { ...r, sheet: "shared" }; }
+      try { await navigator.share({ title: `Tobler: ${run.site?.name || "site"} (${analysisRef(run)})`, url: r.link }); T.shared = { ...r, sheet: "shared" }; }
       catch (e) { T.shared = { ...r, sheet: e?.name || "refused" }; } // closed, or no activation left after storing
     }
     if (r.how === "copied") say(r.why === "secured" ? "Long link copied" : "Link copied");

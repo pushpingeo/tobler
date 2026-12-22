@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:55): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
+
+- **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The
+  difference in what they publish is that SEPA's gives no extent, which QGIS seems to need. It's SEPA's to fix; not proved by adding one.
+- **The four OGC API layers** (all PDOK, Netherlands). The standard says they answer in WGS 84, so putting them in as WGS 84 looked safe. It
+  was built and tried, and it's wrong: QGIS asks for the stored grid (EPSG:28992), so they'd have been drawn in the wrong place. Taken out.
+  They can go in once `stored_crs` is in their kept records, but a run would then read them differently, so that's an answer change.
+- **The two map services** (FEMA's flood zones, Lambeth's landfill) have no recorded coordinate system either; the same applies.
+- **Also here:** the share sheet's title names the kind of analysis ("Area 1 (Constraints screening · R1)"), missed from U25.
+
 ## 22 Dec 2026 (~22:45): a map of a place in Claude says it has no findings on it (C27, Tidy)
 
 - **What was found, by reading.** `show_map` draws findings only when it's given the screen's `run_id`. Given a place, even one just

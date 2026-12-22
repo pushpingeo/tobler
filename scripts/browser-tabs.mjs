@@ -355,7 +355,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     tick: getComputedStyle(document.querySelector("#tabs .share-pill"), "::before").content, pill: (({ width, height }) => `${Math.round(width)}x${Math.round(height)}`)(document.querySelector("#tabs .share-pill").getBoundingClientRect()), live: document.querySelector("#tabs .share-pill .label").getAttribute("aria-live") }));
   check(sh.r?.how === "copied" && /\/series\.html\?u=metric#/.test(sh.r.link) && !/place=|embed=/.test(sh.r.link) && sh.clip === sh.r.link && sh.label === "Link copied" && sh.live === "polite" && (label === "phone" ? !sh.shown && /✓/.test(sh.tick) && sh.pill === "44x44" : sh.shown),
     `${label}: Share copies the open tab's link (the figures', without the place or embed) and says so on the button${label === "phone" ? " (a tick; the words read out, no bubble over the view)" : ""} (${sh.label}; ${String(sh.r?.link).replace(/#.*/, "#…")})`);
-  check(sh.sheet?.url === sh.r?.link && /^Tobler: Area 1 \(R1\)$/.test(sh.sheet?.title || ""), `${label}: where the browser has a share sheet, Share opens it with the same link (${sh.sheet?.title})`);
+  check(sh.sheet?.url === sh.r?.link && /^Tobler: Area 1 \(Constraints screening · R1\)$/.test(sh.sheet?.title || ""), `${label}: where the browser has a share sheet, Share opens it with the same link (${sh.sheet?.title})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3d-shared.png` });
   await page.evaluate(() => { delete navigator.share; });
 
