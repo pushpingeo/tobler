@@ -126,6 +126,8 @@ assert.ok(!r.isError && /display/.test(r.content[0].text), "the text says it's a
 assert.ok(/can't see whether/.test(r.content[0].text) && !/is open|shows run/.test(r.content[0].text), "and never claims the map is showing (the host can't know)");
 r = await deskCall("show_map", { run_id: "B".repeat(22) }, key, deps);
 assert.ok(r.isError, "an unknown run is refused");
+r = await deskCall("show_map", { place: "Garvary" }, key, deps);
+assert.ok(!r.isError && /outlines only, with no screen's findings \(for those, call show_map with the run_id/.test(r.content[0].text), "a place's map says it has no findings (C27)");
 r = await deskCall("show_map", { place: "Nowhere" }, key, deps);
 assert.ok(r.isError && /Garvary/.test(r.content[0].text));
 // An archived site (step 6, 19 Dec) is named as archived, not as unknown.

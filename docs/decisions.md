@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:45): a map of a place in Claude says it has no findings on it (C27, Tidy)
+
+- **What was found, by reading.** `show_map` draws findings only when it's given the screen's `run_id`. Given a place, even one just
+  screened, it draws the outline alone, and its reply didn't say so. A host's model naturally gives the place's name. The likely cause
+  of "tends not to show a screen's results", not proved: no call from Claude Desktop was to hand.
+- **What.** The tool's description and its reply for a place now say so, and name `run_id` as the way to get the findings.
+- **The other way** was for the server to find the place's newest screen itself. The desk doesn't keep which runs belong to a place,
+  so that's a change to what MCP stores: for the main chat if words aren't enough.
+- **Not tested:** in Claude Desktop. Rob's next try there will show it. No answer changes.
+
 ## 22 Dec 2026 (~22:45): a reply that isn't data says so in plain words; Dutch wind turbines are in the copy (C25, Tidy)
 
 - **Why wind turbines went to Overpass.** The Dutch copy now has them, with the same 20 kinds as the UK, Australian and US copies (read from

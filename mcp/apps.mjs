@@ -46,7 +46,7 @@ const TOOL_DEFS = (uri) => [
   {
     name: "show_map",
     title: "Show a map",
-    description: "Show an interactive map in the conversation: a screen's site and findings (give run_id), or a place on the desk (give place), or every place on the desk (give neither). The person can pan, tap a finding for its source, and copy or download the map as a picture. Offer it, don't push it: call it when the person asks to see a map or says yes to your offer, not after every screen. The map is a display: quote figures only from screen_place and get_run, never from the map.",
+    description: "Show an interactive map in the conversation: a screen's site and findings (give run_id), or a place on the desk (give place), or every place on the desk (give neither). Only run_id draws findings: a place's map has its outline alone, even after it was screened. The person can pan, tap a finding for its source, and copy or download the map as a picture. Offer it, don't push it: call it when the person asks to see a map or says yes to your offer, not after every screen. The map is a display: quote figures only from screen_place and get_run, never from the map.",
     inputSchema: { type: "object", properties: {
       run_id: { type: "string", description: "The run_id screen_place gave (22 characters)" },
       place: { type: "string", description: "A place's name, as make_place, site_from_file or list_places gave it" },
@@ -154,7 +154,7 @@ export async function appCall(name, args, key, deps) {
     const live = !place || desk.places?.some((p) => p.name.toLowerCase() === place.toLowerCase());
     if (!live && archivedNamed(desk, place)) return toolError(archivedWords(archivedNamed(desk, place).name));
     if (!live) return toolError(`No place called "${place}" (places: ${(desk.places || []).map((p) => p.name).join(", ") || "none"}).`);
-    return toolResult(`A map of ${place || `the ${(desk.places || []).length} place(s) on the desk`} was sent to the person's app. You can't see whether their app shows it: some apps don't show interactive maps yet. Don't describe the map or say it's open; if they say they can't see it, carry on in words.`, { mode: "show", ...(place ? { place } : {}) });
+    return toolResult(`A map of ${place || `the ${(desk.places || []).length} place(s) on the desk`} was sent to the person's app: outlines only, with no screen's findings (for those, call show_map with the run_id screen_place gave). You can't see whether their app shows it: some apps don't show interactive maps yet. Don't describe the map or say it's open; if they say they can't see it, carry on in words.`, { mode: "show", ...(place ? { place } : {}) });
   }
   if (name === "draw_site") {
     const desk = await loadDesk();
