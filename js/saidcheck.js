@@ -7,6 +7,9 @@
 //     wrong   · it's tied to one check and one scope, and the record's count there is another number
 //     unclear · the text doesn't say enough to compare ("two more", a distance between two bands, a capped count)
 // Only what can be read for certain is called wrong: a false alarm here would put a wrong correction in a right line.
+// So a count is held to the record only where the sentence says where it counted, and a cover only where the thing named
+// is the sentence's subject, or what the site is said to be in, and nothing else is ("three monuments are intervisible" counts some
+// of them; "deep peat is mapped across the site" isn't about the SSSI before it; the cold read before v4, 22 Dec).
 // What the record's count or share is, and whether it's whole, is js/statement.js's to say. No DOM, no model.
 import { countOf, countWithin, shareOnSite } from "./statement.js";
 
@@ -36,7 +39,7 @@ const toKm = (v, u) => (/^k/i.test(u) ? v : v / 1000);
 
 // What can be said to cover a site, by the names a summary uses.
 const COVERS = {
-  "water.flood-zones": "(?:river |coastal |tidal )*flood zones?",
+  "water.flood-zones": "(?:river |coastal |tidal )*flood zones?(?! 1\\b)(?: [23][ab]?(?: ?(?:and|or|,|/) ?[23][ab]?)*)?",
   "water.surface-water": "surface[- ]water flood(?:ing| zones?)?",
   "bio.sac": NAMES["bio.sac"], "bio.spa": NAMES["bio.spa"], "bio.ramsar": "Ramsar", "bio.national-sites": NAMES["bio.national-sites"],
   "bio.ancient-woodland": "ancient wood(?:s|land|lands)?",
@@ -45,10 +48,47 @@ const COVERS = {
   "land.green-belt": "green belt", "hazards.coal-mining": "coal (?:mining )?(?:development )?high[- ]risk area",
 };
 const SITE = "(?:the|its|this) (?:site|footprint)";
+// Where a phrase ends: the sentence, a comma, or a word that starts something else. "The site access" isn't the site.
+const END = "(?=\\s*(?:$|[.,;:)!?])|\\s+(?:and|so|but|which|with|while|where)\\b)";
 // "…covers the site", "…across the footprint": the thing is said of the whole site.
-const OVER = new RegExp(`\\b(covers?|covering|across|throughout|over) (${SITE})\\b(?! (?:edge|boundary))`, "i");
-// "The site sits inside…", "It also lies within…": the site is said to be in the thing.
-const INSIDE = new RegExp(`\\b(${SITE}|it)( (?:also |itself |all |wholly |entirely )*(?:sits?|lies|is|falls) (?:also |wholly |entirely )?(?:inside|within)\\b)`, "i");
+const OVER = new RegExp(`\\b(covers?|covering|across|throughout|over) (${SITE})\\b${END}`, "i");
+// "The site sits inside…", "It also lies within…": the site is said to be in the thing. "It" could be anything, so only the site.
+const INSIDE = new RegExp(`\\b(${SITE})( (?:also |itself |all |wholly |entirely )*(?:sits?|lies|is|falls) (?:also |wholly |entirely )?(?:inside|within)\\b)`, "i");
+// Words that make a named thing part of another ("the catchment of the River Tweed SAC", "within 2 km of", "near").
+const APART = /\b(?:of|near|by|to|from|around|beside|adjacent|setting|buffer|catchment|km|m|metres|miles|distance|reach|range|sight|view|partly|partially)\b|\d/i;
+// Words between a named thing and its verb, and those that may stand alone on one side of an "and" ("river and coastal…").
+const VERB = /(?:\s+(?:sites?|areas?|is|are|also|both|all|mapped|recorded|shown|found|lies?|extends?|runs?|spread))*\s*$/i;
+const KIND = /^(?:the |both )?(?:river|coastal|tidal|surface|high|medium|low)(?:[- ]likelihood)?$/i;
+const NAMED = Object.entries(COVERS).map(([id, name]) => [id, new RegExp(`(?<![\\w-])(?:${name})(?![\\w-])(?! impact risk)`, "gi")]);
+// The checks a phrase names, and the phrase with each name as "§" and its other brackets gone.
+function named(phrase) {
+  const ids = [];
+  let t = phrase.replace(/\*/g, "");
+  for (const [id, re] of NAMED) t = t.replace(re, () => { ids.push(id); return "§"; });
+  return { ids, t: t.replace(/\(([^()]*)\)/g, (m, x) => (x.includes("§") ? ` ${x} ` : "")).replace(/\s+/g, " ") };
+}
+// "…flood zones | cover the site": every thing named as the subject, and nothing else in it. null: can't be read for certain.
+function coverers(before) {
+  const { ids, t } = named(before.split(/[;:](?=[^)]*$)/).at(-1));
+  const subject = t.replace(VERB, "");
+  if (!subject.endsWith("§")) return null;
+  const parts = subject.split(/,|\band\b|\bor\b/i).map((x) => x.trim()).filter(Boolean);
+  return parts.every((x) => (x.includes("§") ? !APART.test(x) : KIND.test(x))) ? ids : null;
+}
+// "The site lies within | the River Tweed SAC, SPA and Ramsar site, and it…": what it's in, named straight after. null as above.
+function holders(after) {
+  const { ids, t } = named(after.split(/,?\s+(?:with|that|so|but|while|where|close|and (?:it|the|is|are|lies|crosses))\b|;/i)[0]);
+  const i = t.indexOf("§");
+  return i >= 0 && !APART.test(t.slice(0, i)) && /^(?:\s+(?:sites?|areas?))?\s*(?:$|[.,;:)§]|(?:and|or|which)\b)/i.test(t.slice(i + 1)) ? ids : null;
+}
+// A count's own clause: it starts the clause or follows a comma ("there are 25…"), and its place comes next, then the clause ends.
+const STARTS = /(?:^|[,(:]|\band|\bthere (?:are|is|were)|\bfound|\*)[\s*-]*$/i;
+const PARTIAL = /\b(?:affect\w*|impacts?|harm\w*|intervisib\w*|visib\w*|views?|setting|sensitive|priority|proposed|would|could|may|might)\b/i;
+const THERE = "^(?:\\s+(?:lie|lies|sit|sits|are|is|found|recorded|mapped|located|in total))*(?:\\s+and\\s+(?:an?\\s+)?[\\w-]+(?:\\s[\\w-]+)?)?\\s+";
+const OFSITE = `(?:\\s+of (?:${SITE}|it))?${END}`;
+const WITHIN = new RegExp(`${THERE}within\\s+(?:about\\s+)?(\\d+(?:\\.\\d+)?)\\s*(km|m)\\b${OFSITE}`, "i");
+const ONSITE = new RegExp(`${THERE}(?:on|inside|within)\\s+(?:${SITE})\\b${END}`, "i");
+const INRANGE = new RegExp(`${THERE}in range\\b${END}`, "i");
 const NOT = /\b(?:no|not|none|doesn't|isn't|don't|never|without|outside)\b/i;
 const HALF = 0.5, SMALL = 0.05;
 const partWords = (v) => (v < SMALL ? "a small part of" : "part of");
@@ -63,19 +103,22 @@ export function claimsIn(text, checks = []) {
       const c = checks.find((x) => x.id === id && x.state === "found");
       if (!c) continue;
       for (const m of s.matchAll(new RegExp(`(?<![\\w.,–-])${N}${BETWEEN}\\s+(?:${name})\\b`, "gi"))) {
-        const after = s.slice(m.index + m[0].length, m.index + m[0].length + 60), before = s.slice(Math.max(0, m.index - 60), m.index);
-        const w = after.match(/^(?:(?!\d|\bon\b|\binside\b)[^.;:]){0,30}?\bwithin\s+(?:about\s+)?(\d+(?:\.\d+)?)\s*(km|m)\b/i);
-        const on = /^\s*(?:\w+\s+){0,2}(?:on|inside|within)\s+(?:or\s+\w+\s+)?(?:the\s+|its\s+)?(?:site|footprint)\b|^\s*inside it\b/i.test(after);
+        const after = s.slice(m.index + m[0].length), before = s.slice(0, m.index);
+        const w = after.match(WITHIN), on = ONSITE.test(after), all = INRANGE.test(after);
         const base = { kind: "count", check: id, label: c.label, sentence: s.trim(), said: m[0].trim(), at: m[1], n: num(m[1]) };
         const part = /more|other|further|additional/i.test(m[2]) || /\b(?:about|around|roughly|over|at least|nearly|almost|some|up to|another|nearest|first)\s+$/i.test(before);
         const scope = w ? { km: toKm(+w[1], w[2]) } : on ? { on: true } : {};
         const k = countOf(c);
         const has = countWithin(c, scope);
         const scoped = !!(w || on);
+        // Certain enough to call wrong: where it counted is said, it isn't some of them, and one-or-many still reads right.
+        const certain = (scoped || all) && STARTS.test(before) && !PARTIAL.test(before) && (base.n === 1) === (has === 1);
+        // A turbine that isn't said to be there already may be the scheme's own.
+        if (id === "material.wind-turbines" && !/existing|operational/i.test(m[2])) { out.push({ ...base, ...scope, verdict: "unclear", record: has }); continue; }
         if (part || has == null || !k.whole) { out.push({ ...base, ...scope, verdict: "unclear", record: has }); continue; }
         // With no scope said, any of the check's own running totals may be what was meant.
         const any = new Set([k.count, ...(k.bands || []).map((b) => b.count), ...(k.bands || []).map((b) => (b.to_km == null ? countWithin(c, { on: true }) : countWithin(c, { km: b.to_km })))]);
-        out.push({ ...base, ...scope, record: has, verdict: has === base.n || (w && has - (countWithin(c, { on: true }) || 0) === base.n) ? "agrees" : scoped ? "wrong" : any.has(base.n) ? "agrees" : "wrong" });
+        out.push({ ...base, ...scope, record: has, verdict: has === base.n || (w && has - (countWithin(c, { on: true }) || 0) === base.n) || (!scoped && any.has(base.n)) ? "agrees" : certain ? "wrong" : "unclear" });
       }
     }
     // Something said to cover the site, or the site to be inside it, that takes in less than half of it.
@@ -83,8 +126,9 @@ export function claimsIn(text, checks = []) {
     const hit = over || inside;
     if (!hit || NOT.test(s) || /\bparts? of (?:the|its|this) (?:site|footprint)\b/i.test(s) || /\d\s*%/.test(s)) continue;
     // What it's said of: the names before "covers", after "inside". Every one the check found on the site.
-    const where = over ? s.slice(0, over.index) : s.slice(inside.index + inside[0].length);
-    const about = Object.entries(COVERS).filter(([, name]) => new RegExp(`(?:^|[^\\w])(?:${name})\\b(?! impact risk)`, "i").test(where)).map(([id]) => checks.find((x) => x.id === id && x.state === "found")).filter(Boolean);
+    const ids = over ? coverers(s.slice(0, over.index)) : holders(s.slice(inside.index + inside[0].length));
+    const about = [...new Set(ids || [])].map((id) => checks.find((x) => x.id === id && x.state === "found")).filter(Boolean);
+    if (ids && about.length < new Set(ids).size) continue; // one of them isn't in the record: it may be what covers the site
     if (!about.length) continue;
     const shares = about.map(shareOnSite);
     const most = shares.some((v) => v == null) ? null : Math.max(...shares);

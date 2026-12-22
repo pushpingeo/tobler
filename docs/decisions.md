@@ -4,6 +4,28 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~20:00): the cold read before v4: code no longer "corrects" what may be right
+
+- **The checklist in `docs/releasing.md` was run** (steps 1 to 6: entries to the archive, `loose-ends.md` cleared, the index
+  and the plan brought up to date, `CLAUDE.md` at 20 KB), then the architect read v3 to now cold. Each fault was
+  reproduced before anything was changed.
+- **The one that had to be fixed.** `js/saidcheck.js` holds the AI review's words against the record and puts wrong ones
+  right. It could also turn a right sentence wrong: "the scheme is for 15 turbines" became 802 (the turbines already
+  there), "the site is within 2 km of the SAC" became "a small part of the site is within 2 km". 11 of the 12 sentences tried
+  were changed. It hadn't happened yet: over 90 stored runs (UK, US, AU and NL) all 32 changes it makes are right.
+- **What it does now.** A count is put right only where the sentence says where it counted and isn't about some of them; a
+  cover only where the things named are the whole subject, or what the site is straight away said to be in. Anything else is
+  left as written, as v3 does. On the same 90 runs, 31 of the 32 changes stay; the one lost starts "It is inside…",
+  and "it" could be anything. 25 right sentences are now a test.
+- **The other way** was to switch the rewriting off for v4 and only record. That would have put back 31 real errors, such as a site "inside" an SAC
+  that takes in under 1% of it.
+- **The map in Claude and ChatGPT** outlined a shared link's cut edge too; now it doesn't (`mcp/engine.mjs`, `mcp/app/map.html`).
+- **Not a fault:** the MCP keys. All nine were counted in the accounts database on 21 Dec, and MCP has read only that since.
+- **Left for later, in `loose-ends.md`:** roads sharing a name (F108, already known), the reader's fallback to a route that's
+  gone (F112), the review's corrected words aren't shown as corrected (F113).
+- **Approximations.** A wrong sentence in a form the rules don't read is left as the AI wrote it. This moves words in a
+  summary, so it needs a gate.
+
 ## 22 Dec 2026 (~19:00): a shared link's cut edge isn't drawn as a boundary (V3's last piece; for v4)
 
 - **Why.** Since today a shared link carries what's on the site, each area only as far as its check looked. The maps

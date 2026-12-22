@@ -41,12 +41,34 @@ test("one that's mostly inside, one whose share isn't recorded, and one already 
   assert.equal(verdicts("The site lies within the World Heritage Site."), "unclear");
   for (const t of ["River flood zones cover part of the site.", "Flood zones cover 2% of the site.", "No SAC covers the site.", "The site sits inside an SSSI impact risk zone.", "The A83 runs across the site."]) assert.equal(now(t), t);
 });
+test("a right sentence is never turned into a wrong one (the cold read before v4)", () => {
+  const more = [...checks, { id: "community.schools", label: "Schools", state: "found", reach_km: 2, count: 12, bands: [{ count: 0 }, band(0, 2, 12)] }, { id: "material.substations", label: "Substations", state: "found", reach_km: 5, count: 4, bands: [{ count: 0 }, band(0, 5, 4)] }];
+  for (const t of [
+    // Some of them, or the scheme's own, or counted somewhere the record can't say.
+    "Three scheduled monuments are intervisible with the ridge and need a setting assessment.", "Two scheduled monuments lie north of the site.",
+    "Three scheduled monuments within 5 km are intervisible with the ridge.", "The setting of three scheduled monuments within 5 km, all on high ground, could change.",
+    "The proposed 15 turbines would be seen alongside existing wind farms.", "The scheme is for 15 turbines up to 185 m to tip.", "15 turbines are proposed within the site.",
+    "The project includes 2 substations on the site.", "Only one school is within walking distance.", "One school lies within 2 km.", "Two scheduled monuments lie within 2 km of the village.", "The site falls within 2 SSSI impact risk zones.",
+    // Near it, part of it, or something else that covers the site.
+    "The site lies within Flood Zone 1, with Flood Zones 2 and 3 along the burn.", "Flood Zone 1 covers the site.", "The site is within 2 km of the River Oykel SAC.", "It is within 6 km of a second SAC.", "It lies within an SAC.",
+    "The site is inside the catchment of the River Tweed SAC.", "The site lies within the River Tweed SAC catchment.", "The site lies within Highland, close to an SAC.",
+    "The SSSI clips the north-east corner, while deep peat is mapped across the site.", "Deep peat and flood zones cover the site.", "The buffer around the SAC covers the site.", "Flood zones cover the site access.", "The track crosses an SSSI, and forestry is mapped across the site.",
+  ]) assert.equal(correctSaid(t, more).text, t);
+});
+test("the forms real reviews used are still put right", () => {
+  for (const [t, to] of [
+    ["The site lies within West Halladale SSSI, with East Halladale and Strathy Coast SSSIs close by.", "A small part of the site lies within West Halladale SSSI, with East Halladale and Strathy Coast SSSIs close by."],
+    ["Peatland designated sites (SAC, SSSI) cover the site.", "Peatland designated sites (SAC, SSSI) cover a small part of the site."],
+    ["Medium and low likelihood river flood zones are mapped over the site.", "Medium and low likelihood river flood zones are mapped over a small part of the site."],
+    ["**Nearby:** a local landscape designation, two scheduled monuments and a listed church within about 2 km, and past quarry workings.", "**Nearby:** a local landscape designation, 5 scheduled monuments and a listed church within about 2 km, and past quarry workings."],
+  ]) assert.equal(now(t), to);
+});
 test("the record's own numbers", () => {
   assert.equal(countWithin(checks[0], { km: 2 }), 5); assert.equal(countWithin(checks[0], { km: 3 }), null, "no band ends there"); assert.equal(countWithin(checks[0], { km: 10 }), null, "past its reach");
   assert.equal(countWithin(checks[2], { on: true }), 3); assert.equal(shareOnSite(checks[4]).toFixed(3), "0.017");
 });
 test("a result's summary, gaps and reasons are put right, and each change is recorded where it was made", () => {
-  const r = settleSaid({ summary: "Flood zones cover the site.", data_gaps: ["25 scheduled monuments in range need a setting study"], flags: [{ id: "F-01", why: "The site lies within an SAC." }, { id: "F-02" }] }, checks);
+  const r = settleSaid({ summary: "Flood zones cover the site.", data_gaps: ["25 scheduled monuments in range, so a setting study is needed"], flags: [{ id: "F-01", why: "The site lies within an SAC." }, { id: "F-02" }] }, checks);
   assert.deepEqual(r.changed.map((c) => [c.where, c.check]), [["summary", "water.flood-zones"], ["gap", "heritage.scheduled-monuments"], ["F-01", "bio.sac"]]);
   assert.equal(r.flags[0].why, "A small part of the site lies within an SAC."); assert.equal(r.changed[2].said, "The site lies within an SAC."); assert.equal(r.flags[1].why, undefined);
 });

@@ -256,7 +256,7 @@ function paintOverlay(target = null, dy = 0) {
         g.setLineDash([]); g.strokeStyle = C.ink; g.lineWidth = 6.5; g.stroke();
         g.strokeStyle = C.white; g.lineWidth = 4.5; g.stroke();
         g.setLineDash([7, 7]); g.strokeStyle = C.pole; g.stroke();
-      } else { g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []); g.stroke(); }
+      } else if (!f.properties?.cut) { g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []); g.stroke(); }
     }
     g.setLineDash([]);
   };
@@ -303,7 +303,7 @@ function addLayers() {
   // Findings by topic (js/findings.js colours, sent with the layers), distance as emphasis, big areas quiet underneath.
   map.addLayer({ id: "ev-fill", type: "fill", source: "evidence", filter: poly, layout: { "fill-sort-key": ["-", 0, ["coalesce", ["get", "area_km2"], 0]] },
     paint: { "fill-color": ["get", "_c"], "fill-opacity": ["case", ["==", ["get", "big"], true], 0.03, ["*", 0.14, emphasis]] } });
-  map.addLayer({ id: "ev-line", type: "line", source: "evidence", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "_c"], "line-width": ["case", ["==", ["get", "big"], true], 1, 2], "line-opacity": emphasis } });
+  map.addLayer({ id: "ev-line", type: "line", source: "evidence", filter: ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "cut"], true]], paint: { "line-color": ["get", "_c"], "line-width": ["case", ["==", ["get", "big"], true], 1, 2], "line-opacity": emphasis } });
   map.addLayer({ id: "ev-pt", type: "circle", source: "evidence", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["match", ["get", "band"], "near", 6, 5], "circle-color": ["get", "_c"], "circle-opacity": emphasis, "circle-stroke-color": C.white, "circle-stroke-width": 1.5 } });
   // The site and places: Tobler's ranging pole (ink halo, white, red dashes).
   for (const [src, op] of [["places", 0.55], ["site", 1]]) {
@@ -354,7 +354,7 @@ async function showLayers(args) {
   const L = r.structuredContent || {};
   S.layers = L;
   note("map_layers", { kind: L.kind, site: !!L.site, evidence: L.evidence?.length, places: L.places?.length, bytes: JSON.stringify(L).length });
-  setData("evidence", { type: "FeatureCollection", features: L.evidence || [] });
+  setData("evidence", { type: "FeatureCollection", features: [...(L.evidence || []), ...(L.outlines || [])] });
   setData("site", { type: "FeatureCollection", features: L.site ? [L.site] : [] });
   S.oldPlaces = L.places || [];
   showPlaces();
@@ -766,7 +766,7 @@ function maybeStart() {
       if (!L) return;
       const all = [...(L.site ? [L.site] : []), ...(L.places || []), ...(L.site ? [] : L.evidence || [])];
       fit(L.view_bbox || bboxOf(all));
-      status(L.note || (L.site ? `${(L.evidence || []).length} findings drawn. Tap one for its source. Figures come from the screen's written results; this map is a display, not a survey.` : `${(L.places || []).length} site(s) drawn.`), "ok");
+      status(L.note || (L.site ? `${(L.evidence || []).length} findings drawn. Tap one for its source. Figures come from the screen's written results; this map is a display, not a survey.${L.open_side ? ` ${L.open_side}` : ""}` : `${(L.places || []).length} site(s) drawn.`), "ok");
       if (a.run_id) { $("sheetRow").style.display = "flex"; if (S.caps.downloadFile) $("bSheetDown").style.display = ""; }
       if (a.run_id && S.caps.openLinks && L.report_url) {
         const b = document.createElement("button"); b.textContent = "Open the report";

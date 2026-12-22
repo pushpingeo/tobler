@@ -217,6 +217,18 @@ console.log("mcp engine tests passed");
   assert.ok(!r.result.evidence.some((f) => f.properties._c === "#d1352a"), "red is the site's alone");
   assert.ok(r.result.legend.length > 0 && r.result.legend.length <= colours.size && r.result.legend.every((t) => colours.has(t.colour)), "a legend from the topic palette");
   assert.ok(r.result.rings.every((f) => /Polygon/.test(f.geometry.type) && /k?m$/.test(f.properties.label)), "rings labelled by distance");
+  // An area the link cut at its check's reach (22 Dec): marked, so the view doesn't outline it, with its real boundary beside it.
+  assert.equal(r.result.outlines, undefined, "nothing cut, nothing extra");
+  {
+    const site = rec.features.find((f) => f.properties.role === "site"), [x, y] = site.geometry.coordinates.flat(9);
+    const wide = { ...rec, features: [...rec.features, { type: "Feature", properties: { role: "evidence", fid: "WIDE", name: "Farmland", theme: "land-use", distance_km: 0, relation: "covers", dataset: "Farmland" }, geometry: { type: "Polygon", coordinates: [[[x, y - 2], [x + 2, y - 2], [x + 2, y + 2], [x, y + 2], [x, y - 2]]] } }] };
+    const m = (await engine.call("map_layers", { run_id: "x" }, { places: [] }, { code: (await shareCode(wide)).code })).result;
+    const f = m.evidence.find((e) => e.properties.fid === "WIDE");
+    assert.ok(f, "the wide area is on the map");
+    assert.equal(f.properties.cut, true); assert.equal(m.outlines.length, 1);
+    assert.deepEqual([m.outlines[0].geometry.type, m.outlines[0].geometry.coordinates.length, m.outlines[0].geometry.coordinates[0].length], ["MultiLineString", 1, 2], "its one real side");
+    assert.equal(m.outlines[0].properties._c, f.properties._c); assert.match(m.open_side, /carries on past it/);
+  }
   r = await engine.call("map_layers", { run_id: "A".repeat(22), base: "https://asktobler.com" }, { places: [] }, { code: share.code });
   assert.equal(r.result.report_url, `https://asktobler.com/report?run=${"A".repeat(22)}`);
   // A rectangle is recorded as one, and the drawing map can start in rectangle mode.

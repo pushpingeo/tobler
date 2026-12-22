@@ -21,6 +21,7 @@ import { forHost, KEPT_DAYS, archivedWords, archivedNamed } from "./replies.mjs"
 import { parseSkill } from "../js/converse.js";
 import { readFiles, resolveLayer, fileSummary } from "../js/fileimport.js";
 import { createEpsgTools } from "../js/epsgtools.js";
+import { withOutlines, OPEN_SIDE } from "../js/collect.js";
 import { sheetInputs, planSheet, sheetSvg, frameBox, SHEET_KINDS } from "../js/mapsheet.js";
 import { projectorFor, gridUnits } from "../js/presentation.js";
 import { warpPlan, pixelsFor } from "../js/basemapwarp.js";
@@ -350,9 +351,12 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     const out = ev.map((f) => {
       const t = topicInfo(f.properties.theme), sl = slim(f, KEEP);
       const area = /Polygon/.test(f.geometry.type) ? M.areaKm2(f) : 0;
-      Object.assign(sl.properties, { _c: t.colour, topic: t.label, band: bandOf(f.properties.distance_km), ...(area > BIG_AREA_KM2 ? { big: true } : {}), ...(area ? { area_km2: +area.toFixed(3) } : {}), ...(labelled.has(f.properties.fid) && f.properties.name ? { label_on: true } : {}) });
+      Object.assign(sl.properties, { _c: t.colour, topic: t.label, band: bandOf(f.properties.distance_km), ...(area > BIG_AREA_KM2 ? { big: true } : {}), ...(area ? { area_km2: +area.toFixed(3) } : {}), ...(labelled.has(f.properties.fid) && f.properties.name ? { label_on: true } : {}), ...(f.properties.cut_box ? { cut: true } : {}) });
       return sl;
     });
+    // An area the link cut (js/collect.js cutEdges): the view fills it, and outlines only its real boundary, sent beside it.
+    const at = new Map(out.map((f) => [f.properties.fid, f.properties]));
+    const outlines = withOutlines(ev).filter((f) => f.properties.outline).map((f) => ({ type: "Feature", properties: { ...at.get(f.properties.fid), cut: undefined, label_on: undefined }, geometry: round6(f.geometry) }));
     const seen = new Map();
     for (const f of out) if (!seen.has(f.properties.topic)) seen.set(f.properties.topic, f.properties._c);
     const rings = s.site ? (s.rings_km || []).filter((km) => km > 0).map((km) => ({ ...slim(M.buffer(s.site, km, { steps: 64 }), []), properties: { label: km >= 1 ? `${km} km` : `${km * 1000} m` } })) : [];
@@ -360,7 +364,7 @@ export function createEngine({ callClaude, atlas = null, epsg = null, firms = nu
     return {
       kind: "run", title: s.title, subtitle: s.subtitle,
       site: s.site ? slim(s.site, ["name"]) : null,
-      evidence: out, rings,
+      evidence: out, ...(outlines.length ? { outlines } : {}), ...(out.some((f) => f.properties.cut) ? { open_side: OPEN_SIDE } : {}), rings,
       legend: [...seen].map(([label, colour]) => ({ label, colour })),
       flags: s.flags.map((f) => ({ id: f.id, risk: f.risk, nearest_km: f.nearest_km })),
       ...(base && record.__run_id ? { report_url: `${base}/report?run=${record.__run_id}` } : {}),
