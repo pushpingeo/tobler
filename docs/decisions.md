@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~23:45): a test set, scorer and runner for the contamination desk study (V7)
+
+- **What:** `scripts/desk-gate.mjs` runs the desk study on each site of a private test set (`tobler-skills`
+  `eval/desk-study/`) and `scripts/desk-score.mjs` scores it against a consultant's published Phase 1 report. Nothing
+  in the product changed.
+- **The answer sheets hold only what the report says.** Whether Tobler could have found a source is worked out in code,
+  by a rule written before the first run: on the maps Tobler reads (1888 to 1914, a labelled kind, within reach), in an
+  open record it reads, maybe, or out of sight. So when Tobler reads later maps the rule changes and the sheets don't.
+- **The site's name isn't given to the study,** because a place named after its old works gives away the main past use.
+- **Held-back sites** print totals only.
+- **Judgement calls:** a match needs the right kind of use within 200 m of where the report puts it (label positions are
+  good to about 150 m); permits and incidents aren't scored, because a sheet can't say whether Tobler's layers hold them;
+  a linkage counts as raised when a flag is traced to one of its sources, whatever receptor the flag names.
+- **Approximation:** the runner's host is a copy of the replay gate's, not shared code. It can't change a user's answer.
+
 ## 22 Dec 2026 (~22:50): a chip's request follows the site in focus (low faults 21, 5 and 26, Tidy)
 
 - **21, fixed.** A chip writes "Run the contamination desk study for Alpha" in the box. Moving to Beta left Alpha's name there, ready to send. It

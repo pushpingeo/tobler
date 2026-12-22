@@ -35,6 +35,9 @@ Releases are in `docs/releasing.md`.
   `EVAL_ANTHROPIC_API_KEY`, a key in its own workspace** (22 Dec: its first trial, on the shared key, took Tobler's AI
   down on the live site; decisions.md 22 Dec ~10:30). Not set yet: Rob creates it. Results and how to read them:
   `tobler-skills` `eval/without/README.md`. A build chat reads a report's totals only.
+- **The desk study's test set** (V7): `scripts/desk-gate.mjs`, run by the "Desk study test" Action in `tobler-skills`
+  (args `--label=<label>`; development sites only, unless `--set=held-back`). The sheets, the class rule and what a build
+  chat may read: `tobler-skills` `eval/desk-study/README.md`.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
