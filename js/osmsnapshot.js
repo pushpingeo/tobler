@@ -115,6 +115,16 @@ function segmentReaches([x0, y0], [x1, y1], w, s, e, n) {
   return t0 <= t1;
 }
 
+// Does every region the box touches hold this group's file? A region carried from an older release can lack a group
+// added since (22 Dec, F107: the AU release had no minor-roads file for Victoria, New South Wales or the ACT, and the
+// kind read as served, complete and empty). Without the file the copy can't answer for that ground, so the kind goes
+// to Overpass like any other the copy can't serve, and reads "not checked" if that fails too. A file that is there
+// and holds nothing (features: 0) is an answer. Regions are known by their boxes, so a neighbour's box that only
+// overlaps counts: the careful side.
+export function hasFiles(m, group, box) {
+  return (m.regions || []).filter((r) => r.bbox && overlaps(r.bbox, box)).every((r) => !!r.files?.[group]);
+}
+
 // One feature from a file, as an Overpass element with its geometry (osmchecks' elementGeometry uses `geojson`).
 // A one-part multipolygon becomes a polygon, as Overpass's way would.
 function element(f) {
@@ -148,7 +158,7 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
         // One more try after a dropped connection (the manifest is one small file).
         const j = await get().catch((e) => (retryable(e) ? get() : Promise.reject(e)));
         if (pin && j.release !== pin.release) throw new Error(`the pinned manifest names release ${j.release}, not ${pin.release}`);
-        const ok = kinds.filter((k) => j.kind_groups?.[k] && covers(j.outline, boxOf(k)));
+        const ok = kinds.filter((k) => j.kind_groups?.[k] && covers(j.outline, boxOf(k)) && hasFiles(j, j.kind_groups[k], boxOf(k)));
         if (ok.length > served.length) { m = j; mUrl = url; mPin = pin; served = ok; }
         if (served.length === kinds.length) break;
       } catch (e) { lastErr = e; }

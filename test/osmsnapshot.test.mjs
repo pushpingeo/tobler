@@ -7,7 +7,7 @@ import http from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import { OSM_KINDS, osmAnswers } from "../js/osmchecks.js";
-import { osmSnapshot, covers, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
+import { osmSnapshot, covers, hasFiles, forgetManifests, fetchWhy, retryable } from "../js/osmsnapshot.js";
 import { findFeaturesNear, overpassQuery, overpassLatched, resetOverpass, OVERPASS_SPEEDS, ServiceDown } from "../js/gazetteer.js";
 import { osmQuery } from "../js/osmchecks.js";
 import * as M from "../js/measure.js";
@@ -179,6 +179,43 @@ await test("a box over the outline's edge goes to Overpass too (the copy doesn't
   await osmAnswers({ wants: new Map([["railway", 0.1]]), site: edge, snapshot: osmSnapshot({ base, markets: ["uk"] }),
     query: async () => { asked++; return { elements: [] }; } });
   assert.equal(asked, 1);
+});
+
+// F107 (22 Dec): a region carried from an older release can lack a group added since. Its ground isn't in the copy
+// for that group, so the kind is Overpass's, and "not checked" if that fails: never a complete "none".
+const carried = async (url, o) => {
+  const r = await fetch(url, o);
+  if (!/uk\.json$/.test(String(url))) return r;
+  const j = await r.json();
+  const { water, ...rest } = j.regions[0].files;
+  j.regions.push({ id: "carried", name: "Carried from an older release", bbox: j.regions[0].bbox, files: rest });
+  return new Response(JSON.stringify(j), { status: 200 });
+};
+await test("a region without a group's file: that kind goes to Overpass, the others stay with the copy", async () => {
+  forgetManifests();
+  const asked = [];
+  const got = await osmAnswers({ wants: new Map([["railway", 1], ["watercourse", 1]]), site, snapshot: osmSnapshot({ base, markets: ["uk"], fetchFn: carried }),
+    query: async (q) => { asked.push(q); return { elements: [] }; } });
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /waterway/);
+  assert.doesNotMatch(asked[0], /railway/);
+  assert.equal(got.get("railway").meta.via, "copy");
+  assert.equal(got.get("watercourse").meta.via, "overpass");
+  forgetManifests();
+});
+await test("a region without a group's file, and Overpass down: not checked, never none", async () => {
+  forgetManifests();
+  const got = await osmAnswers({ wants: new Map([["watercourse", 1]]), site, snapshot: osmSnapshot({ base, markets: ["uk"], fetchFn: carried }),
+    query: async () => { throw new Error("OpenStreetMap's Overpass service isn't answering right now"); } });
+  assert.ok(got.get("watercourse").not_checked, "not checked");
+  assert.equal(got.get("watercourse").features, undefined);
+  forgetManifests();
+});
+await test("hasFiles: an empty file is an answer; a missing one isn't; a region the box doesn't touch doesn't count", () => {
+  const m = { regions: [{ bbox: [0, 0, 1, 1], files: { water: { features: 0 } } }, { bbox: [5, 5, 6, 6], files: {} }] };
+  assert.equal(hasFiles(m, "water", [0.2, 0.2, 0.3, 0.3]), true);
+  assert.equal(hasFiles(m, "water", [0.2, 0.2, 5.5, 5.5]), false);
+  assert.equal(hasFiles(m, "minor-roads", [0.2, 0.2, 0.3, 0.3]), false);
 });
 
 await test("the copy can't be read: Overpass answers, and the record says the copy failed", async () => {
