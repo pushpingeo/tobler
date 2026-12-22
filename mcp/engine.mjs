@@ -31,6 +31,7 @@ import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
 import * as M from "../js/measure.js";
 import { checkedRelease, LOCAL } from "../js/release.js";
+import { onSiteNotFlagged } from "../js/relevance.js";
 import { liveLayers, layersForMcp } from "../js/placelayers.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -47,7 +48,12 @@ export const PLACES_KEPT = 50;
 
 // Which version made a run (H6, 14 Dec), for the host: added here rather than in getRun, which Tobler's own analyst
 // reads too. A run from before the field has none, and the reply says nothing.
-const withRelease = (detail, record) => (record?.tobler_run?.release ? { ...detail, release: record.tobler_run.release } : detail);
+const withRelease = (detail, record) => {
+  const r = record?.tobler_run;
+  // What the checks found on the site that no flag drew on (F60, 22 Dec): radon and farmland grade could be left out.
+  const on = r?.checks?.length && !r.budget ? onSiteNotFlagged(r, { dist: (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(1)} km`) }).map((x) => `${x.label}: ${x.line}`) : [];
+  return { ...detail, ...(on.length ? { on_site_not_flagged: on } : {}), ...(r?.release ? { release: r.release } : {}) };
+};
 
 export function createEngine({ callClaude, atlas = null, epsg = null, firms = null, historicMaps = null, fetchFn = globalThis.fetch, model = "", readCore, now, release = imageRelease() } = {}) {
   if (!readCore) throw new Error("readCore is needed (the core's files and the skills' manifest)");

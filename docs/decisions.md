@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:40): MCP says what's on the site that no flag raised, with its answer (F60, Tidy; on a branch until Rob's yes)
+
+- **Why.** The reply's headline names such checks ("Also found on the site, not raised as flags: radon potential…") but not what they
+  found, and most apps give their model the text alone. In the saved v4 gate runs all eight UK sites have some: Mather Wood SSSI at
+  R17, a Ramsar site at R5, radon over 30% on 11% of R1.
+- **What.** A short list under the flags, each check with page one's line for it. The headline and the list read one function
+  (`onSiteNotFlagged`, `js/relevance.js`), so they can't disagree. Elevation and other site values stay out, as in the headline.
+- **It says more, and changes no flag, check or figure.** A reply gets one to nine lines longer.
+
 ## 22 Dec 2026 (~22:22): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
 
 - **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The
