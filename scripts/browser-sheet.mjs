@@ -89,6 +89,10 @@ const fullRecord = { ...record, features: [...record.features,
       { id: "ground.peat", topic: "ground-soil", label: "Peat and carbon-rich soils", state: "not_checked", answer: "classes", reach_km: 0, why: "not in Tobler's data yet" },
       { id: "heritage.battlefields", topic: "heritage", label: "Battlefields", state: "none", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [] }] } };
 const slimCode = await encodeRun(slimRun(fullRecord));
+// The same, with a farmland grade that runs far past the site: its link cuts it 1 km out, and the cut isn't a boundary (V3).
+const wideRecord = { ...fullRecord, features: fullRecord.features.map((f) => (f.properties.fid === "alc" ? { ...f, geometry: { type: "Polygon", coordinates: [[[-1.233, 51.60], [-1.0, 51.60], [-1.0, 51.70], [-1.231, 51.70], [-1.233, 51.60]]] } }
+  : f.properties.fid === "sw1" ? { ...f, geometry: { type: "Polygon", coordinates: [[[-1.234, 51.6525], [-1.0, 51.6525], [-1.0, 51.6535], [-1.234, 51.6535], [-1.234, 51.6525]]] } } : f)) };
+const wideCode = await encodeRun(slimRun(wideRecord));
 // A busy run for page 1 (Rob, 29 Nov: page 1 must hold on one A4 page): R21's checks from a gate run, the made-up site.
 const busyRun = json("test/fixtures/gate/wirral-R21.json").record.tobler_run;
 const busyCode = await encodeRun(slimRun({ ...record, tobler_run: { ...record.tobler_run, checks: busyRun.checks, reach: busyRun.reach } }));
@@ -234,6 +238,15 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   check(panel.labels.length >= 3 && panel.labels.every((t) => /^F-0[123]$/.test(t)) && ["F-01", "F-02", "F-03"].every((f) => panel.labels.includes(f)), `${label}: the map carries finding numbers only (${panel.labels.join(", ")})`);
   check(/FINDINGS/.test(panel.all) && /Two schools within 600 m/.test(panel.all), `${label}: the panel's findings key says what each number is`);
   check(panel.bottom - panel.lastY > 3 && panel.bottom - panel.lastY < 5, `${label}: the panel's small print sits on the bottom edge (${(panel.bottom - panel.lastY).toFixed(1)} mm above the border)`);
+  // A cut area (V3, 22 Dec): its one real side is outlined, the three the link cut aren't, and the sheet and report say so.
+  for (const [kind, inFrame, points] of [["topic&topic=land-use", false, 2], ["around", true, 4]]) {
+    await page.goto(`http://localhost:8000/sheet.html?kind=${kind}&p=p-none#${wideCode}`);
+    await page.reload(); await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
+    const o = await page.evaluate(() => { const svg = document.querySelector("#sheet svg"), ls = [...svg.querySelectorAll(".open-outline")].map((x) => x.getAttribute("d")); return { error: window.__sheet.error || null, n: ls.length, lines: (ls[0]?.match(/M/g) || []).length, points: (ls[0]?.match(/[ML]/g) || []).length, closed: ls.some((d) => /Z/.test(d)),
+      fill: svg.querySelector(".open-outline")?.previousElementSibling?.getAttribute("stroke"), said: [...svg.querySelectorAll("text")].map((t) => t.textContent).join(" ").includes("An area with no outline along one side carries on past it") }; });
+    await page.screenshot({ path: `${OUT}/sheet-cut-${inFrame ? "in" : "out"}-${label}.png` });
+    check(!o.error && o.n === 1 && o.lines === 1 && o.points === points && !o.closed && o.fill === "none" && o.said === inFrame, `${label}: an area the link cut is outlined on its real sides only, and the sheet ${inFrame ? "says so where the cut is in view" : "says nothing where the cut is out of view"} (${JSON.stringify(o)})`);
+  }
   // The whole run (Rob, 28 Nov): from a link alone the sheet draws the cited shapes and says so; opened from the run
   // in Tobler (?p=, the project this browser keeps) it draws everything found, and a check-cited finding gets its number.
   const look = () => page.evaluate(() => { const svg = document.querySelector("#sheet svg"); return { full: window.__sheet.full, error: window.__sheet.error || null, context: svg?.querySelectorAll(".context").length || 0,

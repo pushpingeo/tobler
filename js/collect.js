@@ -14,7 +14,8 @@ export function collectShapes(geoms) {
 }
 
 // A geometry cut to a box [w, s, e, n], for carrying and drawing only: nothing is measured on what's left, and a cut
-// edge runs along the box. Points come back as they are; null where nothing of it is inside.
+// edge runs along the box. An area cut this way carries the box (cut_box, js/share.js), so nobody draws that edge as if
+// it were the area's boundary (cutEdges, below). Points come back as they are; null where nothing of it is inside.
 export function cutToBox(g, [w, s, e, n]) {
   // One side of the box at a time: which coordinate, its limit, and which way is in.
   const sides = [[0, w, 1], [0, e, -1], [1, s, 1], [1, n, -1]];
@@ -61,3 +62,38 @@ export function cutToBox(g, [w, s, e, n]) {
   }
   return g;
 }
+
+// Is a point on one of a box's sides? A cut puts its points exactly there, so this is equality, not a tolerance.
+export const onBox = (p, [w, s, e, n]) => p[0] === w || p[0] === e || p[1] === s || p[1] === n;
+
+// A cut area's outline in two: its real boundary, and the edges the cut made along the box. { real, cut }, each a
+// MultiLineString, or null where there's none.
+export function cutEdges(g, [w, s, e, n]) {
+  const along = (a, b) => [[0, w], [0, e], [1, s], [1, n]].some(([k, v]) => a[k] === v && b[k] === v);
+  const out = { real: [], cut: [] };
+  for (const r of g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : []) {
+    const runs = [];
+    for (let i = 1; i < r.length; i++) {
+      const kind = along(r[i - 1], r[i]) ? "cut" : "real", last = runs.at(-1);
+      if (last?.kind === kind) last.pts.push(r[i]); else runs.push({ kind, pts: [r[i - 1], r[i]] });
+    }
+    // The ring's start is anywhere on it: a run that carries on over the start is one line.
+    if (runs.length > 1 && runs[0].kind === runs.at(-1).kind) { const tail = runs.pop(); runs[0].pts = [...tail.pts, ...runs[0].pts.slice(1)]; }
+    for (const x of runs) out[x.kind].push(x.pts);
+  }
+  const lines = (ls) => (ls.length ? { type: "MultiLineString", coordinates: ls } : null);
+  return { real: lines(out.real), cut: lines(out.cut) };
+}
+
+// For a map library that outlines whatever area it's given: the same features, and beside each cut area a line feature
+// (outline: true, the same id) with its real boundary only. The line layer then leaves out what has a cut_box.
+export function withOutlines(features) {
+  return features.flatMap((f) => {
+    const box = f.properties?.cut_box, real = box ? cutEdges(f.geometry, box).real : null;
+    if (!real) return [f];
+    const { cut_box, ...properties } = f.properties;
+    return [f, { ...f, properties: { ...properties, outline: true }, geometry: real }];
+  });
+}
+// What a reader is told where a cut edge is in view.
+export const OPEN_SIDE = "An area with no outline along one side carries on past it: a shared link holds each area only as far as its check looked, or 1 km if that's further.";

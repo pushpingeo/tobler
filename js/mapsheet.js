@@ -12,6 +12,7 @@ import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentat
 import { riskLine } from "./relevance.js";
 import { boundsOf as pointBounds } from "./arrays.js";
 import * as M from "./measure.js";
+import { cutEdges, OPEN_SIDE } from "./collect.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -319,6 +320,11 @@ export function planSheet(inputs, projector) {
   };
 
   const siteMm = mmOf(site.geometry, { exact: true });
+  const cutMm = (f) => {
+    if (!f.properties.cut_box) return {};
+    const { real, cut } = cutEdges(f.geometry, f.properties.cut_box);
+    return { outline: real ? mmOf(real).lines : [], cutLines: cut ? mmOf(cut).lines : [] };
+  };
   const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(M.buffer(site, km, { steps: 96 }).geometry) }))
     .map((r) => ({ ...r, draws: drawsIn(r.mm, frame) }));
   // Rings closer than 3 mm on paper (to the next ring out, or to the site for the innermost) read as one thick line
@@ -334,8 +340,11 @@ export function planSheet(inputs, projector) {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
       publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "",
-      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, entity: f.properties.entity_group || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry) };
+      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, entity: f.properties.entity_group || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry), ...cutMm(f) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
+  // An area a link cut at its check's reach (cut_box): its real boundary is what's outlined; the cut edge isn't drawn, and
+  // where one is in the frame the reader is told (open_sides).
+  const open_sides = layers.some((l) => l.draws && l.cutLines && drawsIn({ points: [], lines: l.cutLines, polys: [] }, frame));
 
   // The legend: only what draws inside the frame (skill, section 4), site first, then bands, then each layer by source.
   const legend = [{ kind: "site", label: inputs.site_label || "The site", colour: SITE_COLOUR }];
@@ -396,7 +405,7 @@ export function planSheet(inputs, projector) {
   const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id) || f.on_sheet !== false).map((f) => ({ ...f, drawn: drawnFlags.has(f.id) }));
   return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, bar, ticks, locator, labels, findings, label_mm: inputs.label_mm || LABEL_MM,
     dashed_site: !!inputs.dashed_site, scale_bar_m: bar ? scaleBarLength(scale, REPORT_BAR.w - 6) : scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
-    sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), notes: inputs.notes || [] };
+    sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), open_sides, notes: [...(inputs.notes || []), ...(open_sides ? [OPEN_SIDE] : [])] };
 }
 // A layer's name in plain words for the legend when no check names it: the source's title without its publisher,
 // caveats or dates in brackets (those are under Sources) and without the "OpenStreetMap:" lead-in.
@@ -588,7 +597,9 @@ function faceSvg(plan, basemap, clip = "frame") {
   // run found draws, smaller and fainter, unlabelled; what a finding cites draws at full weight on top, with its number.
   for (const l of drawOrder) {
     const q = !l.flag;
-    if (l.mm.polys.length) out.push(`<path${q ? ' class="context"' : ""} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" stroke="${l.colour}" stroke-width="${q ? 0.25 : 0.45}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    const edge = `stroke="${l.colour}" stroke-width="${q ? 0.25 : 0.45}"${q ? ' stroke-opacity="0.7"' : ""}`, cls = q ? ' class="context"' : "";
+    if (l.mm.polys.length) out.push(`<path${cls} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" ${l.outline ? 'stroke="none"' : edge}/>`);
+    if (l.outline?.length) out.push(`<path class="open-outline" d="${l.outline.map(lineD).join("")}" fill="none" ${edge}/>`);
     for (const ln of l.mm.lines) out.push(`<path${q ? ' class="context"' : ""} d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="${q ? 0.35 : 0.6}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
     for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
       : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);

@@ -15,6 +15,7 @@ import { canBrief, timeline } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";
 import { createVoice, voiceOn, voiceSupported, asksFirst, modelCached, VOICES, MODEL_MB, secondsLeft, leftWords } from "./voiceclient.js";
 import { topicInfo, colourExpression } from "./findings.js";
+import { withOutlines } from "./collect.js";
 import { wireActions, paintRunBar } from "./runbar.js";
 
 const $ = (s) => document.querySelector(s);
@@ -181,10 +182,10 @@ async function main() {
   const fc = (features) => ({ type: "FeatureCollection", features });
   const colour = colourExpression("theme");
   const focusOp = (on) => ["case", ["boolean", ["feature-state", "focus"], false], on, 0];
-  map.addSource("ev", { type: "geojson", data: fc(evidence) });
+  map.addSource("ev", { type: "geojson", data: fc(withOutlines(evidence)) });
   map.addLayer({ id: "ev-fill", type: "fill", source: "ev", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": colour, "fill-opacity": focusOp(0.28) } });
-  map.addLayer({ id: "ev-edge", type: "line", source: "ev", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": colour, "line-width": 2, "line-opacity": focusOp(0.95) } });
-  map.addLayer({ id: "ev-line", type: "line", source: "ev", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": colour, "line-width": 4, "line-opacity": focusOp(1) } });
+  map.addLayer({ id: "ev-edge", type: "line", source: "ev", filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", ["has", "cut_box"]]], paint: { "line-color": colour, "line-width": 2, "line-opacity": focusOp(0.95) } });
+  map.addLayer({ id: "ev-line", type: "line", source: "ev", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": colour, "line-width": ["case", ["has", "outline"], 2, 4], "line-opacity": focusOp(1) } });
   map.addSource("site", { type: "geojson", data: fc([site]) });
   map.addLayer({ id: "site-fill", type: "fill", source: "site", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": SITE, "fill-opacity": 0.07 } });
   map.addLayer({ id: "site-halo", type: "line", source: "site", paint: { "line-color": "#fff", "line-width": 7 } });

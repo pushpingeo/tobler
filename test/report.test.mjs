@@ -2,7 +2,7 @@
 // what the report shows from it.
 import assert from "node:assert/strict";
 import { slimRun, encodeRun, decodeRun, shareCode, simplifyGeometry, SHARE_PREFIX, sheetLink } from "../js/share.js";
-import { cutToBox } from "../js/collect.js";
+import { cutToBox, cutEdges, withOutlines, OPEN_SIDE } from "../js/collect.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages, sourceGroups } from "../js/report.js";
 
 let passed = 0;
@@ -75,6 +75,38 @@ await test("a shape cut to a box: rings, holes, lines in pieces, and nothing lef
   assert.deepEqual(cutToBox({ type: "LineString", coordinates: [[-5, 5], [5, 5], [5, 15], [8, 15], [8, 5]] }, box), { type: "MultiLineString", coordinates: [[[0, 5], [5, 5], [5, 10]], [[8, 10], [8, 5]]] });
   assert.equal(cutToBox(square(20, 20, 1), box), null);
   assert.deepEqual(cutToBox({ type: "Point", coordinates: [50, 50] }, box), { type: "Point", coordinates: [50, 50] });
+});
+
+await test("a cut area's cut edge is told from its boundary, after rounding and simplifying (V3, 22 Dec)", () => {
+  const r = record();
+  r.tobler_run.checks = [{ id: "land.farmland-grade", topic: "land-use", label: "Farmland grade", state: "found", reach_km: 0.5, features: [{ name: "Grade 3", distance_km: 0, fid: "E8" }] }];
+  // A wiggly area from the site to far off on every side but the south, whose boundary meets the cut at a shallow slant
+  // (so that plain simplifying would swallow the corner where the cut edge starts), with a hole across the cut.
+  const south = Array.from({ length: 400 }, (_, i) => [-2 + i * 0.005, 54.995 + 0.0001 * (i % 2) + i * 0.000005]);
+  r.features.push(ev("E8", "Grade 3", { type: "Polygon", coordinates: [[...south, [0, 56], [-2, 56], south[0]], [[-1.03, 55.0], [-0.5, 55.0], [-0.5, 55.004], [-1.03, 55.004], [-1.03, 55.0]]] }, { distance_km: 0, dataset: "Farmland" }));
+  r.features.push(ev("E7", "Small", square(-1, 55, 0.001), { distance_km: 0, dataset: "Farmland" }));
+  for (const tol of [0.0002, 0.005]) {
+    const s = slimRun(r, { now: () => "x", tol }), f = s.features.find((x) => x.properties.fid === "E8"), box = f.properties.cut_box;
+    assert.equal(box?.length, 4, "a cut area carries its box");
+    assert.equal(s.features.find((x) => x.properties.fid === "E7").properties.cut_box, undefined, "an area that travels whole doesn't");
+    const { real, cut } = cutEdges(f.geometry, box);
+    assert.ok(cut.coordinates.length >= 1);
+    // No long straight piece along a side is left in what's drawn: every drawn segment leaves the side it starts on.
+    for (const l of real.coordinates) for (let i = 1; i < l.length; i++) assert.ok(![0, 1].some((k) => [box[k], box[k + 2]].includes(l[i][k]) && Math.abs(l[i][k] - l[i - 1][k]) < 1e-9), `a cut edge drawn at ${l[i]}`);
+    // Together they are the whole outline.
+    const len = (ls) => ls.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0);
+    assert.ok(Math.abs(len(real.coordinates) + len(cut.coordinates) - len(f.geometry.coordinates)) < 1e-9);
+    const drawn = withOutlines(s.features).filter((x) => x.properties.outline);
+    assert.equal(drawn.length, 1); assert.deepEqual(drawn[0].geometry, real); assert.equal(drawn[0].properties.cut_box, undefined);
+    // Cut again (a link's record made into a link): the mark stays.
+    assert.deepEqual(slimRun(s, { now: () => "x", tol }).features.find((x) => x.properties.fid === "E8").properties.cut_box, box);
+  }
+  // Nothing but cut: an area that takes in the whole box has no boundary to draw.
+  const all = cutToBox(square(-50, -50, 100), [0, 0, 10, 10]);
+  assert.equal(cutEdges(all, [0, 0, 10, 10]).real, null);
+  // The ring's start in the middle of the boundary: one line, not two.
+  assert.equal(cutEdges({ type: "Polygon", coordinates: [[[5, 5], [0, 8], [0, 2], [5, 5]]] }, [0, 0, 10, 10]).real.coordinates.length, 1);
+  assert.match(OPEN_SIDE, /carries on past it/);
 });
 
 await test("a link round-trips exactly, and says when it's long", async () => {

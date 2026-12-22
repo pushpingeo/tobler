@@ -460,7 +460,8 @@ export function buildPack(record, opts) {
       cites: [...new Set([...(fl.fids || []), ...(fl.evidence || []).map((e) => e.fid || e.check).filter(Boolean)])].join("; ") };
   });
   const sourceRows = sourceTableRows(record, { sources, rule, services });
-  const partial = full ? "" : "From a shared link: only the features the findings cite and those on the site. Open the analysis in Tobler, where it was made, for everything found.";
+  const partial = full ? "" : "From a shared link: only the features the findings cite and those on the site. Open the analysis in Tobler, where it was made, for everything found."
+    + (record.features.some((f) => f.properties?.cut_box) ? " Some areas end in a straight edge that isn't their boundary: the link holds them only as far as their check looked, or 1 km if that's further." : "");
   const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the analysis stores them. QGIS project: ${presentationLine(pc)}`
     : `Features and QGIS project: WGS 84 (EPSG:4326). The analysis's map coordinate system couldn't be used: ${opts.why_no_projector || "this analysis has no presentation coordinate system"}.`;
   const aboutRows = [

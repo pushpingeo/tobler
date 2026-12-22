@@ -27,6 +27,7 @@ import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
 import * as M from "./measure.js";
+import { withOutlines, OPEN_SIDE } from "./collect.js";
 import { releaseWords, checkedRelease, LOCAL } from "./release.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
@@ -640,7 +641,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
     window.__report.engine = `fallback: ${why}`;
     const live = (f, opts) => {
       f.box.className = "map"; f.img.hidden = false;
-      f.fig.querySelector("figcaption").textContent = `${f.caption} Shown in Web Mercator (${why}).`;
+      f.fig.querySelector("figcaption").textContent = `${f.caption}${opts.evidence.some((e) => e.properties.cut_box) ? ` ${OPEN_SIDE}` : ""} Shown in Web Mercator (${why}).`;
       // The key: the site, the bands if drawn, and each topic drawn.
       const topics = [...new Set(opts.evidence.map((e) => topicOf(e.properties.theme)))];
       f.key.replaceChildren(...[["site", searchArea ? "The search area" : "The site"], ...(opts.rings.length ? [["ring", "Distance bands"]] : []), ...topics.map((t) => [t, topicInfo(t).label])].map(([t, label]) => {
@@ -663,6 +664,7 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
   const printed = new Date().toISOString();
   const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1, label_mm: P1_LABEL_MM }, projector) },
     ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
+  for (const m of list) if (m.plan.open_sides) { m.fig.caption += ` ${OPEN_SIDE}`; m.fig.fig.querySelector("figcaption").textContent = m.fig.caption; }
   list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key, i === 0 ? { run: r } : {}); });
   window.__report.engine = "engine";
   timing.plain = Math.round(performance.now() - t0);
@@ -758,9 +760,9 @@ function drawMap(f, { site, rings, evidence, labels, searchArea = false, budget 
       if (started) return; started = true;
       const ringFs = rings.filter((v) => v > 0).map((v) => { const b = M.buffer(site, v, { steps: 48 }); return b; });
       const colour = colourExpression();
-      map.addSource("ev", { type: "geojson", data: turf.featureCollection(evidence) });
+      map.addSource("ev", { type: "geojson", data: turf.featureCollection(withOutlines(evidence)) });
       map.addLayer({ id: "ev-fill", type: "fill", source: "ev", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": colour, "fill-opacity": ["case", ["==", ["get", "surrounds"], true], 0.03, 0.14] } });
-      map.addLayer({ id: "ev-line", type: "line", source: "ev", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": colour, "line-width": 2 } });
+      map.addLayer({ id: "ev-line", type: "line", source: "ev", filter: ["all", ["!=", ["geometry-type"], "Point"], ["!", ["has", "cut_box"]]], paint: { "line-color": colour, "line-width": 2 } });
       map.addLayer({ id: "ev-pt", type: "circle", source: "ev", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": colour, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
       if (budget) {
         map.addSource("budget", { type: "geojson", data: turf.featureCollection(budget) });

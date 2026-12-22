@@ -2,7 +2,27 @@
 
 Judgement calls made while building, newest first. Bigger product decisions live in the plan doc (`tobler-workspace-plan.md` in the claude.ai project).
 
-Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
+Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
+
+## 22 Dec 2026 (~19:00): a shared link's cut edge isn't drawn as a boundary (V3's last piece; for v4)
+
+- **Why.** Since today a shared link carries what's on the site, each area only as far as its check looked. The maps
+  outlined it all the way round, so farmland and flooding had a straight edge that read as a real boundary. On Scoop
+  Hill's link that was three sides of the farmland map and a blue line under the site on the flood map.
+- **What.** A cut area now carries the box it was cut to (`cut_box`). `cutEdges` (`js/collect.js`) splits its outline into
+  the real boundary and the cut, and the sheets, the report's maps and the briefing outline only the first. The fill
+  still stops there, so where a cut is in view the caption says the area carries on past it. The data pack made
+  from a link says the same in its README, since there the edge is in the file.
+- **How the cut is told apart.** By exact position, not a tolerance: the box is rounded as the link rounds, and points on
+  its sides are never simplified away. The other way, "nearly on the box", would have hidden real boundaries that run
+  near it. The link grew by 166 characters in 129,813.
+- **Judgement calls.** Lines that were cut just stop, with no note. Links made on the preview earlier today keep the old
+  edge (asktobler.com's never had it). The workspace map isn't touched: it never draws a shortened copy.
+- **Tested.** `npm test` 149 of 149; `browser-sheet` 78 of 78 and `browser-video` 157 of 157, desktop and phone size. A
+  real Scoop Hill run (its data read live, the model's reply taken from the gate's run) drawn from its link before and
+  after, report and figures, desktop and phone size.
+- **Not tested.** A real phone; Safari; the briefing with a cut area in it; the older live-map fallback with one.
+- **Approximations.** None new, and no answer changes. It touches `js/`, so the release check wants a new UK gate.
 
 ## 22 Dec 2026 (~17:00): the AI review's words held against the record, and links that carry what's on the site (V3; on a branch until gated)
 
@@ -2648,80 +2668,6 @@ Always Use HTTPS, 15 Dec; checked 19:40).
   sitezoom, service, cluster, startview, loading (they block the basemap, so they prove the fallback and the page);
   the real basemap by hand as above, with a screenshot. No answer path changes, but it's under `js/`, so the next
   release needs a gate run after this commit.
-
-## 15 Dec 2026 (~08:10): H16 measured after, on beta (`cfbb2ff`, the same script, place and profiles as before)
-
-| | Before, fast link | After, fast link | Before, slow 4G | After, slow 4G |
-|---|---|---|---|---|
-| Page code running | 1.7 s | 1.2 s | 8.6 s | 5.7 s |
-| Map drawn | 3.6 s | 2.8 s | 27.6 s | 24.9 s |
-| First answer, "Linlithgow Palace" | 9.1 s | 10.7 s | 15.9 s | 14.3 s |
-| Requests to a drawn map | 184 | 70 | 184 | 70 |
-| Tobler's JS (wire) | 122 files, 830 KB | 8 files, 484 KB | same | same |
-| Reference JSON for a first place | 1,061 KB | 258 KB | same | same |
-
-- The answer's time is the model's and varies run to run (one run each).
-- **What's left on a slow phone is the basemap's label fonts:** 30 requests, 1.41 MB, unchanged, about 9 s of the 24.9.
-  A Latin-only or English label style for phones cuts them to 0.1–0.4 MB a view (mock-up shown to Rob, 15 Dec; his
-  call).
-- Of the 258 KB, 169 KB is `places.json`, read whole by `find_place`'s Natural Earth name search (the analyst's
-  place-finding, not `describe`); the packed layers are about 89 KB. A name index for it is a separate job.
-- Served as built: `/js/app-*` with `cache-control: public, max-age=31536000, immutable`; brotli; the deploy's own
-  check passed browser-web at the version's preview address (39 of 39) before promoting.
-
-## 15 Dec 2026 (~08:00): H16 part B, reference data in packs (Rob's yes 05:54: "B through the gate")
-
-- **Before:** a first place loaded 1.06 MB of reference JSON on the wire (coastline 533 KB, countries 347 KB, places
-  169 KB); a first screen planned anywhere in the US outlines' window, which takes in Canada and Mexico, loaded all
-  of them (1.0 MB), and Australia's (560 KB) the same.
-- **Packs** (`scripts/build-ref-packs.mjs`, committed under `data/ref/packs/`, `--check` in `npm test`): countries,
-  coastline and the four region files split into packs of whole features, unchanged and each stored once, with an
-  index of each pack's box. Countries and coastline in 10° cells, the region files in 2° (councils are small); a
-  feature spanning more than 20° has a pack of its own. Pack files are named by their contents; only the index is
-  stamped. The whole files stay: they're the packs' source and the whole-world questions read them (a country by
-  name, the fallback map, the developable area's UK nations, MCP's sheet).
-- **Reading them** (`js/reference.js`): `near(layer, box)` gives the features whose box meets `box`, in the whole
-  file's order (a question that stops at its first match answers as before). `describe` reads the countries near the
-  shape and its anchor; the coast distance reads coastline packs nearest first and stops when the next pack's box is
-  further than the best line found (each line's box is inside its pack's, so the whole-file search would have
-  stopped before it); places only for a wide area or when the towns cells fail, the only times they're read;
-  `landFromRegions`, `regionsNear` and `nearestBoundaries` read the packs meeting the box they already narrowed by.
-  `areasNear`'s island rule needs outlines beyond the box: with a pack read it now says so (`needsAll`) and the
-  whole file is read, so its answer doesn't move. **Found by the side-by-side test:** an empty pack read had returned
-  "no areas" before the island rule could ask; fixed before anything shipped.
-- **Proof:** `test/refpacks.test.mjs` answers the same questions both ways (whole file and packs) on random points
-  worldwide and in the four regions' windows, beside real coastline, at borders, small islands and the date line,
-  and on squares up to 40 km: countryAt, the coast distance, regionsNear at three reaches, describe and the nearest
-  boundaries. In `npm test` at a smaller size (219 points, 108 shapes, about 50 s); `REFPACKS_N=4` ran 2,623 points and 674 shapes, all the
-  same. The golden records are identical. A first place at Linlithgow reads no whole file.
-- `build-region-areas.yml` re-packs after rebuilding the outlines; `build-uk-areas.mjs` says to. `help/places.html`
-  read against `landFromRegions` (the rule is the same); it now names the US outlines too, which it had missed since 13 Dec.
-
-## 15 Dec 2026 (~07:30): H16 part A, the pages' code bundled (Rob's yes 05:54; plan: `claude/bundling-design-2026-12-15.md`)
-
-- **Before** (beta, `ded48a3`, a cold phone, `scripts/measure-load.mjs`): on Lighthouse's slow 4G the page's code ran
-  at 8.6 s and the map was drawn at 27.6 s; 122 module requests, 830 KB on the wire; the map is only created once every
-  module has run, so the basemap started at 7.5 s. On this workspace's own link: 1.7 s and 3.6 s.
-- **The built copy only.** `web/build.mjs` bundles the five pages' entry modules with esbuild (ESM, code splitting,
-  minified, names kept, linked source maps, target `esnext`: the same syntax the source already ships) into
-  `js/app-*.js`, content-hashed. The repo's own pages stay unbundled, so local work, the route-local browser checks and
-  the MCP image are unchanged, and `scripts/stamp.mjs` still stamps them (its page list is now `scripts/pages.mjs`,
-  shared with the build). **Judgement call:** the bundles sit in `js/`, not a subfolder, because three modules find
-  data by `new URL("../…", import.meta.url)`; a subfolder would have moved those addresses.
-- **The built page:** the module script points at the bundle; each static chunk gets a `modulepreload` so a phone
-  asks for them together; the import map keeps only what's still loaded unbundled (the voice worker and Kokoro, by
-  `import.meta.resolve`); MapLibre is `defer` (deferred and module scripts run in document order, so it's there
-  first); a `preconnect` to the basemap's host. `/js/app-*` is cached for a year, `immutable` (`web/_headers`).
-- **Invariant 6:** only repo files go in. The two vendored aliases (`@turf/turf`, `osmtogeojson`) resolve to
-  `js/vendor/` as the import map does; any other bare import fails the build (tested in `web/test.mjs`), and the build
-  refuses a page that loads a script from another host. Vendored files are still served as they were (MapLibre is
-  not bundled: four pages use its global).
-- **Browser checks:** `TOBLER_DIST=1` makes route-local serve `web/dist`. Three checks reached into the page's modules
-  from outside (`import("./js/ws/map.js")`), which a bundled page doesn't share; `window.__ws.fns` now hands them the
-  page's own functions (mapmoves, sitezoom), and `browser-pdf` accepts pdf.js and pdf-lib as bundled chunks with the
-  worker from `js/vendor/`. All route-local checks were run against the bundle: every one passes but the two phone
-  checks that fail the same way on main's source (`browser-coords`, `browser-nowebgl`, in loose-ends); `browser-voice`
-  skips here (no voice stand-in), `browser-web` runs at the preview address on deploy.
 
 ## 30 Nov 2026 (evening): work package R, the refactor (branch `refactor-r`)
 Rob's order: on a branch, step by step, each gated; no answer may change; no `worker/` changes. Package:

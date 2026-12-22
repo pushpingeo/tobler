@@ -8,7 +8,7 @@ import { lineKeys } from "./lines.js";
 import { isOnSite, meetsSite } from "./relation.js";
 import { boxKm } from "./measure.js";
 import { entityGroups, runJoins } from "./joins.js";
-import { collectShapes, cutToBox } from "./collect.js";
+import { collectShapes, cutToBox, onBox } from "./collect.js";
 import { clipWords } from "./clipwords.js";
 
 export const SHARE_PREFIX = "v1.";
@@ -33,27 +33,31 @@ function segDist(p, a, b) {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 const r5 = (c) => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5];
-function ring(coords, tol, closed) {
-  const out = dp(coords.map(r5), tol);
+// box: the area was cut to it. The points on its sides are kept and each stretch between them is simplified alone, so
+// the cut edge stays exactly on the box and can be told from the real boundary (js/collect.js cutEdges).
+function ring(coords, tol, closed, box) {
+  const pts = coords.map(r5);
+  const at = box ? pts.flatMap((p, i) => (i === 0 || i === pts.length - 1 || onBox(p, box) ? [i] : [])) : [0, pts.length - 1];
+  const out = at.length > 2 ? [...at.slice(1).flatMap((j, i) => dp(pts.slice(at[i], j + 1), tol).slice(0, -1)), pts.at(-1)] : dp(pts, tol);
   if (closed && out.length < 4) return coords.length >= 4 ? [coords[0], coords[1], coords[2], coords[0]].map(r5) : out;
   return out;
 }
-export function simplifyGeometry(g, tol) {
+export function simplifyGeometry(g, tol, box = null) {
   if (!g) return g;
   switch (g.type) {
     case "Point": return { type: "Point", coordinates: r5(g.coordinates) };
     case "MultiPoint": return { type: g.type, coordinates: g.coordinates.map(r5) };
     case "LineString": return { type: g.type, coordinates: ring(g.coordinates, tol, false) };
     case "MultiLineString": return { type: g.type, coordinates: g.coordinates.map((l) => ring(l, tol, false)) };
-    case "Polygon": return { type: g.type, coordinates: g.coordinates.map((l) => ring(l, tol, true)) };
-    case "MultiPolygon": return { type: g.type, coordinates: g.coordinates.map((p) => p.map((l) => ring(l, tol, true))) };
+    case "Polygon": return { type: g.type, coordinates: g.coordinates.map((l) => ring(l, tol, true, box)) };
+    case "MultiPolygon": return { type: g.type, coordinates: g.coordinates.map((p) => p.map((l) => ring(l, tol, true, box))) };
     default: return g;
   }
 }
 
 // queries (tobler-run/3): every answer that held the row, so a link's outputs join by id as the run's do (js/joins.js).
 const KEEP_PROPS = ["role", "fid", "entities", "name", "type", "theme", "distance_km", "band", "dataset", "publisher", "licence", "checked_at", "surrounds", "in_search_area", "coverage", "side",
-  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries", "unnamed"];
+  "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries", "unnamed", "cut_box"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
 // The box round some geometries, [w, s, e, n]; null for none.
@@ -114,7 +118,12 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   const cut = (f) => {
     if (flagged.has(f.properties.fid) || !siteBox || !/Polygon|Line/.test(f.geometry?.type)) return f;
     const km = Math.max(1, ...J.checksOf(f.properties).map((id) => reachOf.get(id)).filter(Number.isFinite));
-    return { ...f, geometry: cutToBox(f.geometry, boxKm(siteBox, km)) || f.geometry };
+    // To the link's own rounding, so the cut edge is still exactly on the box once the shape is rounded.
+    const [w, s, e, n] = boxKm(siteBox, km), box = [...r5([w, s]), ...r5([e, n])], b = boundsOf([f.geometry]);
+    if (b[0] >= box[0] && b[1] >= box[1] && b[2] <= box[2] && b[3] <= box[3]) return f; // all of it travels
+    const geometry = cutToBox(f.geometry, box);
+    if (!geometry) return f;
+    return { ...f, geometry, ...(/Polygon/.test(geometry.type) ? { properties: { ...f.properties, cut_box: box } } : {}) };
   };
   const feats = [...record.features.filter((f) => f.properties.role === "site" || f.properties.role === "budget"), ...carried.map(cut)];
   const run = {
@@ -157,7 +166,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   };
   return {
     type: "FeatureCollection", tobler_run: run,
-    features: feats.map((f) => ({ type: "Feature", properties: pick(f.properties, KEEP_PROPS), geometry: simplifyGeometry(f.geometry, tol) })),
+    features: feats.map((f) => ({ type: "Feature", properties: pick(f.properties, KEEP_PROPS), geometry: simplifyGeometry(f.geometry, tol, f.properties.cut_box) })),
   };
 }
 
