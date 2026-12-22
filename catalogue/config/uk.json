@@ -3,7 +3,7 @@
  "about": "The United Kingdom: its practice (keyed by where the site is) and the layers that answer checks for its nations, councils and waters (keyed by where the data is).",
  "part": "uk",
  "country": "United Kingdom",
- "version": "3",
+ "version": "4",
  "status": "evaluated",
  "how": "the replay gate, as a whole (8 sites, 60 of 93 must facts); not reviewed binding by binding",
  "regions": {
@@ -161,6 +161,20 @@
    },
    "must": false,
    "why": "Noise, dust, visual and residential amenity: the nearest homes set most limits. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "basis": null,
+   "source": "as written in why (the check's default why); basis not yet classified"
+  },
+  {
+   "checks": [
+    "community.buildings"
+   ],
+   "reach_km": {
+    "local": 0.25,
+    "regional": 0.5,
+    "global": null
+   },
+   "must": false,
+   "why": "What stands on and beside the site: homes, farms, sheds and works alike. Where residential land isn't mapped, building footprints are the nearest thing to a sign of homes (22 Dec 2026, from the country gates: no residential land within 2 km of a site with 242 buildings inside 100 m). Kept close in, where a building bears on layout, noise and access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
    "source": "as written in why (the check's default why); basis not yet classified"
   },
@@ -352,7 +366,7 @@
     "global": null
    },
    "must": false,
-   "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+   "why": "Motorways, trunk, primary and secondary roads (in the UK: motorways, A and B roads; Rob, 27 Nov, and everywhere since 22 Dec). Access for construction and operation, and a source of noise and air quality limits for homes. A road with a number is shown by it, with its name after. OpenStreetMap's completeness varies by place, so this is never a must-check.",
    "basis": null,
    "source": "as written in why (the check's default why); basis not yet classified"
   },
@@ -1906,22 +1920,6 @@
      "Wales",
      "Scotland"
     ],
-    "role": "primary"
-   }
-  ],
-  "material.main-roads": [
-   {
-    "id": "uk.material.main-roads.united-kingdom",
-    "region": "United Kingdom",
-    "in": [
-     "England",
-     "Scotland",
-     "Wales",
-     "Northern Ireland"
-    ],
-    "label": "The B road layer (OpenStreetMap)",
-    "osm": "b road",
-    "precision_m": 50,
     "role": "primary"
    }
   ],

@@ -1,7 +1,7 @@
 // The replay gate's scoring (scripts/replay-score.mjs), on made-up run records. The real replay set's answers are
 // in eval/replay/ and aren't read here.
 import assert from "node:assert/strict";
-import { checksFor, sameName, nameTokens, inPlace, consonantKey, namedDifferently, namedByCouncil, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
+import { checksFor, sameName, nameTokens, inPlace, consonantKey, namedDifferently, namedByCouncil, sameRoadNumber, scoreFact, scoreSite, regressions, gateReport, belowThreshold } from "../scripts/replay-score.mjs";
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log(`ok ${name}`); };
@@ -178,6 +178,23 @@ test("country gates: the country kinds apply only to a sheet with a country, so 
   const f = { feature: "Bushfire prone area", kind: "bushfire prone area", relation: "on_site", distance_km: 0, weight: "must" };
   assert.equal(scoreSite({ id: "X", name: "x", expected: [f] }, record([])).rows[0].outcome, "no_check");
   assert.equal(scoreSite({ id: "X", name: "x", country: "AU", expected: [f] }, record([])).rows[0].outcome, "check_not_run");
+});
+
+test("a numbered road: the document spells it out, the source gives its number (22 Dec, H19 and F95)", () => {
+  const road = (feature, relation = "on_site") => fact({ feature, kind: "road", relation });
+  assert.ok(sameRoadNumber(road("Interstate 10"), "I 10 (Pearl Harbor Memorial Highway)"));
+  assert.ok(sameRoadNumber(road("State Route 95"), "US 95 / AZ 95 (San Luis–Yuma–Quartzsite Highway)"));
+  assert.ok(sameRoadNumber(road("New York State Route 12E"), "NY 12E"));
+  assert.ok(!sameRoadNumber(road("Case Road"), "NY 12E"), "a road with no number never matches by number");
+  assert.ok(!sameRoadNumber(road("A9"), "M9"), "the A9 is not the M9");
+  assert.ok(!sameRoadNumber(road("A83"), "A836 (High Street)"));
+  assert.ok(!sameRoadNumber(fact({ feature: "Interstate 10", kind: "river" }), "I 10"), "roads only");
+  // In a run: found and flagged where the document puts it; not found from 235 m when the document says on site.
+  const rec = (km) => record([chk("material.main-roads", "found", "OSM roads")], [ev("I 10 (Pearl Harbor Memorial Highway)", "OSM roads", km)]);
+  const on = scoreFact(road("Interstate 10"), rec(0));
+  assert.equal(on.outcome, "found");
+  assert.equal(on.named_differently, true);
+  assert.equal(scoreFact(road("Interstate 10"), rec(0.235)).outcome, "missed");
 });
 
 console.log(`${n} replay-score tests passed`);

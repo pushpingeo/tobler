@@ -504,7 +504,13 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
       measured += ds.length;
       for (const d of ds) add(d);
     }
-    const present = (ts) => ts.map((to, i) => ({ from_km: i ? ts[i - 1] : 0, to_km: to })).filter((b) => offKm.some((d) => (b.from_km === 0 || d > b.from_km) && d <= b.to_km + 1e-9));
+    // A counted network (building footprints, 22 Dec, H19): how many features in each band, each feature once at its
+    // own distance (never its parts'), beside the bands it's present in. The layer says so (the answer's meta).
+    const counted = !!a?.meta?.counted;
+    const offOwn = counted ? inReach.filter((x) => !x.around_site && !isOnSite(x)).map((x) => x.distance_km).filter((d) => withinReach(d, reachKm)) : [];
+    const inside = (b, d) => (b.from_km === 0 || d > b.from_km) && d <= b.to_km + 1e-9;
+    const present = (ts) => ts.map((to, i) => ({ from_km: i ? ts[i - 1] : 0, to_km: to })).filter((b) => offKm.some((d) => inside(b, d)))
+      .map((b) => (counted ? { ...b, count: offOwn.filter((d) => inside(b, d)).length } : b));
     const bands = present(tops).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km) }));
     const bandsImp = edges === LADDER ? present(bandsFor(ladderFor("imperial"), reachKm)).map((b) => ({ ...b, label: bandLabel(b.from_km, b.to_km, "imperial") })) : null;
     const title = String(a?.source?.record?.title || a?.meta?.dataset || "").trim();
@@ -517,7 +523,8 @@ function presenceOf(net, ok, reachKm, site, edges = LADDER) {
       // How the network sits against the site is all its parcels' (Fable: the head parcel's "within" read as "on site").
       ...(on.length ? { distance_km: 0, relation: share != null && share >= 0.995 ? "covers" : "crosses", ...(share != null ? { site_share: share } : {}) } : {}) };
     delete member.other_parts; delete member.pieces; delete member.layer; delete member.kind; delete member.scheme; delete member.part; delete member.piece_refs;
-    out.push({ name, why: osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0, ...(edge ? { on_edge: edge } : {}),
+    out.push({ name, why: counted ? "are footprints of any use" : osm ? "is mapped as patches" : "is a network of parcels", dataset: title, layer, on_site: on.length > 0, ...(edge ? { on_edge: edge } : {}),
+      ...(counted ? { counted: true, on_site_count: on.length, off_site_count: offOwn.length } : {}),
       ...(share != null ? { site_share: share } : {}), ...(sampled ? { at_least: true } : {}), ...(sampled && siteClear ? { site_clear: true } : {}), ...(off ? { off_site: true } : {}),
       ...(off ? { nearest_km: off.distance_km, ...(off.unnamed || !off.name ? {} : { nearest_name: off.name }) } : {}),
       // Always written on a new run, empty when it's on the site alone, so an empty list isn't read as an old record.

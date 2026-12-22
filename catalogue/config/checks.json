@@ -3,7 +3,7 @@
  "about_files": "Tobler's configuration (switch-over, 7 Dec 2026): checks.json holds the checks (global); one file per country or wider region holds its practice (keyed by where the site is), its layers (bindings, keyed by where the data is) and its gaps. Edit these files; js/countryconfig.js reads them.",
  "about_map": "How a check's findings show on the map (Rob, 9 Dec): \"site\" is the land itself (radon, farmland grade, peat), answered on the run card and kept on its own topic's sheet, the site sheet and in the data pack, but not drawn on the workspace map, the MCP map or the sheet around the site; \"drawn\" (or none) draws them. Every check that answers classes on the site alone (reach 0) must say which (test/countryconfig.test.mjs).",
  "about": "Checks as data (plan item 1; design note claude/checks-design.md, agreed by Rob 23 Nov 2026). A check is one line on the report: a neutral topic, the layers that answer it in each region, the kind of answer, and how far it looks at each scale. The run carries out every check that applies, in code, before the analyst starts, and each comes back as found, none found, or not checked with the reason. Replaces 'baseline' in trusted.json. Version 2 (24 Nov): the UK statutory sites from the atlas's fixed records (22 Nov). Version 3 (24 Nov): the UK pack (23 Nov): heritage, landscape, flood, farmland, peat and the SSSI Impact Risk Zones. Edit by hand; js/checks.js reads it and test/checks.test.mjs and the invariants test check it. Version 4 (24 Nov): checks fetch only to their own reach; World Heritage Site buffer zones apart from the sites. Version 5 (24 Nov): the coverage drive (claude/coverage-audit-2026-11-24.md): OpenStreetMap checks for infrastructure and community receptors everywhere; coal mining risk, active faults, source protection zones; offshore installations, wind farms, wind leases and cables; Indigenous territories (indicative). Version 6 (24 Nov, Rob's licence calls): contamination (landfill, closed mining waste, council records, NI past land use, permitted sites, pollution incidents, the US EPA layers), radon, more Crown Estate leases and agreements, subsea pipelines.",
- "version": "13",
+ "version": "14",
  "fields": {
   "search": "words that would be in the title of a layer for this check (a topic can have them too): after a run, Tobler searches the atlas with them for the checks that came back not checked and offers what it finds (js/bringin.js, 26 Nov). Without them, the label is used.",
   "said_as": "words a person uses for this check when its label isn't what they'd say (\"homes\" for residential land, 8 Dec): matched singular or plural when they give a distance for it (js/reach.js readDistances). Not searched in the atlas.",
@@ -506,6 +506,37 @@
     "setting": "land"
    },
    "caveat": "This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.",
+   "bound_in": [
+    "world"
+   ]
+  },
+  {
+   "id": "community.buildings",
+   "topic": "community-health",
+   "label": "Buildings near the site (OpenStreetMap)",
+   "said_as": [
+    "buildings",
+    "nearest buildings"
+   ],
+   "answer": "count_by_band",
+   "reached_by": [
+    "sight",
+    "road"
+   ],
+   "default": {
+    "reach_km": {
+     "local": 0.25,
+     "regional": 0.5,
+     "global": null
+    },
+    "must": false,
+    "why": "What stands on and beside the site: homes, farms, sheds and works alike. Where residential land isn't mapped, building footprints are the nearest thing to a sign of homes (22 Dec 2026, from the country gates: no residential land within 2 km of a site with 242 buildings inside 100 m). Kept close in, where a building bears on layout, noise and access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "kind": "network"
+   },
+   "applies": {
+    "setting": "land"
+   },
+   "caveat": "Buildings are footprints of any use: OpenStreetMap mostly doesn't record which are homes.",
    "bound_in": [
     "world"
    ]
@@ -1037,15 +1068,14 @@
      "global": null
     },
     "must": false,
-    "why": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "why": "Motorways, trunk, primary and secondary roads (in the UK: motorways, A and B roads; Rob, 27 Nov, and everywhere since 22 Dec). Access for construction and operation, and a source of noise and air quality limits for homes. A road with a number is shown by it, with its name after. OpenStreetMap's completeness varies by place, so this is never a must-check.",
     "kind": "lines"
    },
    "applies": {
     "setting": "land"
    },
    "bound_in": [
-    "world",
-    "uk"
+    "world"
    ]
   },
   {

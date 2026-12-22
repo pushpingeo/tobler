@@ -41,9 +41,9 @@
 <line x1="990" y1="241.525" x2="990" y2="265.525" stroke="#52606d" stroke-width="1.6" marker-end="url(#a)"/>
 <rect x="30" y="267.525" width="1140" height="321.275" rx="8" fill="#f5f7fa" stroke="#cbd2d9" stroke-width="1.4"/>
 <text x="44" y="291.525" font-size="17" font-weight="bold" fill="#1f2933">Check: one spatial query against one layer</text>
-<text x="486" y="291.525" font-size="13" fill="#52606d">79 checks; not all apply everywhere</text>
+<text x="486" y="291.525" font-size="13" fill="#52606d">80 checks; not all apply everywhere</text>
 <rect x="45" y="307.525" width="262" height="210.825" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="1.4"/>
-<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 60 checks</text>
+<text x="57" y="330.5" font-size="15" fill="#1d5c63" font-weight="bold">Proximity · 61 checks</text>
 <text x="57" y="352.8" font-size="13" fill="#1f2933" font-weight="normal">Select by location (within a</text>
 <text x="57" y="370.3" font-size="13" fill="#1f2933" font-weight="normal">distance), plus Near. Counted in</text>
 <text x="57" y="387.9" font-size="13" fill="#1f2933" font-weight="normal">multiple-ring bands out to the</text>
@@ -104,7 +104,7 @@
 <rect x="697.32" y="652.8" width="197" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="708.32" y="669.3" font-size="13" fill="#1f2933">Landscape and visual · 4</text>
 <rect x="902.0400000000001" y="652.8" width="197" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
-<text x="913.0400000000001" y="669.3" font-size="13" fill="#1f2933">Community and health · 6</text>
+<text x="913.0400000000001" y="669.3" font-size="13" fill="#1f2933">Community and health · 7</text>
 <rect x="45" y="684.8" width="160" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>
 <text x="56" y="701.3" font-size="13" fill="#1f2933">Air and climate · 3</text>
 <rect x="213.32000000000002" y="684.8" width="102" height="24" rx="12" fill="#fff" stroke="#9aa5b1" stroke-width="1.2"/>

@@ -15,11 +15,15 @@ export const OSM_KINDS = {
   "power line": { sel: ['way["power"="line"]'], match: (t) => t.power === "line", name: (t) => `Power line${t.voltage ? ` (${kv(t.voltage)})` : ""}`, line: true },
   substation: { sel: ['nwr["power"="substation"]'], match: (t) => t.power === "substation", name: (t) => `Substation${t.voltage ? ` (${kv(t.voltage)})` : ""}` },
   pipeline: { sel: ['way["man_made"="pipeline"]'], match: (t) => t.man_made === "pipeline", name: (t) => `${cap(t.substance || "")} pipeline`.trim(), line: true },
-  "main road": { sel: ['way["highway"~"^(motorway|trunk|primary)$"]'], match: (t) => /^(motorway|trunk|primary)$/.test(t.highway || ""), name: (t) => t.ref || `${cap(t.highway)} road`, line: true },
-  // B roads (Rob, 27 Nov): UK only, as the main roads check's second source. The UK tags B roads highway=secondary;
-  // a minor B road tagged tertiary is missed, and the copy's tag sets can't match on a ref. copyOnly: from Tobler's
-  // copy alone, never public Overpass (the first gate run: Overpass failed on all eight sites).
-  "b road": { sel: ['way["highway"="secondary"]'], match: (t) => t.highway === "secondary", name: (t) => t.ref || "B road", line: true, copyOnly: true },
+  // ref: a road with a number and a name is shown by both, number first ("I 10 (Pearl Harbor Memorial Highway)",
+  // 22 Dec, F95): people and documents know a numbered road by its number, and OpenStreetMap's name for it is often
+  // an honorary one. A road with only a number keeps it as its name, as before.
+  "main road": { sel: ['way["highway"~"^(motorway|trunk|primary)$"]'], match: (t) => /^(motorway|trunk|primary)$/.test(t.highway || ""), name: (t) => t.ref || `${cap(t.highway)} road`, line: true, ref: true },
+  // Secondary roads, the main roads check's second source everywhere (22 Dec, H19; UK only from 27 Nov, as B roads,
+  // which the UK tags highway=secondary; a minor B road tagged tertiary is missed). Elsewhere they're the county,
+  // provincial and C roads a document names beside a site, which fell between main and minor. The kind keeps its
+  // first name, "b road": it's the copy's name for the group (the manifest's kind_groups).
+  "b road": { sel: ['way["highway"="secondary"]'], match: (t) => t.highway === "secondary", name: (t) => t.ref || "Secondary road", line: true, ref: true },
   railway: { sel: ['way["railway"="rail"]'], match: (t) => t.railway === "rail", name: () => "Railway", line: true },
   aerodrome: { sel: ['nwr["aeroway"="aerodrome"]'], match: (t) => t.aeroway === "aerodrome", name: () => "Aerodrome" },
   "wind turbine": { sel: ['node["power"="generator"]["generator:source"="wind"]'], match: (t) => t.power === "generator" && t["generator:source"] === "wind", name: () => "Wind turbine" },
@@ -29,7 +33,11 @@ export const OSM_KINDS = {
     match: (t) => /^(hospital|clinic|nursing_home)$/.test(t.amenity || "") || t.social_facility === "nursing_home", name: (t) => (t.amenity === "hospital" ? "Hospital" : t.amenity === "clinic" ? "Clinic" : "Care home") },
   // For the area budget (developable area, 25 Nov): what's physically on the ground. Counted as things by kind, with
   // every piece kept for the budget's geometry.
-  building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings" },
+  // counted: where a check reads buildings as a network (present, nearest, share of the site), the footprints are
+  // counted by band too (22 Dec, H19: buildings near the site). One row for them all, never one a building.
+  // firstKm: read 500 m out first, as minor roads are read 2 km out: "look out to 5 km" in a town would otherwise
+  // read tens of thousands of footprints. Only where that holds none is the check's whole reach read.
+  building: { sel: ['way["building"]'], match: (t) => !!t.building && t.building !== "no", name: () => "Buildings", counted: true, firstKm: 0.5 },
   "water body": { sel: ['way["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]'], match: (t) => t.natural === "water" || /^(reservoir|basin)$/.test(t.landuse || ""), name: (t) => cap(t.water || "water body") },
   // apart: each unnamed stream is told apart everywhere in reach, and a named one is one only where its pieces touch
   // (Rob, 8 Dec, the entity step 5). Other line kinds keep fault 56's rule: one row per name off the site (Rob, 8 Dec ~15:41; gate c4: substation spans
@@ -51,7 +59,7 @@ export const OSM_KINDS = {
   // in London holds about 245,000 of them, far over what a phone should read. Only when that box holds none is the
   // check's whole reach read (cheap where it's empty: 2,000 around Glen Affric). Never a source of the main roads check.
   "minor road": { sel: ['way["highway"~"^(tertiary|unclassified|residential|service|track)$"]'], match: (t) => /^(tertiary|unclassified|residential|service|track)$/.test(t.highway || ""),
-    name: (t) => t.ref || (t.highway === "track" ? "Track" : t.highway === "service" ? "Service road" : `${cap(t.highway)} road`), line: true, firstKm: 2 },
+    name: (t) => t.ref || (t.highway === "track" ? "Track" : t.highway === "service" ? "Service road" : `${cap(t.highway)} road`), line: true, firstKm: 2, ref: true },
 };
 // OSM ids in a fixed order: node, way, relation, then by number.
 const osmOrder = (a = "", b = "") => {
@@ -59,6 +67,8 @@ const osmOrder = (a = "", b = "") => {
   return ta !== tb ? (ta < tb ? -1 : 1) : (+ia || 0) - (+ib || 0);
 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : s);
+// A road's numbers as written beside its name: "US 95;AZ 95" reads "US 95 / AZ 95".
+const refWords = (ref) => String(ref).split(";").map((x) => x.trim()).filter(Boolean).join(" / ");
 const kv = (v) => String(v).split(";").map((x) => (+x >= 1000 ? `${Math.round(+x / 1000)} kV` : x)).join(", ");
 
 // The box a site's edge grown by km covers (degrees, roomy: the distances are measured properly afterwards).
@@ -175,12 +185,13 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
       let d;
       try { d = geometryDistanceKm(site.geometry, geometry); } catch { continue; }
       if (d == null || d > within + 1e-9) continue;
-      const name = t.name || t["name:en"] || def.name(t);
+      const own = t.name || t["name:en"] || def.name(t);
+      const name = def.ref && t.ref && (t.name || t["name:en"]) ? `${refWords(t.ref)} (${own})` : own;
       const extra = Object.fromEntries(["voltage", "operator", "ref", "highway", "substance", "amenity", "usage"].filter((f) => t[f]).map((f) => [f, t[f]]));
       // A stock name ("Reservoir", "Wind turbine") says what it is, not which one: never a reason to count two as one.
       // A ref is a name only where the kind's name is its ref (a road's "A9"); a power line's or turbine's ref ("ZA",
       // "22") isn't in its stock name, so it doesn't make two of them one (Fable, step 5 review).
-      const proper = t.name || t["name:en"] || (t.ref && name === t.ref);
+      const proper = t.name || t["name:en"] || (t.ref && own === t.ref);
       features.push({ name, ...(proper ? {} : { unnamed: true }), distance_km: Math.round(d * 1000) / 1000, around_site: false, extra, geometry, coverage: null,
         osm: `${el.type}/${el.id}` });
     }
@@ -207,12 +218,12 @@ async function osmAnswersAt({ wants, site, query, snapshot = null, timeoutS = 25
     // A line's pieces are parts of the entity, each its own evidence row (the entity, step 6), so each says how it sits
     // too: measured against the site only where it's at 0 km (relationFields decides the rest by distance).
     if (def.line) for (const f of features) for (const p of f.pieces || []) Object.assign(p, relationFields(site.geometry, p.geometry, p.distance_km, { accuracy }));
-    out.set(k, { features, meta: { dataset: via === "copy" ? copyTitle(k, source.data_as_of) : osmTitle(k), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0 (© OpenStreetMap contributors)", checked_at: checkedAt, capped, fetched_km: within, ...source } });
+    out.set(k, { features, meta: { dataset: via === "copy" ? copyTitle(k, source.data_as_of) : osmTitle(k), publisher: "OpenStreetMap contributors", licence: "ODbL 1.0 (© OpenStreetMap contributors)", checked_at: checkedAt, capped, fetched_km: within, ...(def.counted ? { counted: true } : {}), ...source } });
   }
   }
 }
 
-const PLURAL = { "power line": "power lines", substation: "substations", pipeline: "pipelines", "main road": "main roads", "b road": "B roads", railway: "railways", aerodrome: "aerodromes",
+const PLURAL = { "power line": "power lines", substation: "substations", pipeline: "pipelines", "main road": "main roads", "b road": "secondary roads", railway: "railways", aerodrome: "aerodromes",
   "wind turbine": "wind turbines", homes: "residential land", school: "schools", "health care": "hospitals, clinics and care homes",
   building: "buildings", "water body": "water bodies", watercourse: "rivers, streams and ditches",
   "telecoms mast": "telecoms masts", port: "ports and harbours", "ferry terminal": "ferry terminals", police: "police stations",

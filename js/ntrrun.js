@@ -641,7 +641,12 @@ export async function fetchLayers(run) {
       const src = (x) => ({ title: a.meta.dataset, publisher: a.meta.publisher, licence: a.meta.licence, url: `https://www.openstreetmap.org/${x.osm}` });
       // The layer's precision (every OpenStreetMap binding, 50 m; 8 Dec): every reader words a near distance the same way.
       const prec = plan?.sources.find((x) => x.osm === kind)?.precision_m ? { precision_m: plan.sources.find((x) => x.osm === kind).precision_m } : {};
-      capture(a.features.flatMap((f) => [
+      // A counted network (building footprints near the site, 22 Dec, H19) is one line with counts by band, so its
+      // evidence is what stands on the site and the nearest one off it: a town's thousand footprints as a thousand
+      // rows would swamp the record, the table and a share link, and the count's source is on the check itself.
+      const few = OSM_KINDS[kind]?.counted && K.kindOf(plan, plan?.sources.find((x) => x.osm === kind)) === "network";
+      const kept = few ? a.features.filter((f, i, all) => isOnSite(f) || i === all.findIndex((g) => !isOnSite(g))) : a.features;
+      capture(kept.flatMap((f) => [
         { name: f.name, ...(f.unnamed ? { unnamed: true } : {}), type: kind, geometry: f.geometry, distance_km: f.distance_km, extra: f.extra, ...relationPart(f), ...prec, osm: f.osm_key, source: src(f) },
         // A piece's own relation (measured in js/osmchecks.js), not the whole line's.
         ...(isLine ? (f.pieces || []).filter((p) => p.osm_key).map((p) => ({ name: p.name || f.name, ...((p.name ? p.unnamed : f.unnamed) ? { unnamed: true } : {}), type: kind, geometry: p.geometry, distance_km: p.distance_km, extra: f.extra, ...relationPart(p), ...prec, osm: p.osm_key, source: src(p) })) : []),

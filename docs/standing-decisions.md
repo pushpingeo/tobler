@@ -23,7 +23,10 @@ The dated history and reasons are in `docs/decisions.md` (before 14 Dec: `docs/d
   the site, 0–100 m … 30–50 km; in imperial 300 ft, 1,000 ft, ¼ … 30 mi); bands are for reporting, never risk;
   nothing fetched beyond 50 km. A size rule that widens the scale to global (a large wind farm, mine or plant, any site
   of 100 km² or more) keeps the checks it had, each at the further reach (Rob, 27 Nov). Main roads are motorway,
-  trunk and A roads everywhere, plus B roads in the UK (Rob, 27 Nov, night).
+  trunk, primary and secondary roads everywhere (the UK's A and B roads; B roads in the UK from 27 Nov, secondary
+  roads in every country from 22 Dec, Rob's choice by card). A road with a number is shown by it, its name after:
+  "I 10 (Pearl Harbor Memorial Highway)". Buildings near the site are one line, counted by band out to 250 m (local)
+  or 500 m, said as footprints and never as homes (Rob, 22 Dec, by card).
 - **Relations:** within, crosses, covers, adjacent (within 50 m, touching included), outside. An overlap under 1 m² is
   a touch; class checks count any overlap over 1 m² except from sources marked `coarse`.
 - **Units:** the record is metric; code converts with exact factors (`js/units.js`); the model never converts.

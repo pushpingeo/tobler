@@ -1329,15 +1329,45 @@ await test("the UK pack on land: flood zones and farmland by share of the site, 
   const view = K.checksView(r);
   // Residential land carries its own (8 Dec: it isn't a check for homes), shown whenever it runs, none included.
   // Water abstractions answer in England since 9 Dec (the EA's licences), so their caveat shows too.
-  assert.deepEqual(view.caveats.slice(0, 2), ["This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.", "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
-  assert.match(view.caveats[2], /In England each point is one Environment Agency licence/);
-  assert.equal(view.caveats.length, 3);
+  assert.deepEqual(view.caveats.slice(0, 3), ["This isn't a check for homes: farmhouses, cottages and homes in mixed-use areas (flats over shops) often aren't mapped as residential land. Nearest dwellings are not checked.", "Buildings are footprints of any use: OpenStreetMap mostly doesn't record which are homes.", "An early screen of open records, not a contaminated land report. If anything here matters, the next step is a full environmental search."]);
+  assert.match(view.caveats[3], /In England each point is one Environment Agency licence/);
+  assert.equal(view.caveats.length, 4);
   // OpenStreetMap answered with nothing here: none found, from OpenStreetMap, never a must.
   const pl = by["material.power-lines"];
   assert.equal(pl.state, "none");
   assert.match(pl.sources?.[0]?.dataset || pl.source?.dataset || "", /^OpenStreetMap: power lines/);
   assert.equal(pl.must, false);
   assert.ok(by["community.homes"] && by["hazards.coal-mining"] && by["water.source-protection"], "the new UK and OpenStreetMap checks run on a site in England");
+});
+
+await test("buildings near the site: one line counted by band; the evidence is what's on the site and the nearest off it (22 Dec, H19)", async () => {
+  const C = [-3.08, 53.345];
+  const field = { id: "bb1", name: "Barnston field, with buildings", feature: G.squareAround(C, 0.32, 0), origin: { method: "drawn" }, status: "accepted", edits: [] };
+  const [w, s0, e] = turf.bbox(field.feature);
+  // One shed in the middle of the field; 40 houses in a row 60 m to 450 m east of its edge; one far beyond reach.
+  const box = (id, lon, lat, tags = { building: "yes" }) => ({ type: "way", id, tags, geometry: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]].map(([x, y]) => ({ lon: lon + x * 0.00012, lat: lat + y * 0.00008 })) });
+  const lonAt = (m) => e + m / (111320 * Math.cos((C[1] * Math.PI) / 180));
+  const houses = Array.from({ length: 40 }, (_, i) => box(100 + i, lonAt(60 + i * 10), C[1], { building: "house" }));
+  const elements = [box(1, C[0], C[1]), ...houses, box(999, lonAt(3000), C[1])];
+  const quiet = async (tool, args) => (tool === "fetch_features" ? { returned: 0, features: [] } : atlas(tool, args));
+  const fetchFn = async (url) => ({ ok: true, json: async () => (/overpass|interpreter|kumi/i.test(String(url)) ? { elements } : { samples: [] }) });
+  const svc = createScreening({ host: { ...host(), atlas: quiet, fetchFn, osmSnapshot: null }, table, skill, callClaude: async () => final("Nothing found.\n\n```json\n{\"flags\":[],\"data_gaps\":[],\"checked\":[]}\n```"), onRun: () => {} });
+  await svc.screen({ asset_type: "other", planned: "offices" }, field);
+  const rec = [...svc.runs.values()].at(-1);
+  const c = rec.tobler_run.checks.find((x) => x.id === "community.buildings");
+  assert.equal(c.state, "found");
+  assert.equal(c.reach_km, 0.25, "local scale: 250 m");
+  const p = c.presence[0];
+  assert.deepEqual([p.counted, p.on_site_count], [true, 1]);
+  assert.equal(p.off_site_count, p.bands.reduce((t, b) => t + b.count, 0));
+  assert.ok(p.off_site_count >= 15 && p.off_site_count <= 25, `the houses within 250 m, not all 40 (${p.off_site_count})`);
+  assert.equal(c.count, 0, "a network line has no count of its own");
+  assert.equal(c.features.length, 1, "one row on the card");
+  const rows = rec.features.filter((f) => f.properties.role === "evidence" && f.properties.type === "building");
+  assert.equal(rows.length, 2, "evidence: the shed on the site and the nearest house, not every footprint");
+  assert.deepEqual(rows.map((f) => f.properties.distance_km > 0).sort(), [false, true]);
+  assert.match(K.checkLine(c), /^1 on the site \(.*\); \d+ at 0–100 m and \d+ at 100–250 m\. Buildings in OpenStreetMap are footprints of any use, so this isn't a count of homes\.$/);
+  assert.ok(K.checksView(rec.tobler_run).caveats.includes("Buildings are footprints of any use: OpenStreetMap mostly doesn't record which are homes."));
 });
 
 await test("package A end to end: a Barnston office site on the general defaults, no 10 km rings; \"look out to 5 km\" from the conversation", async () => {

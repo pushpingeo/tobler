@@ -172,6 +172,18 @@ export function namedDifferently(fact, name) {
   return !!a && a === b;
 }
 
+// A numbered road (22 Dec, H19 and F95): a document writes "Interstate 10" or "New York State Route 12E" where the
+// source's number is "I 10" or "NY 12E", and no word of the two matches. For a road fact only: every number in the
+// fact's name is a number in the feature's, with the feature where the document puts it. Counted as found and
+// flagged "named differently", like the spelling rule above. A general rule by kind and position, never an alias
+// list: it can take "County Road 125" for "NY 125" at the same spot, which is why the report says so.
+const numbersIn = (s) => fold(s).split(/[^a-z0-9]+/).filter((w) => /\d/.test(w)); // "a9" stays whole: the A9 is not the M9
+export function sameRoadNumber(fact, name) {
+  if (!/^(road|highway|motorway|street)$/i.test(String(fact.kind || "").trim())) return false;
+  const want = numbersIn(fact.feature), have = new Set(numbersIn(name));
+  return want.length > 0 && want.every((n) => have.has(n));
+}
+
 // Named by its council (Rob, 9 Dec): documents often name a local designation by the council that made it ("East
 // Ayrshire Local Landscape Area") where the layer names the area itself ("Uplands and Moorlands") and holds the council
 // in a field. The fact's name, less its designation words, must be the council in a council or authority field of the
@@ -234,7 +246,7 @@ export function scoreFact(fact, record, country = null) {
   }
   // Named differently: counts as found, flagged, only where the document puts it (never "found elsewhere").
   if (byName) {
-    const alike = ev.filter((e) => e.distance_km != null && inPlace(fact, e.distance_km) && (namedDifferently(fact, e.name) || namedByCouncil(fact, e)));
+    const alike = ev.filter((e) => e.distance_km != null && inPlace(fact, e.distance_km) && (namedDifferently(fact, e.name) || namedByCouncil(fact, e) || sameRoadNumber(fact, e.name)));
     if (alike.length) {
       const near = alike.reduce((a, b) => (b.distance_km < a.distance_km ? b : a));
       return { outcome: "found", named_differently: true, name: near.name, distance_km: near.distance_km };

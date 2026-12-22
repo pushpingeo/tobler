@@ -75,6 +75,20 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
   // The bands it's present in (Rob, 8 Dec: present or absent per band, never "out to"); a run before 8 Dec has none.
   const bands = presentBands(p, units, st.reach_km, km);
   const sample = !p.at_least ? "" : p.whole_within_km != null ? `; beyond ${km(p.whole_within_km)} only a sample came back` : " in the sample that came back";
+  // A counted network (building footprints, 22 Dec): how many on the site and in each band off it. The footprints are
+  // of any use, so the sentence says what the count isn't.
+  if (p.counted) {
+    const least = p.at_least ? "at least " : "";
+    const list = units === "imperial" && p.bands_imperial ? p.bands_imperial : p.bands || [];
+    const off = list.filter((b) => b.count > 0).map((b) => `${least}${b.count.toLocaleString("en-GB")} at ${b.label}`);
+    const offWords = off.length > 1 ? `${off.slice(0, -1).join(", ")} and ${off.at(-1)}` : off[0] || "";
+    const where = st.search_area ? "in the search area" : "on the site";
+    const on = p.on_site_count ? `${least}${p.on_site_count.toLocaleString("en-GB")} ${where}${share}` : `none ${where}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}`;
+    if (short) return `${p.name}: ${on}${offWords ? `; ${offWords}` : ""}`;
+    const tail = `${p.name} ${p.why}, so this isn't a count of homes.`;
+    const beyond = p.at_least ? "" : st.reach_km > 0 ? `none elsewhere within ${km(st.reach_km)}` : "";
+    return `${on}; ${offWords || beyond}${!p.on_site_count && near ? `; ${near}` : ""}${sample}. ${tail}`.replace("; .", ".");
+  }
   if (short) {
     if (p.on_site) return `${p.name} on the site${share}`;
     if (p.on_edge && !st.search_area) return `${p.name} ${edgeWords(p.on_edge)}`;

@@ -2,7 +2,7 @@
  "schema": "tobler-config/1",
  "about": "Layers with worldwide or tropical coverage (OpenStreetMap, global datasets). No practice: a wider region has none.",
  "part": "world",
- "version": "2",
+ "version": "3",
  "status": "draft",
  "how": "layers used by UK gate sites; not reviewed for other countries",
  "practice": [],
@@ -58,6 +58,21 @@
      90
     ],
     "osm": "homes",
+    "precision_m": 50,
+    "role": "primary"
+   }
+  ],
+  "community.buildings": [
+   {
+    "id": "world.community.buildings.world",
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "osm": "building",
     "precision_m": 50,
     "role": "primary"
    }
@@ -194,6 +209,20 @@
      90
     ],
     "osm": "main road",
+    "precision_m": 50,
+    "role": "primary"
+   },
+   {
+    "id": "world.material.main-roads.secondary",
+    "region": "World",
+    "where": [
+     -180,
+     -90,
+     180,
+     90
+    ],
+    "label": "The secondary road layer (OpenStreetMap)",
+    "osm": "b road",
     "precision_m": 50,
     "role": "primary"
    }
@@ -365,7 +394,7 @@
      180,
      90
     ],
-    "pending": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first"
+    "pending": "Tobler has no address data yet. The buildings line counts footprints of any use, and residential land is mapped only in places. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first"
    }
   ]
  }

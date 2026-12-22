@@ -13,7 +13,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "13.?.?-83bde5d7"
+   "version": "14.?.?-ba9d71bb"
   },
   "decision": null,
   "order": "relevance",
@@ -23,8 +23,8 @@
    "direct_names": [],
    "in_range": 0,
    "beyond_range": 0,
-   "checks": 52,
-   "not_checked": 11,
+   "checks": 53,
+   "not_checked": 10,
    "not_checked_must": 0,
    "search_area": false,
    "analyst_off": true
@@ -131,19 +131,19 @@
   "positions": {
    "by_status": {
     "publisher's server": 32,
-    "declared WGS 84": 12
+    "declared WGS 84": 14
    },
    "operations": [],
-   "layers": 44
+   "layers": 46
   },
-  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 12 published in WGS 84 (not checked by Tobler); 32 as the publisher's server converted them (not checked by Tobler).",
+  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 14 published in WGS 84 (not checked by Tobler); 32 as the publisher's server converted them (not checked by Tobler).",
   "flags": [],
   "checked": [
    {
     "evidence": "community-health",
     "dataset": "Nearest dwellings (World)",
     "result": "not checked",
-    "why": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
+    "why": "Tobler has no address data yet. The buildings line counts footprints of any use, and residential land is mapped only in places. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
     "check": "community.dwellings"
    },
    {
@@ -861,6 +861,19 @@
     "query": "q:osm:homes"
    },
    {
+    "evidence": "building",
+    "dataset": "OpenStreetMap: buildings (completeness varies)",
+    "publisher": "OpenStreetMap contributors",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.5,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
+    "check": "community.buildings",
+    "query": "q:osm:building"
+   },
+   {
     "evidence": "school",
     "dataset": "OpenStreetMap: schools (completeness varies)",
     "publisher": "OpenStreetMap contributors",
@@ -940,10 +953,14 @@
    },
    {
     "evidence": "b road",
-    "dataset": "OpenStreetMap: b road",
+    "dataset": "OpenStreetMap: secondary roads (completeness varies)",
     "publisher": "OpenStreetMap contributors",
-    "result": "not checked",
-    "why": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 2,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
     "check": "material.main-roads",
     "query": "q:osm:b road"
    },
@@ -1944,6 +1961,104 @@
     "features": []
    },
    {
+    "id": "community.buildings",
+    "topic": "community-health",
+    "label": "Buildings near the site (OpenStreetMap)",
+    "must": false,
+    "answer": "count_by_band",
+    "scale": "regional",
+    "reach_km": 0.5,
+    "why_reach": "What stands on and beside the site: homes, farms, sheds and works alike. Where residential land isn't mapped, building footprints are the nearest thing to a sign of homes (22 Dec 2026, from the country gates: no residential land within 2 km of a site with 242 buildings inside 100 m). Kept close in, where a building bears on layout, noise and access. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "caveat": "Buildings are footprints of any use: OpenStreetMap mostly doesn't record which are homes.",
+    "reached_by": [
+     "sight",
+     "road"
+    ],
+    "reach_steps": [
+     {
+      "from": "check",
+      "km": 0.5
+     }
+    ],
+    "source": {
+     "region": "World",
+     "dataset": "OpenStreetMap: buildings (completeness varies)",
+     "publisher": "OpenStreetMap contributors",
+     "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+     "checked_at": "2026-12-14T06:00:00.000Z",
+     "query": "q:osm:building",
+     "state": "answered",
+     "query_completeness": "complete",
+     "positions": {
+      "status": "declared WGS 84"
+     }
+    },
+    "count": 0,
+    "bands": [
+     {
+      "from_km": 0,
+      "to_km": 0.1,
+      "label": "0–100 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.1,
+      "to_km": 0.25,
+      "label": "100–250 m",
+      "count": 0
+     },
+     {
+      "from_km": 0.25,
+      "to_km": 0.5,
+      "label": "250–500 m",
+      "count": 0
+     }
+    ],
+    "bands_imperial": [
+     {
+      "from_km": 0,
+      "to_km": 0.09144,
+      "label": "0–300 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.09144,
+      "to_km": 0.3048,
+      "label": "300–1,000 ft",
+      "count": 0
+     },
+     {
+      "from_km": 0.3048,
+      "to_km": 0.402336,
+      "label": "1,000 ft–¼ mi",
+      "count": 0
+     },
+     {
+      "from_km": 0.402336,
+      "to_km": 0.5,
+      "label": "¼–0.31 mi",
+      "count": 0
+     }
+    ],
+    "state": "none",
+    "sources": [
+     {
+      "region": "World",
+      "dataset": "OpenStreetMap: buildings (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
+      "query": "q:osm:building",
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
+     }
+    ],
+    "features": []
+   },
+   {
     "id": "community.dwellings",
     "topic": "community-health",
     "label": "Nearest dwellings",
@@ -1964,7 +2079,7 @@
     ],
     "state": "not_checked",
     "reason": "pending",
-    "why": "Tobler has no address data yet, so the residential land line is the closest it has. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
+    "why": "Tobler has no address data yet. The buildings line counts footprints of any use, and residential land is mapped only in places. Address registers (AddressBase, BAG, G-NAF) are to come, licences checked first",
     "source": {
      "region": "World",
      "dataset": null,
@@ -2986,7 +3101,7 @@
     "answer": "count_by_band",
     "scale": "regional",
     "reach_km": 2,
-    "why_reach": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "why_reach": "Motorways, trunk, primary and secondary roads (in the UK: motorways, A and B roads; Rob, 27 Nov, and everywhere since 22 Dec). Access for construction and operation, and a source of noise and air quality limits for homes. A road with a number is shown by it, with its name after. OpenStreetMap's completeness varies by place, so this is never a must-check.",
     "reached_by": [
      "road"
     ],
@@ -3080,7 +3195,7 @@
       "count": 0
      }
     ],
-    "state": "not_checked",
+    "state": "none",
     "sources": [
      {
       "region": "World",
@@ -3096,20 +3211,19 @@
       }
      },
      {
-      "region": "United Kingdom",
-      "dataset": null,
-      "publisher": null,
-      "licence": null,
+      "region": "World",
+      "dataset": "OpenStreetMap: secondary roads (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
       "query": "q:osm:b road",
-      "state": "not_checked",
-      "query_completeness": "failed",
-      "query_reason": "B roads aren't in Tobler's copy of OpenStreetMap yet",
-      "why": "B roads aren't in Tobler's copy of OpenStreetMap yet"
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
      }
     ],
-    "partly": "The B road layer isn't in Tobler's data yet",
-    "reason": "partly",
-    "why": "The B road layer isn't in Tobler's data yet (none in the others)",
     "features": []
    },
    {
@@ -6066,7 +6180,7 @@
   ],
   "checks_scale": "regional",
   "checks_merge_shapes": true,
-  "checks_version": "13",
+  "checks_version": "14",
   "topic_labels": {
    "biodiversity": "Biodiversity",
    "water": "Water",

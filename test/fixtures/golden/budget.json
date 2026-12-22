@@ -189,7 +189,6 @@
      "ha": 0,
      "share": 0,
      "source": [],
-     "partly": "The B road layer isn't in Tobler's data yet",
      "distance": {
       "basis": "first cut"
      }
@@ -413,19 +412,12 @@
    "soft_ha": 56.83,
    "clear_ha": 0,
    "method": "Features buffered on the WGS 84 ellipsoid, then overlaid in a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site. Deductions in order, each taking only what's still left, so overlaps count once against the first. Soft constraints measured on what's left, not taken off. Coordinates WGS84 (EPSG:4326).",
-   "net_bound": "at_most",
-   "net_open": [
-    {
-     "id": "roads-rail",
-     "label": "Main roads and railways",
-     "partly": true
-    }
-   ]
+   "net_bound": "exact"
   },
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "13.?.2-330d9f41"
+   "version": "14.?.2-522bac5d"
   },
   "decision": null,
   "started_at": "2026-12-14T06:00:00.000Z",
@@ -519,12 +511,12 @@
   "positions": {
    "by_status": {
     "publisher's server": 13,
-    "declared WGS 84": 8
+    "declared WGS 84": 9
    },
    "operations": [],
-   "layers": 21
+   "layers": 22
   },
-  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 8 published in WGS 84 (not checked by Tobler); 13 as the publisher's server converted them (not checked by Tobler).",
+  "method": "Distances along geodesics on the WGS 84 ellipsoid from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326). A feature that lies only within about 6 m of the site's edge, either side, is reported as along the site boundary (not clear whether on the site), not as on it or next to it: the positional accuracy of the site (2 m, not stated: Tobler's default) and of each layer (5 m where it states none), combined as √(a² + b²) (5.4 m). Layer positions: 9 published in WGS 84 (not checked by Tobler); 13 as the publisher's server converted them (not checked by Tobler).",
   "flags": [],
   "checked": [
    {
@@ -828,10 +820,14 @@
    },
    {
     "evidence": "b road",
-    "dataset": "OpenStreetMap: b road",
+    "dataset": "OpenStreetMap: secondary roads (completeness varies)",
     "publisher": "OpenStreetMap contributors",
-    "result": "not checked",
-    "why": "B roads aren't in Tobler's copy of OpenStreetMap yet",
+    "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+    "result": "none found",
+    "count": 0,
+    "within_km": 0.015,
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "via": "overpass",
     "check": "material.main-roads",
     "query": "q:osm:b road"
    },
@@ -890,7 +886,7 @@
   ],
   "data_gaps": [],
   "model_checked": [],
-  "summary": "Net developable area for a solar farm: at most 56.8 ha of 100 ha gross. 1 of 13 deductions wasn't fully checked (main roads and railways, partly checked), so the real figure could be lower. The biggest deduction is statutory nature sites (20.0 ha). 56.8 ha of what's left is under soft constraints (flood zone 2, best and most versatile farmland). Also not checked: steep ground.",
+  "summary": "Net developable area for a solar farm: 56.8 ha of 100 ha gross (57%). The biggest deduction is statutory nature sites (20.0 ha). 56.8 ha of what's left is under soft constraints (flood zone 2, best and most versatile farmland). Not checked: steep ground.",
   "checks": [
    {
     "id": "bio.sac",
@@ -1558,13 +1554,13 @@
     "answer": "count_by_band",
     "scale": "local",
     "reach_km": 0.015,
-    "why_reach": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "why_reach": "Motorways, trunk, primary and secondary roads (in the UK: motorways, A and B roads; Rob, 27 Nov, and everywhere since 22 Dec). Access for construction and operation, and a source of noise and air quality limits for homes. A road with a number is shown by it, with its name after. OpenStreetMap's completeness varies by place, so this is never a must-check.",
     "reached_by": [
      "road"
     ],
     "reach_from": "skill",
     "reach_default_km": 0.5,
-    "reach_note": "Motorways, trunk and A roads everywhere, and B roads too in the UK (Rob, 27 Nov). Access for construction and operation, and a source of noise and air quality limits for homes. OpenStreetMap's completeness varies by place, so this is never a must-check.",
+    "reach_note": "Motorways, trunk, primary and secondary roads (in the UK: motorways, A and B roads; Rob, 27 Nov, and everywhere since 22 Dec). Access for construction and operation, and a source of noise and air quality limits for homes. A road with a number is shown by it, with its name after. OpenStreetMap's completeness varies by place, so this is never a must-check.",
     "reach_steps": [
      {
       "from": "check",
@@ -1605,7 +1601,7 @@
       "count": 0
      }
     ],
-    "state": "not_checked",
+    "state": "none",
     "sources": [
      {
       "region": "World",
@@ -1621,20 +1617,19 @@
       }
      },
      {
-      "region": "United Kingdom",
-      "dataset": null,
-      "publisher": null,
-      "licence": null,
+      "region": "World",
+      "dataset": "OpenStreetMap: secondary roads (completeness varies)",
+      "publisher": "OpenStreetMap contributors",
+      "licence": "ODbL 1.0 (© OpenStreetMap contributors)",
+      "checked_at": "2026-12-14T06:00:00.000Z",
       "query": "q:osm:b road",
-      "state": "not_checked",
-      "query_completeness": "failed",
-      "query_reason": "B roads aren't in Tobler's copy of OpenStreetMap yet",
-      "why": "B roads aren't in Tobler's copy of OpenStreetMap yet"
+      "state": "answered",
+      "query_completeness": "complete",
+      "positions": {
+       "status": "declared WGS 84"
+      }
      }
     ],
-    "partly": "The B road layer isn't in Tobler's data yet",
-    "reason": "partly",
-    "why": "The B road layer isn't in Tobler's data yet (none in the others)",
     "features": []
    },
    {
@@ -2490,7 +2485,7 @@
   ],
   "checks_scale": "local",
   "checks_merge_shapes": true,
-  "checks_version": "13",
+  "checks_version": "14",
   "topic_labels": {
    "biodiversity": "Biodiversity",
    "water": "Water",
@@ -3878,9 +3873,9 @@
    "properties": {
     "role": "budget",
     "part": "net",
-    "label": "Net developable area (at most)",
+    "label": "Net developable area",
     "ha": 56.83,
-    "net_bound": "at_most"
+    "net_bound": "exact"
    }
   }
  ]

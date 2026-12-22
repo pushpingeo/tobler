@@ -65,215 +65,215 @@
  },
  "coverage": {
   "about": "checks that apply to a site on land in the United States (sea-only checks aren't counted: a site at sea has no country yet), and how many have a layer (this file's, or a world or European one) somewhere in the country; by_region counts them for a site in each state, since a state's layer answers only there. A layer can still leave part of a check not checked (partly). Worked out by js/configview.js from where each check applies, not from a run; test/configview.test.mjs holds this copy to it",
-  "applies": 42,
-  "with_layer": 24,
+  "applies": 43,
+  "with_layer": 25,
   "partly": 1,
   "must": 7,
   "must_with_layer": 1,
-  "figure": "24 of 42 checks have a layer; 1 of 7 must-checks; for a site in any one state, 24 of 42 and 1 to 2 of 7 to 8",
+  "figure": "25 of 43 checks have a layer; 1 of 7 must-checks; for a site in any one state, 25 of 43 and 1 to 2 of 7 to 8",
   "by_region": {
    "Alabama": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Alaska": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Arizona": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Arkansas": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "California": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 2
    },
    "Colorado": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Connecticut": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Delaware": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "District of Columbia": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Florida": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Georgia": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Hawaii": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Idaho": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Illinois": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Indiana": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Iowa": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Kansas": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Kentucky": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Louisiana": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Maine": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Maryland": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Massachusetts": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Michigan": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Minnesota": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Mississippi": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Missouri": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Montana": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Nebraska": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Nevada": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "New Hampshire": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "New Jersey": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "New Mexico": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "New York": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "North Carolina": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "North Dakota": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Ohio": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Oklahoma": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Oregon": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Pennsylvania": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Rhode Island": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "South Carolina": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "South Dakota": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Tennessee": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Texas": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Utah": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Vermont": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Virginia": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Washington": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "West Virginia": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Wisconsin": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    },
    "Wyoming": {
-    "with_layer": 24,
+    "with_layer": 25,
     "must_with_layer": 1
    }
   }

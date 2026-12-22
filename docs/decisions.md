@@ -4,6 +4,49 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; on a branch until Rob's yes)
+
+- **Why.** The country gates' first runs on real boundaries (22 Dec) missed the same things in three countries.
+  Read from the pinned OpenStreetMap copy with Tobler's own reader, every record matched the copy, so nothing was
+  lost in a query (`claude/h19-repeat-misses-diagnosis-2026-12-22.md` in the project). The causes were Tobler's
+  choices: a numbered road shown only by its honorary name (F95); secondary roads in no check outside the UK; and
+  no line for buildings where residential land isn't mapped (none within 2 km of a site with 242 buildings inside
+  100 m). Rob chose all three by card, 22 Dec ~08:55.
+- **A road's number is shown with its name, number first** (`js/osmchecks.js`, `ref` on the road kinds): "I 10
+  (Pearl Harbor Memorial Highway)", "B7020 (Lochmaben Road)". A number alone, or a name alone, reads as before.
+  The row's key is the whole string, so two roads sharing a street name but not a number are now two rows.
+- **Secondary roads are the main roads check's second source everywhere** (`catalogue/config/world.json`; the
+  UK's own line is gone, so the UK reads the same ways as before). The source is titled "secondary roads", where
+  the UK's read "B roads", and a secondary road with no name or number reads "Secondary road".
+  - **Judgement call: secondary roads can now be asked of Overpass.** They were kept to Tobler's copy alone
+    (27 Nov, when the copy didn't hold them). Kept that way they'd read "not in Tobler's data" at every site
+    outside the four markets, making main roads "partly checked" worldwide. The copy-only rule stays in the code
+    for the next kind that needs it, with its test.
+  - A side effect seen in the goldens: a UK developable area run with the copy off no longer reads "at most":
+    its roads deduction now has both sources from Overpass.
+- **"Buildings near the site (OpenStreetMap)"** (`community.buildings`): one line, building footprints counted on
+  the site and by band out to 250 m (local) or 500 m. Reported as a network that is counted (`presenceOf` in
+  `js/checks.js`, on the layer's say-so: `counted` on the OpenStreetMap kind), in one sentence that says what the
+  count isn't (`js/statement.js`). "Nearest dwellings" stays "not checked", and residential land stays as it was.
+  - **Judgement call: the reach.** 250 m and 500 m, not homes' 500 m and 2 km: a count of footprints says most
+    close in, and 2 km of a suburb is thousands. Buildings are read 500 m out first (`firstKm`), so "look out to
+    5 km" doesn't read a town.
+  - **Judgement call: the evidence is the buildings on the site and the nearest one off it,** not every
+    footprint (`js/ntrrun.js`). A thousand rows named "Buildings" would swamp the record, the table and a share
+    link; the count's source is on the check. Rob should say if he wants the footprints drawn.
+  - Not added to the contamination desk study's receptors, or to the developable area (it has its own buildings
+    deduction).
+- **The gate's scorer has a rule for numbered roads** (`scripts/replay-score.mjs` `sameRoadNumber`): a road fact
+  whose every number is in the found road's name, where the document puts it, counts as found and is listed as
+  "named differently". Without it "Interstate 10" can never match "I 10". By kind and position, not an alias
+  list; it could take "County Road 125" for "NY 125" at one spot, which is why the report lists it.
+- **Approximations.** (1) OpenStreetMap's footprints vary by place: US footprints are mostly imported and tagged
+  only `building=yes`; rural Australia has few. The line says "completeness varies" and never "no buildings" as
+  "no homes". (2) A footprint within a metre of a band's edge can fall either side between two reaches (distances
+  are rounded to a metre after the reach test), as for every OpenStreetMap check. (3) Two pieces of one numbered
+  road with different names are still two rows ("CA 94 (Campo Road)", "CA 94 (State Route 94)"). All three can
+  move a count by one or two; none changes a "found" to a "none".
+
 ## 22 Dec 2026 (~09:30): the OpenStreetMap copy can't answer for a region that lacks a group's file (F107)
 
 - **Why.** Found while diagnosing the country gates' repeat misses (H19). The AU release has no `minor-roads` file

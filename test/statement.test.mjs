@@ -247,6 +247,49 @@ await t("a link keeps the new values (8 Dec): caveat, presence bands and precisi
   assert.equal(back.sources[0].query_completeness, "capped");
 });
 
+await t("a counted network is counted from the features, each once, by band (js/checks.js presenceOf)", async () => {
+  const { fromSources } = await import("../js/checks.js");
+  const plan = { check: { id: "community.buildings", label: "Buildings near the site (OpenStreetMap)", answer: "count_by_band", topic: "community-health", kind: "network" }, reach_km: 0.5, source: {} };
+  const b = (km, i) => ({ name: "Buildings", unnamed: true, distance_km: km, around_site: false, osm: `way/${i}`, ...(km === 0 ? { relation: "within", site_share: 0.001 } : { relation: "outside" }) });
+  const kms = [0, 0, 0.004, 0.05, 0.09, 0.2, 0.3, 0.31, 0.49];
+  const meta = { dataset: "OpenStreetMap: buildings (completeness varies)", counted: true };
+  const r = fromSources(plan, [{ source: { osm: "building", kind: "network", region: "World" }, features: kms.map(b), meta }]);
+  assert.equal(r.state, "found");
+  assert.equal(r.count, 0, "a network is never the check's count");
+  const p = r.presence[0];
+  assert.equal(p.name, "Buildings in OpenStreetMap");
+  assert.deepEqual([p.counted, p.on_site_count, p.off_site_count], [true, 2, 7]);
+  assert.deepEqual(p.bands.map((x) => [x.label, x.count]), [["0–100 m", 3], ["100–250 m", 1], ["250–500 m", 3]]);
+  assert.equal(p.bands_imperial.reduce((t, x) => t + x.count, 0), 7, "every footprint is in one imperial band too");
+  assert.equal(r.members.length, 1, "one row for them all");
+  // Without the layer's say-so (residential land), bands carry no counts.
+  const plain = fromSources(plan, [{ source: { osm: "homes", kind: "network", region: "World" }, features: kms.map(b), meta: { dataset: "OpenStreetMap: residential land (completeness varies)" } }]);
+  assert.equal(plain.presence[0].counted, undefined);
+  assert.equal(plain.presence[0].bands[0].count, undefined);
+  // None in reach: none found, with nothing to count.
+  const none = fromSources(plan, [{ source: { osm: "building", kind: "network", region: "World" }, features: [], meta }]);
+  assert.equal(none.state, "none");
+});
+
+await t("a counted network (building footprints, 22 Dec, H19): how many on the site and in each band, and what the count isn't", async () => {
+  const bands = [{ from_km: 0, to_km: 0.1, label: "0–100 m", count: 230 }, { from_km: 0.1, to_km: 0.25, label: "100–250 m", count: 1339 }];
+  const imp = [{ from_km: 0, to_km: 0.09144, label: "0–300 ft", count: 189 }, { from_km: 0.09144, to_km: 0.3048, label: "300–1,000 ft", count: 1380 }];
+  const p = (x) => ({ name: "Buildings in OpenStreetMap", why: "are footprints of any use", counted: true, on_site: true, on_site_count: 14, off_site_count: 1569, site_share: 0.0029, off_site: true, nearest_km: 0.005, precision_m: 50, bands, bands_imperial: imp, bands_of: 3, ...x });
+  const c = (x, y = {}) => ({ id: "community.buildings", state: "found", answer: "count_by_band", count: 0, reach_km: 0.5, bands: [], presence: [p(x)], ...y });
+  assert.equal(line(statementOf(c())), "14 on the site (under 1% of it); 230 at 0–100 m and 1,339 at 100–250 m. Buildings in OpenStreetMap are footprints of any use, so this isn't a count of homes.");
+  assert.match(line(statementOf(c()), { units: "imperial" }), /189 at 0–300 ft and 1,380 at 300–1,000 ft/);
+  // None on the site: the nearest is said. Nothing off it: said as an absence, out to the reach.
+  assert.match(line(statementOf(c({ on_site: false, on_site_count: 0, site_share: undefined, nearest_km: 0.143 }))), /^none on the site; 230 at 0–100 m and 1,339 at 100–250 m; nearest 143 m\. Buildings/);
+  assert.match(line(statementOf(c({ off_site: false, off_site_count: 0, nearest_km: null, bands: [], bands_imperial: [] }))), /^14 on the site \(under 1% of it\); none elsewhere within 500 m\. Buildings/);
+  // From a sample (a dense town past the copy's limit): every figure is "at least", and no absence is claimed.
+  const sample = line(statementOf(c({ at_least: true })));
+  assert.match(sample, /^at least 14 on the site/);
+  assert.match(sample, /at least 230 at 0–100 m and at least 1,339 at 100–250 m in the sample that came back\./);
+  assert.doesNotMatch(line(statementOf(c({ at_least: true, bands: [], bands_imperial: [], off_site: false }))), /none elsewhere/);
+  // The flag's nearest is the network's, as for residential land.
+  assert.equal(nearestOf(c()).distance_km, 0);
+});
+
 await t("Fable's finished-step review (8 Dec): one wording for a near patch everywhere; empty bands; every band; a backed nearest; re-run diffs", async () => {
   const p = (x) => ({ name: "Residential land in OpenStreetMap", why: "is mapped as patches", on_site: false, off_site: true, nearest_km: 0.013, precision_m: 50, bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m" }], bands_of: 5, ...x });
   const c = (x, y = {}) => ({ id: "community.homes", state: "found", answer: "count_by_band", count: 0, reach_km: 2, bands: [], presence: [p(x)], ...y });

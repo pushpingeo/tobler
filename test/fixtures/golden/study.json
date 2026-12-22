@@ -62,7 +62,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "13.?.2-330d9f41"
+   "version": "14.?.2-522bac5d"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -2251,7 +2251,7 @@
   ],
   "checks_scale": "local",
   "checks_merge_shapes": true,
-  "checks_version": "13",
+  "checks_version": "14",
   "topic_labels": {
    "biodiversity": "Biodiversity",
    "water": "Water",

@@ -105,7 +105,14 @@ await test("pieces and parts are kept apart: a lone multi-part shape counts its 
   assert.equal(f.pieces, undefined, "no other pieces");
   assert.ok(f.parts === undefined || typeof f.parts === "number", `parts is a count, not ${JSON.stringify(f.parts)?.slice(0, 40)}`);
 });
-await test("B roads come from Tobler's copy alone: never Overpass, and 'not checked' until the copy has them", async () => {
+await test("a kind kept for the copy alone (copyOnly): never Overpass, and 'not checked' until the copy has it", async () => {
+  // Secondary roads were such a kind until 22 Dec (H19), when they became the main roads check's second source
+  // everywhere and so had to be askable of Overpass outside the copy. The rule stays for the next kind; the flag is
+  // set here for the test alone.
+  OSM_KINDS["b road"].copyOnly = true;
+  try { await copyOnlyCase(); } finally { delete OSM_KINDS["b road"].copyOnly; }
+});
+async function copyOnlyCase() {
   let asked = [];
   const query = async (q) => { asked.push(q); return json; };
   // The copy answers main roads but has no B roads yet.
@@ -113,7 +120,7 @@ await test("B roads come from Tobler's copy alone: never Overpass, and 'not chec
   let got = await osmAnswers({ wants: new Map([["main road", 2], ["b road", 2]]), site, query, snapshot: copy });
   assert.equal(asked.length, 0, "Overpass not asked");
   assert.equal(got.get("main road").features.length, 1);
-  assert.match(got.get("b road").not_checked, /^B roads aren't in Tobler's copy of OpenStreetMap yet$/);
+  assert.match(got.get("b road").not_checked, /^Secondary roads aren't in Tobler's copy of OpenStreetMap yet$/);
   assert.equal(got.get("b road").not_in_copy, true);
   // The copy can't be read: main roads go to Overpass, B roads don't.
   got = await osmAnswers({ wants: new Map([["main road", 2], ["b road", 2]]), site, query, snapshot: async () => { throw new Error("503"); } });
@@ -133,6 +140,30 @@ await test("B roads come from Tobler's copy alone: never Overpass, and 'not chec
   const later = async () => ({ kinds: ["b road"], elements: [way(10, { highway: "secondary", ref: "B9007" }, [[-0.445, 52.70], [-0.445, 52.72]])] });
   got = await osmAnswers({ wants: new Map([["b road", 2]]), site, query, snapshot: later });
   assert.deepEqual(got.get("b road").features.map((f) => f.name), ["B9007"]);
+}
+await test("secondary roads go to Overpass with the rest where the copy can't answer (22 Dec, H19)", async () => {
+  const asked = [];
+  const got = await osmAnswers({ wants: new Map([["main road", 2], ["b road", 2]]), site, query: async (q) => { asked.push(q); return json; }, snapshot: async () => null });
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /secondary/);
+  assert.equal(got.get("b road").meta.via, "overpass");
+});
+await test("a road with a number and a name is shown by both, number first; either alone is shown alone (F95)", async () => {
+  const line = (id, tags, x) => way(id, tags, [[x, 52.68], [x, 52.72]]);
+  const copy = async () => ({ kinds: ["main road", "b road"], elements: [
+    line(21, { highway: "motorway", ref: "I 10", name: "Pearl Harbor Memorial Highway" }, -0.431),
+    line(22, { highway: "trunk", ref: "US 95;AZ 95", name: "San Luis–Yuma–Quartzsite Highway" }, -0.433),
+    line(23, { highway: "primary", ref: "NY 12E" }, -0.435),
+    line(24, { highway: "primary", name: "East Main Street" }, -0.437),
+    line(25, { highway: "secondary", ref: "C174", name: "Warrnambool - Caramut Road" }, -0.439),
+    line(26, { highway: "secondary" }, -0.441)] });
+  const got = await osmAnswers({ wants: new Map([["main road", 3], ["b road", 3]]), site, query: async () => { throw new Error("not asked"); }, snapshot: copy });
+  const names = (k) => got.get(k).features.map((f) => f.name).sort();
+  assert.deepEqual(names("main road"), ["East Main Street", "I 10 (Pearl Harbor Memorial Highway)", "NY 12E", "US 95 / AZ 95 (San Luis–Yuma–Quartzsite Highway)"]);
+  assert.deepEqual(names("b road"), ["C174 (Warrnambool - Caramut Road)", "Secondary road"]);
+  assert.ok(!got.get("main road").features.find((f) => f.name === "NY 12E").unnamed, "a number alone is a name");
+  assert.ok(got.get("b road").features.find((f) => f.name === "Secondary road").unnamed, "a stock name isn't");
+  assert.equal(got.get("b road").features.find((f) => /C174/.test(f.name)).extra.ref, "C174");
 });
 await test("minor roads: read in a 2 km box first, widened to the check's reach only when that box holds none (atlas, 2 Dec)", async () => {
   const boxes = [];

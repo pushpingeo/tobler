@@ -34,7 +34,7 @@ const ids = (plans) => plans.map((p) => p.check.id);
 await test("the catalogue: twelve topics plus Indigenous Peoples for global work; every check sound", () => {
   const topics = cat.topics.map((t) => t.id);
   assert.equal(topics.filter((t) => t !== "indigenous").length, 12);
-  assert.equal(cat.version, "13", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a); 12 residential land (8 Dec); 13 England's surface water, Green Belt and conservation areas (9 Dec)");
+  assert.equal(cat.version, "14", "10 at switch-over (7 Dec), when the configuration files became the source; 11 with SEPA's water authorisations (tidy 1a); 12 residential land (8 Dec); 13 England's surface water, Green Belt and conservation areas (9 Dec); 14 buildings near the site, and secondary roads everywhere (22 Dec)");
   assert.ok(topics.includes("topography") && topics.includes("hazards"));
   assert.equal(cat.scales, undefined, "one ladder for every check (js/reach.js), not a band set per scale");
   const seen = new Set();
@@ -107,7 +107,7 @@ await test("selection by setting, region and scale; sources by country and box",
   // times out from cloud machines); US habitat and sea checks stay out. OpenStreetMap's infrastructure and receptors and
   // the global active faults apply everywhere on land; Indigenous territories only where Native Land Digital maps them.
   const nl = P({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }, "regional");
-  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.ramsar", "bio.national-sites", "bio.nature-network", "community.homes", "community.dwellings", "community.schools", "community.health-care",
+  assert.deepEqual(ids(nl), ["bio.sac", "bio.spa", "bio.ramsar", "bio.national-sites", "bio.nature-network", "community.homes", "community.buildings", "community.dwellings", "community.schools", "community.health-care",
     "community.radon", "air.permitted-sites", "hazards.active-faults", "material.power-lines", "material.substations", "material.pipelines",
     "material.main-roads", "material.railways", "material.aerodromes", "material.aerodrome-safeguarding", "material.wind-turbines", "topo.elevation",
     "context.boundaries", "heritage.scheduled-monuments", "heritage.listed-buildings", "heritage.world-heritage", "heritage.whs-buffer",
@@ -609,21 +609,22 @@ await test("sea checks on a land site apply only with the sea within their own r
   assert.ok(has(P({ ...site(30), offshore: true, countries: [] }, "regional"), "material.subsea-pipelines"));
 });
 
-await test("main roads: B roads too in the UK, never outside it (Rob, 27 Nov)", () => {
+await test("main roads: secondary roads too, everywhere (the UK's B roads, Rob, 27 Nov; every country, 22 Dec, H19)", () => {
   const roads = (site) => P(site, "local").find((p) => p.check.id === "material.main-roads").sources.map((s) => s.osm);
   assert.deepEqual(roads({ bbox: box(-3.6, 55.97), countries: ["United Kingdom"], offshore: false, sea: false }), ["main road", "b road"]);
   assert.deepEqual(roads({ bbox: box(-5.93, 54.6), countries: ["United Kingdom"], offshore: false, sea: false }), ["main road", "b road"]);
-  assert.deepEqual(roads({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }), ["main road"]);
+  assert.deepEqual(roads({ bbox: box(4.93, 51.49), countries: ["Netherlands"], offshore: false, sea: false }), ["main road", "b road"]);
+  assert.deepEqual(roads({ bbox: box(2.35, 48.85), countries: ["France"], offshore: false, sea: false }), ["main road", "b road"]);
   assert.ok(OSM_KINDS["b road"].match({ highway: "secondary", ref: "B9007" }) && !OSM_KINDS["b road"].match({ highway: "tertiary" }));
-  // Until Tobler's copy has B roads, the line says so in plain words: never "none found", never "didn't answer".
+  // A layer that isn't in Tobler's data says so in plain words: never "none found", never "didn't answer".
   const plan = P({ bbox: box(-3.6, 55.97), countries: ["United Kingdom"], offshore: false, sea: false }, "local").find((p) => p.check.id === "material.main-roads");
   const [a, b] = plan.sources;
-  const none = K.fromSources(plan, [{ source: a, features: [], meta: { dataset: "OpenStreetMap: main roads" } }, { source: b, not_checked: "B roads aren't in Tobler's copy of OpenStreetMap yet", not_in_copy: true }]);
+  const none = K.fromSources(plan, [{ source: a, features: [], meta: { dataset: "OpenStreetMap: main roads" } }, { source: b, not_checked: "Secondary roads aren't in Tobler's copy of OpenStreetMap yet", not_in_copy: true }]);
   assert.equal(none.state, "not_checked");
-  assert.match(none.why, /^The B road layer isn't in Tobler's data yet/);
+  assert.match(none.why, /^The secondary road layer isn't in Tobler's data yet/);
   const some = K.fromSources(plan, [{ source: a, features: [{ name: "A706", distance_km: 0.2 }], meta: {} }, { source: b, not_checked: "x", not_in_copy: true }]);
   assert.equal(some.state, "found");
-  assert.equal(some.partly, "The B road layer isn't in Tobler's data yet");
+  assert.equal(some.partly, "The secondary road layer isn't in Tobler's data yet");
 });
 
 await test("a layer's filter: exact values, or contains (design D, 7 Dec: RVO's beschermin, Geoscience Australia's landfill types)", async () => {

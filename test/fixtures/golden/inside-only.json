@@ -13,7 +13,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "13.?.?-83bde5d7"
+   "version": "14.?.?-ba9d71bb"
   },
   "decision": null,
   "order": "relevance",
@@ -1726,7 +1726,7 @@
   ],
   "checks_scale": "global",
   "checks_merge_shapes": true,
-  "checks_version": "13",
+  "checks_version": "14",
   "no_check_topics": [
    "water",
    "ground-soil",
