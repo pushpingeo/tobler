@@ -107,3 +107,19 @@ test("protectionFor only takes reviewed rows", () => {
 });
 
 console.log(`${passed} developable tests passed`);
+
+// A nation's own terms (V3, 22 Dec: a Fife report spoke of Flood Zone 3, the sequential test and grade 3a).
+{
+  const at = (areas) => resolveDeductions(rules, { asset_type: "solar" }, { where: { countries: ["United Kingdom"], areas } });
+  const words = (p) => p.deductions.map((d) => `${d.label}. ${d.reason}`).join("\n");
+  const sco = at({ Scotland: 0, England: 80 }), eng = at({ England: 0, Scotland: 90 }), both = at({ England: 0, Scotland: 0 }), none = resolveDeductions(rules, { asset_type: "solar" });
+  assert.doesNotMatch(words(sco), /Flood Zone|sequential|England|versatile|\b3a\b|standing advice/);
+  assert.match(words(sco), /Prime farmland/);
+  assert.match(words(eng), /Flood Zone 3\. .*sequential/);
+  assert.match(words(eng), /Best and most versatile farmland/);
+  for (const p of [both, none]) assert.doesNotMatch(words(p), /Flood Zone|sequential|versatile/, "across a border, or not known: plain words");
+  // Words only: the same checks, classes, buffers and order; Scotland only lacks England's unsplit grade 3.
+  const bones = (p) => p.deductions.filter((d) => d.id !== "grade-3-unsplit").map((d) => [d.id, d.kind, d.checks, d.classes, d.buffer_m]);
+  assert.deepEqual(bones(sco), bones(eng)); assert.deepEqual(bones(sco), bones(none));
+  assert.ok(!sco.deductions.some((d) => d.id === "grade-3-unsplit") && eng.deductions.some((d) => d.id === "grade-3-unsplit"));
+}

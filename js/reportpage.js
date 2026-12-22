@@ -260,8 +260,9 @@ function render(record) {
   siteSec.append(facts);
   const siteFig = figure("site-map", searchArea
     ? `The search area and the distances screened. The site's outline wasn't found, so the dashed outline is where it probably is, not its boundary; dashed rings are ${r.reach ? "the reporting bands, out to the furthest any check looked" : "the near, close and wider bands"}.`
+    : r.budget ? "The site." // its margins are a few metres: no rings to draw
     : `The site and the distances screened. The site is outlined; dashed rings are ${r.reach ? "the reporting bands, out to the furthest any check looked" : "the near, close and wider bands"}.`,
-    [["site", searchArea ? "The search area" : "The site"], ["ring", "Distance bands"]]);
+    [["site", searchArea ? "The search area" : "The site"], ...(r.budget ? [] : [["ring", "Distance bands"]])]);
   siteSec.append(siteFig.fig);
 
   // 3. Findings: the numbered map and one row per finding. An area budget has its table and map instead.
@@ -287,7 +288,7 @@ function render(record) {
   const ckSec = cv ? el("section", null, "checks") : null;
   if (cv) {
     ckSec.append(el("h2", "Checks"));
-    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, measured by Tobler before the AI review, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its theme can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
+    ckSec.append(el("p", `${cv.summary.replace(/^Checks: (\d+)/, (m, n) => `${n} check${n === "1" ? "" : "s"}`)}, measured by Tobler${r.budget ? "" : " before the AI review"}, at ${cv.scale || "the"} scale. Each looks out to its own distance from the site's edge. "Must" marks a check its theme can't be called clear without. "Not checked" is not the same as "none found". ${r.checks_merge_shapes === false ? "The same site in two publishers' layers is counted once only by its code or name (the shape match was switched off)." : "The same site in two publishers' layers is counted once, by its code, its name or the same shape."}`));
     const t = el("table", null, "checks");
     const hr = el("tr"); [["Check", ""], ["Result", ""], ["Source", "src"]].forEach(([h, c]) => hr.append(el("th", h, c)));
     t.append(el("thead"), el("tbody")); t.tHead.append(hr);
@@ -339,7 +340,7 @@ function render(record) {
   // 5. Method, change log, sources and licences.
   const meth = el("section", null, "method");
   meth.append(el("h2", "Method"));
-  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}, AI review by ${r.model || "the AI model"}${releaseWords(r.release) ? ` in ${releaseWords(r.release)}` : ""}. ${r.method}`));
+  meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}${r.budget ? "" : `, AI review by ${r.model || "the AI model"}`}${releaseWords(r.release) ? `${r.budget ? ", " : " in "}${releaseWords(r.release)}` : ""}. ${r.method}`));
   meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No AI reviewed this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), worked out by AI review from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Each finding's class is set by Tobler from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is an AI rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
   // The run's presentation CRS (invariant 10): the system this report's maps and coordinates are in.
   if (r.presentation_crs?.code) meth.append(el("p", `Coordinates shown in ${presentationLine(r.presentation_crs)}`));

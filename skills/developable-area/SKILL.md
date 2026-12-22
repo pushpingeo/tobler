@@ -50,7 +50,7 @@ Where a rule, guidance or a professional body gives a distance for the place, it
 The card shows the budget table, the map shows what's left and what was taken off, and every row has its reason and source. In the conversation, reply in two or three sentences: the net area and its share, the biggest deduction, and the biggest gap (often slope). Don't repeat the table.
 
 ## Rules
-The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `avoid` (taken off by default, could be argued), `soft` (measured on what's left, not taken off). `classes` keeps only features whose class is one of these, or one of these followed by a space ("Flood Zone 3" keeps "Flood Zone 3 (rivers)"; "Grade 3" doesn't keep "Grade 3a").
+The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `avoid` (taken off by default, could be argued), `soft` (measured on what's left, not taken off). `classes` keeps only features whose class is one of these, or one of these followed by a space ("Flood Zone 3" keeps "Flood Zone 3 (rivers)"; "Grade 3" doesn't keep "Grade 3a"). `words` gives the terms a UK nation uses, for a site wholly in it; anywhere else, or across a border, the plain label and reason are used. `not_in` leaves out a deduction whose classes a nation doesn't have. Neither changes what's taken off.
 
 ```json
 {
@@ -69,7 +69,7 @@ The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `a
     {"id": "world-heritage", "label": "World Heritage Sites", "kind": "hard", "checks": ["heritage.world-heritage"], "buffer_m": 0,
      "reason": "The inscribed property itself."},
     {"id": "ancient-woodland", "label": "Ancient woodland", "kind": "hard", "checks": ["bio.ancient-woodland"], "buffer_m": 15,
-     "reason": "Irreplaceable habitat; standing advice is a buffer of at least 15 m."},
+     "reason": "Irreplaceable habitat, with a margin for roots and edge effects."},
     {"id": "water-bodies", "label": "Open water", "kind": "hard", "checks": ["water.water-bodies"], "buffer_m": 0,
      "reason": "Lakes, ponds and reservoirs on the site."},
     {"id": "buildings", "label": "Existing buildings", "kind": "hard", "checks": ["material.buildings"], "buffer_m": 0,
@@ -77,7 +77,7 @@ The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `a
     {"id": "roads-rail", "label": "Main roads and railways", "kind": "hard", "checks": ["material.main-roads", "material.railways"], "buffer_m": 15,
      "reason": "The corridor and a margin, from the centre line. Minor roads aren't in the data."},
     {"id": "watercourses", "label": "Watercourses", "kind": "buffer", "checks": ["water.watercourses"], "buffer_m": 8,
-     "reason": "In England, work within 8 m of a main river needs a flood risk activity permit; all watercourses get 8 m here."},
+     "reason": "Every mapped watercourse, with a margin each side."},
     {"id": "power-lines", "label": "Overhead power lines", "kind": "buffer", "checks": ["material.power-lines"], "buffer_m": 30,
      "reason": "A first-cut easement each side; the operator sets the real distance by voltage."},
     {"id": "pipelines", "label": "Pipelines", "kind": "buffer", "checks": ["material.pipelines"], "buffer_m": 10,
@@ -86,16 +86,22 @@ The run reads this block. Kinds: `hard` (can't build), `buffer` (keep clear), `a
      "reason": "A rule of thumb for amenity (noise, glare, outlook, fire risk), not a policy distance. Residential land, gardens included."},
     {"id": "listed-buildings", "label": "Listed buildings", "kind": "buffer", "checks": ["heritage.listed-buildings"], "buffer_m": {"solar": 50, "bess": 50, "wind-onshore": 250, "warehouse": null, "general": null},
      "reason": "A rough allowance for setting; setting is a heritage specialist's judgement, not a distance."},
-    {"id": "flood-zone-3", "label": "Flood Zone 3", "kind": "avoid", "checks": ["water.flood-zones"], "classes": ["Flood Zone 3", "River, medium", "Coastal, medium"], "buffer_m": 0,
-     "reason": "Highest flood probability: the sequential and exception tests apply. Solar can sometimes go here on raised panels."},
-    {"id": "flood-zone-2", "label": "Flood Zone 2", "kind": "soft", "checks": ["water.flood-zones"], "classes": ["Flood Zone 2", "River, low", "Coastal, low"], "buffer_m": 0,
-     "reason": "Medium flood probability: usable, with a flood risk assessment."},
+    {"id": "flood-zone-3", "label": "Flooding, higher probability", "kind": "avoid", "checks": ["water.flood-zones"], "classes": ["Flood Zone 3", "River, medium", "Coastal, medium"], "buffer_m": 0,
+     "reason": "The highest flood probability mapped here. Solar can sometimes go here on raised panels.",
+     "words": [{"in": ["England"], "label": "Flood Zone 3", "reason": "Highest flood probability: the sequential and exception tests apply. Solar can sometimes go here on raised panels."},
+               {"in": ["Scotland"], "label": "River or coastal flooding, medium likelihood", "reason": "SEPA's 1 in 200 year extent. Solar can sometimes go here on raised panels."}]},
+    {"id": "flood-zone-2", "label": "Flooding, lower probability", "kind": "soft", "checks": ["water.flood-zones"], "classes": ["Flood Zone 2", "River, low", "Coastal, low"], "buffer_m": 0,
+     "reason": "A lower flood probability: usable, with a flood risk assessment.",
+     "words": [{"in": ["England"], "label": "Flood Zone 2", "reason": "Medium flood probability: usable, with a flood risk assessment."},
+               {"in": ["Scotland"], "label": "River or coastal flooding, low likelihood", "reason": "SEPA's low likelihood extent (1 in 1,000 years, and 1 in 200 with climate change): needs a flood risk assessment."}]},
     {"id": "surface-water", "label": "Surface water flooding", "kind": "soft", "checks": ["water.surface-water"], "buffer_m": 0,
      "reason": "Ponding after heavy rain: drainage design, not usually a bar."},
-    {"id": "bmv-farmland", "label": "Best and most versatile farmland", "kind": "soft", "checks": ["land.farmland-grade"], "classes": ["Grade 1", "Grade 2", "Grade 3a", "Class 1", "Class 2", "Class 3.1"], "buffer_m": 0,
-     "reason": "Grades 1, 2 and 3a (Scotland 1 to 3.1): planning policy steers solar and other development away from it."},
-    {"id": "grade-3-unsplit", "label": "Grade 3 farmland, not split into 3a and 3b", "kind": "soft", "checks": ["land.farmland-grade"], "classes": ["Grade 3"], "buffer_m": 0,
-     "reason": "May be best and most versatile: only a field survey says whether it's 3a or 3b."},
+    {"id": "bmv-farmland", "label": "Best farmland", "kind": "soft", "checks": ["land.farmland-grade"], "classes": ["Grade 1", "Grade 2", "Grade 3a", "Class 1", "Class 2", "Class 3.1"], "buffer_m": 0,
+     "reason": "The best grades mapped here: planning policy often steers development away from them.",
+     "words": [{"in": ["England"], "label": "Best and most versatile farmland", "reason": "Grades 1, 2 and 3a: planning policy steers solar and other development away from it."},
+               {"in": ["Scotland"], "label": "Prime farmland", "reason": "Classes 1, 2 and 3.1 of the Land Capability for Agriculture, from a national map (1:250,000) too coarse for field boundaries. Planning policy limits development on it."}]},
+    {"id": "grade-3-unsplit", "label": "Grade 3 farmland, not split into 3a and 3b", "kind": "soft", "checks": ["land.farmland-grade"], "classes": ["Grade 3"], "buffer_m": 0, "not_in": ["Scotland"],
+     "reason": "Only a field survey says whether it's 3a, counted with the best land, or 3b."},
     {"id": "peat", "label": "Peat and carbon-rich soils", "kind": "soft", "checks": ["ground.peat"], "classes": ["Class 1", "Class 2", "Class 5"], "buffer_m": 0,
      "reason": "Disturbing peat releases carbon and needs a peat management plan."}
   ],

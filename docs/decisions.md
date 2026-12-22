@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~13:00): a nation's own terms in the developable area (V3; on a branch)
+
+- **Why.** The cold read (V3): a Fife report spoke of Flood Zone 3, the sequential and exception tests, England's 8 m
+  permit and best and most versatile land. Rob, by card: fix the words now, the rules after NPF4 has been read.
+- **What.** A deduction in `skills/developable-area/SKILL.md` can carry `words` by nation (England and Scotland so
+  far), used where the whole site is in one nation; anywhere else the plain label and reason are used
+  (`wordsFor`, `js/developable.js`). `not_in` leaves out England's unsplit grade 3 in Scotland, which has no such class.
+- **No land moves:** the test holds checks, classes, buffers and order the same across nations, and West Springfield
+  (Fife) reads 88.29 ha before and after, every row the same.
+- **Judgement call:** outside England and Scotland, Wales and abroad included, the labels are now plain ("Flooding,
+  higher probability") where they borrowed England's.
+- Also: a developable area report no longer names an AI review it didn't have, or dashed rings it doesn't draw.
+- **Not done:** any Scottish rule or policy line. NPF4 hasn't been read.
+
 ## 22 Dec 2026 (~12:15): a "not checked" reason is never cut mid-word (V3; on a branch until gated)
 
 - **Why.** The cold read of a real report (V3) found "ask SEPA, and Scottish Water for pub". A share link cut each

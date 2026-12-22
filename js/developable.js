@@ -40,6 +40,16 @@ export function protectionFor(protection, deductionId, asset, where = {}) {
 // outlines; a row in anything else (Victoria, California) can't be yet.
 const UK_AREA_NAMES = new Set(["England", "Scotland", "Wales", "Northern Ireland"]);
 
+// The words for a deduction at this place (V3, 22 Dec): a nation's own terms where the whole site is in it, so a Scottish
+// report never talks of Flood Zones or 3a. Across a border, or with no outlines, the rule's plain words. Words only:
+// what's taken off is decided by the rule's checks, classes and buffer.
+const nationsOf = (where) => Object.entries(where?.areas || {}).filter(([n, km]) => km === 0 && UK_AREA_NAMES.has(n)).map(([n]) => n);
+export function wordsFor(d, where) {
+  const at = nationsOf(where);
+  const w = at.length === 1 ? (d.words || []).find((x) => x.in.includes(at[0])) : null;
+  return { label: w?.label || d.label, reason: w?.reason || d.reason };
+}
+
 const BASIS = { reg: "law or regulation", gov: "government guidance", prof: "professional guidance", plan: "local policy", case: "practice in a named case" };
 const fmtM = (m) => (Math.round(m * 10) / 10).toString();
 // The line under a buffer on the card: where the distance comes from.
@@ -62,7 +72,10 @@ export function resolveDeductions(rules, i = {}, opts = {}) {
   const out = [];
   const changes = [];
   const notes = [];
-  for (const d of rules.deductions) {
+  const nations = nationsOf(opts.where);
+  for (const rule of rules.deductions) {
+    if (nations.length && rule.not_in && nations.every((n) => rule.not_in.includes(n))) continue; // its classes don't exist there
+    const d = { ...rule, ...wordsFor(rule, opts.where) };
     const first = typeof d.buffer_m === "object" && d.buffer_m !== null ? d.buffer_m[asset] : d.buffer_m;
     if (leave.has(d.id)) { changes.push(`${d.label}: left out, as you asked`); continue; }
     // A sourced protection distance beats the skill's first cut; only buffers, never a deduction's own land.
