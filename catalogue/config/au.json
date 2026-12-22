@@ -1194,6 +1194,13 @@
      "class": "CLASS"
     },
     "id_scheme": "au-heritage-database-place-id",
+    "filter": {
+     "field": "STATUS",
+     "values": [
+      "Listed place",
+      "Within listed place"
+     ]
+    },
     "countries": [
      "Australia"
     ],
@@ -1229,6 +1236,9 @@
         ],
         "CLASS": [
          "Historic"
+        ],
+        "STATUS": [
+         "Listed place"
         ]
        }
       }
@@ -1252,6 +1262,13 @@
      "class": "CLASS"
     },
     "id_scheme": "au-heritage-database-place-id",
+    "filter": {
+     "field": "STATUS",
+     "values": [
+      "Listed place",
+      "Within listed place"
+     ]
+    },
     "countries": [
      "Australia"
     ],
@@ -1296,6 +1313,9 @@
         ],
         "CLASS": [
          "Historic"
+        ],
+        "STATUS": [
+         "Listed place"
         ]
        }
       }

@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:50): Australia's national heritage lists count listed places only (F99, Tidy; on a branch until Rob's yes)
+
+- **Why.** The Greater Blue Mountains, a *nominated* natural area, was counted under listed buildings. Read from the services tonight: 13 of
+  the National Heritage List layer's 151 rows are nominated and one is waiting on the Minister; the Commonwealth list has three
+  nominated and one asking for emergency listing, of 385.
+- **What.** Both bindings keep `STATUS` "Listed place" and "Within listed place" (parts of a listed place, which are listed). In
+  `map.json`; `au.json` is the draft script's.
+- **Not touched:** Queensland's register holds one status, and Tasmania's two provisional entries have legal effect, so both stay whole.
+- **Lost by it:** a nominated place no longer shows at all. It can matter to a project; it would need its own line, not this one's count.
+- **Can it change an answer?** Yes, on purpose, in Australia only. The UK gate can't see it.
+
 ## 22 Dec 2026 (~22:22): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
 
 - **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The
