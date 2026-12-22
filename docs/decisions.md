@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~23:10): working notes are out of the words people read (C19, Tidy)
+
+- **What a reader could see.** A large wind farm's card and report said "(Rob, 27 Nov)", their sources named files in the claude.ai
+  project, and Welsh sites read "not used until Rob decides". The checks page had five more, in the Dutch and Australian views.
+- **What.** Those words are gone from `assets.json`, `uk.json` and the drafts (through `map.json` and the draft script). Who decided stays
+  in fields nobody is shown: `licence_ruling`, `approved`, each file's `about`, and the checks' default `why`.
+- **Already gone:** the old-maps publisher no longer names Rob; it reads "asktobler.com, from GB1900 and the National Library of Scotland".
+- **A test** (`test/configview.test.mjs`) fails on a new one in anything the checks page shows or a run's distances quote.
+- **Can it change an answer?** No check, reach or source moved. The screen config's version did, as it does for any change to these
+  files, and the goldens with it. The wind farm's reason is in what the analyst reads, so tonight's gate covers it.
+
 ## 22 Dec 2026 (~22:55): the digest counts what people did, not Tobler's bookkeeping (F115, Tidy)
 
 - **What.** `scripts/log-digest.mjs` no longer counts a place's outline (sent beside its turn since 17 Dec) as a turn, or a plan held

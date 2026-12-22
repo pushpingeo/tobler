@@ -112,23 +112,23 @@
       "pair": "wind-offshore", "label": "onshore wind farm", "names": ["wind farm", "wind", "onshore wind", "wind turbines", "wind turbine"],
       "onshore": { "scale": "regional", "footprint_km": 3, "why": "noise and shadow flicker near, visual and birds close, protected sites wider" },
       "by_size": [
-        { "mw": 100, "scale": "global", "keeps": "regional", "why": "a large wind farm (100 MW or more): wider visual and bird context, keeping the regional checks (heritage, homes, roads, water) as well (Rob, 27 Nov)" }
+        { "mw": 100, "scale": "global", "keeps": "regional", "why": "a large wind farm (100 MW or more): wider visual and bird context, keeping the regional checks (heritage, homes, roads, water) as well" }
       ],
       "extends": [
         { "checks": ["landscape.national-parks", "landscape.national-landscapes", "landscape.wild-land", "material.wind-turbines"], "to_km": 45,
           "by_tip_height": [[50, 15], [70, 20], [85, 25], [100, 30], [130, 35], [150, 40], [null, 45]],
           "why": "landscape, visual and cumulative effects of wind turbines: the initial study area by tip height, 45 km for turbines over 150 m (and when the height isn't given, as every recent Scottish scoping report for 175–250 m turbines uses 45 km)",
-          "source": "NatureScot (SNH), Visual Representation of Wind Farms v2.2 (2017), para 48; scoping reports for Whitelee, Grimshader, Hare Hill and Beinn Tharsuinn (claude/research-reach-evidence.md); Rob's EIA review, 26 Nov 2026" },
+          "source": "NatureScot (SNH), Visual Representation of Wind Farms v2.2 (2017), para 48; scoping reports for Whitelee, Grimshader, Hare Hill and Beinn Tharsuinn; Tobler's own review of EIA practice, 26 Nov 2026" },
         { "checks": ["heritage.scheduled-monuments", "heritage.parks-gardens", "heritage.battlefields", "heritage.world-heritage"], "to_km": 10,
           "why": "the settings of designated heritage assets: wind scoping uses a 10 km outer study area",
-          "source": "scoping reports for Whitelee (pp.93, 95), Grimshader (pp.42, 44) and Hare Hill (p.82) (claude/research-reach-evidence.md)",
+          "source": "scoping reports for Whitelee (pp.93, 95), Grimshader (pp.42, 44) and Hare Hill (p.82)",
           "not_extended": "Listed buildings stay at the check's own reach: towns have hundreds, and the layer's fetch limit would undercount them." },
         { "checks": ["bio.spa"], "to_km": 20,
           "why": "Special Protection Areas for wintering geese and other wide-ranging birds: functional linkage to wind farms",
-          "source": "scoping reports for Whitelee (p.69) and Hare Hill (pp.60–63) (claude/research-reach-evidence.md)" },
+          "source": "scoping reports for Whitelee (p.69) and Hare Hill (pp.60–63)" },
         { "checks": ["community.homes"], "to_km": 3.2, "countries": ["United States of America"],
           "why": "homes within 2 miles for wind turbine noise, as US wind EIAs assess it",
-          "source": "Silver Maple wind application, Maine (us-s-2, s05 pp.35, 40: residences modelled within 2 mi), EIA practice pack claude/practice-us-states-2026-12-13.md, 13 Dec 2026; one document", "basis": "case" }
+          "source": "Silver Maple wind application, Maine (us-s-2, s05 pp.35, 40: residences modelled within 2 mi); one document, read 13 Dec 2026", "basis": "case" }
       ],
       "effects": [
         { "by": "sight", "source": "NatureScot (SNH), Visual Representation of Wind Farms v2.2 (2017)" },

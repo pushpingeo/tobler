@@ -1961,7 +1961,7 @@
     "role": "primary",
     "drafted_from": {
      "table": "au-nl-check-sources-2026-12-05",
-     "note": "Rob, 14 Dec 2026 (R3a): the NNN is provincial policy, not a national designation, so it moved to bio.nature-network"
+     "note": "the NNN is provincial policy, not a national designation, so it's under bio.nature-network"
     },
     "evidence": null,
     "approved": null
@@ -2187,7 +2187,7 @@
   "not_looked_yet": "Tobler hasn't looked for a source here yet",
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
   "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
-  "download_only": "published as a download only; hosting it is Rob's call",
+  "download_only": "published as a download only",
   "meaning_differs": "a source exists but measures something else; see candidates",
   "restricted": "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)"
  },
@@ -2217,7 +2217,7 @@
      "licence_class": "open"
     }
    ],
-   "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Rob's call (review F): in place of a 25 km reach",
+   "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Proposed in place of a 25 km reach; not decided",
    "runs": false
   },
   {

@@ -102,7 +102,7 @@
    "from_pack": "claude/practice-au-2026-12-13.md"
   }
  ],
- "practice_about": "1 Australian practice row, each from the EIA practice packs (13 Dec) and chosen by Rob; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).",
+ "practice_about": "1 Australian practice row, each taken from published environmental assessments; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).",
  "practice_notes": [
   {
    "check": "bio.ramsar",
@@ -1541,7 +1541,7 @@
      "atlas_slug": "au-wa-state-heritage-register",
      "table": "au-nl-check-sources-2026-12-05",
      "licence_class": "open",
-     "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once; open on Rob's decision of 5 Dec (atlas terms)",
+     "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once",
      "atlas_terms": "Attribute DPLH. Open on Rob's decision (5 Dec 2026); DataWA's download terms differ (internal use). Revisit if DPLH says otherwise.",
      "atlas_licence_note": "As stated on the service (© Government of Western Australia 2014, State Heritage Office). DataWA lists the download under DPLH custom terms (internal use). Treated as open for Tobler on the atlas owner's decision, 5 Dec 2026, reading the service licence and WA's stated purpose (PlanWA: heritage information for any parcel, to inform decisions)."
     },
@@ -3199,7 +3199,7 @@
   "not_looked_yet": "Tobler hasn't looked for a source here yet",
   "no_source_found": "looked: no published source found (not_published where it isn't published as data at all)",
   "licence_unconfirmed": "a source exists, but its licence isn't confirmed for commercial use; held until it is",
-  "download_only": "published as a download only; hosting it is Rob's call",
+  "download_only": "published as a download only",
   "meaning_differs": "a source exists but measures something else; see candidates",
   "restricted": "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)"
  },

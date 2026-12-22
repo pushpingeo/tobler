@@ -70,13 +70,13 @@
         "catalogue/config/nl.json#practice": "4f53cda18c2b",
         "catalogue/config/au.json#practice": "85e00d4f0127",
         "catalogue/config/us.json#practice": "493f3c39ec0e",
-        "catalogue/config/nl.json#gap_kinds": "9fb394520406",
-        "catalogue/config/au.json#gap_kinds": "9fb394520406",
+        "catalogue/config/nl.json#gap_kinds": "89fdbf797c70",
+        "catalogue/config/au.json#gap_kinds": "89fdbf797c70",
         "js/regionfiles.js#REGION_FILES": "8347ae0cdfda",
         "js/countryconfig.js#experimentalLine": "3111cf1eae18",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-22"
     },
     "gis.html": {
       "sources": {

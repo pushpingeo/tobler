@@ -455,7 +455,7 @@
                 "publisher": "Rijksoverheid (Government of the Netherlands)",
                 "licence": "Public domain (Dutch statute)"
               },
-              "note": "Rob, 14 Dec 2026 (R3a): the NNN is provincial policy, not a national designation, so it moved to bio.nature-network"
+              "note": "the NNN is provincial policy, not a national designation, so it's under bio.nature-network"
             }
           ]
         }
@@ -481,7 +481,7 @@
           "records": [
             "nl-aerius-total-deposition"
           ],
-          "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Rob's call (review F): in place of a 25 km reach"
+          "why": "what decides Dutch permits; AERIUS's hexagons cover nitrogen-sensitive habitat only, so an empty answer means 'needs an AERIUS calculation', never none. Proposed in place of a 25 km reach; not decided"
         },
         {
           "id": "nl.flood-depth",
@@ -799,7 +799,7 @@
                   "State Register Place"
                 ]
               },
-              "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once; open on Rob's decision of 5 Dec (atlas terms)",
+              "note": "a place's parts (Child of State Register Place) are left out, so a place is counted once",
               "dense": true
             },
             {

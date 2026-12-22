@@ -4152,7 +4152,7 @@
    {
     "id": "uk.air.permitted-sites.wales",
     "region": "Wales",
-    "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
+    "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence), so it isn't used",
     "in": [
      "Wales"
     ]
@@ -4431,7 +4431,7 @@
    {
     "id": "uk.ground.landfill.wales",
     "region": "Wales",
-    "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence): not used until Rob decides",
+    "pending": "Natural Resources Wales doesn't grant re-use of its full data (a redacted copy under its own licence), so it isn't used",
     "in": [
      "Wales"
     ]

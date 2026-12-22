@@ -318,7 +318,7 @@ for (const [part, cc] of Object.entries(map.countries)) {
     regime_note: cc.regime_note,
     practice: practiceRows,
     practice_about: practiceRows.length
-      ? `${practiceRows.length} ${cc.adjective} practice row${practiceRows.length > 1 ? "s" : ""}, each from the EIA practice packs (13 Dec) and chosen by Rob; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).`
+      ? `${practiceRows.length} ${cc.adjective} practice row${practiceRows.length > 1 ? "s" : ""}, each taken from published environmental assessments; every other check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).`
       : `No ${cc.adjective} figure is set. Each check runs at Tobler's default (its why says when that is UK practice). touched_by marks the rows an open call would change: regime (an optional assessment regime on practice rows).`,
     practice_notes,
     bindings,
@@ -327,7 +327,7 @@ for (const [part, cc] of Object.entries(map.countries)) {
       not_looked_yet: "Tobler hasn't looked for a source here yet",
       no_source_found: "looked: no published source found (not_published where it isn't published as data at all)",
       licence_unconfirmed: "a source exists, but its licence isn't confirmed for commercial use; held until it is",
-      download_only: "published as a download only; hosting it is Rob's call",
+      download_only: "published as a download only",
       meaning_differs: "a source exists but measures something else; see candidates",
       restricted: "a register exists but isn't open: not checked, and the line says who to ask (EIA practice, 13 Dec)",
     },

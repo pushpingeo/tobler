@@ -118,4 +118,21 @@ test("drafts say draft, and where their distances come from", () => {
   assert.match(coverageWords(countryView(files, "nl")), /of \d+ checks have a layer somewhere in the Netherlands/);
 });
 
+// Working notes stay out of what a person reads (C19, 22 Dec): who decided, a doc's path in the project, a list's item id.
+await test("no working notes in what the checks page and a run's distances show", () => {
+  const note = /\bRob\b|claude\/|loose-ends|\(R\d+[a-z]?\)|review [A-Z]\)/;
+  const said = [];
+  for (const part of ["uk", "us", "nl", "au"]) {
+    const v = countryView(files, part);
+    said.push(v.practice_about, ...v.not_here.map((c) => c.why), ...v.candidates.map((c) => c.why));
+    for (const c of [...v.checks, ...v.sea]) said.push(c.reach.source, c.reach.local_source, ...c.layers.flatMap((l) => [l.title, l.licence, l.note, l.policy]), ...c.gaps.flatMap((g) => [g.reason, g.kind_words, g.ask]));
+  }
+  // The asset table's reasons and sources go in the report's method line and on the card.
+  const table = JSON.parse(readFileSync(new URL("../catalogue/assets.json", import.meta.url), "utf8"));
+  const walk = (v, key) => { if (typeof v === "string") { if (["why", "source"].includes(key)) said.push(v); } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, Array.isArray(v) ? key : k); };
+  walk(table.assets); walk(table.general);
+  assert.ok(said.filter(Boolean).length > 300);
+  assert.deepEqual(said.filter((s) => s && note.test(s)), []);
+});
+
 console.log(`configview: ${passed} passed`);
