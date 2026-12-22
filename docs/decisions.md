@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~09:30): the OpenStreetMap copy can't answer for a region that lacks a group's file (F107)
+
+- **Why.** Found while diagnosing the country gates' repeat misses (H19). The AU release has no `minor-roads` file
+  for Victoria, New South Wales or the ACT: those extracts are carried from 29 Nov, before the group existed.
+  `js/osmsnapshot.js` skipped a region lacking the file and still reported the kind as served and complete, so
+  minor roads there read as a complete "none" (0 within 1 km of a 162 km² site in Victoria). Invariant 4's hole.
+- **What changed.** A kind is served by the copy only where every region its box touches holds the group's file
+  (`hasFiles`). Otherwise it goes to Overpass, as any kind the copy can't serve does, and reads "not checked" if
+  that fails too. A file that is there and holds nothing is still an answer.
+- **No answer moves.** No screen check reads minor roads today (the CAP draft would). The UK gate on the branch,
+  `h19-f107-2026-12-22`: 65 of 65, no regressions; 428 of 429 checks the same as the baseline, the other one
+  SEPA's private sewage register at R1 (4 to 3), which this code doesn't touch.
+- **Approximation.** A region is known by its box, so a neighbour whose box only overlaps the site's counts as
+  touched: a site near such a border asks Overpass for that kind when it needn't. The careful side.
+- **Asked of the atlas:** the three missing files (`docs/atlas-requests.md`).
+
 ## 22 Dec 2026 (~08:10): closing a site with a tab open says what happened, in order (H30's leftover)
 
 - **Why.** With the Report open, closing a site said "Report closed: choose an analysis of Alpha to see its report."

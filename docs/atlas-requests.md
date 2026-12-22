@@ -4,6 +4,33 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (22 Dec, ~09:40, **the best river coverage in each market, and three missing files**; Tobler's H19 chat, from the
+  country gates' first runs. Rob to pass on. Rob, 22 Dec: "we should try and find the best possible river coverage as
+  it can be very helpful with the georef".)
+  1. **National hydrography as a second source for watercourses, in all four markets.** OpenStreetMap is thin on
+     small streams outside Great Britain and the Netherlands: at two US gate sites it holds one named river each and
+     none of the unnamed tributaries the documents map. Two uses, so names matter as much as lines: the watercourses
+     check (`water.watercourses`, lines within 250 to 500 m of a site), and named rivers and confluences as control
+     points when a figure is georeferenced (V1's named points). Please find the best open line layer per market, with
+     the name field, the licence as stated and whether it can be read by box:
+     - **US:** USGS 3DHP (`3dhp.nationalmap.gov`, `usgs_3dhp_all`, flowlines), which serves the retired NHD where
+       3DHP isn't mapped yet. This replaces "NHD" in the 13 Dec ask. Names are on GNIS-named reaches only.
+     - **Australia:** the Bureau of Meteorology's Geofabric (national), and Vicmap Hydro for Victoria if it's better
+       there (au-4 is in Victoria).
+     - **Netherlands:** TOP10NL's waterdeel (PDOK), for names; OpenStreetMap already has the ditches.
+     - **UK:** OS Open Rivers, for names and a network that joins up; OpenStreetMap stays the first source.
+     Tobler needs, per layer: a record it can keep (invariant 15), the publisher's own coordinates where it has them
+     (ask 5 of 16 Dec), and a way to tell a perennial stream from an ephemeral one where the publisher says.
+     A hosted copy is fine where the service is slow or capped; say which.
+  2. **The AU OpenStreetMap release has no `minor-roads` file for Victoria, New South Wales or the ACT** (release
+     2026-12-05; their extracts are carried from 2026-11-29, before the group existed). Please rebuild those three,
+     or carry nothing older than the newest group. Tobler now treats a region without a group's file as "the copy
+     can't answer" and asks Overpass (F107), so nothing reads wrong meanwhile. A line in mcp-tools.md saying a
+     carried region may lack a group would make it part of the contract.
+  3. **Please keep `ref` and `highway` in the copy's kept tags.** Nothing to change today. Tobler is about to show a
+     road's number beside its name and read secondary roads in every market (a branch, waiting on Rob's yes), so
+     both tags become load-bearing.
+
 - (16 Dec, ~20:45, **two small things from reading the pins**; Tobler's main chat. Rob to pass on. Neither blocks
   Tobler: it already reads around both.)
   1. **Release manifests' `base`.** `osm/<market>/<release>.json` keeps the market manifest's `base: ""`, but sits one
