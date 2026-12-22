@@ -397,7 +397,7 @@ await test("get_data: an atlas failure is named as the atlas's, a publisher's as
   const t = createPlaceTools(h);
   t.datasets.set("D98", { id: "x", title: "X", publisher: "NatureScot", capabilities: ["query"] });
   let r = await t.exec("get_data", { dataset: "D98", place: "Area 1" });
-  assert.equal(r.not_checked, "The atlas didn't answer for this layer (Unexpected end of JSON input). Report it as not checked, not as nothing found.");
+  assert.equal(r.not_checked, "The atlas didn't answer for this layer (its reply couldn't be read). Report it as not checked, not as nothing found.");
   err = "the atlas didn't answer (timed out)";
   r = await t.exec("get_data", { dataset: "D98", place: "Area 1" });
   assert.match(r.not_checked, /^The atlas didn't answer for this layer \(timed out\)\./);

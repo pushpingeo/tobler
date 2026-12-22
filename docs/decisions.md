@@ -30,7 +30,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   the pinned manifests tonight). So it was either an older release without them, or a site whose search crossed the border, where the
   copy's outline ends (turbines are looked for out to 10 km). The run isn't to hand to tell which.
 - **"The string did not match the expected pattern"** is Safari saying a reply wasn't JSON, most likely an error page. Each browser has its
-  own words for it. `failureWords` (`js/query.js`) now says "sent a reply Tobler couldn't read" for all of them.
+  own words for it. `failureWords` (`js/query.js`) now says "its reply couldn't be read" for all of them.
 - **Can it change an answer?** No: the check was, and stays, "not checked".
 
 ## 22 Dec 2026 (~22:17): help pages say which version they go with, and an analysis from a newer Tobler says so (H6, Tidy)
