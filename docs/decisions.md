@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:30): a licence that isn't stated, in any words, is "not stated" (F3, Tidy; on a branch until Rob's yes)
+
+- **Why.** "Licence not stated by the publisher" and a bare web address were classed as stated licences, so the report and the data pack
+  said "stated but not a recognised open one". Five UK records say the first (The Crown Estate's leases among them).
+- **What** (`js/licence.js`). The common ways of saying "not stated" are unknown. A bare address is unknown too, and says "given only as a link".
+- **A licence's own address counts as that licence:** creativecommons.org/licenses/by/4.0 is CC BY 4.0, and the by-nc one is non-commercial, so
+  such a layer is now left out unless the person switches non-commercial data on. Before, it was used.
+- **Can it change an answer?** No check's result in the UK: only the licence words. For a layer found in a session, which is offered first can
+  change, and a non-commercial one given by its address is no longer offered.
+
 ## 22 Dec 2026 (~23:00): plain descriptions of what's planned are read ("an opencast coal mine") (F106, Tidy; on a branch until Rob's yes)
 
 - **Why.** A describing word between "a" and the name made Tobler's own reading miss it, so the plan card asked what was planned.
