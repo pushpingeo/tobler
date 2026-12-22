@@ -189,8 +189,8 @@
     "developable-area.html": {
       "generated": "the two tables are worked out in the page from skills/developable-area/SKILL.md and catalogue/assets.json",
       "sources": {
-        "skills/developable-area/SKILL.md": "6c437e30b174",
-        "js/developable.js#resolveDeductions": "06dac3480e35",
+        "skills/developable-area/SKILL.md": "7ae52c8a6b46",
+        "js/developable.js#resolveDeductions": "da686a6aef61",
         "js/developable.js#protectionFor": "ae8d3125f6fc",
         "js/developable.js#netBound": "077c20f2b853",
         "js/developable.js#netWords": "359d88646f51",
@@ -201,7 +201,7 @@
         "js/developable.js#BUFFER_MAX_M": "60a42f693831",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2026-12-22"
     },
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",

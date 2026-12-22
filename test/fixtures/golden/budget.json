@@ -6,7 +6,7 @@
   "kind": "developable-area",
   "skill": {
    "name": "developable-area",
-   "version": "0.4-draft"
+   "version": "0.5-draft"
   },
   "model": "",
   "release": "local",
@@ -355,7 +355,7 @@
      "kind": "soft",
      "topic": "land-use",
      "buffer_m": 0,
-     "reason": "Grades 1, 2 and 3a (Scotland 1 to 3.1): planning policy steers solar and other development away from it.",
+     "reason": "Grades 1, 2 and 3a: planning policy steers solar and other development away from it.",
      "state": "found",
      "count": 1,
      "ha": 42.43,
@@ -375,7 +375,7 @@
      "kind": "soft",
      "topic": "land-use",
      "buffer_m": 0,
-     "reason": "May be best and most versatile: only a field survey says whether it's 3a or 3b.",
+     "reason": "Only a field survey says whether it's 3a, counted with the best land, or 3b.",
      "state": "none",
      "count": 0,
      "ha": 0,

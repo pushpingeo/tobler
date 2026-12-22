@@ -1,6 +1,6 @@
 ---
 name: developable-area
-version: 0.4-draft
+version: 0.5-draft
 description: How much of a site could actually be built on. Starts from the gross area, takes off what can't be used and what should be kept clear, each with its reason and source, and shows what's left on the map, with soft constraints (usable at a cost) measured but not taken off. Use when someone asks for the developable area, net area, usable area, area discounting or "how many hectares can I really use", or picks the developable area.
 ---
 
