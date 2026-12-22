@@ -49,8 +49,8 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
     as before.
   - **Mind the microtask.** Code that reads the chips, the tabs or the header straight after changing something
     reads them as they were; the repaint is a microtask later. Nothing on a pointer move calls `changed`.
-  - Two functions are called `setFocus`: the one in `ws/state.js` is the site in focus, the one in `ws/map.js` is
-    which findings are picked out on the map.
+  - `setFocus` is the site in focus and nothing else. Which findings are picked out on the map is `pickOut` in
+    `ws/map.js` (it was a second `setFocus` until 22 Dec).
   - Checked by `test/workspace.test.mjs` (the assignments; one repaint per tick in the fixed order; registration in
     an init function; the init order; a paint never saves or reorders; the hand calls are the listed ones),
     `scripts/browser-focus.mjs` (F104) and `scripts/browser-repaint.mjs` (the save follows a repaint; the resume

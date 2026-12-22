@@ -273,8 +273,8 @@ await test("a paint joins the repaint in an init function, and nothing on a poin
         seen.push(line.match(/onRepaint\("(\w+)"/)?.[1]);
       }
       // A tripwire, not a proof: a move, drag or scroll listener written on one line with changed( or setShownRun(.
-      // (setFocus isn't matched: ws/map.js has its own, for findings.) The rule itself is in ws/state.js and CLAUDE.md.
-      if (/(pointermove|mousemove|touchmove|drag|wheel|scroll)["'`]/.test(line)) assert.ok(!/\b(changed|setShownRun)\(/.test(line), `${f}:${i + 1} asks for a repaint on a pointer move`);
+      // The rule itself is in ws/state.js and CLAUDE.md.
+      if (/(pointermove|mousemove|touchmove|drag|wheel|scroll)["'`]/.test(line)) assert.ok(!/\b(changed|setShownRun|setFocus)\(/.test(line), `${f}:${i + 1} asks for a repaint on a pointer move`);
     });
   }
   assert.deepEqual(seen.sort(), ["chips", "save", "set", "tabs", "tree"], "each step of the repaint is registered once");
@@ -299,7 +299,6 @@ await test("a paint never saves, reorders the working set or changes state", () 
     const { f, fn } = registered.get(part);
     const body = fnBody(wsSrc(f), fn);
     assert.ok(body, `${fn} isn't a plain function in ${f}; this test reads its body`);
-    // ws/map.js has its own setFocus (picked-out findings), which a paint may not need either; none calls it today.
     assert.equal(paintFault(body), null, `${fn} (${f}) calls ${paintFault(body)}(): a paint reads and draws. The working set's order and the save are the repaint's own first and last steps (ws/state.js)`);
   }
   // The two steps that aren't paints are where they should be: the order in the working set's file, the save in the

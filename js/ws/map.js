@@ -367,7 +367,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), setFocus, showHighlight, changed,
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), pickOut, showHighlight, changed,
     fns: { readView, fitAroundSite, siteFloorZoom, fitPadding, showRun, chooseRun },
     summary: () => summaryNow(), // what the analyst reads about the project this turn (js/ws/chat.js), for the checks
     // A screen by its number, for checks and the console (the first held with that number; js/runkey.js keys by site too).
@@ -684,7 +684,7 @@ export function clearCandidateFindings() {
 }
 export function clearFindings() {
   stopBuild();
-  setFocus(null);
+  pickOut(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
   // The tabs are painted here by hand as well as by the repaint setShownRun asks for: a view left open with nothing
   // to show closes with a note (ws/tabs.js), and its words are about this moment. Put away takes the site off the
@@ -731,7 +731,7 @@ function drawKey() {
     name.append(document.createTextNode(`${t.label} `), Object.assign(document.createElement("span"), { className: "count", textContent: counts.get(k) }));
     name.setAttribute("aria-expanded", String(keyOpen === k));
     name.addEventListener("click", () => {
-      keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) setFocus(null); drawKey();
+      keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) pickOut(null); drawKey();
       // Opening a topic whose findings are drawn behind the panel (or the sheet, or the tab strip) pans them into view;
       // ones already in view leave the map still (Rob, 19 Dec ~09:39). Wide areas the site lies within are left out.
       if (keyOpen === k) bringIntoView(shownNow().filter((f) => f.properties.theme === k && !f.properties.site_only && !f.properties.surrounds && !(+f.properties.area_km2 > BIG_AREA_KM2)));
@@ -884,11 +884,11 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
   onMap.type = "button";
   onMap.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (focus && W.focusOwner === box) { setFocus(null); return; }
+    if (focus && W.focusOwner === box) { pickOut(null); return; }
     const ids = [...new Set(items.flatMap((f) => f.ids || [f.id]).filter(Boolean))];
     if (innerWidth <= 720) setSheet(false);
     showFeatureSet(record, ids, { fit: true, ids: true });
-    setFocus(ids, box);
+    pickOut(ids, box);
   });
   box.setAttribute("aria-label", label ? `${label}: features by distance from the site` : "Features by distance from the site");
   box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, onMap);
@@ -914,7 +914,7 @@ function paintFocus() {
 }
 // Which findings are picked out on the map ("Show these on the map"). Not the site in focus: that is setFocus in
 // ws/state.js, which this file doesn't import (it moves focus through focusPlace in ws/places.js).
-export function setFocus(ids, owner = null) {
+export function pickOut(ids, owner = null) {
   const was = focus;
   focus = ids?.length ? new Set(ids) : null;
   W.focusOwner = focus ? owner : null;
@@ -979,7 +979,7 @@ export function chooseRun(record, opts = {}) {
 export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false } = {}) {
   const r = record.tobler_run;
   const key = runKey(record);
-  if (W.shownRun !== key) setFocus(null);
+  if (W.shownRun !== key) pickOut(null);
   findings.clear(); hiddenThemes.clear();
   // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
   const facts = labelFacts(record);

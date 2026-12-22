@@ -75,11 +75,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(800);
   const hl = await seen();
   check(hl.held.includes("T-0"), `${label}: a point picked out on the map leaves its group`);
-  await page.evaluate(() => { window.__ws.showHighlight([]); window.__ws.setFocus(["T-5", "T-6"]); });
+  await page.evaluate(() => { window.__ws.showHighlight([]); window.__ws.pickOut(["T-5", "T-6"]); });
   await page.waitForTimeout(800);
   const foc = await seen();
   check(foc.held.includes("T-5") && foc.held.includes("T-6") && !foc.held.includes("T-0"), `${label}: points in focus leave their groups, and a point no longer picked out goes back (${foc.held.join(", ")})`);
-  await page.evaluate(() => window.__ws.setFocus(null));
+  await page.evaluate(() => window.__ws.pickOut(null));
   await page.waitForTimeout(800);
   const back = await seen();
   check(!back.held.includes("T-5") && back.inGroups >= wide.inGroups - 2, `${label}: with focus ended they gather again (${back.inGroups} in groups)`);

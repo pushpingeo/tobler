@@ -30,7 +30,7 @@ import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs, onRepaint, changed } from "./state.js";
-import { phone, drawFindings, featureList, setFocus, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
+import { phone, drawFindings, featureList, pickOut, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
@@ -627,7 +627,7 @@ export function paintRun(entry) {
           line.setAttribute("aria-expanded", String(open()));
           const toggle = () => {
             entry.openCheck = open() ? null : c.id;
-            if (W.focusOwner?.closest(".run")) setFocus(null);
+            if (W.focusOwner?.closest(".run")) pickOut(null);
             paintChecksOpen(card, entry);
             // Every part of each entity (the entity, step 6: a stream's every way, a site's every parcel).
             if (open()) showFeatureSet(record, feats.flatMap((f) => [f.fid, ...(f.part_fids || [])]).filter(Boolean), { fit: !phone });

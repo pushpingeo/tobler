@@ -75,6 +75,11 @@ Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   phone, signed in on the preview. Signed in, the save's step is covered only by `browser-signin` and
   `browser-switcher`'s signed-in halves, which fake the account.
 - **Approximations.** None that can change an answer.
+- **22 Dec ~07:15, one `setFocus` on the page.** `ws/map.js`'s own (which findings are picked out on the map) is now
+  `pickOut`, on Rob's yes by card: it touched a fourth file, `scripts/browser-cluster.mjs`, which calls it through
+  `window.__ws`. The pointer-move tripwire in `test/workspace.test.mjs` now matches `setFocus` too. `npm test` 144 of
+  144; `browser-cluster`, `run-card`, `keypan`, `popups`, `checks-view`, `focus`, `repaint` and `outofdate` pass with
+  the baseline's counts.
 
 ## 21 Dec 2026 (~22:30): the page's state, first step: one setter each and one queued repaint (H30; F104 closed)
 
