@@ -686,10 +686,10 @@ export function clearFindings() {
   stopBuild();
   pickOut(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
-  // The tabs are painted here by hand as well as by the repaint setShownRun asks for: a view left open with nothing
-  // to show closes with a note (ws/tabs.js), and its words are about this moment. Put away takes the site off the
-  // page straight after this, and a note written at the end of the task would name a different state.
-  setShownRun(null); paintMask(); paintTabs();
+  // The tabs aren't painted here: the repaint setShownRun asks for does it, at the end of the task. A view left open
+  // with nothing to show closes with a note (ws/tabs.js), and that note is about the page as the task left it: when
+  // a site is closed it comes after "Closed <site>…" and doesn't name the site that has just gone (Rob, 22 Dec).
+  setShownRun(null); paintMask();
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
   drawFindings();

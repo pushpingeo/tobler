@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~08:10): closing a site with a tab open says what happened, in order (H30's leftover)
+
+- **Why.** With the Report open, closing a site said "Report closed: choose an analysis of Alpha to see its report."
+  and then "Closed Alpha. It's saved in this browser.": the first note told someone to choose an analysis of the
+  site they had just closed. Found in H30's second step (the entry below), left as it was then because the brief
+  said the note must not change. Rob's choice by card, 22 Dec: the corrected pair.
+- **What changed.** `clearFindings` (`ws/map.js`) no longer paints the tabs by hand. `setShownRun(null)` there asks
+  for the repaint, which paints them at the end of the task, after the site has left the page. The notes are now
+  "Closed <site>. It's saved in this browser." then "Report closed: there's no analysis to show any more." Three
+  hand `paintTabs` calls are left (`choose`, `initTabs`, `chooseRun`); `BY_HAND` in `test/workspace.test.mjs` and
+  `docs/page-map.md` say so.
+- **Clear on the map key says the same as before:** "Report closed: choose an analysis of <site> to see its
+  report." The site is still in focus there, so the repaint reads the same state the hand call did.
+- **Judgement call.** When nothing is on the map (`W.shownRun` already empty), `setShownRun(null)` asks for no
+  repaint, where the hand call painted the tabs anyway. Read, not only run: the tabs take their run from
+  `W.shownRun` alone (`js/tabrules.js` `runForTabs`), so with it empty there are no tabs and no view to close, and
+  that paint did nothing.
+- **What moves for a person.** The order and words of two notes when a site is closed with a view open. The view
+  closes a microtask later than before, in the same task. No answer, record or run is touched: no gate.
+- **Tested.** `scripts/browser-tabs.mjs` has the two cases, desktop and phone (the Report open, then Clear on the
+  key; the Report open, then the site closed from All sites and projects, both notes read in order). Run first on
+  the code as it was: Clear passed and the close case failed with the old pair, both sizes, so the check sees the
+  change. What was run at the push is in the commit message.
+
 ## 21 Dec 2026 (~23:55): the page's state, second step: every change says so, and the save is the repaint's last step (H30)
 
 - **Why.** After the first step, 40 hand calls still decided what got repainted, and the site header's paint still put

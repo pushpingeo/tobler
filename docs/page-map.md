@@ -40,9 +40,10 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
     the page (a save on an empty page would be taken as new work and dismiss "Pick up where you left off?"); signed
     in, always (an emptied page is a change for the account).
   - **By hand, on purpose** (each says why beside the call, and `test/workspace.test.mjs` lists them): `paintTabs`
-    in `choose` and `initTabs` (`ws/tabs.js`: which tab is open is `T`'s, not `W`'s; the first paint), in `chooseRun`
-    (`ws/map.js`: nothing changed, and the reach slider calls it on every step) and in `clearFindings` (a view left
-    with nothing to show closes with a note about that moment). `saveSoon` in `onDeleted` (`ws/places.js`: deleting
+    in `choose` and `initTabs` (`ws/tabs.js`: which tab is open is `T`'s, not `W`'s; the first paint) and in
+    `chooseRun` (`ws/map.js`: nothing changed, and the reach slider calls it on every step). `clearFindings` no
+    longer paints the tabs (22 Dec): a view left with nothing to show is closed by the repaint, so its note comes
+    after the task's own ("Closed <site>…", then "Report closed: …"). `saveSoon` in `onDeleted` (`ws/places.js`: deleting
     the last site, signed out, leaves a page the repaint doesn't save). The Data tab's list of a site's layers
     (`ws/datatab.js`) is drawn at once on Remove and Put back, as well as asking for the repaint: the repaint's own
     redraw of that tab sits behind a dynamic import. The flushes (`flushSave`, `flushAccount`) save at once and wait,

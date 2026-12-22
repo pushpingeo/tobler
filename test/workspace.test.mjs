@@ -324,7 +324,7 @@ await test("a paint is called by hand only where nothing the repaint follows has
   const BY_HAND = {
     paintChips: [],
     paintTree: [],
-    paintTabs: ["ws/tabs.js choose", "ws/tabs.js initTabs", "ws/map.js clearFindings", "ws/map.js chooseRun"],
+    paintTabs: ["ws/tabs.js choose", "ws/tabs.js initTabs", "ws/map.js chooseRun"],
   };
   const found = { paintChips: [], paintTree: [], paintTabs: [] };
   for (const f of wsFiles()) {

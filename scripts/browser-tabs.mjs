@@ -100,6 +100,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.goto("http://localhost:8000/");
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   const tabs = () => page.evaluate(() => window.__toblerTabs.state());
+  const notes = () => page.evaluate(() => [...document.querySelectorAll("#conversation .note")].map((n) => n.textContent));
   const raise = () => (label === "phone" ? page.evaluate(() => document.getElementById("panel").classList.remove("collapsed")) : null);
 
   // 1. Nothing to show yet.
@@ -439,10 +440,16 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tabs();
   const focus = await page.evaluate(() => [...window.__ws.places?.values?.() || []].length ? document.querySelector(".active h2 .name")?.textContent || "" : document.querySelector(".active h2 .name")?.textContent || "");
   check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && /^R\d$/.test(t.shownId || "") && focus === "Area 1", `${label}: choosing Area 1's screen card brings its tabs back, and Area 1 into focus (${t.visible.join()}; ${t.shownId}; ${focus})`);
+  // Clear with the Report open: the view closes with a note about the site still in focus (22 Dec: the tabs' paint
+  // here is the repaint's, no longer a hand call in clearFindings; the words are the same as before).
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 5000 });
   await page.evaluate(() => document.getElementById("key-clear")?.click());
   await page.waitForTimeout(300);
   t = await tabs();
-  check(t.stripHidden && t.visible.join() === "map", `${label}: Clear on the key leaves only Map (${t.visible.join()})`);
+  const saidClear = (await notes()).filter((x) => /closed:/.test(x)).at(-1) || "";
+  check(t.stripHidden && t.visible.join() === "map" && t.current === "map" && /Report closed: choose an analysis of Area 1 to see its report\./.test(saidClear),
+    `${label}: Clear on the key, with the Report open, leaves only Map and says to choose an analysis of the site (${t.visible.join()}; ${saidClear.slice(0, 70)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-7-back.png` });
 
   // 12. Two sites each with an R1 (the working set, 19 Dec: every browser project starts at R1). A copy of Area 1's R1,
@@ -482,6 +489,36 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   t = await tabs();
   check(focus1.name === "Area 1" && focus1.shownId === "R1" && !t.stripHidden, `${label}: Area 1's R1 card still brings Area 1's own R1 back (${JSON.stringify(focus1)})`);
   check(early === 0, `${label}: every early card was replaced by its finished screen, none left behind (${early})`);
+
+  // 13. Closing a site with a view open (H30's leftover, 22 Dec). The two notes come in the order things happened,
+  // and the second is about the page as it is now: "Closed Area 1…", then "Report closed: there's no analysis to show
+  // any more." Before, the tabs were painted by hand inside clearFindings, while the site was still on the page, so
+  // the first note said to choose an analysis of the site being closed. Area 2 is closed first, so nothing is left.
+  const closeSite = async (name) => {
+    const n = await page.evaluate(() => window.__ws.places.size);
+    await page.evaluate(() => window.__toblerLibrary.open());
+    await page.waitForSelector("#library:not([hidden]) .lib-pick", { timeout: 20000 });
+    await page.evaluate(() => document.querySelector("#library .lib-pick[data-view='on-map']").click());
+    await page.waitForFunction((nm) => { const id = String([...window.__ws.places.values()].find((p) => p.name === nm)?.id); return [...document.querySelectorAll("#library .lib-site")].some((x) => x.dataset.site === id && x.querySelector("[data-op='lib-put-away']")); }, name, { timeout: 10000 });
+    await page.evaluate((nm) => { const id = String([...window.__ws.places.values()].find((p) => p.name === nm)?.id); [...document.querySelectorAll("#library .lib-site")].find((x) => x.dataset.site === id).querySelector("[data-op='lib-put-away']").click(); }, name);
+    await page.waitForFunction((k) => window.__ws.places.size === k - 1, n, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => window.__toblerLibrary.close());
+    await page.waitForTimeout(400);
+  };
+  await closeSite("Area 2");
+  t = await tabs();
+  check(!t.stripHidden && t.shownId === "R1" && (await page.evaluate(() => window.__ws.places.size)) === 1, `${label}: closing the other site leaves Area 1's analysis and its tabs (${t.visible.join()}; ${t.shownId})`);
+  await page.click('#tabs [data-tab="report"]');
+  await page.waitForSelector("#tabview .tv-report:not([hidden])", { timeout: 5000 });
+  const before = (await notes()).length;
+  await closeSite("Area 1");
+  t = await tabs();
+  const after = (await notes()).slice(before);
+  const iClosed = after.findIndex((x) => /Closed Area 1\. It's saved in this browser\./.test(x));
+  const iReport = after.findIndex((x) => /closed:/.test(x));
+  check(t.stripHidden && t.current === "map" && iClosed >= 0 && iReport > iClosed && /Report closed: there's no analysis to show any more\./.test(after[iReport]) && after.filter((x) => /closed:/.test(x)).length === 1,
+    `${label}: closing a site with its Report open says "Closed Area 1…" and then "Report closed: there's no analysis to show any more." (${after.map((x) => x.slice(0, 62)).join(" | ") || "no notes"})`);
+  await page.screenshot({ path: `${SHOTS}/tabs-${label}-8-closed-site.png` });
 
   // 10. Signed out, nothing went to the account.
   const acct = sent.filter((r) => /\/places|\/auth\//.test(r.url)).length - placesBefore;
