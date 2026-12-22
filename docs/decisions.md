@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:20): with no reader list, a layer is "not checked" instead of asked of a route that's gone (F112, Tidy)
+
+- **Why.** If `catalogue/readers.json` hadn't loaded, `routeFor` (`js/nativefeatures.js`) sent the read to the atlas's
+  `fetch_features`, which `tobler-api` has refused since 21 Dec. The person got the refusal, not a reason.
+- **What.** No rule now means "not checked", saying Tobler's list of who reads each layer didn't load. The atlas route stays
+  only for a caller that asks for it by name (`default: "atlas"`): the browser checks' faked atlas, the shadows, the place eval.
+- **Judgement call.** The item asked for the atlas branch to go altogether. About 50 browser checks fake their data through it
+  (`scripts/route-local.mjs`), so removing it means rebuilding their fixtures; left.
+- **Read, not seen live:** every product caller passes the whole host, and `loadCore` fails outright if the file is missing,
+  so this shouldn't be reachable on the page today.
+- **Can it change an answer?** No. Tested: `npm test`, with a new case for a missing, null and empty list.
+
 ## 22 Dec 2026 (~21:30): Scotland's farmland grade is read in the browser again (F114; Rob's yes, 21:12)
 
 - **Why.** Three kept records had `http://` addresses, which a browser won't read from an https page. Every logged read of

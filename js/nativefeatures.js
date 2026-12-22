@@ -151,7 +151,8 @@ async function storedDefinition(host, reader, call, id) {
 // place search, the conversation's get_data) is looked up once with get_dataset ("Tobler can still use the atlas for
 // lookup") and taken here, then read like a kept one. What can't be read that way (no feature service, a protocol the
 // reader doesn't open, the atlas's own copy with no pin) is "not checked", said why: never the atlas's fetch_features.
-// The atlas mode (host.readerMode "atlas") is kept only for the shadows and tests that compare the two routes.
+// The atlas mode (host.readerMode, or readers.json's default, "atlas") is kept only for the shadows and tests, which ask
+// for it by name. With no rule at all (readers.json did not load) a layer is "not checked": tobler-api refuses that route.
 const pubReaders = new WeakMap();
 function publisherReaderFor(host) {
   if (!pubReaders.has(host)) pubReaders.set(host, createPublisherReader({ fetchFn: host.publisherFetch || host.fetchFn || globalThis.fetch, headers: host.publisherHeaders || {} }));
@@ -174,7 +175,7 @@ async function lookUpKept(host, call, id) {
 }
 export async function routeFor(host, id, call = null) {
   const rules = host && typeof host === "object" ? host.readers || null : null;
-  const mode = host?.readerMode || rules?.default || "atlas";
+  const mode = host?.readerMode || rules?.default || null;
   let kept = await keptRecordFor(host, id);
   if (!kept && mode === "publisher") {
     try { kept = await lookUpKept(host, call, id); }
@@ -187,8 +188,9 @@ export async function routeFor(host, id, call = null) {
     const tiles = pinnedCopy(host, id);
     if (tiles) return { by: "publisher", kept: { ...kept, service: tiles }, rule: null, fallback: false, pinned: true };
   }
-  if (mode !== "publisher") return { by: "atlas", kept };
   const none = (why) => ({ by: "none", kept, why });
+  if (mode === "atlas") return { by: "atlas", kept };
+  if (mode !== "publisher") return none("Tobler's list of who reads each layer didn't load, so try again");
   const svc = kept?.service;
   if (!svc?.url) return none("it has no feature service Tobler can read");
   if (svc.atlas_copy) return none("it's the atlas's own copy, which Tobler hasn't pinned");

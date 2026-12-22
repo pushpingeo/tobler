@@ -70,7 +70,7 @@ async function atlas(tool, args) {
   if (tool === "fetch_features" && BASELINE_IDS.has(args.id)) return { returned: 0, features: [] };
   throw new Error(`unexpected ${tool} ${JSON.stringify(args)}`);
 }
-const host = (nonCommercial = true) => ({ ref, anchors: [], headers: {}, atlas, firms: null, trusted, checks: checksCat, esriLicence: () => false, nonCommercial: () => nonCommercial, fetchFn: async () => ({ ok: true, json: async () => [] }), places: () => [], findPlace: () => null, skillText: () => "" });
+const host = (nonCommercial = true) => ({ ref, readers: { default: "atlas" }, anchors: [], headers: {}, atlas, firms: null, trusted, checks: checksCat, esriLicence: () => false, nonCommercial: () => nonCommercial, fetchFn: async () => ({ ok: true, json: async () => [] }), places: () => [], findPlace: () => null, skillText: () => "" });
 
 // Flags cite evidence by id (25 Nov). In a scripted run the ids come from what the run showed the model: refIn finds
 // a feature's id by name in the messages so far (a tool result's "ref", or "E7 Name" in the checks' lines).

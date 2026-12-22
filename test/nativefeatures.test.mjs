@@ -21,7 +21,7 @@ const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}
 const ROOT = new URL("..", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(ROOT + p, "utf8"));
 const grids = json("catalogue/grids.json"), readableCrs = json("catalogue/readable-crs.json");
-const hostOf = () => ({ epsg: offline(), grids, readableCrs });
+const hostOf = () => ({ epsg: offline(), grids, readableCrs, readers: { default: "atlas" } });
 const m = (a, b) => M.distanceKm(a, b) * 1000;
 const pt = (c, props = {}) => ({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: c } });
 const SOLENT = [[-1.3, 50.7]];
@@ -134,7 +134,7 @@ await test("not read natively, said every way: native false, an accept_crs refus
   assert.match(ul.geodesy.why, /stored coordinate system isn't listed/);
   assert.deepEqual(unlisted.calls.filter((c) => c.tool === "fetch_features").map((c) => !!c.native), [false]);
   // Without the registry or the tables: the server's, said.
-  const bare = await fetchLayer({}, atlasOf({ native: () => [], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] });
+  const bare = await fetchLayer({ readers: { default: "atlas" } }, atlasOf({ native: () => [], wgs }).call, { id: "x", bbox: [-1.4, 50.6, -1.2, 50.8] });
   assert.equal(bare.geodesy.status, STATUS.server);
 });
 
@@ -245,7 +245,7 @@ await test("invariant 15, phase 2: Tobler's own reader gives the same features a
     return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body }; };
   const atlas = atlasOf({ native: () => he.map((p) => pt(p.geometry_27700)), wgs: () => [] });
   const viaAtlas = await fetchLayer({ ...hostOf(), keptLayers: async () => kept }, atlas.call, args, { site: [at] });
-  assert.equal(viaAtlas.read_by, "atlas", "the default (catalogue/readers.json default atlas, or none): the atlas, as before");
+  assert.equal(viaAtlas.read_by, "atlas", "the atlas route, asked for by name (the checks and shadows)");
   const n0 = atlas.calls.length;
   const own = await fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch }, atlas.call, args, { site: [at] });
   assert.equal(atlas.calls.length, n0, "the publisher's own service, the atlas not asked");
@@ -261,6 +261,10 @@ await test("invariant 15, phase 2: Tobler's own reader gives the same features a
   }
   // The atlas's own hosted copy with no pin isn't read through the atlas either.
   await assert.rejects(fetchLayer({ ...hostOf(), keptLayers: async () => kept, readerMode: "publisher", publisherFetch: down }, atlas.call, { ...args, id: "copy" }, { site: [at] }), /hasn't pinned/);
+  // No rule at all (readers.json didn't load, F112): not checked, said why, and the atlas isn't asked.
+  for (const readers of [undefined, null, {}]) {
+    await assert.rejects(fetchLayer({ ...hostOf(), readers, keptLayers: async () => kept }, atlas.call, args, { site: [at] }), /Not read: Tobler's list of who reads each layer didn't load/);
+  }
   assert.equal(atlas.calls.length, n1, "the atlas was never asked");
 });
 

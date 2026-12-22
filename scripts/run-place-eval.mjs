@@ -82,6 +82,7 @@ function memoryHost() {
     atlas: process.env.ATLAS_MCP_KEY ? (tool, args) => atlasCall(tool, args) : null,
     places: () => list,
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
+    readers: { default: "atlas" }, // the eval reads through the atlas with its own key
     skillText: () => skillMethod(skill),
     addPlace({ feature, origin }) { const p = { name: `Area ${list.length + 1}`, feature, origin, status: "proposed", edits: [] }; list.push(p); return p; },
     updatePlace(name, feature, words) { const p = this.findPlace(name); p.feature = feature; p.edits.push({ change: words }); },

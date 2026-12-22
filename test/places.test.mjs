@@ -36,7 +36,7 @@ const fetchFn = async (url) => {
 function memoryHost() {
   const list = [];
   return {
-    ref, anchors, fetchFn, headers: {}, list,
+    ref, anchors, readers: { default: "atlas" }, fetchFn, headers: {}, list,
     places: () => list,
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
     skillText: () => skillMethod(skill),
@@ -365,7 +365,7 @@ await test("feature search uses the atlas, and reports OpenStreetMap as not chec
     ] };
     throw new Error("unexpected " + args.id);
   };
-  const r = await atlasFeaturesNear([27.06, -11.21], "mine or quarry", 25, { call });
+  const r = await atlasFeaturesNear([27.06, -11.21], "mine or quarry", 25, { call, host: { readers: { default: "atlas" } } });
   assert.deepEqual(r.candidates.map((c) => c.name), ["Judeira", "Kipoi Central"], "nearest first, far one dropped");
   assert.equal(r.candidates[0].source.authoritative, true);
   assert.ok(!calls.includes("fake"), "overstated extents skipped");

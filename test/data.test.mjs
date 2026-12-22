@@ -85,7 +85,7 @@ function host() {
   const list = [];
   let shown = [];
   return {
-    ref, anchors: [], headers: {}, list, atlas, firms, trusted, esri: false, esriLicence() { return this.esri; }, fetchFn: async () => ({ ok: true, json: async () => [] }),
+    ref, readers: { default: "atlas" }, anchors: [], headers: {}, list, atlas, firms, trusted, esri: false, esriLicence() { return this.esri; }, fetchFn: async () => ({ ok: true, json: async () => [] }),
     places: () => list,
     findPlace: (n) => list.find((p) => p.name.toLowerCase() === String(n).toLowerCase()),
     skillText: () => "",

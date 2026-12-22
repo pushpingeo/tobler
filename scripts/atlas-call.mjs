@@ -15,7 +15,7 @@ const { atlasFindNamed, atlasFeaturesNear, describeChecked } = await import("../
 for (const s of JSON.parse(process.env.SEARCHES || "[]")) {
   const t0 = Date.now();
   try {
-    const r = s[0] === "named" ? await atlasFindNamed(s[1], s[2], s[3], { call: atlasCall }) : await atlasFeaturesNear(s[1], s[2], s[3], { call: atlasCall, name: s[4] });
+    const r = s[0] === "named" ? await atlasFindNamed(s[1], s[2], s[3], { call: atlasCall, host: { readers: { default: "atlas" } } }) : await atlasFeaturesNear(s[1], s[2], s[3], { call: atlasCall, host: { readers: { default: "atlas" } }, name: s[4] });
     console.log(`\n>>> ${JSON.stringify(s)} in ${((Date.now() - t0) / 1000).toFixed(1)} s\nfound ${r.candidates.length}; layers found ${r.layers_found ?? r.datasets_found}; not checked ${r.layers_not_checked}`);
     for (const c of r.candidates.slice(0, 8)) console.log(`  * ${c.name} | ${c.type} | ${c.source.title} (${c.source.publisher}) | ${c.geometry.type} ${c.area_km2 ?? c.length_km ?? ""}`);
     console.log(`  summary: ${JSON.stringify(describeChecked(r.checked))}`);

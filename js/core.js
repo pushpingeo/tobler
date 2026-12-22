@@ -101,7 +101,7 @@ export function createCore({ data, host, callClaude, model = "", onRun, onEvent,
     grids: { get: () => data.grids || null, configurable: true, enumerable: true },
     readableCrs: { get: () => data.readableCrs || null, configurable: true, enumerable: true },
     irz: { get: () => data.irz || null, configurable: true, enumerable: true },
-    // Who reads a kept layer's features (invariant 15, phase 2): catalogue/readers.json; missing, the atlas as before.
+    // Who reads a kept layer's features (invariant 15, phase 2): catalogue/readers.json; missing, layers read "not checked".
     readers: { get: () => data.readers || null, configurable: true, enumerable: true },
     // What runs read where only the atlas serves the data (invariant 15, phase 3): catalogue/pins.json, read by js/pins.js.
     pins: { get: () => data.pins || null, configurable: true, enumerable: true },

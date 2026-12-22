@@ -87,7 +87,7 @@ await test("the offer: searched over the site, one layer per gap, nothing found 
     return { results: [] };
   };
   const rec = run();
-  const o = await offerFor(rec, { atlas, catalogue: checksCat, trusted: /Runnymede/, now: () => "2026-11-26T03:00:00Z" }); // the council ranked first, to test the probe
+  const o = await offerFor(rec, { atlas, host: { readers: { default: "atlas" } }, catalogue: checksCat, trusted: /Runnymede/, now: () => "2026-11-26T03:00:00Z" }); // the council ranked first, to test the probe
   assert.deepEqual(o.items.map((x) => [x.id, x.dataset.title, x.label]), [["L1", "Historic Landfill Sites", "Landfill (historic and authorised)"]]);
   assert.equal(o.items[0].dataset.licence_class, "open");
   assert.deepEqual(o.nothing, ["Important Bird Areas"], "a layer of centroids stands in for the sites, so it isn't offered");
@@ -171,7 +171,7 @@ await test("Heswall (26 Nov): the same data under another title isn't offered ag
     const pt = (c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: c } });
     return wide ? { returned: 500, features: Array.from({ length: 500 }, () => pt(far)) } : { returned: 3, features: [pt(near), pt(far), pt(near)] };
   };
-  const o = await offerFor({ tobler_run: r, features: [site] }, { atlas, catalogue: checksCat });
+  const o = await offerFor({ tobler_run: r, features: [site] }, { atlas, host: { readers: { default: "atlas" } }, catalogue: checksCat });
   assert.deepEqual(o.items.map((x) => x.dataset.title), ["Risk of Flooding from Surface Water Extent: 1 percent annual chance"], "the landfill layer the run read isn't offered again");
   const p = o.items[0].preview;
   assert.equal(p.capped, true);

@@ -93,7 +93,7 @@ async function atlas(tool, args) {
   if (tool === "fetch_features" && BASELINE_IDS.has(args.id)) return { returned: 0, features: [] };
   throw new Error(`unexpected ${tool} ${JSON.stringify(args)}`);
 }
-const host = (nonCommercial = true) => ({ ref, anchors: [], headers: {}, atlas, firms: null, trusted, checks: checksCat, esriLicence: () => false, nonCommercial: () => nonCommercial, fetchFn: async () => ({ ok: true, json: async () => [] }), places: () => [], findPlace: () => null, skillText: () => "" });
+const host = (nonCommercial = true) => ({ ref, readers: { default: "atlas" }, anchors: [], headers: {}, atlas, firms: null, trusted, checks: checksCat, esriLicence: () => false, nonCommercial: () => nonCommercial, fetchFn: async () => ({ ok: true, json: async () => [] }), places: () => [], findPlace: () => null, skillText: () => "" });
 
 // Flags cite evidence by id (25 Nov). In a scripted run the ids come from what the run showed the model: refIn finds
 // a feature's id by name in the messages so far (a tool result's "ref", or "E7 Name" in the checks' lines).
@@ -880,10 +880,10 @@ await test("named field search: a national outline and a tracker's points both c
     if (a.id === "L12") return { returned: 1, features: [{ type: "Feature", geometry: { type: "Point", coordinates: [4.61, 4.59] }, properties: { name: "Bonga North Oil and Gas Field (Nigeria)" } }] };
     return { returned: 0, features: [] };
   };
-  const r = await atlasFindNamed(["Bonga"], "oil or gas field", [0, 2, 17, 16], { call });
+  const r = await atlasFindNamed(["Bonga"], "oil or gas field", [0, 2, 17, 16], { call, host: { readers: { default: "atlas" } } });
   assert.deepEqual(r.candidates.map((c) => c.name), ["Bonga Main", "Bonga North Oil and Gas Field (Nigeria)"]);
   asked.length = 0;
-  const p = await atlasFindNamed(["Bonga"], "protected area", [0, 2, 17, 16], { call });
+  const p = await atlasFindNamed(["Bonga"], "protected area", [0, 2, 17, 16], { call, host: { readers: { default: "atlas" } } });
   assert.equal(asked.length, 10, "one batch only for kinds without trackers");
   assert.equal(p.candidates.length, 1);
 });
