@@ -4,7 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 22 Dec 2026 (~22:30): a licence that isn't stated, in any words, is "not stated" (F3, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~23:25): six answer-changing fixes merged together (Tidy; Rob's yes by card)
+
+- F3, F58, F60, F85, F99 and F106, each with its own entry below. One gate run for all of them, `tidy-batch-uk-2026-12-22`: 65 of 65 must
+  facts, no regressions. Check by check against the run before, no state, count or nearest distance moved; only F85's green belt words and
+  F3's licence words did.
+- **One thing looked wrong and wasn't:** R6 gave 6 flags where it had given 12. Run again on the same code it gave 15. R5 and R21 each gave 6
+  once earlier the same day, so it's how much the AI review varies.
+- **Australia isn't in that gate.** F99 was read from the live services before and after, not in a whole screen.
+
+## 22 Dec 2026 (~22:30): a licence that isn't stated, in any words, is "not stated" (F3, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** "Licence not stated by the publisher" and a bare web address were classed as stated licences, so the report and the data pack
   said "stated but not a recognised open one". Five UK records say the first (The Crown Estate's leases among them).
@@ -14,20 +23,21 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Can it change an answer?** No check's result in the UK: only the licence words. For a layer found in a session, which is offered first can
   change, and a non-commercial one given by its address is no longer offered.
 
-## 22 Dec 2026 (~23:00): plain descriptions of what's planned are read ("an opencast coal mine") (F106, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~23:00): plain descriptions of what's planned are read ("an opencast coal mine") (F106, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** A describing word between "a" and the name made Tobler's own reading miss it, so the plan card asked what was planned.
 - **What.** `js/assetwords.js` now knows the kinds of words people use there: how big, what voltage, what's carried, dug or burnt, whose it
   is. "Repowering", "extending" and "expanding" set up a name as "building" does. Up to seven such words in a row.
 - **The risk is the other way:** "a 132 kV overhead line crosses the site" describes what's there. So with only "a" or "an" before it, a
   described name counts only when a place or a break follows it, and the sentence doesn't say it exists.
-- **Tried on 80 sentences written for it,** 40 planned and 40 already there. Before: 23 of the first 26 planned ones missed. After: one of the
-  40 missed ("a screen of a gold mine"), none of the 40 already there misread. The first try misread two, which led to the "place or
-  break" rule. The five sentences the fault was seen on weren't used, as they came from held-back sites; four of them are read now.
+- **Tried on 76 sentences written for it,** 36 planned and 40 already there. Before: 23 of the first 26 planned ones missed. After: one of the
+  36 missed ("a screen of a gold mine"), none of the 40 already there misread. The first tries misread two, which led to the "place or
+  break" rule. Of the five sentences the fault was seen on (from held-back sites), four were tried once at the end and are read; they
+  weren't used to write the rule and aren't in the tests.
 - **Left:** "transmission line" isn't one of the table's names, so it's still asked. Which row it should have is F105, Rob's.
 - **Can it change an answer?** Yes: what's planned sets how far checks look. The plan card still shows it before anything runs.
 
-## 22 Dec 2026 (~22:50): Australia's national heritage lists count listed places only (F99, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~22:50): Australia's national heritage lists count listed places only (F99, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** The Greater Blue Mountains, a *nominated* natural area, was counted under listed buildings. Read from the services tonight: 13 of
   the National Heritage List layer's 151 rows are nominated and one is waiting on the Minister; the Commonwealth list has three
@@ -38,7 +48,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Lost by it:** a nominated place no longer shows at all. It can matter to a project; it would need its own line, not this one's count.
 - **Can it change an answer?** Yes, on purpose, in Australia only. The UK gate can't see it.
 
-## 22 Dec 2026 (~22:55): "no green belt" says when it rests on a plan nobody has read through (F85, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~22:55): "no green belt" says when it rests on a plan nobody has read through (F85, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** The Scottish layer has 20 councils' green belt. For Highland, Dumfries and Galloway and the Borders the atlas read part of each
   plan and found none; for Orkney, Shetland and the Western Isles it read none. All six said a plain "none" (atlas reply, 9 Dec).
@@ -50,7 +60,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   England's, Scotland's and South Ayrshire's shapes were simplified again beside the new neighbours, within the same 100 m.
 - **Can it change an answer?** Words, for those six councils. A site within 100 m of a border could in principle change sides.
 
-## 22 Dec 2026 (~22:40): MCP says what's on the site that no flag raised, with its answer (F60, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~22:40): MCP says what's on the site that no flag raised, with its answer (F60, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** The reply's headline names such checks ("Also found on the site, not raised as flags: radon potential…") but not what they
   found, and most apps give their model the text alone. In the saved v4 gate runs all eight UK sites have some: Mather Wood SSSI at
@@ -59,7 +69,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   (`onSiteNotFlagged`, `js/relevance.js`), so they can't disagree. Elevation and other site values stay out, as in the headline.
 - **It says more, and changes no flag, check or figure.** A reply gets one to nine lines longer.
 
-## 22 Dec 2026 (~22:35): a flag that joins several kinds says each one's nearest on the page (F58, Tidy; on a branch until Rob's yes)
+## 22 Dec 2026 (~22:35): a flag that joins several kinds says each one's nearest on the page (F58, Tidy; Rob's yes, 22 Dec)
 
 - **Why.** A flag on "main roads and railways" gives one nearest, so 1.09 km reads as true of both when the railway is 1.3 km. MCP has
   listed each since 6 Dec; the page's card didn't.
@@ -397,7 +407,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Gate before merging:** the AI review may read these reasons, so a longer one could move its words.
 
 
-## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; on a branch until Rob's yes)
+## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; Rob's yes, 22 Dec)
 
 - **Why.** The country gates' first runs on real boundaries (22 Dec) missed the same things in three countries.
   Read from the pinned OpenStreetMap copy with Tobler's own reader, every record matched the copy, so nothing was
