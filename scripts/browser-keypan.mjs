@@ -65,6 +65,22 @@ for (const [label, viewport, reducedMotion] of runs) {
   await open("Hazards");
   v1 = await view();
   check(v1.z < v0.z && (await inView("W")), `${label}: a topic too wide to show at this zoom is fitted into view, zoomed out (${v0.z.toFixed(2)} → ${v1.z.toFixed(2)})`);
+  // Switching a topic on brings it into view too (U22), and on a phone what's brought into view isn't under the open key.
+  await open("Hazards");
+  await page.evaluate(() => window.__ws.map.jumpTo({ center: [60, 60], zoom: 5 }));
+  const box = page.locator("#key li", { hasText: "Heritage" }).locator("input");
+  v0 = await view();
+  await box.uncheck(); await page.waitForTimeout(300);
+  check(same(v0, await view()), `${label}: switching a topic off leaves the map still`);
+  await box.check(); await page.waitForTimeout(1500);
+  check(await inView("H"), `${label}: switching a topic on brings it into view`);
+  await page.evaluate(() => window.__ws.map.jumpTo({ center: [60, 60], zoom: 5 }));
+  await open("Heritage"); await page.waitForTimeout(700);
+  const clear = await page.evaluate(() => { const ws = window.__ws, m = ws.map, c = m.getCanvas().getBoundingClientRect(), k = document.getElementById("key").getBoundingClientRect();
+    const pts = m.getSource("find-points")._data.features.filter((f) => f.properties.id.startsWith("H")).map((f) => m.project(f.geometry.coordinates)).map((p) => [p.x + c.left, p.y + c.top]);
+    return { n: pts.length, under: pts.filter(([x, y]) => x > k.left && x < k.right && y > k.top && y < k.bottom).length, key: [Math.round(k.width), Math.round(k.bottom)] }; });
+  check(clear.n > 0 && (!phone || clear.under === 0) && (await inView("H")), `${label}: ${phone ? "what the open key brings into view isn't under it" : "opened from far away, it's in view"} (${JSON.stringify(clear)})`);
+  await page.screenshot({ path: `/tmp/keypan-${label}-ticked.png` });
   check(!errors.length, `${label}: no page errors${errors.length ? ` (${errors.join("; ")})` : ""}`);
   await page.close();
 }

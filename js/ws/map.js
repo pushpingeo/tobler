@@ -709,6 +709,7 @@ export function showFindings(ids) {
 }
 // The map key: one row per topic on the map, with a count and a switch; doubles as the list of what's shown.
 let keyOpen = null;
+const bringTopicIntoView = (k) => bringIntoView(shownNow().filter((f) => f.properties.theme === k && !f.properties.site_only && !f.properties.surrounds && !(+f.properties.area_km2 > BIG_AREA_KM2)));
 function drawKey() {
   const key = $("key");
   if (!key) return;
@@ -722,7 +723,10 @@ function drawKey() {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox"; box.checked = !hiddenThemes.has(k);
-    box.addEventListener("change", () => { box.checked ? hiddenThemes.delete(k) : hiddenThemes.add(k); drawFindings(); });
+    box.addEventListener("change", () => { 
+      box.checked ? hiddenThemes.delete(k) : hiddenThemes.add(k); drawFindings();
+      if (box.checked) bringTopicIntoView(k); // switched on, it's brought into view as when it's opened (U22, 22 Dec)
+    });
     const sw = document.createElement("span"); sw.className = "swatch"; sw.style.background = t.colour;
     label.append(box, sw);
     // The topic's name opens its findings by distance from the site, nearest first (24 Nov).
@@ -734,7 +738,7 @@ function drawKey() {
       keyOpen = keyOpen === k ? null : k; if (W.focusOwner?.closest("#key")) pickOut(null); drawKey();
       // Opening a topic whose findings are drawn behind the panel (or the sheet, or the tab strip) pans them into view;
       // ones already in view leave the map still (Rob, 19 Dec ~09:39). Wide areas the site lies within are left out.
-      if (keyOpen === k) bringIntoView(shownNow().filter((f) => f.properties.theme === k && !f.properties.site_only && !f.properties.surrounds && !(+f.properties.area_km2 > BIG_AREA_KM2)));
+      if (keyOpen === k) bringTopicIntoView(k);
     });
     li.append(label, name);
     if (keyOpen === k) {
@@ -1162,6 +1166,7 @@ export function fitTo(target, { maxZoom, instant = false, clear = null } = {}) {
 // The part of the map a person can see: the canvas less the chat panel (beside it on a desktop, the sheet under it on
 // a phone) and the tab strip over its top, read from the elements as they are now, in the canvas's pixels. fitPadding's
 // fixed figures stay for fits (they also keep a margin round the key and controls); this is for "is it hidden?".
+const MIN_UNDER_KEY_PX = 120;
 export function visibleMapBox(margin = 24) {
   const c = map.getCanvas().getBoundingClientRect();
   let l = 0, t = 0, r = c.width, b = c.height;
@@ -1169,7 +1174,12 @@ export function visibleMapBox(margin = 24) {
   const panel = box("panel");
   if (panel) {
     // A panel nearly the map's width is the phone's sheet, covering the bottom; otherwise it covers the left.
-    if (panel.width >= c.width * 0.8) b = Math.min(b, panel.top - c.top);
+    if (panel.width >= c.width * 0.8) {
+      b = Math.min(b, panel.top - c.top);
+      // There the open key covers most of the map's width from the top (U22): what shows is under it, while enough is left.
+      const key = box("key"), under = key ? key.bottom - c.top : 0;
+      if (key && key.width > c.width * 0.5 && b - under >= MIN_UNDER_KEY_PX) t = under;
+    }
     else l = Math.max(l, panel.right - c.left);
   }
   const tabs = box("tabs");

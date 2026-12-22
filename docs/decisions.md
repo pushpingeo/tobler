@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:35): ticking a theme in the map key brings it into view, clear of the key on a phone (U22, Tidy)
+
+- **What.** Switching a theme on pans to its findings, as opening it already did; switching one off leaves the map still. On a phone the
+  open key covers most of the map's width, so what's brought into view now lands under it, where at least 120 px of map is left.
+- **Where.** `visibleMapBox` and `drawKey`, `js/ws/map.js`. Screen pixels only. No answer changes.
+- **Tested.** `browser-keypan`, with both cases added, desktop, phone size and reduced motion. **Not tested:** Safari; a real phone.
+
 ## 22 Dec 2026 (~22:20): the line above the ask box goes when its site does (H34, Tidy)
 
 - **What was wrong.** With every site closed, the line still read "Area 2: 1.01 km², in United Kingdom…". Not only on a phone: desktop too.
