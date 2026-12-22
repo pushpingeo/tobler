@@ -158,7 +158,7 @@
         "private:skills/ntr-screening/SKILL.md#version": "4eddec2e78ea",
         "js/measure.js#MEASURE": "f0850e282c7c",
         "js/measure.js#METHOD": "b66c3bcdd015",
-        "js/relevance.js#headlineFor": "cff8cce0156a",
+        "js/relevance.js#headlineFor": "ae2431be4b42",
         "docs/words.md": "4934b0492cf2"
       },
       "reviewed": "2026-12-22"
@@ -172,7 +172,7 @@
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
-        "js/relevance.js#headlineFor": "cff8cce0156a",
+        "js/relevance.js#headlineFor": "ae2431be4b42",
         "js/gaps.js#gapSummary": "e4dea5717c40",
         "docs/words.md": "4934b0492cf2"
       },
