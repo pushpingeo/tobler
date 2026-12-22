@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~23:00): plain descriptions of what's planned are read ("an opencast coal mine") (F106, Tidy; on a branch until Rob's yes)
+
+- **Why.** A describing word between "a" and the name made Tobler's own reading miss it, so the plan card asked what was planned.
+- **What.** `js/assetwords.js` now knows the kinds of words people use there: how big, what voltage, what's carried, dug or burnt, whose it
+  is. "Repowering", "extending" and "expanding" set up a name as "building" does. Up to seven such words in a row.
+- **The risk is the other way:** "a 132 kV overhead line crosses the site" describes what's there. So with only "a" or "an" before it, a
+  described name counts only when a place or a break follows it, and the sentence doesn't say it exists.
+- **Tried on 80 sentences written for it,** 40 planned and 40 already there. Before: 23 of the first 26 planned ones missed. After: one of the
+  40 missed ("a screen of a gold mine"), none of the 40 already there misread. The first try misread two, which led to the "place or
+  break" rule. The five sentences the fault was seen on weren't used, as they came from held-back sites; four of them are read now.
+- **Left:** "transmission line" isn't one of the table's names, so it's still asked. Which row it should have is F105, Rob's.
+- **Can it change an answer?** Yes: what's planned sets how far checks look. The plan card still shows it before anything runs.
+
 ## 22 Dec 2026 (~22:50): Australia's national heritage lists count listed places only (F99, Tidy; on a branch until Rob's yes)
 
 - **Why.** The Greater Blue Mountains, a *nominated* natural area, was counted under listed buildings. Read from the services tonight: 13 of

@@ -7,15 +7,32 @@
 // wrong read screens the wrong thing, so it errs on missing. Rob, 27 Nov: code's reading wins over the model's.
 
 // Words before a name that make it what's planned.
-const LEAD = String.raw`(?:\b(?:for|as)\s+(?:(?:an?|the|our|my|this|some)\s+)?|\b(?:proposed|planned|new|possible|future|prospective)\s+|\bscreen(?:ing)?\s+an?\s+|\b(?:build|building|develop|developing|site|siting|put|putting|install|installing|locate|locating|construct|constructing|plan|planning)\s+(?:(?:an?|the|our|my|some)\s+)?|\b(?:this|our|my|it'?s|it\s+is|it'?ll\s+be|it\s+will\s+be)\s+(?:(?:an?|the)\s+)?|^\s*(?:(?:an?)\s+)?|\ban?\s+(?=\d))`;
+const LEAD = String.raw`(?:\b(?:for|as)\s+(?:(?:an?|the|our|my|this|some)\s+)?|\b(?:proposed|planned|new|possible|future|prospective)\s+|\bscreen(?:ing)?\s+an?\s+|\b(?:build|building|develop|developing|site|siting|put|putting|install|installing|locate|locating|construct|constructing|plan|planning|repower|repowering|extend|extending|expand|expanding)\s+(?:(?:an?|the|our|my|some)\s+)?|\b(?:this|our|my|it'?s|it\s+is|it'?ll\s+be|it\s+will\s+be)\s+(?:(?:an?|the)\s+)?|^\s*(?:(?:an?)\s+)?|\ban?\s+(?=\d))`;
 // What can sit between those words and the name: a size, and plain describing words.
 const SIZE = String.raw`(?:\d[\d,.]*\s*(?:-\s*|\s)?(?:mw|megawatts?|gw|ha|hectares?|acres?|km²|km2)?\s*(?:-\s*)?)?`;
 const ADJ = String.raw`(?:(?:proposed|planned|new|small|large|big|onshore|offshore|utility[- ]scale|ground[- ]mounted|floating|solar|wind)\s+)*`;
 const LEAD_RE = new RegExp(`${LEAD}${ADJ}${SIZE}${ADJ}$`, "i");
+// The describing words people put before what's planned, by kind (F106, 22 Dec): "an opencast coal mine", "a 132 kV grid
+// substation", "a buried water pipeline". Written from how each kind of project is described, not from any one request.
+const DESCRIBES = [
+  String.raw`\d[\d,.]*(?:\s*/\s*\d+)*\s*-?\s*(?:kv|kilovolts?|mw|mwh|gw|gwh|mva|km|kilomet(?:re|er)s?|miles?|metres?|m|turbines?|bed|storey|berth|lane)`, // what it's measured by
+  String.raw`high|low|medium|extra|ultra|voltage|hv|ehv|hvdc|hvac|ac|dc|electric(?:ity|al)?|transmission|distribution|grid|primary|overhead|underground|buried|subsea|undersea|export|array|interconnector`, // power
+  String.raw`gas|natural|oil|water|sewage|hydrogen|carbon|co2|dioxide|fuel|crude|lng|slurry`, // what's carried
+  String.raw`open|cut|cast|pit|opencast|surface|deep|coal|iron|ore|gold|copper|lithium|nickel|tin|tungsten|zinc|silver|bauxite|potash|gypsum|slate|granite|limestone|sandstone|chalk|clay|hard|rock|stone|sand|gravel|aggregates?|minerals?|metal`, // what's dug
+  String.raw`run[- ]of[- ]river|pumped|storage|tidal|conventional|combined|cycle|gas[- ]fired|coal[- ]fired|biomass|peaking|nuclear`, // how it makes power
+  String.raw`community|commercial|industrial|private|public|temporary|permanent|single|twin|dual|double|track|standalone|stand[- ]alone|co[- ]located|hybrid|modern|major|minor|local|rural|urban|affordable|social|mixed|use|deep[- ]water|container|cruise|ferry|passenger|freight|light|heavy|high[- ]speed`,
+].join("|");
+const WIDE_RE = new RegExp(`${LEAD}${ADJ}(?:(?:${DESCRIBES}|and|&|proposed|planned|new|small|large|big|onshore|offshore)(?:\\s*[-,/]\\s*|\\s+)){1,7}$`, "i");
+// With only "a …" or "an …" to set it up, a described thing is as likely to be what's there already ("a 132 kV line crosses
+// it", "a coal mine closed here"), so the rest of the sentence mustn't say it exists, and nothing before may either.
+const THERE_AFTER_RE = /\b(?:is|are|was|were|has|had|closed|opened|runs?|running|cross(?:es|ing|ed)?|lies|sits|stands|nearby|next\s+door|adjacent|used\s+to|worked|operat\w+|disused|abandoned|(?:to|on|along)\s+the\s+(?:north|south|east|west|edge|boundary|border|site))\b/i;
+// …and what follows must be where it is, a break or the end, not a verb ("a 33 kV overhead line feeds the farm").
+const WHERE_NEXT_RE = /^\s*(?:$|[,.;:!?()–-]|(?:site|location|scheme|development|project|proposal)\b|(?:in|at|near|on|off|outside|inside|between|from|north|south|east|west|close|beside|by|with|of|and|covering|about|around)\b)/i;
+const THERE_BEFORE_RE = /\b(?:there(?:'s|\s+is|\s+are|\s+was|\s+were)|has|have|had|with|contains?|includes?|crossed|see|found|existing|former|old|disused|abandoned)\b[^.!?\n]*$/i;
 // Words after a name that make it what's planned ("housing site", "warehouse scheme").
 const TAIL_RE = /^\s*(?:site|location|scheme|development|project|proposal|application|plot|parcel)\b/i;
 // Lead words strong enough to win over a "to" or "near" just before them ("I'd like to screen a warehouse location").
-const SETS_UP_RE = /\b(?:for|as|screen(?:ing)?\s+(?:an?|the)|build|building|develop|developing|site|siting|put|putting|install|installing|locate|locating|construct|constructing|plan|planning)\s/i;
+const SETS_UP_RE = /\b(?:for|as|screen(?:ing)?\s+(?:an?|the)|build|building|develop|developing|site|siting|put|putting|install|installing|locate|locating|construct|constructing|plan|planning|repower|repowering|extend|extending|expand|expanding)\s/i;
 // A project's own name between the words that set it up and what it is ("for the proposed Newlands Hill wind farm",
 // "screen the Reventazón hydropower dam"): up to four capitalised words, only after these lead words. A bare
 // "Screen Whitelee wind farm" isn't read (the name could be what's already there).
@@ -73,6 +90,11 @@ export function readMessage(text, table, { offshore = false } = {}) {
         const pn = before.match(PROPER_RE);
         const l2 = pn && before.slice(0, before.length - pn[0].length).match(NAMED_LEAD_RE);
         if (l2) lead = [l2[0] + pn[0]];
+      }
+      if (!lead && !e.count && pass === 1) {
+        const w = before.match(WIDE_RE);
+        const rest = t.slice(end).split(/[.!?\n]/)[0];
+        if (w && (SETS_UP_RE.test(w[0]) || /\b(?:proposed|planned|new)\b/i.test(w[0]) || (WHERE_NEXT_RE.test(rest) && !THERE_AFTER_RE.test(rest) && !THERE_BEFORE_RE.test(before.slice(0, before.length - w[0].length))))) lead = w;
       }
       const tail = t.slice(end, end + 30).match(TAIL_RE);
       const joined = pass === 2 && taken.some(([, b]) => b <= at && at - b <= 40 && JOIN_RE.test(t.slice(b, at)));
