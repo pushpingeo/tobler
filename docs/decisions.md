@@ -4,7 +4,7 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 22 Dec 2026 (~22:55): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
+## 22 Dec 2026 (~22:22): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
 
 - **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The
   difference in what they publish is that SEPA's gives no extent, which QGIS seems to need. It's SEPA's to fix; not proved by adding one.
@@ -14,7 +14,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **The two map services** (FEMA's flood zones, Lambeth's landfill) have no recorded coordinate system either; the same applies.
 - **Also here:** the share sheet's title names the kind of analysis ("Area 1 (Constraints screening · R1)"), missed from U25.
 
-## 22 Dec 2026 (~22:45): a map of a place in Claude says it has no findings on it (C27, Tidy)
+## 22 Dec 2026 (~22:20): a map of a place in Claude says it has no findings on it (C27, Tidy)
 
 - **What was found, by reading.** `show_map` draws findings only when it's given the screen's `run_id`. Given a place, even one just
   screened, it draws the outline alone, and its reply didn't say so. A host's model naturally gives the place's name. The likely cause
@@ -24,7 +24,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   so that's a change to what MCP stores: for the main chat if words aren't enough.
 - **Not tested:** in Claude Desktop. Rob's next try there will show it. No answer changes.
 
-## 22 Dec 2026 (~22:45): a reply that isn't data says so in plain words; Dutch wind turbines are in the copy (C25, Tidy)
+## 22 Dec 2026 (~22:20): a reply that isn't data says so in plain words; Dutch wind turbines are in the copy (C25, Tidy)
 
 - **Why wind turbines went to Overpass.** The Dutch copy now has them, with the same 20 kinds as the UK, Australian and US copies (read from
   the pinned manifests tonight). So it was either an older release without them, or a site whose search crossed the border, where the
@@ -33,7 +33,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   own words for it. `failureWords` (`js/query.js`) now says "sent a reply Tobler couldn't read" for all of them.
 - **Can it change an answer?** No: the check was, and stays, "not checked".
 
-## 22 Dec 2026 (~22:35): help pages say which version they go with, and an analysis from a newer Tobler says so (H6, Tidy)
+## 22 Dec 2026 (~22:17): help pages say which version they go with, and an analysis from a newer Tobler says so (H6, Tidy)
 
 - **Help.** The foot of every help page ends "This page goes with Tobler v4." (or the preview's name). `help/nav.js`, from the build's tag.
 - **Newer than the page.** A card for an analysis made by a later release or a later preview says it was made with a newer Tobler, "so some
@@ -41,7 +41,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   since a preview has no release number to compare. When it can't be known, nothing is said.
 - **Not on the report page yet:** the main chat has `js/reportpage.js` for v5. The function is there for it. No answer changes.
 
-## 22 Dec 2026 (~22:35): the last bare R numbers on the page say what kind of analysis they are (U25, Tidy)
+## 22 Dec 2026 (~22:17): the last bare R numbers on the page say what kind of analysis they are (U25, Tidy)
 
 - **What.** The out-of-date strip reads "Replaced by Constraints screening · R2", on the card and in the tabs, and so does its button. The
   library's "On the map" rows do too, and their button is "Show analysis", since the line above it names which.
@@ -49,14 +49,14 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Checked:** MCP's words use the run's id, never an R number. The help pages have one, in the line that explains what R1 means.
 - **Left for V3 (main chat):** the report's and map sheet's own words ("run R3"). No answer changes.
 
-## 22 Dec 2026 (~22:35): ticking a theme in the map key brings it into view, clear of the key on a phone (U22, Tidy)
+## 22 Dec 2026 (~22:17): ticking a theme in the map key brings it into view, clear of the key on a phone (U22, Tidy)
 
 - **What.** Switching a theme on pans to its findings, as opening it already did; switching one off leaves the map still. On a phone the
   open key covers most of the map's width, so what's brought into view now lands under it, where at least 120 px of map is left.
 - **Where.** `visibleMapBox` and `drawKey`, `js/ws/map.js`. Screen pixels only. No answer changes.
 - **Tested.** `browser-keypan`, with both cases added, desktop, phone size and reduced motion. **Not tested:** Safari; a real phone.
 
-## 22 Dec 2026 (~22:20): the line above the ask box goes when its site does (H34, Tidy)
+## 22 Dec 2026 (~22:15): the line above the ask box goes when its site does (H34, Tidy)
 
 - **What was wrong.** With every site closed, the line still read "Area 2: 1.01 km², in United Kingdom…". Not only on a phone: desktop too.
 - **What.** The line knows which site it describes (`activityAbout`, `js/ws/chat.js`), and a repaint clears it once that site isn't open.
