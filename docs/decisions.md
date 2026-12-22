@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~14:30): the analysis on the map has its card ringed, and a tab's picker opens it
+
+- **Why.** Rob, on the preview: switching between analyses in the Report or Figures tab changed the map and the tab,
+  but not the card in the conversation. Reproduced: only a site's card was ever marked as chosen; an analysis's card
+  had no such state, and an older one is folded when a newer one lands.
+- **What changed.** The analysis on the map has the same ring as the site in focus, however it was chosen, with
+  `aria-current` for a screen reader. It's a paint of its own in the repaint (`cards`, `paintShownCard` in
+  `js/ws/runcard.js`), so no caller has to remember it. A tab's picker also opens that card and brings it into sight
+  (`revealRunCard`); an analysis held in the account does the same once its full record has come.
+- **Judgement call.** The site's card keeps its ring too: one says which site, the other which analysis.
+- **Tested.** `npm test` 147 of 147. `browser-tabs` 110 of 110, desktop and phone, with a new check that fails
+  without the change (R1 not ringed, folded, out of sight). `browser-focus` 18 of 18, `browser-repaint` 16 of 16.
+- **Not tested.** An analysis held in the account, picked from a tab (signed in); Safari; a real phone.
+- **Approximations.** None. No answer changes, so no gate.
+
 ## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; on a branch until Rob's yes)
 
 - **Why.** The country gates' first runs on real boundaries (22 Dec) missed the same things in three countries.

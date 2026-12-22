@@ -277,7 +277,7 @@ await test("a paint joins the repaint in an init function, and nothing on a poin
       if (/(pointermove|mousemove|touchmove|drag|wheel|scroll)["'`]/.test(line)) assert.ok(!/\b(changed|setShownRun|setFocus)\(/.test(line), `${f}:${i + 1} asks for a repaint on a pointer move`);
     });
   }
-  assert.deepEqual(seen.sort(), ["chips", "save", "set", "tabs", "tree"], "each step of the repaint is registered once");
+  assert.deepEqual(seen.sort(), ["cards", "chips", "save", "set", "tabs", "tree"], "each step of the repaint is registered once");
 });
 
 // ---- a paint only paints (H30's second step, 21 Dec) ------------------------------------------------------------------
@@ -294,8 +294,8 @@ await test("a paint never saves, reorders the working set or changes state", () 
   // The paints, as registered: part → the function its init gives to onRepaint.
   const registered = new Map();
   for (const f of wsFiles()) for (const m of wsSrc(f).matchAll(/onRepaint\("(\w+)",\s*([\w$]+)\)/g)) registered.set(m[1], { f, fn: m[2] });
-  assert.deepEqual([...registered.keys()].sort(), ["chips", "save", "set", "tabs", "tree"]);
-  for (const part of ["chips", "tabs", "tree"]) {
+  assert.deepEqual([...registered.keys()].sort(), ["cards", "chips", "save", "set", "tabs", "tree"]);
+  for (const part of ["chips", "cards", "tabs", "tree"]) {
     const { f, fn } = registered.get(part);
     const body = fnBody(wsSrc(f), fn);
     assert.ok(body, `${fn} isn't a plain function in ${f}; this test reads its body`);

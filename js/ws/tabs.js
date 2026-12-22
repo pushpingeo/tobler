@@ -29,7 +29,7 @@ import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
 import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
-import { openHeld, shareRunLink } from "./runcard.js";
+import { openHeld, revealRunCard, shareRunLink } from "./runcard.js";
 import { runPageUrl } from "../runnav.js";
 
 const phone = () => innerWidth <= 720;
@@ -241,8 +241,9 @@ function showRunFor(key) {
   if (!e) return;
   // The tabs follow by themselves (ws/state.js): showRunOnMap asks for the repaint, and a held screen is shown the
   // same way once its full record has come (openHeld, ws/runcard.js).
-  if (!e.card) { openHeld(e); return; } // held (slim-first): its full record first
+  if (!e.card) { openHeld(e).then(() => { if (W.shownRun === key) revealRunCard(key); }); return; } // held (slim-first): its full record first
   showRunOnMap(e.record);
+  revealRunCard(key); // the conversation follows the picker too (Rob, 22 Dec)
 }
 
 function choose(id) {

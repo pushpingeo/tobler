@@ -390,6 +390,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shownId, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
   const r1in = await f3.evaluate(() => document.querySelector(".meta")?.textContent || "");
   check(r1.onMap === "R1" && /run R1/.test(r1in) && /^Replaced by R2/.test(r1.replaced), `${label}: choosing R1 puts it on the map and in the tab, which says it was replaced (${r1in.slice(-30)}; ${r1.replaced.slice(0, 40)})`);
+  // The conversation follows the picker (Rob, 22 Dec): R1's card, folded when R2 landed, is open and the only one ringed.
+  await page.waitForTimeout(700);
+  const cards = await page.evaluate(() => { const box = document.getElementById("conversation").getBoundingClientRect(); return [...window.__ws.runs.values()].filter((e) => e.card).map((e) => { const b = e.card.getBoundingClientRect(); return { id: e.record.tobler_run.id, ringed: e.card.classList.contains("shown"), current: e.card.getAttribute("aria-current"), folded: e.card.classList.contains("folded"), seen: b.top < box.bottom && b.bottom > box.top }; }); });
+  const c1 = cards.find((c) => c.id === "R1");
+  check(c1?.ringed && c1.current === "true" && !c1.folded && (label === "phone" || c1.seen) && cards.filter((c) => c.ringed).length === 1, `${label}: choosing R1 in the tab rings and opens its card in the conversation (${JSON.stringify(cards)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-5-picker.png` });
 
   // 8. Back to the map.
