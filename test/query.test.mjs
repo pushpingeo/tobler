@@ -203,6 +203,11 @@ console.log(`${passed} query tests passed`);
   assert.equal(failureWords(err("fetch_features failed: The operation was aborted due to timeout")), "fetch_features failed: timed out");
   assert.equal(failureWords(err("the atlas didn't answer (timed out)")), "the atlas didn't answer (timed out)");
   assert.equal(failureWords(err("Overpass 504: gateway")), "Overpass 504: gateway");
+  // A reply that isn't JSON, as each browser says it (C25, 22 Dec: Safari's reached a Dutch site's report).
+  for (const m of ["The string did not match the expected pattern.", "Unexpected token '<', \"<html><he\"... is not valid JSON", "Unexpected end of JSON input", "JSON.parse: unexpected character at line 1 column 1 of the JSON data", "JSON Parse error: Unrecognized token '<'"])
+    assert.equal(failureWords(err(m, "SyntaxError")), "sent a reply Tobler couldn't read", m);
+  assert.equal(failureWords(err("OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 9 s; last: The string did not match the expected pattern.).")),
+    "OpenStreetMap's Overpass service isn't answering right now (all three public servers failed within 9 s; last: sent a reply Tobler couldn't read).");
   assert.equal(failureWords(null), "no answer");
   assert.equal(failureWords(err("x".repeat(300))).length, 160);
   console.log("ok failureWords: a timeout reads 'timed out' (F81)");

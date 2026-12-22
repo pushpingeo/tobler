@@ -18,6 +18,8 @@
 // Every place that turns a caught error into a `why` passes it through here; the rest of the message is kept, cut short.
 const RAW_ERRORS = [
   [/(?:TimeoutError:\s*)?(?:The operation was aborted due to timeout|signal timed out|The user aborted a request\.?|This operation was aborted|AbortError:?\s*)/gi, "timed out"],
+  // A reply that isn't the JSON asked for (an error page, say), in Safari's, Chrome's and Firefox's own words (C25, 22 Dec).
+  [/(?:SyntaxError:\s*)?(?:The string did not match the expected pattern\.?|JSON Parse error: [^;)]*|JSON\.parse: [^;)]*|Unexpected (?:token|end of JSON input|non-whitespace character)[^;)]*|Unterminated string in JSON[^;)]*)/g, "sent a reply Tobler couldn't read"],
 ];
 export function failureWords(e, max = 160) {
   const raw = e?.name === "TimeoutError" || e?.name === "AbortError" ? "timed out" : String(e?.message ?? e ?? "no answer");

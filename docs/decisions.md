@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:45): a reply that isn't data says so in plain words; Dutch wind turbines are in the copy (C25, Tidy)
+
+- **Why wind turbines went to Overpass.** The Dutch copy now has them, with the same 20 kinds as the UK, Australian and US copies (read from
+  the pinned manifests tonight). So it was either an older release without them, or a site whose search crossed the border, where the
+  copy's outline ends (turbines are looked for out to 10 km). The run isn't to hand to tell which.
+- **"The string did not match the expected pattern"** is Safari saying a reply wasn't JSON, most likely an error page. Each browser has its
+  own words for it. `failureWords` (`js/query.js`) now says "sent a reply Tobler couldn't read" for all of them.
+- **Can it change an answer?** No: the check was, and stays, "not checked".
+
 ## 22 Dec 2026 (~22:35): help pages say which version they go with, and an analysis from a newer Tobler says so (H6, Tidy)
 
 - **Help.** The foot of every help page ends "This page goes with Tobler v4." (or the preview's name). `help/nav.js`, from the build's tag.
