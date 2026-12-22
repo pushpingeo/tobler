@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~09:40): the library lists an analysis by its kind and number
+
+- **Why.** Rob: "R3", "R2" under a site's Analyses mean nothing now the page no longer says "run".
+- **What changed.** Each row reads "Constraints screening · R3" (`docs/words.md` rule 4). The kind comes from the
+  record, full or slim, through `js/runname.js` (`analysisName`): a budget is "Developable area", a study its own
+  label, anything else the constraints screening. The R number stays as the id.
+- **Not changed.** The report, data pack and tab picker still each write `study?.label || …` themselves; moving them
+  to `analysisName` is in `claude/loose-ends.md` with the wider question of where "R" should still show.
+
 ## 22 Dec 2026 (~09:30): "can the model do it without Tobler?": the runner and how it's scored (V4)
 
 - **Why.** The release's headline comparison (the plan's v4, item 5): the eight UK gate sites through Claude with web

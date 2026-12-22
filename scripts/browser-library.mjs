@@ -158,6 +158,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await openDrawer();
   await pick("Fife farms");
   await site("Gamma").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
+  check(/Constraints screening · R1/.test(await site("Gamma").locator(".lib-screens").textContent()), `${label}, signed out: an analysis is listed by its kind and number (${await site("Gamma").locator(".lib-screens").textContent()})`);
   await site("Gamma").locator("[aria-label='Archive R1 of Gamma']").click();
   await settle();
   pr = await projects();
@@ -310,6 +311,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await westRow.locator(".lib-name [type='submit']").click();
   await settle();
   await site("West field").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
+  check(/Constraints screening · R1/.test(await site("West field").locator(".lib-screens").textContent()), `${label}, signed in: an analysis is listed by its kind and number, from its slim copy (${await site("West field").locator(".lib-screens").textContent()})`);
+  await page.screenshot({ path: `/tmp/library-${label}-in-analyses.png` });
   await site("West field").locator("[aria-label='Archive R1 of West field']").click();
   await settle();
   check(body(ids.South).tags?.[0] === farms && body(ids.West).name === "West field" && body(ids.West).runs_archived?.[0] === w1.hash && body(ids.West).runs.length === 2,

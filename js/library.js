@@ -66,7 +66,7 @@ export function inView(view, { projects = [], sites = [] } = {}) {
   return { projects: [], sites: sites.filter((s) => live(s) && inProject(s)).sort(newest) };
 }
 
-/** A site's screens split into live and archived, newest first. runs: [{ hash, id, at }]; away: archived hashes. */
+/** A site's screens split into live and archived, newest first. runs: [{ hash, id, what, at }]; away: archived hashes. */
 export function screensOf(runs = [], away = []) {
   const set = new Set(away || []);
   const order = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
