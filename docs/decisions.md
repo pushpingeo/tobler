@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~20:20): every browser check run for v4; the one failure was the check
+
+- **All of them on `1b08a08`,** in Chrome and in Safari's engine: everything passed but `browser-budget`, 2 of 80. It expects "Main roads
+  and railways, partly checked", which was right while secondary roads came only from Tobler's copy (refused in that
+  check). Since H19 the public server answers for them too, so the row is whole. Found by running the check on the commits either
+  side; it passes on `cfd17e8f` and fails from `b3c93c1a`. The check now asks for the whole row, and that secondary roads were asked for.
+  "Partly checked" itself is held by `test/networds.test.mjs`.
+- **After that run,** only `js/saidcheck.js` and the MCP map changed; `browser-mcp-map`, `browser-run-card` and `browser-budget` were rerun here.
+
 ## 22 Dec 2026 (~20:15): v4's gates, in all four markets
 
 - **UK `v4-uk-2026-12-22`: 65 of 65, no regressions,** on the commit to be released (`0464f5e`; tobler-skills' skills as

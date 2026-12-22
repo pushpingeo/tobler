@@ -145,7 +145,9 @@ for (const [label, viewport, mode] of [...SIZES.map((x) => [...x, "usual"]), ...
   const lab = (card?.rows || []).map((r) => r[1]).join(" | ");
   check(/Gross site area/.test(lab) && /Statutory nature sites/.test(lab) && /Overhead power lines \+ 30 m/.test(lab) && /Existing buildings/.test(lab) && /Flood Zone 3/.test(lab) && /Net developable/.test(lab), `${label}: gross, the deductions with buffers, and the net (${lab.slice(0, 200)})`);
   check(/Best and most versatile farmland/.test(lab) && /Of which, usable at a cost/.test(lab), `${label}: soft constraints under the net`);
-  check(/^What still needs checking: 1 not checked, 1 partly checked/.test(card?.nc || "") && card.gapItems.some((x) => /^Steep ground: Tobler can't read slope/.test(x)) && card.gapItems.some((x) => /^Main roads and railways, partly checked: /.test(x)) && !card.ncPara,
+  // Roads and railways are whole here: Overpass answers for secondary roads too since 22 Dec (H19), where Tobler's copy,
+  // refused above, was their only source before and left the row partly checked. That wording is held in test/.
+  check(/^What still needs checking: 1 not checked(?!,)/.test(card?.nc || "") && card.gapItems.some((x) => /^Steep ground: Tobler can't read slope/.test(x)) && !card.gapItems.some((x) => /Main roads and railways/.test(x)) && /highway/.test(osmQ) && /secondary/.test(osmQ) && !card.ncPara,
     `${label}: what wasn't checked is in What still needs checking, by deduction, and nowhere else under the table (${card?.nc?.slice(0, 110)})`);
   check(/What's planned/.test(card?.basis || "") && !/Search distances.*Search distances/.test(card?.basis || ""), `${label}: Basis and limits says what's planned`);
   check(card && !card.flagsShown && !card.reachShown, `${label}: no flags list or distance slider on a budget`);
