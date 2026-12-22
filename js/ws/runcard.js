@@ -20,6 +20,7 @@ import { experimentalLine } from "../countryconfig.js";
 import { newerThanPage, pageRelease } from "../release.js";
 import { whereWords } from "../relation.js";
 import { CLASSES as REL, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
+import { nearestOfEach, layerGroups } from "../nearestofeach.js";
 import { runDistancesLine, reachShort, sliderSteps, changesLine } from "../reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "../disclaimer.js";
 import { seaShort, seaMatters } from "../seavalues.js";
@@ -482,6 +483,7 @@ export function paintRun(entry) {
   // An early card isn't shared or reported: the link would hold a run with no judgement.
   if (!r.interim) prepShare(entry);
   const list = card.querySelector(".flags");
+  let groupOf = null;
   list.replaceChildren(...r.flags.map((f) => {
     const li = el("li", null, "flag");
     // A screen's badge is its relevance class, set in code from how the evidence sits against the site (package E,
@@ -522,6 +524,9 @@ export function paintRun(entry) {
     if (rel) {
       const where = el("p", null, "where"); where.append(el("span", relevanceLine(rel, U.dist), "rl")); body.append(where);
       body.append(el("p", f.why || "", "why"));
+      // A flag that joins several kinds has one "nearest" in its line; each kind's own is said here (F58), as MCP does.
+      const each = nearestOfEach(f, { groupOf: (groupOf ||= layerGroups(entry.record)), dist: U.dist });
+      if (each) body.append(el("p", `Nearest of each: ${each}.`, "why each"));
       const src = sourceNote(f);
       if (src) body.append(el("p", src, "srcnote"));
     } else body.append(el("p", `${topicInfo(f.theme).label}.${f.severity ? ` Severity ${f.severity}, confidence ${f.confidence}.` : ""} ${f.why || ""}${f.confidence_capped ? ` (Confidence ${f.confidence_capped}.)` : ""}`, "why"));

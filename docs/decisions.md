@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:35): a flag that joins several kinds says each one's nearest on the page (F58, Tidy; on a branch until Rob's yes)
+
+- **Why.** A flag on "main roads and railways" gives one nearest, so 1.09 km reads as true of both when the railway is 1.3 km. MCP has
+  listed each since 6 Dec; the page's card didn't.
+- **What.** Opening such a flag shows "Nearest of each: A836, 1.09 km (main roads); Far North Line, 1.3 km (railways)", in the reader's
+  units. One writer and one grouping for both (`js/nearestofeach.js`, `layerGroups` moved there from `js/run/session.js`).
+- **Not in the report:** the main chat has `js/reportpage.js`. No check, flag or figure in the record changes.
+
 ## 22 Dec 2026 (~22:22): the data pack's services QGIS doesn't show: causes found, nothing changed (V2, Tidy)
 
 - **SEPA's Granted authorisations.** Opened in QGIS 3.34 here: not valid, while the EA's landfill layer from the same kind of server is. The
