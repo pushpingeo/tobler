@@ -43,3 +43,19 @@ export function releaseWords(s) {
   const t = checkedRelease(s);
   return t === LOCAL ? "a local copy of Tobler" : `Tobler ${t}`;
 }
+
+// An analysis opened in a page older than the one that made it (H6, 22 Dec): what the page may not show, in a sentence,
+// or null. Two releases compare by number and two previews by date; a preview opened in a release may be newer, and
+// says "may". The other way round, or a local copy on either side, isn't known to be older, so nothing is said.
+export function newerThanPage(made, page) {
+  const m = checkedRelease(made), p = checkedRelease(page);
+  if (made == null || m === LOCAL || p === LOCAL || m === p) return null;
+  const num = (t) => t.slice(1).split(".").map(Number), day = (t) => t.slice(8, 18);
+  const tail = `than this page (${releaseWords(p)}), so some of it may not show here.`;
+  if (isRelease(m) && isRelease(p)) {
+    const [a, b] = [num(m), num(p)];
+    return a[0] > b[0] || (a[0] === b[0] && (a[1] || 0) > (b[1] || 0)) ? `Made with ${releaseWords(m)}, which is newer ${tail}` : null;
+  }
+  if (!isRelease(m) && !isRelease(p)) return day(m) > day(p) ? `Made with ${releaseWords(m)}, which is newer ${tail}` : null;
+  return isRelease(p) ? `Made with ${releaseWords(m)}, which may be newer ${tail}` : null;
+}

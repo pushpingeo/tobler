@@ -73,4 +73,14 @@ assert.equal((await decodeRun(await encodeRun(slim))).tobler_run.release, "previ
 delete record.tobler_run.release;
 assert.ok(!("release" in slimRun(record).tobler_run), "an older run gets no field");
 
+// An analysis made by a newer Tobler than the page it's opened in (H6, 22 Dec).
+{
+  const { newerThanPage: n } = await import("../js/release.js");
+  const P = (d) => `preview 2026-12-${d} a1b2c3d`;
+  assert.equal(n("v5", "v4"), "Made with Tobler v5, which is newer than this page (Tobler v4), so some of it may not show here.");
+  assert.match(n("v4.1", "v4"), /is newer/); assert.match(n("v10", "v9.2"), /is newer/);
+  assert.match(n(P(22), P(21)), /is newer/); assert.match(n(P(22), "v4"), /may be newer/);
+  for (const [a, b] of [["v4", "v4"], ["v4", "v5"], ["v4", "v4.1"], [P(21), P(22)], [P(22), P(22)], ["v5", P(22)], [undefined, "v4"], ["local", "v4"], ["v5", "local"], ["junk", "v4"]]) assert.equal(n(a, b), null, `${a} in ${b}`);
+}
+
 console.log("release tests pass");

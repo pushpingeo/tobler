@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:35): help pages say which version they go with, and an analysis from a newer Tobler says so (H6, Tidy)
+
+- **Help.** The foot of every help page ends "This page goes with Tobler v4." (or the preview's name). `help/nav.js`, from the build's tag.
+- **Newer than the page.** A card for an analysis made by a later release or a later preview says it was made with a newer Tobler, "so some
+  of it may not show here" (`newerThanPage`, `js/release.js`). A preview's analysis opened on asktobler.com says "may be newer",
+  since a preview has no release number to compare. When it can't be known, nothing is said.
+- **Not on the report page yet:** the main chat has `js/reportpage.js` for v5. The function is there for it. No answer changes.
+
 ## 22 Dec 2026 (~22:35): the last bare R numbers on the page say what kind of analysis they are (U25, Tidy)
 
 - **What.** The out-of-date strip reads "Replaced by Constraints screening · R2", on the card and in the tabs, and so does its button. The

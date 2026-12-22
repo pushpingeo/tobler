@@ -3,6 +3,8 @@
 // from: scripts/docs-watch.mjs); test/help.test.mjs checks each page exists, is kept out of search engines and is
 // linked from help/index.html. status "stub" marks a page that says what's coming and no more.
 // sub: listed under the page above it. No figure or rule lives here: pages state those, from the code.
+import { pageRelease, releaseWords } from "../js/release.js";
+
 export const SECTIONS = [
   { title: "Start", pages: [
     { file: "index.html", label: "Overview" },
@@ -60,6 +62,10 @@ if (typeof document !== "undefined") {
   if (main && !document.getElementById("docs-foot")) {
     const p = document.createElement("p");
     p.id = "docs-foot"; p.className = "quiet foot"; p.innerHTML = FOOT;
+    // Which version the page belongs to (H6): asktobler.com and the preview can say different things.
+    const v = document.createElement("span");
+    v.id = "docs-release"; v.textContent = ` This page goes with ${releaseWords(pageRelease())}.`;
+    p.append(v);
     main.append(p);
   }
 }
