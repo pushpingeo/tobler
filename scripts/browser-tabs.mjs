@@ -322,7 +322,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const headFig = await headOf();
   const figSaid = await page.evaluate(() => { const s = document.querySelector("#tabview .tv-status"); return { text: s?.querySelector(".tv-status-text")?.textContent || "", shown: !!s && !s.hidden, role: s?.querySelector(".tv-status-text")?.getAttribute("role") }; });
   const figOwn = await fg.evaluate(() => getComputedStyle(document.getElementById("status")).display);
-  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-pdf,open") && headFig.height === headRep.height,
+  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-geopdf,tab-pdf,open") && headFig.height === headRep.height,
     `${label}: the Figures tab's own bar is gone; its head has ${headFig.ops}, the same height as the others (${headFig.height} px)`);
   check(figSaid.shown && figSaid.role === "status" && /sheets/.test(figSaid.text) && figOwn === "none", `${label}: the figures' progress is said in a status line under the head, not in the page (${figSaid.text.slice(0, 60)})`);
   // The note has a cross at its top right that dismisses it (Rob, 21 Dec); the next message shows again. One evaluate,

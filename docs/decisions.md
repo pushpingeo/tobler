@@ -4,6 +4,59 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~10:30): the V4 trial took Tobler's AI down: the shared key hit its spending limit
+
+- **What happened.** The first "without Tobler" trial (two sites, both styles, once; 09:09 to 09:16) ran on
+  `ANTHROPIC_API_KEY`, the key the live Workers use. One conversation finished (R19 named: $3.32, 20 searches, 19
+  fetches). Both R1 conversations failed with "prompt is too long" (over 1,000,000 tokens); the fourth and the judge
+  were refused: the key had reached its monthly spending limit. From then `tobler-api` and `tobler-api-beta` answer
+  `spend_cap` ("AI review isn't available right now…") until 1 Jan or until Rob raises the limit. Checked with one
+  five-token call to each at about 10:25. Rob told at once.
+- **Why it happened.** An open-ended web-searching conversation on Opus costs several dollars, not the one dollar
+  estimated; the budget counted only conversations that finished; and nothing kept an evaluation's spend apart from
+  the live site's. What the two failed conversations cost isn't known here (the Console shows it). Why they grew past
+  a million tokens isn't confirmed: the fetch cap doesn't apply to PDFs, and EIA chapters are large PDFs, is the guess.
+- **What changed.** `scripts/without-tobler.mjs` runs only on `EVAL_ANTHROPIC_API_KEY` (a key in its own workspace
+  with its own cap; no fallback to the shared key), and a conversation that fails counts as its $6 cap against the
+  budget. The workflow passes only that secret. It doesn't exist yet, so the workflow can't spend until Rob makes it.
+- **Not changed, for Rob:** the grounding check, the gate, the place eval and the digest still use the shared key.
+  Whether evaluations should all move to the separate key is his call (it's a new secret, and a cost boundary).
+- **No results.** Nothing was scored. V4 waits on the key and on a tighter runner (PDF fetches, lower caps).
+
+## 22 Dec 2026 (~10:15): the map sheets as a georeferenced PDF (V2)
+
+- **Why.** The plan's v4, item 3: a sheet that drops into GIS in the right place. Rob's steer (22 Dec ~08:35): the
+  picture is what needs placing; the vectors are already in the data pack.
+- **What's built.** "Georeferenced PDF" on the series page, and in the Figures tab's head on a desktop: every sheet
+  of the series as one PDF, a sheet a page, each page the sheet as a picture (200 dpi JPEG) with its map frame tied
+  to the ground (`js/sheetpdf.js`). The browser's Save as PDF stays as it was.
+- **How the position is stated.** ISO 32000's geospatial viewport (`/VP`, `/Measure` of subtype `/GEO`), which GDAL
+  and so QGIS read. The frame's page rectangle and ground rectangle come straight from the sheet's plan, so nothing
+  is fitted. The CRS is the run's presentation CRS by EPSG code (invariant 10). The format wants corner points as
+  latitude and longitude **on the grid's own datum**; they come from a new `ownGeographic` in `js/presentation.js`
+  (the projection undone, no datum changed, so invariant 1 holds: no transformation is chosen). WGS 84 there would
+  be about 100 m out in Great Britain (89 to 115 m at the two test sites).
+- **Judgement calls.**
+  - **A picture, not vectors** (Rob's steer): no new dependency; `pdf-lib` was already vendored for reading PDFs.
+    The cost: text isn't selectable, and the whole page is placed, so the title panel sits on the ground beside the
+    map in QGIS. GDAL reports the frame as the page's neatline; whether QGIS can clip to it wasn't tried.
+  - **JPEG at 0.92**, not PNG: `pdf-lib` stores a JPEG as it is. Six sheets came to 2.4 MB in the check.
+  - **The fonts go inside the picture.** An SVG drawn as a picture can't see the page's fonts, so the page's own
+    `@font-face` rules are read and their files put in as data addresses; without them the words are set in another
+    face and stop fitting their boxes.
+  - **Not on a phone** in the tab's head: it's for a desk with a GIS on it. The series page opened alone has it.
+  - **EPSG code only, no WKT** in the PDF. GDAL reads the code. A reader that wants WKT isn't served yet.
+- **Tested.** `test/sheetpdf.test.mjs` (4: own-datum positions against pyproj to a millimetre in three grids; the
+  frame's corners; refusals; the PDF's dictionaries read back). `scripts/geopdf-check.py`: six sheets in five grids
+  (British National Grid twice, Irish Transverse Mercator, RD New, MGA zone 55, UTM 11N) and a six-page series, each
+  read by GDAL 3.8.4 (CRS, the frame's corners on the page, the neatline to 1 cm) and by pyproj (corner points to
+  0.009 mm). `scripts/browser-sheet.mjs`, desktop: the real series page saves the file, GDAL reads its six pages on
+  each sheet's ground rectangle, the fonts are in the picture; also on the built pages (`TOBLER_DIST=1`).
+  `browser-tabs` 106 of 106 (the head's buttons). `npm test`.
+- **Not tested.** Opened in QGIS (Rob). The button pressed inside the Figures tab (only that it's there). Safari and
+  Firefox drawing the picture with its fonts. A phone. A real run's sheets with the real basemap. A run in UTM or
+  outside Great Britain through the page (those grids are proved by the script, not in a browser).
+- **Approximations.** None in position. No answer, record or run changes: no gate.
 ## 22 Dec 2026 (~09:40): the library lists an analysis by its kind and number
 
 - **Why.** Rob: "R3", "R2" under a site's Analyses mean nothing now the page no longer says "run".

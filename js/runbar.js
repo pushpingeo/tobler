@@ -34,7 +34,7 @@ export function wireActions({ asset, page = {}, current }) {
   if (pageRef().embedded) {
     // Save as PDF and Download data are in the tab's head too (Rob, 19 Dec); the head presses this page's own, hidden,
     // print button. So the bar inside a tab is always left empty, and goes.
-    for (const id of ["series", "copy", "print", "data"]) $(id)?.setAttribute("hidden", ""); // all in the tab's head now (Rob, 19 Dec ~09:05)
+    for (const id of ["series", "copy", "print", "geopdf", "data"]) $(id)?.setAttribute("hidden", ""); // all in the tab's head now (Rob, 19 Dec ~09:05)
     document.querySelector(".bar .brand")?.setAttribute("hidden", "");
     // A bar left with nothing in it goes (the figures' inside the tab).
     const bar = document.querySelector(".bar");

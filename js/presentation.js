@@ -325,6 +325,18 @@ export const ellipsoidalOf = (projection) => projection.replace(/\+proj=\S+/, "+
 let lib = null;
 const loadProj4 = async () => (lib ||= (await import("./vendor/fileread.js")).proj4);
 
+// A grid position as longitude and latitude on the grid's OWN geographic CRS (OSGB36 for British National Grid, not
+// WGS 84): the projection undone and nothing else, so no datum is changed and no transformation is chosen. For
+// outputs that must state a position in the grid's datum: a georeferenced PDF's corner points (js/sheetpdf.js).
+// Never a way to WGS 84: that is the projector's inverse, through the run's recorded operation.
+export async function ownGeographic(code, grids, proj4 = null) {
+  const P = proj4 || await loadProj4();
+  const def = definitionOf(code, grids);
+  if (!def) throw new Error(`EPSG:${code} isn't a grid in catalogue/grids.json or a WGS 84 / UTM zone.`);
+  const fwd = P(ellipsoidalOf(def.projection), def.projection);
+  return { code: def.code, name: def.name, base: def.base, inverse: (en) => fwd.inverse(en) };
+}
+
 // projectorFor(pc, { grids, epsg }) → { forward([lon, lat]) → [E, N], inverse([E, N]) → [lon, lat] } in the run's
 // presentation CRS: the projection rebuilt from its code (the grid table or UTM's pattern), the transformation re-read
 // from the registry by the code the run recorded (the same record, so the same numbers). Throws if either can't be had.

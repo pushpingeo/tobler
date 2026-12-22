@@ -18,7 +18,7 @@
 // (without-tobler.yml) and writes there, eval/without/runs/<label>/. A build chat reads report.md's totals, never
 // expected.json or the per-fact lines. Only totals go anywhere public.
 //
-//   ANTHROPIC_API_KEY=… node scripts/without-tobler.mjs --label=wt-2026-12-22 [--sites=R1,R19] [--styles=named,unnamed]
+//   EVAL_ANTHROPIC_API_KEY=… node scripts/without-tobler.mjs --label=wt-2026-12-22 [--sites=R1,R19] [--styles=named,unnamed]
 //     [--repeats=2] [--model=claude-opus-5-6] [--judge=claude-sonnet-5-6] [--budget=40] [--dry]
 //   node scripts/without-tobler.mjs --score-only=<dir>   (judge and score saved transcripts again)
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
@@ -36,7 +36,10 @@ const REPEATS = Math.max(1, Number(arg("repeats", "2")));
 const BUDGET = Number(arg("budget", "40")); // USD: no new conversation starts once this is spent
 const CAP = Number(arg("cap", "6")); // USD: a conversation is not carried on past a pause once it has cost this
 const API = "https://api.anthropic.com/v1/messages";
-const KEY = process.env.ANTHROPIC_API_KEY || "";
+// Its own key, never the live site's (22 Dec: the first trial ran on the shared key and took it to its monthly spending
+// limit, which stopped Tobler's AI on asktobler.com). EVAL_ANTHROPIC_API_KEY is a key in a separate workspace with its
+// own cap. There is no fallback to ANTHROPIC_API_KEY, on purpose.
+const KEY = process.env.EVAL_ANTHROPIC_API_KEY || "";
 // USD per million tokens: input, output, cache read, cache write (platform docs, 22 Dec 2026). A search is $0.01.
 const PRICE = { "claude-opus-5-6": [4, 20, 0.2, 5], "claude-sonnet-5-6": [2, 10, 0.1, 2.5] };
 const SEARCHES = 20, FETCHES = 20, FETCH_TOKENS = 15000;
@@ -267,7 +270,7 @@ async function main() {
     const sites = sitesToRun();
     console.log(`${sites.length} sites × ${STYLES.length} styles × ${REPEATS}, host ${HOST}, budget $${BUDGET} → ${OUT}`);
     if (arg("dry", "") === "yes") { for (const s of sites) for (const st of STYLES) console.log(s.id, st, openingFor(s, st).text.slice(0, 160), `(${boundaryFor(s.geo, st).length} bytes)`); return; }
-    if (!KEY) throw new Error("ANTHROPIC_API_KEY is needed");
+    if (!KEY) throw new Error("EVAL_ANTHROPIC_API_KEY is needed: a key in its own workspace, never the live site's (see the top of this file)");
     mkdirSync(join(OUT, "transcripts"), { recursive: true });
     let spent = 0;
     // One repeat of every case before the next, so a budget stop leaves whole rounds.
@@ -281,7 +284,11 @@ async function main() {
         transcripts.push(tr);
         spent += tr.usd;
         console.log(`${s.id} ${st} ${n}: ${tr.seconds} s, $${tr.usd.toFixed(2)}, ${tr.stop}, ${JSON.stringify(toolsOf(tr))}, ${answerOf(tr).length} characters`);
-      } catch (e) { console.log(`${s.id} ${st} ${n}: FAILED ${e.message}`); }
+      } catch (e) {
+        // A conversation that fails part way has still spent: what it cost isn't known here, so it counts as the cap.
+        spent += CAP;
+        console.log(`${s.id} ${st} ${n}: FAILED ${e.message} (counted as $${CAP} against the budget; its real cost is in the Console)`);
+      }
     }
   }
   mkdirSync(out, { recursive: true });

@@ -9,6 +9,11 @@ here.*
   `worker/wrangler.toml`). Help: /help/mcp, /help/flags, /help/checks, /help/method, /help/geodesy.
 - **Releases:** see `docs/releasing.md`. Every run says which version made it (`js/release.js`); the page picks its
   API by host (`js/config.js` `apiFor`). Nightly: `release-watch.yml`, `browser-nightly.yml`.
+- **The georeferenced PDF of the map sheets (22 Dec):** `js/sheetpdf.js` (the numbers, the PDF, the sheet as a
+  picture), on `ownGeographic` in `js/presentation.js` (a grid position on the grid's own datum). The series page
+  makes it (`js/seriespage.js`, the "Georeferenced PDF" button; in the Figures tab's head on a desktop, `ws/tabs.js`).
+  Checked by `test/sheetpdf.test.mjs` (against pyproj's values), `scripts/browser-sheet.mjs` (the saved file read
+  back by GDAL where the machine has it) and `scripts/geopdf-check.py` (every grid, GDAL and pyproj).
 - **Accounts (design `claude/place-model-design-2026-12-17.md` §9–12):** schema `web/accounts/schema.sql`
   (limits on `users`), `can()` in `web/accounts/can.mjs`, sign-in in `web/accounts/auth.mjs` via tobler-web `/auth/*`;
   page side `js/ws/account.js` (Settings → Account, shown only where `/auth/me` says available). D1 `tobler-accounts`
