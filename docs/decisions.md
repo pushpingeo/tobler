@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~21:30): Scotland's farmland grade is read in the browser again (F114; Rob's yes, 21:12)
+
+- **Why.** Three kept records had `http://` addresses, which a browser won't read from an https page. Every logged read of
+  the farmland layer on the preview failed, 18 to 19 Dec, and said "not checked". Runs read publishers directly since 16
+  Dec; before that the atlas read it on the server, where http works. Node isn't blocked, so neither the gate nor MCP
+  could show it. Also NSW's State Heritage Register and the Tasmanian Heritage Register.
+- **What.** The three addresses are https (`catalogue/kept.json`, logged in `kept-log.md`); a refresh keeps every address as
+  https (`refreshKept`, `js/kept.js`); a test fails on any kept address that isn't.
+- **Judgement call.** The rule is for the file only. A layer found in a session keeps the atlas's address, so one with an
+  http address still can't be read on the page, but MCP can read it. Left open in loose-ends F114.
+- **Can it change an answer?** Yes, on purpose: Scottish sites in the browser gain a farmland answer where they had "not checked".
+
 ## 22 Dec 2026 (~21:15): SEPA's permitted sites are named once, not twice with half in capitals (Rob, from a report)
 
 - **Why.** SEPA puts the site's name and its address in one field, "Barraston Quarry, Torrance --- BARRASTON QUARRY, TORRANCE.".

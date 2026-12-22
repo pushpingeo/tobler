@@ -40,6 +40,12 @@ await t("a refresh never drops a layer the atlas lost, and logs what changed", (
   assert.ok(d.find((x) => x.id === "b").changes.some((c) => /^atlas: none → not found/.test(c)));
 });
 
+await t("a refresh keeps an http address as https (F114)", () => {
+  const d = { id: "m", endpoints: [{ protocol: "arcgis-mapserver", url: "http://x.example/arcgis/rest/services/A/MapServer/0" }] };
+  assert.equal(refreshKept({}, ["m"], new Map([["m", d]]), "2026-12-22").m.service.url, "https://x.example/arcgis/rest/services/A/MapServer/0");
+  assert.match(keepOf(d, "2026-12-22").service.url, /^http:/, "a layer only found keeps the atlas's address");
+});
+
 await t("every atlas id the catalogue binds has a kept record, and each has a service or says why not", () => {
   const files = [...readdirSync("catalogue/config").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`catalogue/config/${f}`, "utf8"))), JSON.parse(readFileSync("catalogue/anchors.json", "utf8"))];
   const ids = [...new Set([...boundIds(files), ...BOUNDARY_SOURCES.map((x) => x.id).filter((x) => /^[0-9a-f]{16}$/.test(x))])];
@@ -52,6 +58,8 @@ await t("every atlas id the catalogue binds has a kept record, and each has a se
     const k = kept[id];
     assert.match(k.taken, /^\d{4}-\d{2}-\d{2}$/, id);
     assert.ok(k.service ? k.service.url && k.service.protocol : k.atlas || k.title, `${id}: no service and no reason`);
+    // A browser blocks an http address from an https page, and Node doesn't, so only this test would see it (F114).
+    if (k.service) assert.match(k.service.url, /^https:\/\//, `${id}: kept with an address a browser won't read (${k.service.url})`);
     // The atlas's own endpoint names aren't the publisher's layer.
     if (k.service) assert.ok(!/^[a-z0-9-]+:\d+$/.test(k.service.layer), `${id}: atlas layer name kept as the publisher's`);
     // What Tobler's own reader needs (phase 2): a WFS's JSON format, GetFeatureInfo's settings.

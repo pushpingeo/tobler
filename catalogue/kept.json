@@ -1063,7 +1063,7 @@
   "339b7b656d0df917": {
    "service": {
     "protocol": "arcgis-mapserver",
-    "url": "http://druid.hutton.ac.uk/arcgis/rest/services/Hutton_LCA250K_UKSO/MapServer/0",
+    "url": "https://druid.hutton.ac.uk/arcgis/rest/services/Hutton_LCA250K_UKSO/MapServer/0",
     "layer": ""
    },
    "title": "Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute)",
@@ -1749,7 +1749,7 @@
   "55e692cc1e2515d7": {
    "service": {
     "protocol": "arcgis-mapserver",
-    "url": "http://mapprod3.environment.nsw.gov.au/arcgis/rest/services/EDP/SHR_Curtilage/MapServer/0",
+    "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/EDP/SHR_Curtilage/MapServer/0",
     "layer": ""
    },
    "title": "State Heritage Register curtilages, New South Wales",
@@ -2108,7 +2108,7 @@
   "6683cee900a98c5d": {
    "service": {
     "protocol": "arcgis-mapserver",
-    "url": "http://services.thelist.tas.gov.au/arcgis/rest/services/HT/HT_Public/MapServer/0",
+    "url": "https://services.thelist.tas.gov.au/arcgis/rest/services/HT/HT_Public/MapServer/0",
     "layer": ""
    },
    "title": "Tasmanian Heritage Register places, Tasmania",

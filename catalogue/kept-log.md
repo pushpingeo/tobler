@@ -3,6 +3,15 @@
 Each refresh of `catalogue/kept.json` (scripts/keep-records.mjs), newest first: what changed, per layer. A licence
 change on a layer whose binding carries a person's decision (`licence_note`) means that decision is read again.
 
+## 2026-12-22: three addresses changed by hand, http to https (F114); nothing asked of the atlas
+
+- 339b7b656d0df917 Land Capability for Agriculture, national scale (1:250,000), Scotland (James Hutton Institute): druid.hutton.ac.uk
+- 55e692cc1e2515d7 State Heritage Register curtilages, New South Wales: mapprod3.environment.nsw.gov.au
+- 6683cee900a98c5d Tasmanian Heritage Register places, Tasmania: services.thelist.tas.gov.au
+
+A browser won't read an http address from an https page. Each publisher answers the same layer over https and allows
+asktobler.com. `taken` is unchanged: nothing else in the records was read again.
+
 ## 2026-12-16: 208 asked, 4 changed, 0 not read
 
 - 490f2f8b171bcb28 Netherlands: AHN 50 cm terrain model (DTM) heights at a point: resolved_note: none → nothing kept to look up by

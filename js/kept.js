@@ -98,13 +98,18 @@ export function resolveLayer(answer, id) {
   return { id, how: "atlas id", note: `lookup: ${answer.status || "no status"}` };
 }
 
+// An address in kept.json is always https: a browser won't read an http one from an https page (mixed content), while
+// Node reads it happily, so the gate can't see it (F114, 22 Dec: Scotland's farmland grade). Only for the file: a
+// layer found in a session keeps the address the atlas gave, as MCP can still read an http-only publisher.
+const httpsOnly = (k) => (k?.service?.url ? { ...k, service: { ...k.service, url: k.service.url.replace(/^http:\/\//i, "https://") } } : k);
+
 // One refresh: the new file from the old one and the atlas's answers. answers: Map(id → dataset | { error }).
 // A record the atlas no longer knows keeps its old entry, marked; it's never dropped by a refresh.
 export function refreshKept(before = {}, ids = [], answers = new Map(), taken) {
   const after = {};
   for (const id of [...ids].sort()) {
     const got = answers.get(id);
-    const kept = got && !got.error ? keepOf(got, taken) : null;
+    const kept = got && !got.error ? httpsOnly(keepOf(got, taken)) : null;
     // How the record was found (resolveLayer): by lookup_layer from what was kept, or by the atlas id. A record the
     // atlas now holds under another id says so (atlas_record), so the binding can be repointed by a person.
     const how = got?.resolved;
