@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:35): the last bare R numbers on the page say what kind of analysis they are (U25, Tidy)
+
+- **What.** The out-of-date strip reads "Replaced by Constraints screening · R2", on the card and in the tabs, and so does its button. The
+  library's "On the map" rows do too, and their button is "Show analysis", since the line above it names which.
+- **The data pack** takes its kind from `analysisName` like everything else; its words are the same as before.
+- **Checked:** MCP's words use the run's id, never an R number. The help pages have one, in the line that explains what R1 means.
+- **Left for V3 (main chat):** the report's and map sheet's own words ("run R3"). No answer changes.
+
 ## 22 Dec 2026 (~22:35): ticking a theme in the map key brings it into view, clear of the key on a phone (U22, Tidy)
 
 - **What.** Switching a theme on pans to its findings, as opening it already did; switching one off leaves the map still. On a phone the

@@ -19,7 +19,7 @@
 // Out of date (js/outofdate.js, as the run card says it): a strip at the top of the Report and Data views, with the
 // re-run. The report's own note says the same in print.
 import { runKey, siblingKey } from "../runkey.js";
-import { analysisRef } from "../runname.js";
+import { analysisName, analysisRef } from "../runname.js";
 import { W, $, runs, places, onRepaint } from "./state.js";
 import { placeNamed } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
@@ -163,9 +163,9 @@ function paintHead(entry) {
   if (entry.change || r.replaced_by) {
     const od = el("p", null, "tv-outdated");
     od.setAttribute("role", "status");
-    od.append(el("span", U.localise(outOfDateText(entry.change, { replacedBy: r.replaced_by }))));
+    od.append(el("span", U.localise(outOfDateText(entry.change, { replacedBy: r.replaced_by, what: analysisName(r) }))));
     if (r.replaced_by && runs.has(siblingKey(entry.record, r.replaced_by))) {
-      const go = el("button", `Show ${r.replaced_by}`, "chip"); go.type = "button";
+      const go = el("button", `Show ${analysisRef({ what: analysisName(r), id: r.replaced_by })}`, "chip"); go.type = "button";
       go.addEventListener("click", () => showRunFor(siblingKey(entry.record, r.replaced_by)));
       od.append(go);
     } else if (!entry.change?.deleted) {

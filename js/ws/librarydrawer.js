@@ -163,12 +163,12 @@ function onMapView() {
     // The library's own record of the site (its project), for where it is and Move to; none for a deleted site.
     const rec = s.id != null ? S.data?.sites?.find((x) => String(x.id) === String(s.id)) : null;
     const where = rec ? (S.data.projects.find((p) => String(p.id) === String(rec.project))?.name || "No project") : "";
-    const meta = [where, s.size, n ? `${n.id} · ${n.state}` : "No analyses yet", s.count > 1 ? `${s.count} analyses` : ""].filter(Boolean).join(" · ");
+    const meta = [where, s.size, n ? `${n.ref} · ${n.state}` : "No analyses yet", s.count > 1 ? `${s.count} analyses` : ""].filter(Boolean).join(" · ");
     top.append(name, el("p", meta, `lib-meta${n?.stale ? " stale" : ""}`));
     const acts = el("div", null, "lib-acts");
     if (s.id != null) acts.append(button("Show", s.focus ? "chip" : "chip primary", "lib-show-site", () => { if (showSite(s.id)) close(); }, `Show ${s.name} on the map`));
     if (n && !n.shown) {
-      const b = button(`Show ${n.id}`, "chip", "lib-show-analysis", () => { if (showAnalysis(n.key)) close(); }, `Show ${n.id} of ${s.name} on the map`);
+      const b = button("Show analysis", "chip", "lib-show-analysis", () => { if (showAnalysis(n.key)) close(); }, `Show ${n.ref} of ${s.name} on the map`);
       b.dataset.key = n.key;
       acts.append(b);
     }

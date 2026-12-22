@@ -154,7 +154,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const line = await page.evaluate(() => document.getElementById("activity")?.textContent || "");
   check(!/Screening/.test(line), `${label}: the activity line is cleared after the re-run (${line.slice(0, 50)})`);
   s = await strip(0);
-  check(s.shown && /^Replaced by R2/.test(s.text) && !s.btn, `${label}: R1 says it was replaced, no button`);
+  check(s.shown && /^Replaced by Constraints screening · R2/.test(s.text) && !s.btn, `${label}: R1 says it was replaced, no button`);
   check(!(await strip(1)).shown, `${label}: R2 is current`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-rerun.png` });
   t = await tree();

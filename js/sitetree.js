@@ -9,18 +9,20 @@
 // "No sites open" under it (Rob, 20 Dec ~13:10).
 //
 // model: [{ id, name, size, kind, project: { id, name } | null, runs: [{ id, key, time, flags, decision, outdated,
-//   replacedBy, shown }] }] (runs newest first; key: the page's run key)
+//   replacedBy, what, shown }] }] (runs newest first; key: the page's run key)
 // on: { library() }   options: { current (the focused site's name) }
+
+import { analysisRef } from "./runname.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-// One line for a run: id, time, then its state (out of date first, because that's what the person must notice).
+// One line for a run: id (ref: with its kind, js/runname.js), time, then its state (out of date first, because that's what the person must notice).
 export function runLine(run) {
-  const state = run.replacedBy ? `Replaced by ${run.replacedBy}` : run.outdated ? "Out of date: site edited" : [
+  const state = run.replacedBy ? `Replaced by ${analysisRef({ what: run.what || null, id: run.replacedBy })}` : run.outdated ? "Out of date: site edited" : [
     run.flags != null ? plural(run.flags, "flag") : "", run.decision ? cap(run.decision) : "",
   ].filter(Boolean).join(" · ");
-  return { id: run.id, time: run.time, state, stale: !!(run.replacedBy || run.outdated) };
+  return { id: run.id, ref: analysisRef({ what: run.what || null, id: run.id }), time: run.time, state, stale: !!(run.replacedBy || run.outdated) };
 }
 
 /** The closed button's two lines. Line one: the focused site's project ("No project" when none), with "+N

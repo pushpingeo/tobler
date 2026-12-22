@@ -2,6 +2,7 @@
 // run no longer describes it. The card says so, with what changed and a one-tap re-run, and the analyst is told.
 // Pure functions here; the page (js/workspace.js) wires them to the cards and the map.
 import { describeChange } from "./geometry.js";
+import { analysisRef } from "./runname.js";
 
 // Same shape, to about a centimetre: edits round coordinates to 7 decimals, so compare at that.
 const key = (g) => JSON.stringify(g, (k, v) => (typeof v === "number" ? Math.round(v * 1e7) / 1e7 : v));
@@ -40,8 +41,9 @@ export function rerunInput(record) {
 }
 
 // The card's line for an out-of-date run.
-export function outOfDateText(change, { replacedBy = null } = {}) {
-  if (replacedBy) return `Replaced by ${replacedBy}, screened after the site was edited (${change?.text || "changed"}).`;
+// what: the kind of analysis (js/runname.js analysisName), so the number never stands alone (Rob, 22 Dec).
+export function outOfDateText(change, { replacedBy = null, what = null } = {}) {
+  if (replacedBy) return `Replaced by ${analysisRef({ what, id: replacedBy })}, screened after the site was edited (${change?.text || "changed"}).`;
   if (change?.deleted) return "The site was deleted after this analysis, so these findings no longer describe anything on the map.";
   return `Out of date: the site was edited after this analysis (${change.text}). The findings are for the earlier outline.`;
 }

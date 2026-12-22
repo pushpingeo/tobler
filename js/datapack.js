@@ -30,6 +30,7 @@ import { collectShapes } from "./collect.js";
 import { qgisConnections, connectionsReadme, OSM_TILES } from "./qgisconnections.js";
 import * as M from "./measure.js";
 import { serviceOf, nativeCode } from "./nativefeatures.js";
+import { analysisName } from "./runname.js";
 export { serviceOf, nativeCode };
 
 export const PACK_VERSION = "1";
@@ -465,7 +466,7 @@ export function buildPack(record, opts) {
   const crsLine = grid ? `Features: WGS 84 (EPSG:4326), as the analysis stores them. QGIS project: ${presentationLine(pc)}`
     : `Features and QGIS project: WGS 84 (EPSG:4326). The analysis's map coordinate system couldn't be used: ${opts.why_no_projector || "this analysis has no presentation coordinate system"}.`;
   const aboutRows = [
-    ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", r.study?.label || "Constraints screening"], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
+    ["run", r.id], ["site", r.site?.name], ["screened", r.finished_at], ["screen", analysisName(r)], ["skill", `${r.skill?.name || ""} ${r.skill?.version || ""}`.trim()],
     ...(r.screen_config ? [["screen_config", `${r.screen_config.id} ${r.screen_config.version}`]] : []),
     // Which version of Tobler made the run (H6, 14 Dec; js/release.js); a run from before the field has none.
     ...(r.release ? [["release", r.release]] : []),
@@ -487,7 +488,7 @@ export function buildPack(record, opts) {
   // The project opens on everything copied: the box of the layers, its edges taken into the grid.
   const ll = extentOf(layers);
   const extent = ll && grid ? boxInGrid(ll, grid.fwd) : ll;
-  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, maps: maps.files, title: `${r.study?.label || "Constraints screening"}: ${r.site?.name || "site"}` });
+  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, maps: maps.files, title: `${analysisName(r)}: ${r.site?.name || "site"}` });
   const wired = (qgs.match(/id="tobler_layer_service_\d+"/g) || []).length;
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
@@ -694,7 +695,7 @@ ${maplayers}
 
 function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, maps = { files: [], plain: [], none: "" }, connLines = [], connFiles = [], lookedUp = [] }) {
   const L = [];
-  L.push(`Tobler data pack: ${r.study?.label || "Constraints screening"}, ${r.site?.name || "site"}`);
+  L.push(`Tobler data pack: ${analysisName(r)}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
   L.push("");
   if (partial) { L.push(`PARTIAL. ${partial}`); L.push(""); }

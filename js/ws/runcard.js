@@ -1,7 +1,7 @@
 // Run cards: a screening run with its flags first, the tree of sites and screens, out-of-date runs, the developable
 // area's budget, the reach, re-run and share.
 import { runKey, runKeyOf } from "../runkey.js";
-import { analysisRef } from "../runname.js";
+import { analysisName, analysisRef } from "../runname.js";
 import { markStates, setMarked } from "../statebadge.js";
 import * as turf from "../vendor/turf.js";
 import { runReply, runShown } from "../runreply.js";
@@ -60,7 +60,7 @@ function treeModel() {
   const runOf = (e) => {
     const r = e.record.tobler_run;
     return { id: r.id, time: HHMM.format(new Date(r.finished_at)),
-      flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
+      flags: r.flags?.length ?? null, decision: r.decision?.value || "", outdated: !!e.change, replacedBy: r.replaced_by || null, what: analysisName(r), shown: W.shownRun === runKey(e.record), key: runKey(e.record) };
   };
   const all = [...runs.values()].reverse();
   // Every site on the page is open (the working set, 19 Dec), a suggestion included and marked, so it can be put away.
@@ -386,7 +386,7 @@ export function checkRuns() {
     if (change || r.replaced_by) r.out_of_date = { noted_at: new Date().toISOString(), change: change?.text || "edited", ...(r.replaced_by ? { replaced_by: r.replaced_by } : {}) };
     else delete r.out_of_date;
     if (!strip.hidden) {
-      strip.querySelector("span").textContent = U.localise(outOfDateText(change, { replacedBy: r.replaced_by }));
+      strip.querySelector("span").textContent = U.localise(outOfDateText(change, { replacedBy: r.replaced_by, what: analysisName(r) }));
       const btn = strip.querySelector("button");
       btn.hidden = !!r.replaced_by || !!change?.deleted;
       if (!btn.disabled) btn.textContent = "Re-run on the edited site";
