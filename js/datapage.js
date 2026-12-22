@@ -28,7 +28,7 @@ try {
   const r = record.tobler_run;
   document.title = `${r.site?.name || "Site"} · data · Tobler`;
   paintViews($("views"), { current: "data", briefing: canBrief(record), note: $("views-note") });
-  status(full ? "" : "Opened from a shared link, so only what the findings cite is to hand. Open the analysis in Tobler, where it was made, for everything it read.");
+  status(full ? "" : "Opened from a shared link, so only what the findings cite and what's on the site is to hand. Open the analysis in Tobler, where it was made, for everything it read.");
   $("tables").replaceChildren(...dataTables(record));
   $("print").disabled = false;
   window.__data.rows = document.querySelectorAll(".dt-checks tbody tr").length;

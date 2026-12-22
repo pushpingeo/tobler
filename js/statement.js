@@ -8,7 +8,7 @@
 
 import { bandLabel } from "./reach.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
-import { whereWords, distanceWords, isOnSite } from "./relation.js";
+import { whereWords, distanceWords, isOnSite, meetsSite } from "./relation.js";
 import { checkCompleteness, layerRead } from "./query.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
@@ -428,4 +428,49 @@ export function broughtLine(b = {}, near = []) {
   const w = b.whole_within_km;
   const backed = w != null && near.length && near[0].distance_km <= w + 1e-9;
   return `${head}${b.count}+ within ${reach} km (only a sample came back${w != null ? `; whole within ${kmMetric(w)}` : ""}); nearest${backed ? "" : " in the sample"} ${near.map((n) => n.label).join("; ")}`;
+}
+
+// ---- a check's count and share as numbers, for holding the AI review's words against (js/saidcheck.js, V3, 22 Dec) ----
+// A check read as a network (buildings: one row for them all) keeps its counts beside that row, in presence; its own
+// count and bands are of other rows, and read 0. One that isn't counted (residential land, in patches) has no count.
+export function countOf(c) {
+  const whole = !c.capped;
+  if (!c.presence?.length) return { count: c.count, bands: c.bands, reach_km: c.reach_km, whole };
+  const p = c.presence.length === 1 && !(c.count > 0) ? c.presence[0] : null;
+  if (!p?.counted || !Number.isFinite(p.on_site_count) || !Number.isFinite(p.off_site_count)) return { count: null, bands: null, reach_km: c.reach_km, whole: false };
+  return { count: p.on_site_count + p.off_site_count, bands: [{ count: p.on_site_count }, ...(p.bands || [])], reach_km: c.reach_km, whole: whole && !p.at_least };
+}
+
+// The record's count for a check: in all, on the site, or out to a distance that is one of its bands' ends (or past
+// its reach). null: the record can't say.
+export function countWithin(check, { on = false, km = null } = {}) {
+  const c = countOf(check);
+  const bands = Array.isArray(c.bands) ? c.bands : null;
+  if (!on && km == null) return Number.isFinite(c.count) ? c.count : null;
+  if (!bands) return null;
+  const onSite = bands.filter((b) => b.to_km == null).reduce((n, b) => n + b.count, 0);
+  if (on) return onSite;
+  const far = bands.filter((b) => b.to_km != null);
+  if (km >= (c.reach_km ?? Infinity) - 1e-9) return Math.abs(km - c.reach_km) < 1e-9 ? Number.isFinite(c.count) ? c.count : null : null;
+  if (!far.some((b) => Math.abs(b.to_km - km) < 1e-9)) return null;
+  return onSite + far.filter((b) => b.to_km <= km + 1e-9).reduce((n, b) => n + b.count, 0);
+}
+
+
+// The share of the site a check's finds cover, 0 to 1: a zone's or a class's own where the check has it, else the sum of
+// what lies on the site (at most all of it). null where any part of it isn't known.
+export function shareOnSite(c) {
+  if (Number.isFinite(c.site_share)) return c.site_share;
+  if (Array.isArray(c.classes)) {
+    const on = c.classes.filter((k) => k.on_site);
+    if (!on.length || on.some((k) => !Number.isFinite(k.coverage))) return null;
+    return Math.min(1, on.reduce((n, k) => n + k.coverage, 0));
+  }
+  if (c.capped || c.on_site_unclear) return null;
+  const on = (c.features || []).filter((f) => f.around || meetsSite(f));
+  if (!on.length) return null;
+  // A wide area round the site (a World Heritage Site, a sea) is recorded without its share: Kirkton is 42% in one.
+  if (on.some((f) => f.around)) return null;
+  if (on.some((f) => !Number.isFinite(f.site_share))) return null;
+  return Math.min(1, on.reduce((n, f) => n + f.site_share, 0));
 }

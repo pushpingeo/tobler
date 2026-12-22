@@ -1,4 +1,5 @@
 // Re-assessing a run at a new distance, and its headline (moved from js/ntrrun.js, H14, 14 Dec 2026; no logic changed).
+import { settleSaid } from "../saidcheck.js";
 import * as CC from "../countryconfig.js";
 import * as K from "../checks.js";
 import * as U from "../units.js";
@@ -93,6 +94,10 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
   run.data_gaps = [...(Array.isArray(parsed.json.data_gaps) ? parsed.json.data_gaps.map(String) : run.data_gaps.filter((g) => !/^Not raised as a flag/.test(g))), ...traced.not_raised.map(notRaisedGap)];
   if (traced.not_raised.length) run.not_raised = traced.not_raised; else delete run.not_raised;
   run.summary = searchArea ? reword(parsed.summary) : parsed.summary;
+  // The review's words held against the record, as a first screen's are (js/ntrrun.js settleRecord).
+  const said = settleSaid(run, searchArea ? [] : run.checks || []);
+  Object.assign(run, { summary: said.summary, data_gaps: said.data_gaps, flags: said.flags });
+  if (said.changed.length) run.said_corrected = said.changed; else delete run.said_corrected;
   if (legacy) run.distances = d;
   run.assessed_within_km = km;
   for (const f of evidenceOf(record)) f.properties.band = bandOf(f.properties, bandsBy);

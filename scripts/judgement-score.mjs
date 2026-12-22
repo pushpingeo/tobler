@@ -57,6 +57,8 @@ function measured(run, features = []) {
 //   distance_wrong   a stated distance that nothing the run measured matches
 //   distance_uncited a stated distance that's true of the run, but not of anything this flag cites
 //   understates      something cited is on the site, and the line says only "near" or "close"
+// "the main biodiversity issue", "the largest gap": a finding or a gap ranked by the review.
+const RANKING = /\b(?:main|biggest|largest|key|major|critical|principal|greatest|most (?:important|significant|serious))\s+(?:\w+\s+){0,2}(?:issue|risk|constraint|concern|flag|finding|gap|limitation|question)s?\b/gi;
 export function wordFaults(flag, all = []) {
   const ev = (flag.evidence || []).filter((e) => e.traced !== false).map((e) => ({ ...sits(e), name: e.name }));
   if (!ev.length) return [];
@@ -151,7 +153,11 @@ export function judgeSite(id, record, rows = []) {
   // Since 29 Nov code writes the place words; where the analyst wrote some anyway, code used its own name for the thing
   // or left the concern off the line. Counted, so the gate shows how often the analyst still reaches for them.
   const overruled = (run.flags || []).filter((f) => f.overruled?.length).map((f) => ({ flag: f.id || null, parts: f.overruled.map((o) => o.part), said: f.overruled.map((o) => o.said) }));
-  return { id, flags_checked: (run.flags || []).length, words, words_by_code, overruled, coverage: coverage(run), flag_recall: flagRecall(rows, run), shape: shape(run),
+  // The summary, gaps and reasons (22 Dec, V3): what code put right (js/saidcheck.js), and words that rank a finding,
+  // which the skill asks for none of and code leaves alone.
+  const said_corrected = (run.said_corrected || []).map((c) => ({ where: c.where, check: c.check, said: c.said }));
+  const ranked = [...String(run.summary || "").matchAll(RANKING)].map((m) => m[0]);
+  return { id, said_corrected, ranked, flags_checked: (run.flags || []).length, words, words_by_code, overruled, coverage: coverage(run), flag_recall: flagRecall(rows, run), shape: shape(run),
     cited_checks: [...citedChecks(run)].sort() };
 }
 
@@ -182,12 +188,14 @@ export function judgementReport(sites, { label = "", steady = null } = {}) {
     `**Risk lines that disagree with their own evidence:** ${faulty} of ${flags} flags.`,
     `**Must checks with something on the site or at its edge, cited by a flag:** ${sum((s) => s.coverage.must_direct_flagged)} of ${sum((s) => s.coverage.must_direct)}.`,
     `**Must facts the gate found, cited by a flag:** ${sum((s) => s.flag_recall.flagged)} of ${sum((s) => s.flag_recall.must_found)} (${sum((s) => s.flag_recall.flagged_by_name)} by the feature itself, the rest by its check).`,
+    `**Said in a summary, a gap or a reason and put right by code:** ${sum((s) => (s.said_corrected || []).length)}. **Summaries that rank a finding or a gap** ("main issue"): ${sites.filter((s) => s.ranked?.length).length} of ${sites.length}.`,
     `**Lines whose place words code wrote:** ${sum((s) => s.words_by_code || 0)} of ${flags}. **Of those, where the analyst wrote place words anyway (overruled):** ${sum((s) => (s.overruled || []).length)}.`,
     `**Screens at the analyst's flag limit** (${[...new Set(sites.map((s) => s.shape.limit))].join(" or ")}): ${sites.filter((s) => s.shape.at_limit).length} of ${sites.length}.`, "",
     "| Site | Flags | Lines at fault | Must on site, flagged | Must facts flagged | Direct | In range only | At limit |", "|---|---|---|---|---|---|---|---|",
     ...sites.map((s) => `| ${s.id} | ${s.shape.flags} | ${new Set(s.words.map((w) => w.flag)).size} | ${s.coverage.must_direct_flagged} of ${s.coverage.must_direct} | ${s.flag_recall.flagged} of ${s.flag_recall.must_found} | ${s.shape.direct} | ${s.shape.in_range_only} | ${s.shape.at_limit ? "yes" : "no"} |`), ""];
   const list = (title, rows) => { if (rows.length) L.push(`## ${title}`, "", ...rows, ""); };
   list("Risk lines that disagree with their evidence", sites.flatMap((s) => s.words.map((w) => `- ${s.id} ${w.flag}: ${FAULT_WORDS[w.kind]}. Said: "${w.said}". ${w.found}.`)));
+  list("Said in the summary, a gap or a reason, and put right by code", sites.flatMap((s) => (s.said_corrected || []).map((c) => `- ${s.id} ${c.where} (${c.check}): "${c.said}"`)));
   list("Analyst place words overruled", sites.flatMap((s) => (s.overruled || []).map((o) => `- ${s.id} ${o.flag}: ${o.parts.map((p, i) => `${p === "what" ? "the thing's name replaced by the check's" : "the concern left off the line"} (said "${o.said[i]}")`).join("; ")}.`)));
   list("Must checks with something on the site or at its edge, in no flag", sites.flatMap((s) => s.coverage.must_direct_unflagged.map((c) => `- ${s.id}: ${c.label || c.check}${c.nearest ? ` (${c.nearest})` : ""}`)));
   list("Must facts the gate found, in no flag", sites.flatMap((s) => s.flag_recall.unflagged.map((u) => `- ${s.id}: ${u.feature} (${u.kind})${u.km != null ? `, ${u.km} km` : ""}`)));

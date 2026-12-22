@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const DIALOG = `<form method="dialog">
     <h2 id="pack-title">Download data</h2>
     <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the maps as georeferenced PDFs (made on a computer, not on a phone); the analysis record; and a README.</p>
-    <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite are to hand. Open the analysis in Tobler, where it was made, for everything found.</p>
+    <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite and those on the site are to hand. Open the analysis in Tobler, where it was made, for everything found.</p>
     <label class="pack-more"><input type="checkbox" id="pack-more"> Also copy layers whose licence isn't confirmed for commercial use. They're marked in the pack; check their terms before any commercial use.</label>
     <p class="pack-small">Otherwise only openly licensed layers are copied; the rest are listed with their service address.</p>
     <p id="pack-status" class="pack-status" role="status"></p>

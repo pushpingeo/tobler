@@ -4,6 +4,31 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~17:00): the AI review's words held against the record, and links that carry what's on the site (V3; on a branch until gated)
+
+- **Why.** The report review (22 Dec) found a real summary saying "25 scheduled monuments" for 28 and flooding "mapped
+  across the footprint" on 3% of it, shared-link maps with no farmland or flooding, and 86 features beside 83.
+- **What the stored runs showed** (74 records, no model cost). Counts tied to a check were right every time they could
+  be compared (100). But 25 times the review said a site was inside, or covered by, something that takes in under half
+  of it, mostly a sliver: "the site sits inside the Caithness and Sutherland Peatlands", an SAC and SPA, for 0.79% of
+  Kirkton; "river flood zones cover the site" for 0.9% of Scoop Hill. The gate can't see it: the fact surfaces. The
+  shares were checked against the shapes with shapely, on live replays of three sites: the same to 0.01%.
+- **In code** (`js/saidcheck.js`, called by `settleRecord` and a re-assessment): a count the record contradicts takes the
+  record's; "covers the site" becomes "covers part of the site" (under half) or "a small part of" (under 5%). Nothing
+  else in the sentence moves, what can't be compared for certain is left, and each change is kept in the record
+  (`said_corrected`). The other way was a second model call to check the first: dearer, and able to be wrong itself.
+- **In the skill** (4.8-draft): order by place, say how much of the site, no ranking ("main issue"). Code leaves order and
+  ranking alone; the judgement score now counts ranked summaries (23 of the 74 had one).
+- **A shared link carries everything on the site**, flagged or not, each shape only as far out as its own check looked
+  (at least 1 km). Uncut, one coastal flood zone took Kintyre's link from 47,000 to 617,000 characters and would have
+  coarsened every shape; cut, 73,000 (Scoop Hill 156,000 to 229,000; the limit is 400,000). `cutToBox` agrees with
+  shapely on 78 shapes. The account's slim copies grow the same way.
+- **86 and 83** were rows and things: a link's line now gives the one count.
+- **Found, logged:** a wide area round the site (a World Heritage Site) is recorded without its share: the Flow Country
+  covers 42% of Kirkton and reads only as "around the site" (F111).
+- **Approximations.** A check named together with a wide area whose share isn't known isn't corrected. Shapes in a link
+  end at a straight edge about 1 km or more from the site.
+
 ## 22 Dec 2026 (~15:15): the georeferenced maps go in the data pack, and its QGIS project shows everything it holds
 
 - **Why.** Rob tried the georeferenced PDF in QGIS. The maps were in the right place (at different scales, by design),

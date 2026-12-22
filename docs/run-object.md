@@ -76,6 +76,10 @@ All of the above; it returns the record (`{ type, tobler_run, features }`) and a
 `release` ("v1", "preview 2026-12-14 a1b2c3d" or "local") is `host.release`, checked; it travels in the share link
 (`slimRun`) and is shown in the report's method line and footer, the data pack's about table and MCP's screen and
 `get_run` replies. Runs from before 14 Dec have none, and outputs say nothing for them.
+The record's `said_corrected` (V3, 22 Dec; `js/saidcheck.js`), only where something changed: what the AI review wrote in
+its summary, a gap or a flag's why that the record contradicts, as `{ where, said, now, check, record }`. The text in
+the record is the corrected one. Counts tied to one check, and a site said to be inside or covered by something, are
+all it looks at; what it can't compare for certain it leaves.
 The record's `layers` (invariant 15, phase 1): for every atlas id the run read (its checks' sources, brought-in layers,
 the boundaries), the kept record's `service`, `stored_crs`, `attribution`, `catalogue_page` and `taken`, from
 `catalogue/kept.json` or a record taken when the layer was brought in (`layersTable`). It travels in the share link; the

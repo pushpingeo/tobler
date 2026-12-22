@@ -48,6 +48,7 @@ import { presentationCrs, presentationLine } from "./presentation.js";
 import { skillReady } from "./skillref.js";
 import * as M from "./measure.js";
 import { boxOf, entityOf, evidenceKey, fetchFilter, keyOf, osmIdOf, partFid, queryOf, sameSpot } from "./run/ids.js";
+import { settleSaid } from "./saidcheck.js";
 import { checkedFrom, notRaisedGap, parseResult, readLookFor, summaryFromResult, traceResult } from "./run/trace.js";
 
 // The band for a piece of evidence: a wide area the site lies within is "around the site", not "on site".
@@ -968,6 +969,11 @@ export async function settleRecord(run) {
     flags = applySearchArea(flags, new Map(evidence.map((f) => [f.properties.fid, f.properties])));
     parsed.summary = reword(parsed.summary);
   }
+  // The review's words held against the record (V3, 22 Dec; js/saidcheck.js): a count that isn't the check's, or a site
+  // said to be inside what touches a sliver of it, is put right here and the change is recorded.
+  const said = settleSaid({ summary: parsed.summary, data_gaps: Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : [], flags }, searchArea ? [] : checkResults);
+  parsed.summary = said.summary;
+  flags = said.flags;
   const siteFeature = { type: "Feature", geometry: fp.feature.geometry, properties: { role: "site", name: site.name, run: runId } };
   const layersRead = await layersTable(host, [...checkResults.flatMap((c) => [c.source, ...(c.sources || [])]).map((x) => x?.atlas_id), ...brought.map((b) => b.atlas_id), ...(run.atlasIdsRead || [])], readByOf(run));
   // The record's kind-specific fields (its kind, a study's groups, a budget, the decision, the order): the workflow's.
@@ -1008,7 +1014,7 @@ export async function settleRecord(run) {
         : searchArea
           ? `The site's outline wasn't found, so it was screened as a search area: features inside it are reported by the share of it they cover (overlay in a Lambert azimuthal equal-area projection centred on it), not as on site; under 10% covered is low confidence, 10% or more isn't capped, and points or lines inside are medium. Distances outside it ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from its edge; each check fetched once, out to its own reach. Coordinates WGS84 (EPSG:4326).`
           : `Distances ${M.DISTANCE_WORDS} from WGS84 coordinates, measured from the footprint edge (0 = on site); each check fetched once, out to its own reach (its default, or the practice of the site's country where one is recorded, extended by the asset where there's a stated reason, or as the person set it), and reported on one ladder of bands. Coordinates WGS84 (EPSG:4326).`) + (searchArea ? "" : ` ${relationAccuracyWords(site.origin)}`) + ((w) => (w ? ` ${w}` : ""))(positionsWords(positionsRecord(checkResults))),
-      flags, checked, data_gaps: [...(Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : []), ...traced.not_raised.map(notRaisedGap)],
+      flags, checked, data_gaps: [...said.data_gaps, ...traced.not_raised.map(notRaisedGap)], ...(said.changed.length ? { said_corrected: said.changed } : {}),
       ...(traced.not_raised.length ? { not_raised: traced.not_raised } : {}),
       ...(brought.length ? { brought_in: brought } : {}),
       // What Tobler kept for each layer it read (invariant 15): the service, stored CRS and attribution as they stood,

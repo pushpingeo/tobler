@@ -1,13 +1,14 @@
 // Share links (20 Nov): a run, slimmed and compressed into the link's # part. Nothing is stored anywhere and nothing
 // is re-run: the link shows exactly what was produced. The report page (report.html) reads it; it's also the PDF.
-// What travels: the site, the evidence behind the flags (not every feature fetched), what was checked, the gaps,
+// What travels: the site, the evidence behind the flags and everything on the site (not every feature fetched), what was checked, the gaps,
 // the decision, the summary, the distances and the method. Geometry is simplified for display only and coordinates
 // rounded to about a metre; the run download (GeoJSON) keeps everything. No DOM, so it can be tested.
 
 import { lineKeys } from "./lines.js";
-import { isOnSite } from "./relation.js";
+import { isOnSite, meetsSite } from "./relation.js";
+import { boxKm } from "./measure.js";
 import { entityGroups, runJoins } from "./joins.js";
-import { collectShapes } from "./collect.js";
+import { collectShapes, cutToBox } from "./collect.js";
 import { clipWords } from "./clipwords.js";
 
 export const SHARE_PREFIX = "v1.";
@@ -55,11 +56,24 @@ const KEEP_PROPS = ["role", "fid", "entities", "name", "type", "theme", "distanc
   "part", "deduction", "label", "kind", "ha", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "net_bound", "queries", "unnamed"];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] != null).map((k) => [k, o[k]]));
 
+// The box round some geometries, [w, s, e, n]; null for none.
+function boundsOf(gs) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c) => { if (typeof c[0] === "number") { b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); } else c.forEach(walk); };
+  for (const g of gs) if (g?.coordinates) walk(g.coordinates);
+  return Number.isFinite(b[0]) ? b : null;
+}
+
 // The run, slimmed for a link. tol: simplification in degrees (0.0002 ≈ 20 m).
 export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOString() } = {}) {
   const r = record.tobler_run;
   const flagged = new Set(r.flags.flatMap((f) => f.fids || []));
   const evidence = record.features.filter((f) => f.properties.role === "evidence");
+  // Everything on or touching the site travels too, flagged or not (22 Dec, V3): a link carried only what the flags cite,
+  // so its theme maps had no farmland grade and little of the flooding, though its own lines gave their shares.
+  // Such a shape is carried only as far out as its own check looked (at least 1 km): beyond that the check says nothing,
+  // and one coastal flood zone runs the length of Scotland (263,000 characters for the metres that touch a site).
+  const carry = new Set([...flagged, ...(r.budget ? [] : evidence.filter((f) => meetsSite(f.properties)).map((f) => f.properties.fid))]);
   // An area budget's shapes (what's left, what was taken off) travel too: they are its findings.
   // An entity whose parts a flag cites travels as one shape, its parts collected (never unioned), under its head's id
   // (the entity, step 6: a flagged road carries every way in reach; Fable). as: each flagged part's id → the id that
@@ -70,12 +84,13 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   const J = runJoins(record);
   const bundles = new Map();
   for (const f of evidence) {
-    if (!flagged.has(f.properties.fid)) continue;
+    if (!carry.has(f.properties.fid)) continue;
     const g = groups.get(f.properties.fid);
     const k = g && g.fids.length > 1 ? `g|${g.id}|${J.layerKey(J.sourceOf(f.properties) || f.properties)}` : `f|${f.properties.fid}`;
     if (!bundles.has(k)) bundles.set(k, { g, parts: [] });
     bundles.get(k).parts.push(f);
   }
+  const found = new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size;
   const as = new Map();
   const carried = [];
   // A network layer (the statement step) is one entity of every parcel in reach: a flag on it carries only the parcels
@@ -94,7 +109,14 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     carried.push(parts.length > 1 ? { ...head, geometry } : head);
   }
   const asFid = (fid) => as.get(fid) || fid;
-  const feats = [...record.features.filter((f) => f.properties.role === "site" || f.properties.role === "budget"), ...carried];
+  const siteBox = boundsOf(record.features.filter((f) => f.properties.role === "site").map((f) => f.geometry));
+  const reachOf = new Map((r.checks || []).map((c) => [c.id, c.reach_km]));
+  const cut = (f) => {
+    if (flagged.has(f.properties.fid) || !siteBox || !/Polygon|Line/.test(f.geometry?.type)) return f;
+    const km = Math.max(1, ...J.checksOf(f.properties).map((id) => reachOf.get(id)).filter(Number.isFinite));
+    return { ...f, geometry: cutToBox(f.geometry, boxKm(siteBox, km)) || f.geometry };
+  };
+  const feats = [...record.features.filter((f) => f.properties.role === "site" || f.properties.role === "budget"), ...carried.map(cut)];
   const run = {
     schema: r.schema, id: r.id, kind: r.kind, skill: r.skill, model: r.model, ...pick(r, ["release"]), industry: r.industry ?? null, ...(r.study ? { study: r.study } : {}), ...(r.budget ? { budget: r.budget } : {}),
     started_at: r.started_at, finished_at: r.finished_at, decision: r.decision ?? null,
@@ -111,26 +133,27 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       // How each reach was arrived at, step by step (step 1b, 6 Dec): the steps travel, their long why stays in the run.
       ...(c.reach_steps ? { reach_steps: c.reach_steps.map((x) => pick(x, ["from", "km", "countries", "source", "said"])) } : {}),
       // The nearest ten of each check's features travel in a link, by name (the shapes behind the flags travel anyway),
-      // with the map id only where its shape travels too (a flag's evidence): a link's joins never point at a missing row.
+      // with the map id only where its shape travels too (a flag's evidence, or on the site): a link's joins never point at a missing row.
       // Entity ids stay in the run until something in a link reads them (Fable: they'd double a long link's size).
-      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge", "position"]), ...(f.fid && flagged.has(f.fid) ? { fid: asFid(f.fid) } : {}) })), features_total: c.features.length,
+      ...(c.features?.length ? { features: c.features.slice(0, 10).map((f) => ({ ...pick(f, ["name", "distance_km", "around", "coverage", "detail", "publisher", "relation", "site_share", "length_inside_km", "parts", "parts_on_site", "precision_m", "on_edge", "position"]), ...(f.fid && carry.has(f.fid) ? { fid: asFid(f.fid) } : {}) })), features_total: c.features.length,
         // The check's other features whose shapes travel, by map id only, so a link's joins name the same check as the run's.
-        ...((also) => (also.length ? { fids_also: also } : {}))([...new Set(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && flagged.has(fid)).map(asFid))]) } : {}),
+        ...((also) => (also.length ? { fids_also: also } : {}))([...new Set(c.features.slice(10).map((f) => f.fid).filter((fid) => fid && carry.has(fid)).map(asFid))]) } : {}),
       ...(c.why ? { why: clipWords(c.why) } : {}), ...(c.source ? { source: pick(c.source, ["atlas_id", "tool", "dataset", "publisher", "licence", "checked_at", "query"]) } : {}),
       ...(c.sources?.length ? { sources: c.sources.map((x) => pick(x, ["region", "atlas_id", "dataset", "publisher", "licence", "checked_at", "state", "completeness", "query_completeness", "query_reason", "service_limit", "supplementary", "query", "ids_set_aside", "policy", "no_data", "positions"])) } : {}) })),
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     // What Tobler kept for each layer the run read (invariant 15; Rob, 15 Dec: carried in full, short links are the norm).
     ...pick(r, ["layers"]),
-    data_gaps: r.data_gaps, summary: r.summary, disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off", ...(r.analyst_why ? { analyst_why: String(r.analyst_why).slice(0, 300) } : {}) } : {}),
+    data_gaps: r.data_gaps, summary: r.summary, ...pick(r, ["said_corrected"]), disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off", ...(r.analyst_why ? { analyst_why: String(r.analyst_why).slice(0, 300) } : {}) } : {}),
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),
     assessments: (r.assessments || []).map((a) => ({ at: a.at, within_km: a.within_km, flags: a.flags?.length ?? 0, decision: a.decision?.value ?? null })),
     // Rows found (the map sheet and the report read it as rows); and how many lines they read as (one source, name,
     // kind and band: radon's 1 km cells are one line), since step 3 made a feature's parts their own rows.
     // Since step 6 a stream's every way is a row: the totals the report and the sheet print are things found (entity
     // groups), not rows; evidence_rows keeps the rows.
-    evidence_total: new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size, evidence_rows: evidence.length,
+    evidence_total: found, evidence_rows: evidence.length,
     evidence_lines: ((keys) => new Set(evidence.map((f) => keys.get(f.properties))).size)(lineKeys(evidence.map((f) => f.properties))),
-    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${evidence.length} features found; shapes simplified for display` : `the ${carried.length} features behind the flags, of ${new Set(evidence.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} found; shapes simplified for display` },
+    // One count of what was found, here and in evidence_total: things, not rows (a budget's link said 86 beside 83).
+    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${found} features found; shapes simplified for display` : `the ${new Set(carried.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} features behind the flags or on the site, of ${found} found; shapes simplified for display` },
   };
   return {
     type: "FeatureCollection", tobler_run: run,

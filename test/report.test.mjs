@@ -2,6 +2,7 @@
 // what the report shows from it.
 import assert from "node:assert/strict";
 import { slimRun, encodeRun, decodeRun, shareCode, simplifyGeometry, SHARE_PREFIX, sheetLink } from "../js/share.js";
+import { cutToBox } from "../js/collect.js";
 import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages, sourceGroups } from "../js/report.js";
 
 let passed = 0;
@@ -46,9 +47,34 @@ await test("a share link holds the site and the evidence behind the flags, not e
   assert.deepEqual(s.features[1].geometry.coordinates, [-0.98123, 55.02123], "coordinates to about a metre");
   assert.ok(s.features[2].geometry.coordinates.length < 50, "a wiggly line is simplified for display");
   assert.equal(s.tobler_run.evidence_total, 3);
-  assert.match(s.tobler_run.shared.evidence, /2 features behind the flags, of 3 found/);
+  assert.match(s.tobler_run.shared.evidence, /2 features behind the flags or on the site, of 3 found/);
   assert.equal(s.tobler_run.assessments[0].flags, 3);
   assert.equal(s.tobler_run.decision.value, "progress with targeted investigation");
+});
+
+await test("a share link carries what's on the site, flagged or not, only as far out as its check looked (V3)", () => {
+  const r = record();
+  r.tobler_run.checks = [{ id: "water.flood-zones", topic: "water", label: "Flood zones", state: "found", reach_km: 0.5, features: [{ name: "Coast", distance_km: 0, fid: "E8" }] }];
+  // One flood zone from the site to 5 degrees off; one thing far away; neither cited by a flag.
+  r.features.push(ev("E8", "Coast", { type: "Polygon", coordinates: [[[-1.0, 55.0], [4, 55.0], [4, 55.005], [-1.0, 55.005], [-1.0, 55.0]]] }, { distance_km: 0, dataset: "Flood zones" }),
+    ev("E9", "Far", square(2, 56, 0.01), { distance_km: 40, dataset: "Flood zones" }));
+  const s = slimRun(r, { now: () => "x" });
+  const flood = s.features.find((f) => f.properties.fid === "E8");
+  assert.ok(flood, "on the site, so it travels"); assert.ok(!s.features.some((f) => f.properties.fid === "E9"), "off the site and not cited, so it doesn't");
+  const east = Math.max(...flood.geometry.coordinates[0].map((c) => c[0]));
+  assert.ok(east < -0.9, `cut about 1 km past the site, not carried to 4 degrees east (${east})`);
+  assert.equal(s.tobler_run.checks[0].features[0].fid, "E8", "its check still points at it");
+  assert.match(s.tobler_run.shared.evidence, new RegExp(`of ${s.tobler_run.evidence_total} found`), "one count of what was found");
+});
+
+await test("a shape cut to a box: rings, holes, lines in pieces, and nothing left", () => {
+  const box = [0, 0, 10, 10];
+  const half = cutToBox({ type: "Polygon", coordinates: [[[-5, 2], [5, 2], [5, 4], [-5, 4], [-5, 2]]] }, box).coordinates[0];
+  assert.deepEqual([...new Set(half.map((p) => p.join()))].sort(), ["0,2", "0,4", "5,2", "5,4"]);
+  assert.deepEqual(half[0], half.at(-1), "still a closed ring");
+  assert.deepEqual(cutToBox({ type: "LineString", coordinates: [[-5, 5], [5, 5], [5, 15], [8, 15], [8, 5]] }, box), { type: "MultiLineString", coordinates: [[[0, 5], [5, 5], [5, 10]], [[8, 10], [8, 5]]] });
+  assert.equal(cutToBox(square(20, 20, 1), box), null);
+  assert.deepEqual(cutToBox({ type: "Point", coordinates: [50, 50] }, box), { type: "Point", coordinates: [50, 50] });
 });
 
 await test("a link round-trips exactly, and says when it's long", async () => {

@@ -571,7 +571,7 @@ async function main() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) { wasPlaying = playing; if (playing) setPlaying(false); } else if (wasPlaying) setPlaying(true); });
 
   $("#sheet").hidden = false; $("#controls").hidden = false; $("#below").hidden = false;
-  $("#below-note").textContent = `Made by Tobler from ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags only."}`;
+  $("#below-note").textContent = `Made by Tobler from ${r.id}'s record; no figure here comes from a model. ${U.unitsLine(units)}${full ? "" : " From a shared link: the shapes behind the flags and on the site only."}`;
   status(basemap ? "" : "The basemap didn't load, so the briefing plays on a plain background.");
   paint();
   Object.assign(window.__video, { render, settle, basemap, units, play: () => setPlaying(true), pause: () => setPlaying(false), time: () => t,
