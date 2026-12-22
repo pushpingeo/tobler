@@ -38,7 +38,7 @@ export function attributionLines(sources, { attributions = null } = {}) {
     if (isOSM(s)) { osm = true; continue; }
     if (isOGL(s.licence)) { if (pub && !oglBare.includes(pub)) oglBare.push(pub); else if (!pub) oglBare.push(""); continue; }
     const cls = classifyLicence(s.licence);
-    const lic = cls.class === "unknown" ? "licence not stated" : clean(s.licence).replace(/\.$/, "");
+    const lic = cls.link ? `licence given only as a link: ${clean(s.licence)}` : cls.class === "unknown" ? "licence not stated" : clean(s.licence).replace(/\.$/, "");
     const k = `${pub || "Publisher not stated"}|${lic}`;
     if (!credits.has(k)) credits.set(k, { publisher: pub, licence: lic, layers: [] });
     if (s.dataset && !credits.get(k).layers.includes(clean(s.dataset))) credits.get(k).layers.push(clean(s.dataset));

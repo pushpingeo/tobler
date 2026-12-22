@@ -9,7 +9,8 @@
 //                 with a setting to switch it off (Rob, 13 Dec, from the Dutch water boards' CC BY-SA flood defences).
 //                 ODbL (OpenStreetMap) stays open: its share-alike binds databases made from it, while maps and reports
 //                 are produced works that need attribution only.
-//   unknown       not stated
+//   unknown       not stated, in whatever words the catalogue says so, or given only as a link Tobler doesn't recognise
+//                 (F3, 22 Dec: a bare address says where the terms are, not what they are)
 //   stated        stated but not recognised: shown verbatim, check before commercial use
 const OPEN = /creative commons|\bcc[- ]?by\b|\bcc0\b|\bcc-?zero\b|open government licen[cs]e|\bOGL\b|\bODbL\b|open database licen[cs]e|public domain|no (known )?restrictions|U\.?S\.? government work|work of the U\.?S\.? federal government|NASA.{0,40}open|open data (policy|licen[cs]e)|licence ouverte|etalab|datenlizenz deutschland|\bDL-DE\b|\bPDDL\b|free and open/i;
 const ESRI_MLA = /esri master licen[cs]e agreement|esri master agreement/i;
@@ -20,9 +21,22 @@ const QUALIFIED = /\bND\b|no[- ]?deriv|\bexcept\b|\bexcluding\b|\bmay not\b|\bmu
 const SHARE_ALIKE = /\bBY[- ]SA\b|share[- ]?alike|\bCC[- ]?BY[- ]?SA\b|naamsvermelding[- ]gelijk ?delen/i;
 const NONCOMM = /non-?commercial|not for commercial|no commercial use|commercial use (is )?(not permitted|prohibited|not allowed)|\bNC\b(?=[- ]|$)|cc[- ]by[- ]nc/i;
 
+const NOT_STATED = /^(?:(?:the )?licen[cs]e )?(?:is |was )?(?:not (?:stated|specified|given|provided|known|available|recorded)|unstated|unspecified|unknown|none|no licen[cs]e(?: (?:stated|specified|given|provided))?|n\/a|-)(?: (?:by|on|in) the [\w' ]{1,40})?[.\s]*$/i;
+// Licence deeds by their address, in the name's words, so a link to one reads as the licence it is.
+const DEEDS = [
+  [/(?:https?:\/\/)?(?:www\.)?creativecommons\.org\/licen[cs]es\/(by(?:-(?:nc|nd|sa))*)(?:\/(\d(?:\.\d)?))?[^\s;,)]*/gi, (m, k, v) => `CC ${k.toUpperCase()}${v ? ` ${v}` : ""}`],
+  [/(?:https?:\/\/)?(?:www\.)?creativecommons\.org\/publicdomain\/zero[^\s;,)]*/gi, () => "CC0"],
+  [/(?:https?:\/\/)?(?:www\.)?creativecommons\.org\/publicdomain\/mark[^\s;,)]*/gi, () => "public domain"],
+  [/(?:https?:\/\/)?(?:www\.)?nationalarchives\.gov\.uk\/doc\/open-government-licen[cs]e(?:\/version\/(\d))?[^\s;,)]*/gi, (m, v) => `Open Government Licence${v ? ` v${v}.0` : ""}`],
+  [/(?:https?:\/\/)?(?:www\.)?opendatacommons\.org\/licen[cs]es\/(odbl|pddl)[^\s;,)]*/gi, (m, k) => (/odbl/i.test(k) ? "ODbL" : "PDDL")],
+];
+const LINK_ONLY = /^(?:licen[cs]e:?\s*|see:?\s*)?<?(?:https?:\/\/|www\.)\S+$/i;
+
 export function classifyLicence(text) {
-  const t = String(text || "").trim();
-  if (!t || /^(not stated|unknown|none|n\/a|-)$/i.test(t)) return { class: "unknown", short: "licence not stated" };
+  const given = String(text || "").trim();
+  const t = DEEDS.reduce((x, [re, to]) => x.replace(re, to), given);
+  if (!t || NOT_STATED.test(t)) return { class: "unknown", short: "licence not stated" };
+  if (LINK_ONLY.test(t)) return { class: "unknown", short: `licence given only as a link: ${shorten(given)}`, link: true };
   if (ESRI_MLA.test(t)) return { class: "esri-mla", short: "Esri Master License Agreement" };
   if (NONCOMM.test(t)) return { class: "non-commercial", short: shorten(t) };
   if (QUALIFIED.test(t)) return { class: "stated", short: shorten(t) };

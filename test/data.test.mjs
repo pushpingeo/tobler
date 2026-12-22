@@ -436,6 +436,11 @@ await test("licence classes", async () => {
   for (const t of ["CC BY-ND 4.0", "Creative Commons Attribution-NoDerivatives 4.0", "CC BY 4.0, except third party data which may not be reused",
     "public domain dedication does not apply", "Open Government Licence, excluding the address fields"])
     assert.equal(classifyLicence(t).class, "stated", t);
+  // "Not stated" in other words, and a bare link, are unknown; a licence deed's own address is that licence (F3, 22 Dec).
+  for (const t of ["Licence not stated by the publisher", "Not specified", "no license stated", "unspecified.", "https://historicengland.org.uk/terms/", "www.example.gov/terms", "licence: https://a.example/x"]) assert.equal(classifyLicence(t).class, "unknown", t);
+  assert.match(classifyLicence("https://historicengland.org.uk/terms/").short, /^licence given only as a link: https:/);
+  for (const [t, c] of [["https://creativecommons.org/licenses/by/4.0/", "open"], ["https://creativecommons.org/licenses/by-nc/4.0/", "non-commercial"], ["http://creativecommons.org/licenses/by-sa/3.0", "share-alike"], ["https://creativecommons.org/licenses/by-nd/4.0/legalcode", "stated"],
+    ["https://creativecommons.org/publicdomain/zero/1.0/", "open"], ["http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", "open"], ["Not stated; attribute the council", "stated"], ["See https://a.example/terms: attribute the council", "stated"]]) assert.equal(classifyLicence(t).class, c, t);
   assert.equal(classifyLicence("No known restrictions; public domain").class, "open");
   assert.equal(classifyLicence("CC BY-NC-ND 4.0").class, "non-commercial");
   assert.equal(classifyLicence("Geographic Information Network of Alaska (GINA) and BLM Alaska Fire Service").class, "stated");
