@@ -197,4 +197,25 @@ await t("ArcGIS: a page that doesn't come back leaves \"may be more\" set (never
   assert.equal(b.returned, 0); assert.equal(n, 2);
 });
 
+await t("an http address is asked over https from an https page, as given from Node; the record keeps the publisher's own (F114)", async () => {
+  const svc = { protocol: "arcgis-featureserver", url: "http://maps.council.example/rest/services/A/FeatureServer/0" };
+  const args = { id: "found", bbox: BOX, limit: 10 };
+  const body = { type: "FeatureCollection", features: [] };
+  const had = Object.getOwnPropertyDescriptor(globalThis, "location");
+  const as = (protocol) => Object.defineProperty(globalThis, "location", { value: protocol ? { protocol } : undefined, configurable: true });
+  try {
+    for (const [protocol, start] of [[null, "http://"], ["http:", "http://"], ["https:", "https://"]]) {
+      as(protocol);
+      const n = net([[/council\.example/, res(body)]]);
+      const out = await createPublisherReader({ fetchFn: n.fetchFn }).read({ service: svc }, args);
+      assert.ok(n.asked.length && n.asked.every((u) => u.startsWith(`${start}maps.council.example/`)), `${protocol}: ${n.asked[0]}`);
+      assert.equal(out.endpoint.url, svc.url);
+    }
+    // No https there either: said why, not a bare "Failed to fetch".
+    for (const words of ["Failed to fetch", "NetworkError when attempting to fetch resource."]) {
+      await assert.rejects(createPublisherReader({ fetchFn: async () => { throw new TypeError(words); } }).read({ service: svc }, args), /address is http, which a web page can't read, and it didn't answer over https/);
+    }
+  } finally { if (had) Object.defineProperty(globalThis, "location", had); else delete globalThis.location; }
+});
+
 console.log("publisherread tests passed");

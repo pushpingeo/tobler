@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~22:50): a layer found in a session is read over https on the page (what was left of F114, Tidy)
+
+- **Why.** The atlas gives some layers an `http://` address. A browser won't read one from an https page, so an offer's look or a
+  bring-in failed there, though MCP and Node could read the same layer.
+- **What.** `js/publisherread.js` asks for an http address over https when the page itself is https. If the publisher doesn't
+  answer that way either, the reason says so instead of "Failed to fetch". The record keeps the publisher's own address.
+- **The other way** was to rewrite every address when it's found. That would stop MCP reading a publisher that has only http.
+- **Can it change an answer?** Not a screen's: `kept.json` is https already. A layer someone chooses to bring in can now
+  answer where it always failed. Tested with a faked network on http, https and Node; not tried on a real http-only publisher.
+
 ## 22 Dec 2026 (~22:20): with no reader list, a layer is "not checked" instead of asked of a route that's gone (F112, Tidy)
 
 - **Why.** If `catalogue/readers.json` hadn't loaded, `routeFor` (`js/nativefeatures.js`) sent the read to the atlas's

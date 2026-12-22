@@ -90,11 +90,23 @@ export function createPublisherReader({ fetchFn = globalThis.fetch, headers = {}
   const described = new Map();
   // One more try after a dropped connection ("fetch failed", a reset): seen twice in the first shadow (16 Dec), each
   // then answering at once. A timeout or an HTTP error isn't retried: the server answered, or is slow.
-  const get = async (url, ms) => {
-    try { return await fetchFn(url, { headers, signal: AbortSignal.timeout(ms) }); }
-    catch (e) {
-      if (e?.name === "TimeoutError" || e?.name === "AbortError" || !/fetch failed|ECONNRESET|socket|network/i.test(`${e?.message} ${e?.cause?.code || ""}`)) throw e;
-      return fetchFn(url, { headers, signal: AbortSignal.timeout(ms) });
+  // A page on https can't read an http address (mixed content), so there it's asked over https, which most publishers
+  // answer too (F114: a layer found in a session keeps the atlas's address; kept.json's are https already). Node asks as
+  // given: an http-only publisher still answers MCP and the gate. The record keeps the publisher's own address.
+  const reach = (url) => (globalThis.location?.protocol === "https:" ? url.replace(/^http:\/\//i, "https://") : url);
+  const get = async (asked, ms) => {
+    const url = reach(asked);
+    const once = () => fetchFn(url, { headers, signal: AbortSignal.timeout(ms) });
+    const late = (e) => e?.name === "TimeoutError" || e?.name === "AbortError";
+    try {
+      try { return await once(); }
+      catch (e) {
+        if (late(e) || !/fetch failed|ECONNRESET|socket|network/i.test(`${e?.message} ${e?.cause?.code || ""}`)) throw e;
+        return await once();
+      }
+    } catch (e) {
+      if (url === asked || late(e)) throw e;
+      throw new Error(`its address is http, which a web page can't read, and it didn't answer over https (${e?.message || e})`);
     }
   };
   const describe = (url) => {
