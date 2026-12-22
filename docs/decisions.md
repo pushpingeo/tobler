@@ -4,6 +4,78 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 21 Dec 2026 (~23:55): the page's state, second step: every change says so, and the save is the repaint's last step (H30)
+
+- **Why.** After the first step, 40 hand calls still decided what got repainted, and the site header's paint still put
+  the working set in order and asked for the save, so a save depended on someone repainting the header. Ad-hoc
+  questions and sharing (a change with no click behind it) need "this changed" to be enough. Rob's brief, 21 Dec 21:35.
+- **What changed.**
+  - **The hand calls, recounted first** (grep on main): `paintTabs` 9, `paintTree` 14 (and one inside `paintTreeSoon`,
+    two callers), `paintChips` 4, `saveSoon` 13 (two of them inside `paintTree`). As briefed.
+  - **Moved onto `changed(topic)`, one file a commit:** all 14 of `paintTree` and `paintTreeSoon` itself (gone), all 4
+    of `paintChips`, 5 of 9 `paintTabs`. Topics name what changed for whoever reads the code (`places`, `runs`, `set`,
+    `library`, `profile`, `units`, `load`); no step is skipped for a topic.
+  - **`paintRun` paints the card only.** It ended by painting the tabs; its three callers (a run shown, a
+    re-assessment, a units switch) now say what changed. A units switch painted the tabs once per run on the page.
+  - **The repaint has five steps:** `set` (the working set's order: `reconcile`, registered by a new
+    `initWorkingSet`), `chips`, `tabs`, `tree`, `save` (`saveAfterRepaint`, registered in `initProjects`). A paint
+    reads and draws.
+  - **One owner for when a repaint saves:** `saveAfterRepaint` in `ws/projects.js`: `signedIn() || places.size ||
+    runs.size`. That is `paintTree`'s two conditions as one: its `model.length` was the sites on the page plus one row
+    per group of analyses whose site has gone, so it was non-zero exactly when there's a site or an analysis.
+  - **`saveSoon` by hand: 10 of 11 gone** (the other two were `paintTree`'s). Each is now a `changed`: a run's record
+    changed, a layer taken off a site, a rename, a move between projects, a restore from the archive, layers filled
+    in after a restore.
+- **Stayed by hand, and why** (each says so beside the call; `test/workspace.test.mjs` lists them and fails on a new one):
+  - `paintTabs` in `choose` (`ws/tabs.js`): which tab is open is `T`'s, not `W`'s. And `initTabs`: the first paint.
+  - `paintTabs` in `chooseRun` (`ws/map.js`): nothing in `W` changed, and the reach slider calls it on every step.
+  - `paintTabs` in `clearFindings`: **tried without it, and the note changed.** With the Report tab open, closing a
+    site says "Report closed: choose an analysis of Alpha to see its report." then "Closed Alpha. It's saved in this
+    browser." With the paint left to the repaint it says "Closed Alpha…" first, then "Report closed: there's no
+    analysis to show any more." (three cases run on main, as changed, and with the call out). The brief: the note
+    says the same as now. So the call stays; the repaint that `setShownRun` asks for finds nothing left to do.
+    For Rob: the note as it stands tells someone to choose an analysis of the site they have just closed.
+  - `saveSoon` in `onDeleted`: signed out, deleting the last site leaves a page the repaint doesn't save.
+  - The Data tab's own redraw of "Layers added to this site" on Remove and Put back. Taken out at first (the repaint
+    redraws that tab, keyed on the layers); `browser-tabs` then read the list before the redraw, which waits on a
+    dynamic import. Put back, so the list is drawn at once and then once more by the repaint, to the same result.
+  - The flushes (`flushSave`, `flushAccount`) are untouched: they save now and wait.
+- **Judgement calls.**
+  - **`reconcile` became a step, not a call from somewhere else.** It has to run before the header is drawn (the kept
+    list and the nudge read the order), so it is the repaint's first step. It writes `W.openIds`, which is why it
+    isn't a paint.
+  - **A profile loading, a units switch and a layer taken off now run the whole repaint**, where they painted one
+    part. The cost is the chips, the tabs and the header drawn once; the gain is that nobody chooses.
+  - **The place layer's refresh on the map asks for the repaint** (`scheduleRefresh`, where it painted the header).
+    It isn't on a pointer move: measured, one drag of a corner with 30 moves repaints once as it starts and once when
+    the pointer lifts, on main and as changed. The chips are now drawn with it.
+  - **A new `initWorkingSet`** in `workspace.js`, after `initProjects`; the order test's list has it.
+  - **`window.__ws.changed`** added for the browser check.
+  - **The first step's entry is timed about an hour ahead** (written "~22:30" before this chat started at 21:35).
+- **What moves for a person.** Nothing meant to. The chips, the tabs and the header are drawn at the end of the task
+  that changed something, not inside it. No answer, record or run is touched: no gate.
+- **Tested.** `npm test`, 144 files (3 new tests in `test/workspace.test.mjs`: a paint never saves, reorders or changes
+  state, proved on the header's paint as it was and on other broken lines; the hand calls are the listed ones; the
+  five steps in order, and a paint that throws doesn't cost the save). New `scripts/browser-repaint.mjs` (16, desktop
+  and phone): a site is saved by the repaint that follows it; "Pick up where you left off?" stands through repaints
+  of the empty page; new work still dismisses it. Proved by breaking the save's condition: 10 of its 16 fail.
+  **Every browser check before and after, one at a time, nothing beside them** (48 on main, 1,946 lines passing; the
+  same 48 and the new one after, 1,960 passing), all but `browser-web` and the two voice checks. One failure on the
+  way, `browser-tabs` on the Data tab's list (above), fixed and rerun: 102 of 102. `tobler-skills` linked at
+  `worker/private` in both copies.
+- **Screenshots.** 269 compared pixel by pixel: 136 identical, 133 differ. Nine checks were run on main a second
+  time: two runs of main differ from each other as much as main differs from the change (the panel caught mid-scroll,
+  the map mid-move, the card's ring mid-fade, the clock on a run card, the welcome card's examples), and where the
+  changed page differed from both, a look showed the same content. The phone pictures were looked at.
+- **`browser-ux`'s phone plan picture** has two crops (the card's top under the header, or its foot cut off): 2 and 3
+  of 5 runs on main, 4 and 1 of 5 after, and 4 and 4 of 8 on the commit before the first step. So it predates H30
+  and the repaint doesn't move it: the card is taller than the phone's panel and the picture is taken while the
+  panel is still scrolling. The check passes either way (42 of 42, all 18 runs).
+- **Not tested.** `browser-web` (needs `wrangler dev`), the two voice checks (need the voice files), Safari, a real
+  phone, signed in on the preview. Signed in, the save's step is covered only by `browser-signin` and
+  `browser-switcher`'s signed-in halves, which fake the account.
+- **Approximations.** None that can change an answer.
+
 ## 21 Dec 2026 (~22:30): the page's state, first step: one setter each and one queued repaint (H30; F104 closed)
 
 - **Why.** The architect's review (the project's `claude/state-review-2026-12-21.md`): `W` is in good order; the cost

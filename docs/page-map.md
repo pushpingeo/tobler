@@ -43,8 +43,10 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
     in `choose` and `initTabs` (`ws/tabs.js`: which tab is open is `T`'s, not `W`'s; the first paint), in `chooseRun`
     (`ws/map.js`: nothing changed, and the reach slider calls it on every step) and in `clearFindings` (a view left
     with nothing to show closes with a note about that moment). `saveSoon` in `onDeleted` (`ws/places.js`: deleting
-    the last site, signed out, leaves a page the repaint doesn't save). The flushes (`flushSave`, `flushAccount`)
-    save at once and wait, as before.
+    the last site, signed out, leaves a page the repaint doesn't save). The Data tab's list of a site's layers
+    (`ws/datatab.js`) is drawn at once on Remove and Put back, as well as asking for the repaint: the repaint's own
+    redraw of that tab sits behind a dynamic import. The flushes (`flushSave`, `flushAccount`) save at once and wait,
+    as before.
   - **Mind the microtask.** Code that reads the chips, the tabs or the header straight after changing something
     reads them as they were; the repaint is a microtask later. Nothing on a pointer move calls `changed`.
   - Two functions are called `setFocus`: the one in `ws/state.js` is the site in focus, the one in `ws/map.js` is

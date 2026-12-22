@@ -81,7 +81,7 @@
     "gis.html": {
       "sources": {
         "js/epsgtools.js#rankOptions": "ebd1c1addd94",
-        "js/ws/datatab.js#keptLayers": "ff42e1dc460e",
+        "js/ws/datatab.js#keptLayers": "080a6b727bc5",
         "js/placelayers.js#layersForRun": "df944ee27d6d",
         "js/epsgtools.js#decide": "9f32ce1a1ee6",
         "js/epsgtools.js#ASK_ABOVE_M": "1d5ce417442b",
@@ -109,7 +109,7 @@
         "catalogue/readable-crs.json": "1fb45a606dc5",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-21"
     },
     "places.html": {
       "sources": {
@@ -244,7 +244,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "6b26730f96db",
+        "CLAUDE.md": "aac6e36101f5",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -322,7 +322,7 @@
     },
     "docs/running.md": {
       "sources": {
-        "scripts/browser-*.mjs": "16b31a50b950",
+        "scripts/browser-*.mjs": "b792cc56fc26",
         ".github/workflows/": "1ec28f22bbac",
         "package.json#scripts": "3a70a9b4d6d4"
       },

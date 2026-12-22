@@ -41,9 +41,11 @@ function keptLayers(box, entry) {
       const did = putBack ? restoreLayer(place, l.atlas_id) : removeLayer(place, l.atlas_id);
       if (!did) return;
       note(putBack ? `${l.dataset} is back on ${place.name}; the next analysis uses it.` : `${l.dataset} is taken off ${place.name}: later analyses won't use it. Put it back from the Data tab.`);
-      // The site's layers changed: the repaint draws this tab again (ws/tabs.js keys the Data view on them) and
-      // saves the site (ws/state.js).
+      // The site's layers changed: the repaint saves the site (ws/state.js). The list is drawn here, at once, as it
+      // always was: the repaint's own redraw of this tab (ws/tabs.js keys the Data view on the layers) comes a few
+      // turns later, behind a dynamic import, and whoever pressed the button reads the list straight away.
       changed("places");
+      paintData(box, entry);
     });
     li.append(what, b);
     ul.append(li);
