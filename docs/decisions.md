@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~20:45): v4 is on asktobler.com
+
+- Rob's yes at 20:35. `release.yml` run 51163545904: tobler `cf234781`, tobler-skills `7a12d52`, both tagged v4, gate
+  `v4-uk-2026-12-22`. Both deploys passed their checks before and after promoting.
+- **Checked live after:** the page says v4; a real shared link (Scoop Hill) opened on asktobler.com at desktop and phone size, nine
+  maps with the real basemap, no cut edge drawn, the caption where it's in view, no page errors.
+- **Not tested:** a real phone; Safari itself (its engine passed); signed in on asktobler.com since v4; a real data pack's maps (T16).
+- **For the atlas chat:** v4 is live, so the contract it reads (`docs/mcp-tools.md`) must hold until the next release.
+
 ## 22 Dec 2026 (~20:20): every browser check run for v4; the one failure was the check
 
 - **All of them on `1b08a08`,** in Chrome and in Safari's engine: everything passed but `browser-budget`, 2 of 80. It expects "Main roads
