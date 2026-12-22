@@ -56,13 +56,13 @@ await test("probe 3: national place 12345 and a state's place 12345, 4 km apart,
   const nsw = src("heritage.listed-buildings", (x) => x.atlas_id && /New South Wales/.test(x.record?.title || ""));
   assert.equal(nhl.id_scheme, "au-heritage-database-place-id");
   assert.equal(nsw.id_scheme, undefined, "NSW's LISTINGNO is its own numbering");
-  const r = K.fromSources(lb, [{ source: nhl, features: [feat("Old Mill", 1, { PLACE_ID: "12345" })], meta: meta("NHL") },
+  const r = K.fromSources(lb, [{ source: nhl, features: [feat("Old Mill", 1, { PLACE_ID: "12345", STATUS: "Listed place" })], meta: meta("NHL") },
     { source: nsw, features: [feat("Customs House", 5, { LISTINGNO: "12345" })], meta: meta("NSW SHR") }], LADDER);
   assert.equal(r.count, 2);
   // The national and Commonwealth lists share the Australian Heritage Database's PLACE_ID: one place on both is one.
   const chl = src("heritage.listed-buildings", (x) => x.atlas_id && /Commonwealth Heritage List/.test(x.record?.title || ""));
-  const both = K.fromSources(lb, [{ source: nhl, features: [feat("Old Mill", 1, { PLACE_ID: "105" })], meta: meta("NHL") },
-    { source: chl, features: [feat("Old Mill and Silos", 1, { PLACE_ID: "105" })], meta: meta("CHL") }], LADDER);
+  const both = K.fromSources(lb, [{ source: nhl, features: [feat("Old Mill", 1, { PLACE_ID: "105", STATUS: "Listed place" })], meta: meta("NHL") },
+    { source: chl, features: [feat("Old Mill and Silos", 1, { PLACE_ID: "105", STATUS: "Listed place" })], meta: meta("CHL") }], LADDER);
   assert.equal(both.count, 1);
 });
 await test("probe 4: one designation in two parts, the same code, at 0.2 and 2.0 km, is one", () => {
