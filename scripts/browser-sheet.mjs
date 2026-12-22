@@ -93,6 +93,9 @@ const slimCode = await encodeRun(slimRun(fullRecord));
 const wideRecord = { ...fullRecord, features: fullRecord.features.map((f) => (f.properties.fid === "alc" ? { ...f, geometry: { type: "Polygon", coordinates: [[[-1.233, 51.60], [-1.0, 51.60], [-1.0, 51.70], [-1.231, 51.70], [-1.233, 51.60]]] } }
   : f.properties.fid === "sw1" ? { ...f, geometry: { type: "Polygon", coordinates: [[[-1.234, 51.6525], [-1.0, 51.6525], [-1.0, 51.6535], [-1.234, 51.6535], [-1.234, 51.6525]]] } } : f)) };
 const wideCode = await encodeRun(slimRun(wideRecord));
+// A share link from before a record had a stage, or a flag its relevance class (C28): nothing prints as "undefined".
+const oldCode = await encodeRun(slimRun({ ...fullRecord, tobler_run: { ...fullRecord.tobler_run, site: { ...fullRecord.tobler_run.site, stage: undefined },
+  flags: fullRecord.tobler_run.flags.map((f, i) => ({ ...f, relevance: undefined, relevance_badge: undefined, ...(i ? { severity: undefined, confidence: undefined } : { severity: "high", confidence: undefined }) })) } }));
 // A busy run for page 1 (Rob, 29 Nov: page 1 must hold on one A4 page): R21's checks from a gate run, the made-up site.
 const busyRun = json("test/fixtures/gate/wirral-R21.json").record.tobler_run;
 const busyCode = await encodeRun(slimRun({ ...record, tobler_run: { ...record.tobler_run, checks: busyRun.checks, reach: busyRun.reach } }));
@@ -139,6 +142,11 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 30000 });
   const cut = await page.evaluate(() => document.getElementById("status").textContent);
   check(/looks cut short or changed/.test(cut), `${label}: a cut-short link says so ("${cut.slice(0, 70)}")`);
+  await page.goto(`http://localhost:8000/report.html?u=metric#${oldCode}`);
+  await page.waitForSelector("#series:not([hidden])", { timeout: 30000 });
+  const old = await page.evaluate(() => ({ text: document.body.innerText, ratings: [...document.querySelectorAll("td.rating")].map((x) => x.innerText.trim()) }));
+  check(!/undefined/.test(old.text) && old.ratings[0] === "Severity high" && old.ratings.slice(1).every((x) => /^(Severity n|N)ot rated$/.test(x)),
+    `${label}: a link from before stages and relevance classes prints no "undefined" (${old.ratings.slice(0, 3).join(" | ")})`);
   // The report's toolbar (Rob, 29 Nov): Map series, Copy link, Download data, Save as PDF, with icons, on one row; the series opens
   // for the same run with ?p kept; the copied link leaves ?p off.
   await page.goto(`http://localhost:8000/report.html?u=metric&p=p-test#${code}`);

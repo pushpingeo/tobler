@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~23:25): an old share link prints no "undefined" in the report; elevation is never silent (C28, C26, Tidy)
+
+- **C28.** A link from before a record had a stage printed "stage undefined", and a flag with neither a relevance class nor a
+  confidence "Confidence undefined". The report now leaves out what isn't recorded (`js/reportpage.js`). Held by `browser-sheet`.
+- **C26, not reproduced.** Elevation came back with no line and no "not checked" at two NSW sites and Blythe. Today's code was run at all
+  three kinds of site with the service empty, "NoData", HTTP 503, its own error and a broken reply: every one reads "not
+  checked", with the reason. The service itself wasn't asked from here. Nothing changed for it.
+- **Can it change an answer?** No.
+
 ## 22 Dec 2026 (~23:10): working notes are out of the words people read (C19, Tidy)
 
 - **What a reader could see.** A large wind farm's card and report said "(Rob, 27 Nov)", their sources named files in the claude.ai

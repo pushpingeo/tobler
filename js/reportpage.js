@@ -247,7 +247,7 @@ function render(record) {
   fact("Site", U.localise(s.summary));
   fact("Units", U.unitsLine());
   fact("How it was found", s.how_found);
-  if (!r.study) fact("Planned", `${s.asset_label}${s.asset_from?.by === "words" && s.asset_from.words && !s.asset_from.general ? ` (from the request: “${s.asset_from.words}”)` : s.asset_assumed ? " (assumed)" : ""}; stage ${s.stage}${s.outside_profile ? `. ${s.outside_profile}` : ""}`);
+  if (!r.study) fact("Planned", `${s.asset_label}${s.asset_from?.by === "words" && s.asset_from.words && !s.asset_from.general ? ` (from the request: “${s.asset_from.words}”)` : s.asset_assumed ? " (assumed)" : ""}${s.stage ? `; stage ${s.stage}` : ""}${s.outside_profile ? `. ${s.outside_profile}` : ""}`);
   fact("Screened", r.extent === "inside" ? "Inside the area only (the surroundings weren't screened)." : U.localise(`${s.footprint}; ${runDistancesLine(r)}.`));
   // Where the distances came from: the scale and why, an asset with no row, the asset's extensions, the person's changes.
   fact("Why these distances", r.reach
@@ -552,7 +552,10 @@ function findingsTable(r, rows, { compact = false } = {}) {
       if (!compact) rating.append(el("span", relevanceLine(f.relevance, U.dist), "rl"));
       if (f.source_note && !compact) what.append(el("p", f.source_note, "srcnote"));
     } else {
-      rating.append(el("span", `Severity ${f.severity}`), el("span", `Confidence ${f.confidence}${f.confidence_capped ? " (capped)" : ""}`));
+      // An old share link can lack either (C28): what's recorded is said, never "undefined".
+      if (f.severity) rating.append(el("span", `Severity ${f.severity}`));
+      if (f.confidence) rating.append(el("span", `Confidence ${f.confidence}${f.confidence_capped ? " (capped)" : ""}`));
+      if (!f.severity && !f.confidence) rating.append(el("span", "Not rated"));
       if (f.confidence_capped) rating.title = `Confidence ${f.confidence_capped}`;
     }
     tr.append(el("td", f.id, "id"), what, rating, el("td", f.relation === SEARCH_BAND ? "in the search area" : km(f.nearest_km), "dist"));
