@@ -4,6 +4,7 @@
 // sourceTableRows), so these tables, checks.csv and sources.csv can't say different things; the words in them are the
 // statement's (js/statement.js) as the report and the pack give them. No workspace modules: the Data page loads this alone.
 import { markStates } from "./statebadge.js";
+import { analysisRef } from "./runname.js";
 import { checkTableRows, sourceTableRows } from "./datapack.js";
 import { checksView } from "./checks.js";
 import * as U from "./units.js";
@@ -88,7 +89,7 @@ export function dataTables(record) {
   const cv = checksView(r);
   const intro = el("div", null, "dt-intro");
   const when = r.finished_at ? new Date(r.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
-  intro.append(el("p", [r.id, r.site?.name, when && `screened ${when}`].filter(Boolean).join(" · "), "dt-print-head"));
+  intro.append(el("p", [analysisRef(r), r.site?.name, when && `screened ${when}`].filter(Boolean).join(" · "), "dt-print-head"));
   intro.append(el("h2", "What this analysis read"));
   const checks = checkTableRows(record);
   const sources = sourceTableRows(record);

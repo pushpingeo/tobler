@@ -13,7 +13,7 @@
 // architect fault 3); edits to a site that isn't open go straight to its store. Archiving an open site puts it away
 // first. Signed out, nothing here sends a request (invariant 7).
 import { NONE, archiveSites, withScreen, moveSite, newSitesInto, dropSite } from "../library.js";
-import { analysisName } from "../runname.js";
+import { analysisName, analysisRef } from "../runname.js";
 import { capFor, capWords, CAP } from "../browsercap.js";
 import { saveProject, updateProject, moveBetween, deleteProject as dropRecord, newProjectId, movedOut } from "../projectstore.js";
 import { projectSites } from "../projectmerge.js";
@@ -229,15 +229,15 @@ export async function archiveScreen(site, screen, on = true) {
       }
       takeOffRuns(p.id, keys);
       changed("runs");
-      return done(`Archived ${screen.id}.`);
+      return done(`Archived ${analysisRef(screen)}.`);
     }
-    if (!(await putAwaySite(p.id, { quiet: true }))) return no(`${p.name} couldn't be saved just now; ${screen.id} comes back next time it opens.`);
+    if (!(await putAwaySite(p.id, { quiet: true }))) return no(`${p.name} couldn't be saved just now; ${analysisRef(screen)} comes back next time it opens.`);
     await openSite(p.id);
-    return done(`Restored ${screen.id}.`);
+    return done(`Restored ${analysisRef(screen)}.`);
   }
   const change = (b) => ({ ...b, runs_archived: withScreen(b.runs_archived, screen.hash, on) });
   const r = inAccount() ? await editBody(site.id, change) : await editSnap(recOf(site.id), site.id, change);
-  return r.ok ? done(on ? `Archived ${screen.id}.` : `Restored ${screen.id}.`) : r;
+  return r.ok ? done(on ? `Archived ${analysisRef(screen)}.` : `Restored ${analysisRef(screen)}.`) : r;
 }
 
 /** Delete a site for good (the drawer confirms first; Rob's cards, 20 Dec). Open: through the page's own deletion (as the

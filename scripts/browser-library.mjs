@@ -159,7 +159,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await pick("Fife farms");
   await site("Gamma").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
   check(/Constraints screening · R1/.test(await site("Gamma").locator(".lib-screens").textContent()), `${label}, signed out: an analysis is listed by its kind and number (${await site("Gamma").locator(".lib-screens").textContent()})`);
-  await site("Gamma").locator("[aria-label='Archive R1 of Gamma']").click();
+  await site("Gamma").locator("[aria-label='Archive Constraints screening · R1 of Gamma']").click();
   await settle();
   pr = await projects();
   check(pr.p2.away === 1 && pr.p2.runs.includes("R1") && /Archived analyses \(1\)/.test(await site("Gamma").textContent()), `${label}, signed out: archiving a screen marks it and keeps it (${JSON.stringify(pr.p2)})`);
@@ -174,7 +174,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Restore R1 while Gamma is open: it comes back onto the page.
   await openDrawer();
   await site("Gamma").locator(".lib-archived-screens").evaluate((d) => { d.open = true; });
-  await site("Gamma").locator("[aria-label='Restore R1 of Gamma']").click();
+  await site("Gamma").locator("[aria-label='Restore Constraints screening · R1 of Gamma']").click();
   await settle(1200);
   check(await page.evaluate((c) => [...window.__ws.runs.values()].some((e) => e.record.tobler_run.place_id === c && e.record.tobler_run.id === "R1"), C) && (await projects()).p2.away === 0,
     `${label}, signed out: restoring the screen brings it back onto the page`);
@@ -313,7 +313,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await site("West field").locator(".lib-screens details").first().evaluate((d) => { d.open = true; });
   check(/Constraints screening · R1/.test(await site("West field").locator(".lib-screens").textContent()), `${label}, signed in: an analysis is listed by its kind and number, from its slim copy (${await site("West field").locator(".lib-screens").textContent()})`);
   await page.screenshot({ path: `/tmp/library-${label}-in-analyses.png` });
-  await site("West field").locator("[aria-label='Archive R1 of West field']").click();
+  await site("West field").locator("[aria-label='Archive Constraints screening · R1 of West field']").click();
   await settle();
   check(body(ids.South).tags?.[0] === farms && body(ids.West).name === "West field" && body(ids.West).runs_archived?.[0] === w1.hash && body(ids.West).runs.length === 2,
     `${label}, signed in: Move, Rename and a screen's Archive change the account's bodies (${body(ids.South).tags}, ${body(ids.West).name}, ${body(ids.West).runs_archived?.length} archived)`);

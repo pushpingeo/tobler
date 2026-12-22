@@ -7,6 +7,7 @@
 // project, Rename, Archive and Delete (20 Dec), and each site's screens with Archive. Where things are kept is said at the top.
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
 import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch } from "../library.js";
+import { analysisRef } from "../runname.js";
 import { W, places, changed } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
@@ -255,8 +256,8 @@ function screensList(s, runs, away) {
   const row = (r, on) => {
     const li = el("li");
     // The kind first, then the number (docs/words.md rule 4): "Constraints screening · R3".
-    li.append(el("b", [r.what, r.id].filter(Boolean).join(" · ") || "An analysis"), el("span", day(r.at), "time"));
-    li.append(button(on ? "Archive" : "Restore", "lib-link", on ? "lib-archive-screen" : "lib-restore-screen", () => act(() => L.archiveScreen(s, r, on)), `${on ? "Archive" : "Restore"} ${r.id} of ${s.name}`));
+    li.append(el("b", analysisRef(r)), el("span", day(r.at), "time"));
+    li.append(button(on ? "Archive" : "Restore", "lib-link", on ? "lib-archive-screen" : "lib-restore-screen", () => act(() => L.archiveScreen(s, r, on)), `${on ? "Archive" : "Restore"} ${analysisRef(r)} of ${s.name}`));
     return li;
   };
   if (live.length) {

@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~11:15): the R number is a reference beside the kind, never alone
+
+- **Why.** Rob's pick by card (~10:25): keep R1, R2 as a short reference, always with the kind.
+- **What changed.** `analysisRef` in `js/runname.js` writes "Constraints screening · R3" for the tab picker and its
+  title, the share button's tooltip, the Data tab's print heading, the library's archive and restore words, the
+  "Add data from Tobler's catalogue to …?" card, "Opening … from your account" and the re-run notes. The picker
+  no longer falls back to what's planned ("solar farm") as the kind.
+- **Left as they are.** The run card (its kind is the line above "R3 · 10:39"); the out-of-date strip's "Replaced
+  by R2" and "Show R2" (the picker above names it); chat replies, which already say "Constraints screening of X
+  (R3)"; and the report and map sheet, which still say "run R3" (result words: with V3, the reports read cold).
+- **Can't change an answer.** Words on the page only; nothing the model reads moved.
+
 ## 22 Dec 2026 (~10:30): the V4 trial took Tobler's AI down: the shared key hit its spending limit
 
 - **What happened.** The first "without Tobler" trial (two sites, both styles, once; 09:09 to 09:16) ran on
