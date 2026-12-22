@@ -27,8 +27,8 @@ const clip = (t, n) => { const s = String(t || "").replace(/\s+/g, " ").trim(); 
 // publisher's words cut short (the card and the record keep them whole).
 export function licenceLabel(text, cls) {
   const t = String(text || "");
+  if (/^\s*(?:https?:\/\/|www\.)\S+\s*$/i.test(t) && ["unknown", "stated"].includes(classifyLicence(t).class)) return "licence given as a link";
   if (cls === "unknown" || !t.trim()) return "licence not stated";
-  if (/^\s*https?:\/\/\S+\s*$/i.test(t)) return "licence given as a link";
   const m = t.match(/\bCC[- ]?BY(?:[- ](?:SA|NC|ND))*(?:[- ]\d\.\d)?\b|\bCC0\b|Open Government Licen[cs]e(?: v(?:ersion)? ?\d(?:\.\d)?)?|\bOGL(?: v?\d(?:\.\d)?)?\b|\bODbL\b|Open Database Licen[cs]e|public domain|Licence Ouverte(?: v?\d\.\d)?|Environment Agency Conditional Licence|Esri Master Licen[cs]e Agreement/i);
   if (m) return m[0].replace(/^cc[- ]?by/i, "CC BY").replace(/^cc0$/i, "CC0").replace(/creative commons /i, "");
   return clip(t, 60);
@@ -246,7 +246,7 @@ export async function offerFor(record, { atlas, host = null, catalogue = {}, all
 const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 // "Flood zones" → "flood zones" mid-sentence; a proper name ("Important Bird Areas", "SSSI Impact Risk Zones") stays.
 export const lower = (s) => { const t = String(s || ""); return /\s[A-Z]/.test(t.replace(/\(.*?\)/g, "")) ? t : t.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()); };
-const licWords = (d) => (d.licence_class === "unknown" ? "licence not stated" : d.licence_class === "open" ? d.licence_short : `${d.licence_short}: not confirmed for commercial use`);
+const licWords = (d) => (d.licence_class === "unknown" ? licenceLabel(d.licence, "unknown") : d.licence_class === "open" ? d.licence_short : `${d.licence_short}: not confirmed for commercial use`);
 
 // The offer's lines in the reply after a run (js/runreply.js), written from the record. brief: only what's offered
 // and a search that failed; the layers looked at with nothing in reach, and the gaps with no layer, are left out
@@ -372,7 +372,7 @@ export function bringInReply(out) {
   if (out.not_available) return out.not_available;
   if (out.declined) return `OK, nothing brought in. ${out.declined.length === 1 ? "The layer stays" : "The layers stay"} listed on ${out.run}'s card as not checked.`;
   const lines = out.added.map((a) => {
-    const head = `**${a.dataset}** (${a.publisher || "publisher not stated"}; ${a.licence_class === "unknown" ? "licence not stated" : a.licence}${a.licence_class === "open" || a.licence_class === "unknown" ? "" : ": not confirmed for commercial use"}; checked ${String(a.checked_at).slice(0, 10)})`;
+    const head = `**${a.dataset}** (${a.publisher || "publisher not stated"}; ${a.licence_class === "unknown" ? licenceLabel(a.licence, "unknown") : a.licence}${a.licence_class === "open" || a.licence_class === "unknown" ? "" : ": not confirmed for commercial use"}; checked ${String(a.checked_at).slice(0, 10)})`;
     if (a.not_checked) return `- ${head}: not checked. ${a.not_checked}`;
     const scope = a.scope || (a.within_km === 0 ? "inside the area" : `within ${a.within_km} km`);
     if (!a.count) return `- ${head}: nothing ${scope} in this layer.`;

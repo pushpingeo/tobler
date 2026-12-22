@@ -190,8 +190,8 @@ export function sourceNote(flag, { terms = false } = {}) {
   const also = !others.length ? "" : others.length > MAX_NAMED ? `; also ${others.length} other sources` : `; also ${others.map(short).join("; ")}`;
   const lic = terms ? splitSources(first.licence || "")[0] || "" : "";
   const read = terms ? readOn(first.checked) : "";
-  const cls = lic ? classifyLicence(lic).class : "unknown";
-  const licWords = cls === "unknown" ? "not stated" : `${licenceName(lic)}${cls === "open" ? "" : cls === "share-alike" ? " (share-alike)" : cls === "non-commercial" ? " (non-commercial only)" : " (not confirmed for commercial use)"}`;
+  const { class: cls, link } = classifyLicence(lic);
+  const licWords = link ? "given only as a link" : cls === "unknown" ? "not stated" : `${licenceName(lic)}${cls === "open" ? "" : cls === "share-alike" ? " (share-alike)" : cls === "non-commercial" ? " (non-commercial only)" : " (not confirmed for commercial use)"}`;
   const termsLine = !terms ? "" : ` Licence: ${licWords}${read ? `; read ${read}` : ""}.`;
   return `Source: ${lead}${pub}${also}.${termsLine}${area}`;
 }
