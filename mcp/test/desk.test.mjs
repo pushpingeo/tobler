@@ -150,6 +150,10 @@ assert.doesNotMatch(screenText({ site: "S", checked: [{ dataset: "A", result: "n
 // An experimental country's line reaches the host (H1), second, after what was screened.
 assert.match(screenText({ site: "S", experimental: "Experimental: Tobler's checks for Australia are a draft.", flags: [] }).split("\n")[1], /^Experimental: Tobler's checks for Australia/);
 assert.doesNotMatch(screenText({ site: "S", flags: [] }), /Experimental/);
+// What sits on the site in no flag is said with its answer (F60, 22 Dec), and nothing is said when there's none.
+{ const t = screenText({ site: "S", checked: [], flags: [], on_site_not_flagged: ["Radon: 1 to 3% of homes at or above the action level (all of the site)"] });
+  assert.match(t, /Also found on the site by the checks, not raised as flags:\n- Radon: 1 to 3% of homes/);
+  assert.doesNotMatch(screenText({ site: "S", flags: [] }), /not raised as flags/); }
 // What a host's model reads is the text (9 Dec, a tester driving the server by hand): a flag's caveat and next step,
 // and the layers offered after the run, were in structuredContent only.
 {

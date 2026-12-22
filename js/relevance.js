@@ -216,6 +216,15 @@ const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", "
 // than half the checks weren't done, the gap leads. Built at display time from the run, so older runs read the same
 // way (lesson 9). What's on the site is the statement's (js/statement.js pageOneOf); where a flag sits, placeWords.
 // The words carry no counts of features: those are the Data tab's and the map key's.
+// What the checks found on the site that no flag drew on: [{ label, line }], the lines page one's (js/statement.js). The
+// headline names them; MCP's reply gives their lines too (F60).
+export function onSiteNotFlagged(run, { dist = unitDist, units = "metric" } = {}) {
+  const checks = Array.isArray(run?.checks) ? run.checks : [];
+  const flagged = new Set((run?.flags || []).flatMap((f) => [f.relevance?.check, ...(f.evidence || []).map((e) => e.check)]).filter(Boolean));
+  const idOf = new Map(checks.map((c) => [c.label, c]));
+  return pageOneOf(run, { km: dist, units }).onSite
+    .filter((x) => !/^not (clear|checked)/.test(x.line) && idOf.get(x.label)?.answer !== "value_at_site" && !flagged.has(idOf.get(x.label)?.id));
+}
 const NAMEISH = /^(?:[A-Z][^(]*\(.*\)|.*,\s*(?:England|Scotland|Wales|Great Britain))/;
 export function headlineFor(run, { dist = unitDist } = {}) {
   if (!run) return "";
@@ -247,11 +256,7 @@ export function headlineFor(run, { dist = unitDist } = {}) {
     : direct.length <= 2 ? `${n}: ${list(direct.map(one))}${further ? `; ${further} further out` : ""}`
     : `${n}: ${direct.length} ${where} (${list([...new Set(direct.map((f) => inSentence(shortLabel(f.relevance.label))))])})${further ? ` and ${further} further out` : ""}`;
   // What the checks found on the site that no flag drew on: every one named, so nothing on the site hides behind a count.
-  const flagged = new Set(flags.flatMap((f) => [f.relevance?.check, ...(f.evidence || []).map((e) => e.check)]).filter(Boolean));
-  const idOf = new Map(checks.map((c) => [c.label, c]));
-  const also = [...new Set(pageOneOf(run, { km: dist }).onSite
-    .filter((x) => !/^not (clear|checked)/.test(x.line) && idOf.get(x.label)?.answer !== "value_at_site" && !flagged.has(idOf.get(x.label)?.id))
-    .map((x) => inSentence(shortLabel(x.label))))];
+  const also = [...new Set(onSiteNotFlagged(run, { dist }).map((x) => inSentence(shortLabel(x.label))))];
   const parts = [];
   if (gapFirst) parts.push(`Little could be checked here: ${notChecked}`);
   parts.push(flagPart);

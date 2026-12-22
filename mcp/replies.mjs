@@ -68,6 +68,9 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
     if (f.why) L.push(`  Note: ${String(f.why).trim()}`);
     if (f.next_step) L.push(`  Next step: ${String(f.next_step).trim().replace(/\.$/, "")}.`);
   }
+  // Found on the site and in no flag (F60): said here with its answer, as the text is all most hosts give their model.
+  const on = d.on_site_not_flagged || [];
+  if (on.length) L.push("", "Also found on the site by the checks, not raised as flags:", ...on.map((x) => `- ${x}`));
   const checked = d.checked || [];
   const not = checked.filter((c) => c.result === "not checked");
   // Sources, not checks (F81, 14 Dec): a check can read several sources, so this count differs from the headline's "N of
