@@ -58,6 +58,92 @@ ok("names beside the site, or denied, are not", () => {
   assert.equal(read("screen Area 1, it's next to a warehouse"), null);
 });
 
+// F106 (22 Dec): the words that describe what's planned sit between "a" and its name; what's already there is described
+// with the same words, so each list is held against the other. None of these sentences comes from a gate site.
+ok("described projects are read; described things already there are not", () => {
+  const planned = [
+    ["an opencast coal mine near Cumnock", "mine"],
+    ["screen it for a hard rock quarry", "mine"],
+    ["a granite quarry", "mine"],
+    ["we're planning an underground copper mine", "mine"],
+    ["screen Area 1 for a 132 kV grid substation", "substation"],
+    ["a 400/132 kV substation", "substation"],
+    ["a high-voltage substation", "substation"],
+    ["for a buried water pipeline", "pipeline-cable"],
+    ["screen this for a natural gas pipeline", "pipeline-cable"],
+    ["a 33 kV underground cable", "pipeline-cable"],
+    ["a 12 km overhead line", "pipeline-cable"],
+    ["extending a limestone quarry", "mine"],
+    ["repowering the wind farm", "wind-onshore"],
+    ["a run-of-river hydro scheme", "hydro"],
+    ["a 100 MW pumped storage hydro scheme", "hydro"],
+    ["for a combined cycle gas power plant", "thermal"],
+    ["as a deep-water container port", "port-terminal"],
+    ["a community wind farm", "wind-onshore"],
+    ["a hybrid solar farm", "solar"],
+    ["screen it for a high-speed railway", "road-rail"],
+    ["a proposed gas-fired power station", "thermal"],
+    ["a sand and gravel quarry at Culham", "mine"],
+    ["for affordable housing", "housing development"],
+    ["a mixed-use housing scheme", "housing development"],
+    ["Screen it as a new iron ore mine", "mine"],
+    ["a 3-turbine wind farm", "wind-onshore"],
+    ["We want to develop a deep potash mine under the moor", "mine"],
+    ["Please screen a 275 kV converter station", "substation"],
+    ["A 45 km subsea export cable", "pipeline-cable"],
+    ["screening a CO2 pipeline from Grangemouth", "pipeline-cable"],
+    ["This is for a small tidal and wind farm", "wind-onshore"],
+    ["We plan to build a light rail line", "road-rail"],
+    ["screen this parcel for a biomass power station", "thermal"],
+    ["a 20 turbine onshore wind farm north of Lairg", "wind-onshore"],
+    ["screen it for a new freight terminal", "port-terminal"],
+  ];
+  const there = [
+    "there's a 132 kV overhead line across the site, screen it",
+    "A coal mine closed here in 1980. Screen my site",
+    "a 400 kV overhead line crosses the site",
+    "screen it, it has an old coal mine under it",
+    "near a high-voltage substation",
+    "keep away from the gas pipeline",
+    "a high-voltage substation is next door",
+    "the site is next to an opencast coal mine",
+    "an underground coal mine was worked here until 1965",
+    "it's by a sand and gravel quarry",
+    "my site is near a 33 kV substation",
+    "not a coal mine",
+    "Is there a high voltage cable nearby?",
+    "how far is the nearest gas pipeline?",
+    "a disused limestone quarry on the site",
+    "find the public road",
+    "screen the site, with an existing gas pipeline",
+    "a former coal mine",
+    "There is an underground cable on site",
+    "what about the water pipeline?",
+    "avoid the deep water port",
+    "existing rail freight terminal",
+    "a gas pipeline runs along the edge",
+    "Screen my farm. A 275 kV overhead line runs over it",
+    "an old sand quarry",
+    "Our land has a high voltage substation on it",
+    "We bought an old gold mine, now we want a screen",
+    "A 132 kV overhead line follows the northern boundary",
+    "Is it a flood zone? A coal mine used to be here",
+    "the client is worried about a gas pipeline",
+    "The plot backs onto a freight railway",
+    "a big quarry is over the road",
+    "Screen the site. A high pressure gas pipeline passes through",
+    "A gas pipeline to the north limits building. Screen it",
+    "a 33 kV overhead line feeds the farm",
+    "what does a coal mine mean for my site?",
+    "tell me about the sand and gravel quarry",
+    "screen the field between the public road and the loch",
+    "How close is a natural gas pipeline",
+    "A coal mine spoil heap is on the west side",
+  ];
+  for (const [t, want] of planned) { const r = read(t); assert.equal(r?.asset_type || r?.planned, want, `${t} → ${JSON.stringify(r)}`); }
+  for (const t of there) assert.equal(read(t), null, `${t} → ${JSON.stringify(read(t))}`);
+});
+
 ok("what's planned wins over what's beside it, in one message", () => {
   const r = read("Screen it for a solar farm, next to the existing wind farm");
   assert.equal(r.asset_type, "solar");
