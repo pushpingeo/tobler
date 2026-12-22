@@ -737,6 +737,13 @@
                 "code": "PLACE_ID",
                 "class": "CLASS"
               },
+              "filter": {
+                "field": "STATUS",
+                "values": [
+                  "Listed place",
+                  "Within listed place"
+                ]
+              },
               "id_scheme": "au-heritage-database-place-id"
             },
             {
@@ -745,6 +752,13 @@
                 "name": "NAME",
                 "code": "PLACE_ID",
                 "class": "CLASS"
+              },
+              "filter": {
+                "field": "STATUS",
+                "values": [
+                  "Listed place",
+                  "Within listed place"
+                ]
               },
               "id_scheme": "au-heritage-database-place-id"
             },
