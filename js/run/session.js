@@ -7,18 +7,16 @@ import * as R from "../reference.js";
 import * as U from "../units.js";
 import { areasNear } from "../ukareas.js";
 import { assetTableOf, catalogueOf } from "../screenconfig.js";
-import { evidenceOf } from "./reassess.js";
 import { WORKFLOWS, workflowOf } from "../workflows/index.js";
 import { elevationLine } from "../elevation.js";
 import { gapWords } from "../gaps.js";
 import { headlineFor, isRelevanceRun, relevanceLine, riskLine, sourceNote } from "../relevance.js";
-import { nearestOfEach } from "../nearestofeach.js";
+import { nearestOfEach, layerGroups } from "../nearestofeach.js";
 import { offerFor } from "../bringin.js";
 import { layersForRun } from "../placelayers.js";
 import { placeRole } from "../siterole.js";
 import { presentationLine } from "../presentation.js";
 import { runDiff } from "../rundiff.js";
-import { runJoins } from "../joins.js";
 import { seaLines } from "../seavalues.js";
 import { siteChange } from "../outofdate.js";
 import { skillReady } from "../skillref.js";
@@ -304,15 +302,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
       const r = rec.tobler_run;
       // Each kind's nearest per flag, grouped by the layer each piece of evidence came from (js/joins.js), for the MCP
       // reply (fault 58): a cited row by its query's layer; a cited check that read one layer, by that layer.
-      const J = runJoins(rec);
-      const rowOf = new Map(evidenceOf(rec).map((f) => [String(f.properties.fid).toUpperCase(), f.properties]));
-      const byId = new Map((r.checks || []).map((c) => [c.id, c]));
-      const groupOf = (e) => {
-        const row = e.fid ? rowOf.get(String(e.fid).toUpperCase()) : null;
-        if (row) { const src = J.sourceOf(row); return src ? J.layerKey(src) : null; }
-        const read = (byId.get(e.check)?.sources || []).filter((x) => x.state !== "not_checked");
-        return read.length === 1 ? J.layerKey(read[0]) : null;
-      };
+      const groupOf = layerGroups(rec);
       if (r.budget) return { ...WORKFLOWS.budget.headline(rec), rows: [...r.budget.rows, ...r.budget.soft].map((x) => ({ label: x.label, kind: x.kind, state: x.state, ha: x.ha, buffer_m: x.buffer_m, reason: x.reason, ...(x.why ? { why: x.why } : {}) })),
         ...(r.replaced_by ? { replaced_by: `${r.replaced_by} (this analysis is out of date: the site was edited after it)` } : {}) };
       return {
