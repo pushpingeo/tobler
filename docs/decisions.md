@@ -4,6 +4,37 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~09:30): "can the model do it without Tobler?": the runner and how it's scored (V4)
+
+- **Why.** The release's headline comparison (the plan's v4, item 5): the eight UK gate sites through Claude with web
+  and code and no Tobler, scored on the same answer sheets. Rob's go by card, 22 Dec ~08:40: both input styles, each
+  case twice, Opus.
+- **What's built.** `scripts/without-tobler.mjs` (here, public, no answers in it) and the "Without Tobler" Action in
+  `tobler-skills` (private: it reads `expected.json`). Results go to `tobler-skills` `eval/without/runs/<label>/`.
+- **Judgement calls.**
+  - **Two input styles, reported apart.** Named (the project's name and the red line: what a consultant types, but the
+    EIA is published, so it partly measures finding a document) and unnamed (the red line with its properties
+    stripped, and what's proposed). Neither removes hindsight: today's web shows today's world.
+  - **The words are the gate's.** Each site's opening is its `said` line from `sites.json` (H26), then one fixed ask
+    for the full list with names, positions and sources. One turn, no follow-up.
+  - **A judge reads; code scores.** The answer is prose, so a judge model (Sonnet 5.6, thinking off, JSON out) says
+    per fact whether the answer names it, where it puts it and the words it rests on. It isn't shown the document's
+    distance. Code refuses a verdict whose quote isn't in the answer, and decides position with the gate's `inPlace`.
+    The alternative, having the judge give the outcome, would put a rule in a model that code already holds.
+  - **Not the gate's measure, and said so.** The gate credits a check that surfaced a feature in the record; this
+    credits prose that names it. So two figures: "named" (lenient) and "in place" (strict), beside Tobler's own
+    outcome per fact from its last gate.
+  - **Host: Opus 5.6** (the enhancement note said 5.5; 5.6 is the current Opus), thinking as the model ships
+    (adaptive, on). Web search and fetch capped at 20 each per conversation, a fetched page at 15,000 tokens.
+  - **Cost is capped in code:** `--budget` (default $40) stops new conversations; a conversation isn't carried on
+    past a pause once it has cost $6.
+  - **The judge's verdicts aren't checked by this chat.** The spot check names the sheets' facts, so it's Rob's or a
+    separate agent's; the report lists every verdict with its quote for it. No number is quoted before that.
+- **Approximations.** A fact named with no position counts as named, not in place. "Adjacent" is read as 0.3 km.
+  The judge sees at most 90,000 characters of an answer. None of this touches Tobler's own answers.
+- **Tested.** `test/withouttobler.test.mjs` (9, made-up facts: the unnamed case names nothing, the quote rule,
+  position, totals, the spread between two runs, the report's top holds no fact). `--dry` on two sites. **Not
+  tested here:** the API calls and the judge (no key in a chat): the first two-site run in the Action is their test.
 ## 22 Dec 2026 (~09:30): the OpenStreetMap copy can't answer for a region that lacks a group's file (F107)
 
 - **Why.** Found while diagnosing the country gates' repeat misses (H19). The AU release has no `minor-roads` file

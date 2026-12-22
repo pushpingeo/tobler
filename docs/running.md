@@ -22,6 +22,10 @@ Releases are in `docs/releasing.md`.
 - **Actions** start through the REST API (`gh workflow run` needs GraphQL, which isn't available):
   `gh api -X POST repos/pushpingeo/tobler/actions/workflows/<file>/dispatches -f ref=main …`. The digest:
   `log-digest.yml` with `-f 'inputs[days]=7'`, about 4 minutes.
+- **The model without Tobler** (V4, 22 Dec): `scripts/without-tobler.mjs`, run only by the "Without Tobler" Action in
+  `tobler-skills` (it reads the answer sheets): `gh api -X POST repos/pushpingeo/tobler-skills/actions/workflows/without-tobler.yml/dispatches -f ref=main -f 'inputs[args]=--label=<label> --sites=R1,R19 --repeats=1'`.
+  `--budget` caps the spend in USD; the same label carries on from saved transcripts. Results and how to read them:
+  `tobler-skills` `eval/without/README.md`. A build chat reads a report's totals only.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
