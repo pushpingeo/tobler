@@ -29,7 +29,7 @@ import * as U from "../units.js";
 import { setSheet } from "./sheet.js";
 import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
-import { openHeld, shareRunLink } from "./runcard.js";
+import { openHeld, revealRunCard, shareRunLink } from "./runcard.js";
 import { runPageUrl } from "../runnav.js";
 
 const phone = () => innerWidth <= 720;
@@ -123,23 +123,11 @@ function paintHead(entry) {
   if (tab === "report" || tab === "data") {
     // The data pack, built here from the whole record, as the Data tab always has (the report's own dialog, with its
     // licence option, stays on the report opened on its own).
-    acts.append(button("tab-download", "ic-download", "Download data", "A zip for your own GIS: a GeoPackage, the tables as CSVs and a QGIS project", async (ev) => {
+    acts.append(button("tab-download", "ic-download", "Download data", "A zip for your own GIS: a GeoPackage, the tables as CSVs, a QGIS project and the maps as georeferenced PDFs", async (ev) => {
       const b = ev.currentTarget; b.disabled = true;
       try { const got = await (await import("./datatab.js")).downloadData(entry.record, (t) => say(t)); dataBox.dataset.pack = got.name; }
       catch (e) { say(`The pack couldn't be made: ${e.message || e}`, true); }
       finally { b.disabled = false; }
-    }));
-  }
-  if (tab === "figures" && !phone()) {
-    // The sheets as one georeferenced PDF for GIS (V2, 22 Dec): the series page makes it (js/seriespage.js), its own
-    // button hidden inside the tab. Not on a phone: it's for a desk with a GIS on it, and draws every sheet again.
-    acts.append(button("tab-geopdf", "ic-download", "Georeferenced PDF", "One PDF of every sheet for your own GIS: each page opens in the right place, in the analysis's grid", () => {
-      try {
-        const own = FRAMES.figures.el.contentDocument?.getElementById("geopdf");
-        if (!own) throw new Error("the page isn't ready yet");
-        if (own.disabled) { say("The figures are still being drawn, or the PDF is being made: try again in a moment."); return; }
-        own.click();
-      } catch (e) { say(`The georeferenced PDF couldn't be made here: ${e.message}. Open the figures in a new tab to save it.`, true); }
     }));
   }
   if (tab === "report" || tab === "data" || tab === "figures") {
@@ -241,8 +229,9 @@ function showRunFor(key) {
   if (!e) return;
   // The tabs follow by themselves (ws/state.js): showRunOnMap asks for the repaint, and a held screen is shown the
   // same way once its full record has come (openHeld, ws/runcard.js).
-  if (!e.card) { openHeld(e); return; } // held (slim-first): its full record first
+  if (!e.card) { openHeld(e).then(() => { if (W.shownRun === key) revealRunCard(key); }); return; } // held (slim-first): its full record first
   showRunOnMap(e.record);
+  revealRunCard(key); // the conversation follows the picker too (Rob, 22 Dec)
 }
 
 function choose(id) {

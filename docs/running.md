@@ -26,6 +26,9 @@ Releases are in `docs/releasing.md`.
   reads it back with GDAL and pyproj. Needs `gdal-bin`, `pyproj` and Pillow (`apt-get update && apt-get install -y
   gdal-bin`, `pip install pyproj` work in a chat's workspace). Not in `npm test` or the nightly: run it when
   `js/sheetpdf.js` or `ownGeographic` changes.
+- **The data pack's QGIS project, in QGIS:** `scripts/qgis-pack-check.py <project.qgs> [picture.png]` (how to install
+  QGIS is at its top). It lists what the Layers panel would show and fails on an entry with nothing behind it. Run it
+  when `qgisProject` in `js/datapack.js` changes; `browser-sheet` leaves a whole pack in `/tmp/tobler-sheet/`.
 - **The model without Tobler** (V4, 22 Dec): `scripts/without-tobler.mjs`, run only by the "Without Tobler" Action in
   `tobler-skills` (it reads the answer sheets): `gh api -X POST repos/pushpingeo/tobler-skills/actions/workflows/without-tobler.yml/dispatches -f ref=main -f 'inputs[args]=--label=<label> --sites=R1,R19 --repeats=1'`.
   `--budget` caps the spend in USD; the same label carries on from saved transcripts. **It runs only on

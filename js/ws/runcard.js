@@ -167,7 +167,25 @@ export function upgradeHeld(entry, full) {
 /** On load (js/workspace.js): a held screen made full elsewhere comes to this file (invariant 16: nothing runs on import). */
 export function initRunCards() {
   whenFull(upgradeHeld);
+  onRepaint("cards", paintShownCard); // the ringed card follows the run on the map (ws/state.js)
   onRepaint("tree", paintTree); // the site header follows focus and the run on the map (ws/state.js)
+}
+// The analysis on the map has its card ringed in the conversation, as the site in focus has (Rob, 22 Dec: choosing
+// one in a tab's picker changed the map and the tab, and nothing in the conversation said which card it was).
+function paintShownCard() {
+  const mark = (card, on) => {
+    card.classList.toggle("shown", on);
+    if (on) card.setAttribute("aria-current", "true"); else card.removeAttribute("aria-current");
+  };
+  for (const [k, e] of runs) if (e.card) mark(e.card, k === W.shownRun);
+  for (const c of $("conversation").querySelectorAll(".run.interim")) mark(c, c.dataset.key === W.shownRun);
+}
+/** An analysis chosen away from the conversation (a tab's picker): its card is opened and brought into sight. */
+export function revealRunCard(key) {
+  const card = runs.get(key)?.card;
+  if (!card?.isConnected) return;
+  setFold(card, false);
+  card.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 export async function openHeld(entry) {
   if (entry.opening) return entry.opening;

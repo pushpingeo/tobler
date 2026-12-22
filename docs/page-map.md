@@ -31,9 +31,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   queues one `repaint()` for the end of the current task (a microtask). Whoever changes what the page shows or keeps
   (a site made, renamed, deleted or closed; a run arriving, re-assessed or gone out of date; a layer taken off a
   site; the profile; the units; the working set) says so with `changed`, and doesn't paint or save.
-  - **The repaint's five steps, in order** (`PAINT_ORDER`), each registered by its part's init function with
-    `onRepaint`: `set` (the working set's order follows the page: `reconcile` in `ws/workingset.js`), then the three
-    paints, `chips` (`paintChips`), `tabs` (`paintTabs`) and `tree` (the site header, `paintTree`), then `save`
+  - **The repaint's six steps, in order** (`PAINT_ORDER`), each registered by its part's init function with
+    `onRepaint`: `set` (the working set's order follows the page: `reconcile` in `ws/workingset.js`), then the four
+    paints, `chips` (`paintChips`), `cards` (`paintShownCard`: the ring on the analysis on the map), `tabs` (`paintTabs`) and `tree` (the site header, `paintTree`), then `save`
     (`saveAfterRepaint` in `ws/projects.js`). A paint reads and draws; it never saves, reorders the working set or
     changes state.
   - **When a repaint saves** has one owner, `saveAfterRepaint`: signed out, only while a site or an analysis is on

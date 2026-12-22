@@ -181,7 +181,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 
 /* shape cards: what you put on the map, described back */
 .shape { border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 10px; background: var(--panel); transition: border-color .2s, box-shadow .2s; }
-.shape.active { border-color: var(--pole); box-shadow: 0 0 0 3px var(--pole-wash); }
+.shape.active, .run.shown { border-color: var(--pole); box-shadow: 0 0 0 3px var(--pole-wash); }
 .shape.gone { opacity: .6; }
 .shape.gone .actions, .shape.gone .adjust { display: none; }
 /* A deleted shape's card folds to one line: its name, then "Deleted." or the analyst's reason (Rob, 14 Dec, R18). */

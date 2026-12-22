@@ -224,9 +224,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(kept0.head === "Layers added to this site" && kept0.rows === 1 && kept0.op === "Remove" && kept1.live === 0 && kept1.removed && kept1.op === "Put back" && kept1.struck && kept1.said && kept2 === 1,
     `${label}: the Data tab lists the site's kept layers with Remove; removed, it stays listed with Put back and later screens leave it out; put back, it's live again (${JSON.stringify({ kept0, kept1, kept2 })})`);
   if (label === "desktop") {
-    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }).catch(() => null), page.click('#tabview [data-op="tab-download"]')]);
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }).catch(() => null), page.click('#tabview [data-op="tab-download"]')]);
     const st = await page.evaluate(() => document.querySelector("#tabview .tv-status")?.textContent || "");
-    check(!!dl && /^tobler-R1-.*-data\.zip$/.test(dl.suggestedFilename()), `${label}: the Data tab's Download data saves the run's pack (${dl?.suggestedFilename() || "no download"}; ${st.slice(0, 100)})`);
+    check(!!dl && /^tobler-R1-.*-data\.zip$/.test(dl.suggestedFilename()) && /\b(\d+) maps, \1 without a basemap\./.test(st), `${label}: the Data tab's Download data saves the run's pack, its maps drawn without a basemap that never loads and said so (${dl?.suggestedFilename() || "no download"}; ${st.slice(0, 160)})`);
   }
   // U10: the swatch, distance order, sorting by heading, Save as PDF.
   const dt = await page.evaluate(async () => {
@@ -322,7 +322,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const headFig = await headOf();
   const figSaid = await page.evaluate(() => { const s = document.querySelector("#tabview .tv-status"); return { text: s?.querySelector(".tv-status-text")?.textContent || "", shown: !!s && !s.hidden, role: s?.querySelector(".tv-status-text")?.getAttribute("role") }; });
   const figOwn = await fg.evaluate(() => getComputedStyle(document.getElementById("status")).display);
-  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-geopdf,tab-pdf,open") && headFig.height === headRep.height,
+  check(!fig.brand && !fig.views && fig.acts === "" && figBar === "none" && headFig.ops === (label === "phone" ? "tab-pdf" : "tab-pdf,open") && headFig.height === headRep.height,
     `${label}: the Figures tab's own bar is gone; its head has ${headFig.ops}, the same height as the others (${headFig.height} px)`);
   check(figSaid.shown && figSaid.role === "status" && /sheets/.test(figSaid.text) && figOwn === "none", `${label}: the figures' progress is said in a status line under the head, not in the page (${figSaid.text.slice(0, 60)})`);
   // The note has a cross at its top right that dismisses it (Rob, 21 Dec); the next message shows again. One evaluate,
@@ -390,6 +390,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const r1 = await page.evaluate(() => ({ shown: window.__ws.map && document.querySelector("#tabview .tv-pick")?.value, onMap: window.__toblerTabs.state().shownId, replaced: document.querySelector("#tabview .tv-outdated")?.textContent || "" }));
   const r1in = await f3.evaluate(() => document.querySelector(".meta")?.textContent || "");
   check(r1.onMap === "R1" && /run R1/.test(r1in) && /^Replaced by R2/.test(r1.replaced), `${label}: choosing R1 puts it on the map and in the tab, which says it was replaced (${r1in.slice(-30)}; ${r1.replaced.slice(0, 40)})`);
+  // The conversation follows the picker (Rob, 22 Dec): R1's card, folded when R2 landed, is open and the only one ringed.
+  await page.waitForTimeout(700);
+  const cards = await page.evaluate(() => { const box = document.getElementById("conversation").getBoundingClientRect(); return [...window.__ws.runs.values()].filter((e) => e.card).map((e) => { const b = e.card.getBoundingClientRect(); return { id: e.record.tobler_run.id, ringed: e.card.classList.contains("shown"), current: e.card.getAttribute("aria-current"), folded: e.card.classList.contains("folded"), seen: b.top < box.bottom && b.bottom > box.top }; }); });
+  const c1 = cards.find((c) => c.id === "R1");
+  check(c1?.ringed && c1.current === "true" && !c1.folded && (label === "phone" || c1.seen) && cards.filter((c) => c.ringed).length === 1, `${label}: choosing R1 in the tab rings and opens its card in the conversation (${JSON.stringify(cards)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-5-picker.png` });
 
   // 8. Back to the map.

@@ -61,7 +61,7 @@
 <h2 id="maps">Map sheets</h2>
 <ul>
   <li><strong>Figures</strong> (the tab; <strong>Map series</strong> on a report opened as a page) gives one A3 landscape sheet for the site, one for its surroundings, and one for each theme with flags or with radon, farmland grade or peat on the site.</li>
-  <li><strong>Georeferenced PDF</strong> saves every sheet in one PDF that a GIS can place. Drag it into QGIS, pick a page, and the map sits where it belongs, in the sheet's own coordinate system. Each page is a picture of the sheet, so the title panel comes along beside the map; the shapes themselves are in <strong>Download data</strong>. It's offered on a computer, not on a phone.</li>
+  <li><strong>For your own GIS,</strong> <strong>Download data</strong> has each sheet as a georeferenced PDF, named by its map. Drag one into QGIS and it sits where it belongs, in the sheet's own coordinate system.</li>
   <li><strong>One coordinate system per run.</strong> Every sheet is in the country's standard grid where there is one, otherwise WGS 84 / UTM, and says which.</li>
   <li><strong>Standard scales:</strong> the standard scale that fits what the sheet shows, from 1:2,500 to 1:250,000, stated as a ratio at A3 with a scale bar.</li>
   <li><strong>Ticks, not grid lines.</strong> Coordinate labels are whole metres round the edge. A screening map doesn't claim survey accuracy.</li>
@@ -74,7 +74,8 @@
 <div class="scroll"><table class="wrap">
   <tr><th>File</th><th>What it is</th></tr>
   <tr><td>GeoPackage (<code>.gpkg</code>)</td><td>The site, the distance bands and the features found as layers; the checks, findings and sources as tables.</td></tr>
-  <tr><td>QGIS project (<code>.qgs</code>)</td><td>Opens the GeoPackage styled, in the analysis's coordinate system, with the publishers' live services connected beneath, switched off until you want them.</td></tr>
+  <tr><td>QGIS project (<code>.qgs</code>)</td><td>Opens the GeoPackage styled, in the analysis's coordinate system, with the maps, the publishers' live services and an OpenStreetMap background beneath, switched off until you want them.</td></tr>
+  <tr><td>Maps (<code>maps/</code>)</td><td>Each map sheet as a georeferenced PDF that opens in place in a GIS. They are pictures, at different scales; for a sharp copy to read or print, use <strong>Save as PDF</strong> in Figures. Included when you download on a computer, not on a phone.</td></tr>
   <tr><td><code>checks.csv</code></td><td>Every check and its result, worded as in the report.</td></tr>
   <tr><td><code>findings.csv</code></td><td>The flags, numbered as in the report. One column holds the AI's wording; distances and badges are Tobler's measurements.</td></tr>
   <tr><td><code>sources.csv</code></td><td>Each layer read: publisher, licence, service address, and whether its features are copied in.</td></tr>
