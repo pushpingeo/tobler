@@ -58,6 +58,36 @@ test("gaps: the run's own words, the fixed list, or unsaid; too far is no gap", 
   const s = scoreDesk(sheet([late, walk, far, rep], []), record([], { data_gaps: ["Later works aren't shown on these maps"] }), { country: "England", reach });
   assert.deepEqual(s.sources.map((x) => x.gap), ["own", "fixed", undefined, "unsaid"]);
 });
+test("a find nobody expected counts: the report dates it early, a later map still labels it", () => {
+  const s = scoreDesk(sheet([src({ kind: "works", first_shown: 1863, last_shown: 1867, where: "on_site", distance_m: 0 })], [link({})]), record([row("E1", "metal_works_foundry", 0.02)], { flags: [{ id: "F-01", risk: "r", fids: ["E1"] }] }), { country: "England", reach });
+  assert.equal(s.sources[0].cls, "C"); assert.equal(s.sources[0].outcome, "found"); assert.equal(s.sources[0].gap, undefined);
+  assert.equal(s.linkages[0].outcome, "raised"); assert.ok(s.flags[0].on_sheet);
+});
+test("later maps read at a site widen what it should have seen there", () => {
+  const late = row("E9", "works_unspecified", 0.4); late.properties.details.years = "1944–1966";
+  const s = scoreDesk(sheet([src({ kind: "tank_or_fuel", first_shown: 1950, last_shown: 1960 })], []), record([late]), { country: "Scotland", reach });
+  assert.equal(s.sources[0].cls, "A"); assert.equal(s.sources[0].outcome, "missed");
+});
+test("citing the check in general isn't citing a record when the flag names another of its records", () => {
+  const f = { id: "F-01", risk: "r", fids: ["E2"], evidence: [{ check: "ground.gb-land-use" }] };
+  const s = scoreDesk(sheet([src({})], [link({})]), record([row("E1", "gas_works", 0.1), row("E2", "smithy", 0.1)], { flags: [f] }), { country: "England", reach });
+  assert.equal(s.linkages[0].outcome, "not_raised");
+});
+test("one thing at two distances matches between them", () => {
+  const p = row("E1", "brick_tile_lime_cement", 0.32).properties, s = src({ kind: "quarry_or_pit", distance_m: 45 });
+  assert.ok(!matches(s, p, "ground.gb-land-use")); assert.ok(matches({ ...s, far_m: 200 }, p, "ground.gb-land-use"));
+});
+test("one record answers for one source, of the right sort and date", () => {
+  const works = (id, what, o) => src({ id, what, kind: "works", where: "on_site", distance_m: 0, first_shown: 1863, last_shown: 1900, ...o });
+  const s = scoreDesk(sheet([works("S1", "Ironworks"), works("S2", "Limekilns", { where: "off_site", distance_m: 50 }), works("S3", "Factory", { first_shown: 1970, last_shown: 1990 }), works("S4", "Ironworks further off", { where: "off_site", distance_m: 150 })], []),
+    record([row("E1", "metal_works_foundry", 0.02)]), { country: "England", reach });
+  assert.deepEqual(s.sources.map((x) => x.outcome), ["found", "missed", null, "missed"]);
+});
+test("a permit is held to its own position", () => {
+  const permit = src({ kind: "permit_or_incident", evidence: ["public_record"], first_shown: null, last_shown: null });
+  const p = { distance_km: 0.14 };
+  assert.ok(matches(permit, p, "air.permitted-sites")); assert.ok(!matches(permit, { distance_km: 0.2 }, "air.permitted-sites"));
+});
 test("a low-risk site counts what was raised on it; a blind report names nothing", () => {
   const s = scoreDesk(sheet([src({ what: "Secret tannery" })], [link({ rating: "low" })]), record([row("E1", "gas_works", 0.1)], { flags: [{ id: "F-01", risk: "Secret tannery", fids: ["E1"], linkage: { rating: "likely" } }] }), { country: "England", reach });
   const t = totals([s]);

@@ -61,7 +61,7 @@ async function study(site) {
   const data = await loadCore(readCore, {}), ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
   const entry = data.profile.skills_offered.find((x) => x.id === "contamination-desk-study");
   const place = { id: `desk-${site.id}`, name: "The site", alias: "Area 1", feature: { type: "Feature", properties: {}, geometry: json(`${DIR}/${site.id}/site.geojson`).features[0].geometry },
-    origin: { method: "file", file: "site.geojson", note: "desk study test set" }, status: "accepted", edits: [] };
+    origin: { method: "file", file: "site.geojson", features: [{ fid: 1, label: "site outline" }], note: "desk study test set" }, status: "accepted", edits: [] };
   let record = null;
   const host = {
     ref, headers: UA, list: [place], epsg: offline ? null : epsgCall, release: RELEASE, firms: null,

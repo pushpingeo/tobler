@@ -10,12 +10,17 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   `eval/desk-study/`) and `scripts/desk-score.mjs` scores it against a consultant's published Phase 1 report. Nothing
   in the product changed.
 - **The answer sheets hold only what the report says.** Whether Tobler could have found a source is worked out in code,
-  by a rule written before the first run: on the maps Tobler reads (1888 to 1914, a labelled kind, within reach), in an
+  by one rule: on the maps Tobler reads (1888 to 1914, a labelled kind, within reach), in an
   open record it reads, maybe, or out of sight. So when Tobler reads later maps the rule changes and the sheets don't.
 - **The site's name isn't given to the study,** because a place named after its old works gives away the main past use.
 - **Held-back sites** print totals only.
+- **The scorer was corrected after the first development run,** before any held-back one. Read against the runs, it gave
+  nothing for a find it hadn't expected and too much for citing the old-maps check in general. Now every source is
+  looked for whatever its class, each record answers for one source of the right sort and date, and the maps read at
+  that site set what should have been seen.
 - **Judgement calls:** a match needs the right kind of use within 200 m of where the report puts it (label positions are
-  good to about 150 m); permits and incidents aren't scored, because a sheet can't say whether Tobler's layers hold them;
+  good to about 150 m; a modern record within 50 m); a permit or incident Tobler didn't list isn't a miss, because a sheet
+  can't say whether Tobler's layers hold it;
   a linkage counts as raised when a flag is traced to one of its sources, whatever receptor the flag names.
 - **Approximation:** the runner's host is a copy of the replay gate's, not shared code. It can't change a user's answer.
 
