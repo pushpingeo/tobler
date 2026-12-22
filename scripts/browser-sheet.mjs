@@ -241,8 +241,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.goto(`http://localhost:8000/sheet.html?kind=around&p=p-none#${slimCode}`);
   await page.reload(); await page.waitForFunction(() => window.__sheet?.ready, null, { timeout: 90000 });
   const fromLink = await look();
-  check(!fromLink.error && fromLink.full === false && fromLink.context === 0 && /Drawn from a shared link: 6 of the 52 features found/.test(fromLink.text) && /F-04/.test(fromLink.text) && /not drawn on this map/.test(fromLink.text) && !fromLink.labels.includes("F-04"),
-    `${label}: from a link alone, the sheet says it draws 6 of 52 features (51 before the farmland grade, 9 Dec) and that F-04 isn't drawn (${fromLink.error || `full ${fromLink.full}, context ${fromLink.context}, ${fromLink.text.match(/Drawn from[^.]*\./)?.[0]}, labels ${fromLink.labels.join(",")}`})`);
+  check(!fromLink.error && fromLink.full === false && fromLink.context === 0 && /Drawn from a shared link: 8 of the 52 features found/.test(fromLink.text) && fromLink.labels.includes("F-04"),
+    `${label}: from a link alone, the sheet says it draws 8 of 52 features, F-04's flooding on the site among them though the flag cites its check, not its shape (V3, 22 Dec; 6 before) (${fromLink.error || `full ${fromLink.full}, context ${fromLink.context}, ${fromLink.text.match(/Drawn from[^.]*\./)?.[0]}, labels ${fromLink.labels.join(",")}`})`);
   await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1);
     rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
     rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); };
