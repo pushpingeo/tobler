@@ -196,7 +196,7 @@ await test("checks.csv: a byte-order mark, quoting, the report's result line; QG
   assert.match(q, /layername=site<\/datasource><layername>Site<\/layername><srs><spatialrefsys><wkt>GEOGCS\[&quot;WGS 84/);
   // The service opens as published, in its own CRS, named in the project; nothing is asked of the server.
   assert.match(q, /providerKey="arcgisfeatureserver"[^>]*source="url='https:\/\/services\.arcgis\.com|source="url='https:\/\/services\.arcgis\.com[^"]*" providerKey="arcgisfeatureserver"/);
-  assert.match(q, /<id>service_0<\/id><datasource>url=&apos;|<id>service_0<\/id>[\s\S]*?<srs><spatialrefsys><wkt><\/wkt><proj4>\+proj=tmerc/);
+  assert.match(q, /<id>tobler_layer_service_0<\/id><datasource>url=&apos;|<id>tobler_layer_service_0<\/id>[\s\S]*?<srs><spatialrefsys><wkt><\/wkt><proj4>\+proj=tmerc/);
   assert.equal(p.summary.wired, 1);
   // Without a native CRS a service stays out of the project, and the README says how to add it.
   const p2 = buildPack(record(), { full: true, SQL, projector: P, grids, services: new Map([["aaaa", { ...services.get("aaaa"), native_crs: undefined }]]), now: "2026-11-29T13:00:00.000Z" });
@@ -271,5 +271,22 @@ await test("an entity in parts is one row per layer, its parts collected; entity
   const parts = db.exec("SELECT tobler_id, row_tobler_id FROM entity_parts ORDER BY tobler_id")[0].values;
   assert.deepEqual(parts, [["E1", "E1"], ["E5", "E1"], ["E6", "E6"]]);
   assert.match(pack.files[`${pack.name}/entity_parts.csv`], /E5/);
+});
+await test("the QGIS project: every panel entry has a layer behind it, by an id QGIS keeps (22 Dec)", () => {
+  const maps = { files: [{ file: "1-on-the-site-run-pack-culham.pdf", title: "On the site", scale: 5000, bytes: new Uint8Array([37, 80, 68, 70]) }], plain: ["On the site"], epsg: 27700, name: "British National Grid" };
+  const pack = buildPack(record(), { full: true, SQL, projector: P, grids, services, maps, now: "2026-11-29T13:00:00.000Z" });
+  const q = pack.files[`${pack.name}/culham.qgs`], readme = pack.files[`${pack.name}/README.txt`];
+  const inPanel = [...q.matchAll(/<layer-tree-layer id="([^"]+)"/g)].map((m) => m[1]), held = [...q.matchAll(/<id>([^<]+)<\/id>/g)].map((m) => m[1]);
+  assert.deepEqual(inPanel, held); assert.equal(new Set(held).size, held.length);
+  // QGIS drops an id of ten characters or fewer for one of its own, and the panel's entry is left pointing at nothing.
+  for (const id of held) assert.ok(id.length > 10, `${id} is too short for QGIS to keep`);
+  // The map is in the pack, in the project (a picture, off, by a relative path) and in the README, with what it lacks.
+  assert.equal(pack.files[`${pack.name}/maps/${maps.files[0].file}`], maps.files[0].bytes);
+  assert.match(q, /<maplayer type="raster"[^>]*>\n<id>tobler_layer_map_0<\/id><datasource>\.\/maps\/1-on-the-site-run-pack-culham\.pdf<\/datasource><layername>On the site 1:5,000<\/layername>/);
+  assert.match(q, /name="On the site 1:5,000"[^>]*checked="Qt::Unchecked"/);
+  assert.match(readme, /Drawn without a basemap, which didn't load when the pack was made: On the site\./);
+  const none = buildPack(record(), { full: true, SQL, projector: P, grids, services, maps: { files: [], plain: [], none: "they're made on a computer, not on a phone" }, now: "2026-11-29T13:00:00.000Z" });
+  assert.match(none.files[`${none.name}/README.txt`], /There are no maps in this pack: they're made on a computer, not on a phone\./);
+  assert.doesNotMatch(none.files[`${none.name}/culham.qgs`], /maps\//);
 });
 console.log(`datapack: ${passed} passed`);

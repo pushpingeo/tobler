@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 
 const DIALOG = `<form method="dialog">
     <h2 id="pack-title">Download data</h2>
-    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the analysis record; and a README.</p>
+    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the maps as georeferenced PDFs (made on a computer, not on a phone); the analysis record; and a README.</p>
     <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite are to hand. Open the analysis in Tobler, where it was made, for everything found.</p>
     <label class="pack-more"><input type="checkbox" id="pack-more"> Also copy layers whose licence isn't confirmed for commercial use. They're marked in the pack; check their terms before any commercial use.</label>
     <p class="pack-small">Otherwise only openly licensed layers are copied; the rest are listed with their service address.</p>
@@ -34,7 +34,7 @@ export function wireActions({ asset, page = {}, current }) {
   if (pageRef().embedded) {
     // Save as PDF and Download data are in the tab's head too (Rob, 19 Dec); the head presses this page's own, hidden,
     // print button. So the bar inside a tab is always left empty, and goes.
-    for (const id of ["series", "copy", "print", "geopdf", "data"]) $(id)?.setAttribute("hidden", ""); // all in the tab's head now (Rob, 19 Dec ~09:05)
+    for (const id of ["series", "copy", "print", "data"]) $(id)?.setAttribute("hidden", ""); // all in the tab's head now (Rob, 19 Dec ~09:05)
     document.querySelector(".bar .brand")?.setAttribute("hidden", "");
     // A bar left with nothing in it goes (the figures' inside the tab).
     const bar = document.querySelector(".bar");
@@ -102,18 +102,32 @@ export async function savePack(record, { full = false, more = false, asset, stat
     const late = new Promise((_, no) => setTimeout(() => no(new Error("the coordinate registry didn't answer in time")), 15000));
     try { projector = await Promise.race([projectorFor(r.presentation_crs, { grids, epsg: epsgViaWorker }), late]); } catch (e) { why = e.message || String(e); }
   } else why = "this analysis was made before analyses recorded a coordinate system";
+  const maps = await packMaps(record, { projector, why, grids, asset, status });
   status("Writing the GeoPackage…");
   const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
-  const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more });
-  const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : v])), { level: 6 });
+  const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more, maps });
+  // A map is a picture already squeezed (a JPEG in a PDF): squeezing it again only takes time.
+  const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : k.endsWith(".pdf") ? [v, { level: 0 }] : v])), { level: 6 });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
   a.download = `${pack.name}.zip`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   const kb = Math.max(1, Math.round(zip.length / 1024));
-  status(`Saved ${a.download} (${kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${full ? "" : " Partial: from a shared link."}`);
+  status(`Saved ${a.download} (${kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${maps.files.length ? ` ${maps.files.length} map${maps.files.length === 1 ? "" : "s"}${maps.plain.length ? `, ${maps.plain.length} without a basemap` : ""}.` : maps.none ? ` No maps: ${maps.none}.` : ""}${full ? "" : " Partial: from a shared link."}`);
   return { ...pack.summary, bytes: zip.length, name: a.download };
+}
+
+// The pack's maps (js/mapfiles.js), or why there are none: a map that can't be made never costs the person their data.
+// Not on a phone: a georeferenced map is for a desk with a GIS on it, and drawing them all is a phone's memory.
+async function packMaps(record, { projector, why, grids, asset, status }) {
+  const without = (none) => ({ files: [], plain: [], none });
+  const r = record.tobler_run;
+  if (!r.presentation_crs?.code || r.kind === "budget") return without(""); // no figures to give
+  if (!projector) return without(`the analysis's coordinate system couldn't be used (${why})`);
+  if (window.matchMedia("(max-width: 720px)").matches) return without("they're made on a computer, not on a phone");
+  try { return await (await import("./mapfiles.js")).mapPdfs(record, { projector, grids, asset, status }); }
+  catch (e) { return without(`they couldn't be drawn (${e.message || e})`); }
 }
 
 // The views and Map series, once the run is read. On the series page (4 Dec) Map series is shown as the page you're on. Map series only for screens that recorded a presentation CRS (not an

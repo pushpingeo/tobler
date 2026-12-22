@@ -160,7 +160,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.waitForSelector("#pack[open]", { timeout: 5000 });
   const packPanel = await page.evaluate(() => { const d = document.getElementById("pack").getBoundingClientRect(); return { inside: d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight, partialShown: !document.getElementById("pack-partial").hidden }; });
   await page.locator("#pack").screenshot({ path: `${OUT}/pack-${label}.png` });
-  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#pack-go")]);
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 240000 }), page.click("#pack-go")]);
   const { unzipSync, strFromU8 } = await import("fflate");
   const files = unzipSync(new Uint8Array(await (await import("node:fs/promises")).readFile(await dl.path())));
   const names = Object.keys(files).map((n) => n.split("/").pop()).sort();
@@ -172,7 +172,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   gp.close();
   const qgs = strFromU8(files[Object.keys(files).find((n) => n.endsWith(".qgs"))]);
   const ps = await page.evaluate(() => ({ pack: window.__report.pack, err: window.__report.packError || null, status: document.getElementById("pack-status").textContent }));
-  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.filter((n) => !n.startsWith("qgis-connections-")).join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
+  check(packPanel.partialShown && /Partial: from a shared link\.$/.test(ps.status) && packPanel.inside && gpOk && names.filter((n) => !n.startsWith("qgis-connections-") && !n.endsWith(".pdf")).join(",") === "README.txt,checks.csv,culham.gpkg,culham.qgs,findings.csv,run.json,sources.csv"
     && /^<!DOCTYPE connections>\n<qgsARCGISFEATURESERVERConnections version="1\.0">/.test(strFromU8(files[Object.keys(files).find((n) => n.endsWith("qgis-connections-arcgis.xml"))] || new Uint8Array()))
     && /<authid>EPSG:27700<\/authid>/.test(qgs) && /arcgisfeatureserver/.test(qgs) && atlasAsked.includes("get_dataset") && /^Saved tobler-run-browser-culham-data\.zip/.test(ps.status) && /\.zip$/.test(dl.suggestedFilename()),
     `${label}: Download data gives the data pack (${dl.suggestedFilename()}: ${names.join(", ")}; GeoPackage read back ${gpOk}; QGIS project in EPSG:27700; "${ps.status.slice(0, 90)}"${ps.err ? `; error ${ps.err}` : ""})`);
@@ -298,37 +298,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   }
   // A sheet at 1:2500 or 1:5000 can hold none of the dots (2 km apart); three sheets after the first must hold some.
   check(perSheet.every((x) => x.n === 0 || (x.ok === x.n && x.worst < 1)) && perSheet.slice(1).filter((x) => x.n > 0).length >= 3, `${label}: every series sheet's basemap dots land within a pixel of the projector's place, sheet after sheet from one engine (${perSheet.map((x) => `${x.ok}/${x.n}, worst ${x.worst.toFixed(2)} px`).join("; ")})`);
-  // The georeferenced PDF (V2, 22 Dec): every sheet as a picture on its page, the frame tied to the ground in the run's
-  // grid. Desktop only here (it draws all six sheets again at 200 dpi). The PDF is saved and read back with GDAL where
-  // this machine has it: each page's neatline must be that sheet's ground rectangle. Without GDAL that part says so.
   if (label === "desktop") {
-    await page.waitForFunction(() => !document.getElementById("geopdf").disabled, null, { timeout: 30000 }).catch(() => {});
-    await page.click("#geopdf");
-    await page.waitForFunction(() => window.__series.geopdf, null, { timeout: 180000 }).catch(() => {});
-    const gp = await page.evaluate(() => { const g = window.__series.geopdf || {}; let bin = ""; const b = g.last || new Uint8Array(); for (let k = 0; k < b.length; k += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return { error: g.error || null, name: g.name, pages: g.pages, epsg: g.epsg, geo: g.geo, b64: btoa(bin), status: document.getElementById("status").textContent, enabled: !document.getElementById("geopdf").disabled }; });
-    const pdfPath = `${OUT}/series-georeferenced.pdf`;
-    writeFileSync(pdfPath, Buffer.from(gp.b64 || "", "base64"));
-    check(!gp.error && gp.pages === 6 && gp.epsg === pc.code && /^tobler-[\w-]+-maps-georeferenced\.pdf$/.test(gp.name || "") && /^Saved tobler-.*6 pages, each georeferenced in EPSG:27700/.test(gp.status) && gp.enabled,
-      `${label}: Georeferenced PDF saves the six sheets as one file in the run's grid and says so (${gp.error || gp.name}; ${gp.status.slice(0, 90)})`);
-    // The corner points are on the grid's own datum, not WGS 84: at Culham the two differ by about 100 m.
-    const g0 = gp.geo?.[0];
-    const wgs = g0 ? P.inverse(g0.corners[0]) : [0, 0];
-    const offM = g0 ? Math.hypot((g0.gpts[1] - wgs[0]) * 111320 * Math.cos(wgs[1] * Math.PI / 180), (g0.gpts[0] - wgs[1]) * 110574) : 0; // rough, to tell 100 m from 0
-    check(g0 && g0.base === 4277 && offM > 60 && offM < 160, `${label}: the PDF's corner points are on OSGB36 (EPSG:${g0?.base}), about ${offM.toFixed(0)} m from the same corner's WGS 84 position, as the datums differ there`);
-    const gd = spawnSync("gdalinfo", ["-json", pdfPath], { encoding: "utf8" });
-    if (gd.error || gd.status !== 0) results.push(`NOT CHECKED ${label}: the saved PDF wasn't read back with GDAL (none on this machine); scripts/geopdf-check.py does that`);
-    else {
-      const subs = Object.entries(JSON.parse(gd.stdout).metadata?.SUBDATASETS || {}).filter(([k]) => k.endsWith("_NAME")).sort((a, b) => parseInt(a[0].split("_")[1], 10) - parseInt(b[0].split("_")[1], 10)).map(([, v]) => v);
-      const worst = [];
-      for (const [i, sub] of subs.entries()) {
-        const j = JSON.parse(spawnSync("gdalinfo", ["-json", sub], { encoding: "utf8" }).stdout);
-        const nums = (j.metadata?.[""]?.NEATLINE || "").match(/-?\d+\.?\d*/g)?.map(Number) || [];
-        const xs = nums.filter((_, k) => k % 2 === 0), ys = nums.filter((_, k) => k % 2 === 1), G = ser.sheets[i].ground;
-        const epsgOk = /ID\["EPSG",27700\]\]\s*$/.test(j.coordinateSystem?.wkt || "");
-        worst.push(nums.length && epsgOk ? Math.max(Math.abs(Math.min(...xs) - G.e0), Math.abs(Math.max(...xs) - G.e1), Math.abs(Math.min(...ys) - G.n0), Math.abs(Math.max(...ys) - G.n1)) : Infinity);
-      }
-      check(subs.length === 6 && worst.every((v) => v < 0.01), `${label}: GDAL reads the saved PDF as six pages in EPSG:27700, each page's map frame on its sheet's ground rectangle (worst ${Math.max(...worst).toFixed(4)} m)`);
-    }
     // The picture is set in the page's own face: the same words drawn with and without the fonts inside differ.
     const face = await page.evaluate(async () => {
       const P = await import("./js/sheetpdf.js");
@@ -378,10 +348,34 @@ for (const [label, viewport, touch] of [["desktop", { width: 1400, height: 900 }
   await page.screenshot({ path: `${OUT}/report-${label}.png`, fullPage: true });
   await page.click("#data"); await page.waitForSelector("#pack[open]", { timeout: 5000 });
   const partialShown2 = await page.evaluate(() => !document.getElementById("pack-partial").hidden);
-  const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click("#pack-go")]);
+  const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 240000 }), page.click("#pack-go")]);
   const z2 = (await import("fflate")).unzipSync(new Uint8Array(readFileSync(await dl2.path())));
   const gj2 = JSON.parse((await import("fflate")).strFromU8(z2[Object.keys(z2).find((n) => n.endsWith("run.json"))]));
   const pk2 = await page.evaluate(() => window.__report.pack);
+  // The maps in the pack (22 Dec): on a desktop, each sheet of the series as a georeferenced PDF named by its map, and in
+  // the QGIS project; on a phone none, and the README says why. Read back with GDAL where this machine has it.
+  const mapNames = Object.keys(z2).filter((n) => /\/maps\//.test(n)).sort();
+  const said2 = await page.evaluate(() => document.getElementById("pack-status").textContent);
+  const readme2 = Buffer.from(z2[Object.keys(z2).find((n) => n.endsWith("README.txt"))]).toString("utf8");
+  writeFileSync(`${OUT}/pack-whole-${label}.zip`, readFileSync(await dl2.path()));
+  if (label === "phone") check(!mapNames.length && /There are no maps in this pack: they're made on a computer, not on a phone\./.test(readme2) && /No maps: they're made on a computer/.test(said2), `${label}: a pack made on a phone has no maps, and says so (${said2.slice(-70)})`);
+  else {
+    check(mapNames.length === 6 && ser.contents.every((c, i) => mapNames[i].split("/").pop().startsWith(`${i + 1}-${c.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-`)) && / 6 maps\.$/.test(said2) && !/without a basemap/.test(readme2),
+      `${label}: the pack holds the six sheets as PDFs named by their maps, each with its basemap (${mapNames.map((n) => n.split("/").pop()).join(", ")}; "${said2.slice(-40)}")`);
+    const worst = [];
+    let gdal = true;
+    for (const [i, n] of mapNames.entries()) {
+      const at = `${OUT}/${n.split("/").pop()}`; writeFileSync(at, Buffer.from(z2[n]));
+      const gd = spawnSync("gdalinfo", ["-json", at], { encoding: "utf8" });
+      if (gd.error || gd.status !== 0) { gdal = false; break; }
+      const j = JSON.parse(gd.stdout), G = ser.sheets[i].ground;
+      const nums = (j.metadata?.[""]?.NEATLINE || "").match(/-?\d+\.?\d*/g)?.map(Number) || [];
+      const xs = nums.filter((_, k) => k % 2 === 0), ys = nums.filter((_, k) => k % 2 === 1);
+      worst.push(nums.length && /ID\["EPSG",27700\]\]\s*$/.test(j.coordinateSystem?.wkt || "") ? Math.max(Math.abs(Math.min(...xs) - G.e0), Math.abs(Math.max(...xs) - G.e1), Math.abs(Math.min(...ys) - G.n0), Math.abs(Math.max(...ys) - G.n1)) : Infinity);
+    }
+    if (!gdal) results.push(`NOT CHECKED ${label}: the pack's maps weren't read back with GDAL (none on this machine); scripts/geopdf-check.py does that`);
+    else check(worst.length === 6 && worst.every((v) => v < 0.01), `${label}: GDAL reads each map in EPSG:27700 on its sheet's ground rectangle (worst ${Math.max(...worst).toFixed(4)} m)`);
+  }
   const packText = Object.fromEntries(Object.entries(z2).filter(([n]) => /\.(qgs|txt|json)$/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString("utf8")]));
   const packFaults = [...auditPack(packText, pc), ...auditReport(await page.evaluate(() => document.querySelector("main")?.outerHTML || ""), pc)];
   check(!packFaults.length, `${label}: the downloaded data pack's QGIS project and the report name the run's CRS and units (${packFaults.join("; ") || "no faults"})`);

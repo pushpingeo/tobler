@@ -21,6 +21,7 @@
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=08b1dc83",
   "./js/attribution.js": "./js/attribution.js?v=eb84c389",
   "./js/basemap.js": "./js/basemap.js?v=4034b591",
+  "./js/basemapwarp.js": "./js/basemapwarp.js?v=f76b095f",
   "./js/briefable.js": "./js/briefable.js?v=f63fe072",
   "./js/briefing.js": "./js/briefing.js?v=5b19e8c2",
   "./js/briefingcheck.js": "./js/briefingcheck.js?v=19b47480",
@@ -30,7 +31,7 @@
   "./js/config.js": "./js/config.js?v=ac0ec318",
   "./js/coords.js": "./js/coords.js?v=7f6bb52e",
   "./js/copylink.js": "./js/copylink.js?v=26ffb9c9",
-  "./js/datapack.js": "./js/datapack.js?v=34b41c72",
+  "./js/datapack.js": "./js/datapack.js?v=10f2cfe6",
   "./js/datatools.js": "./js/datatools.js?v=92e99b2a",
   "./js/developable.js": "./js/developable.js?v=9e046d48",
   "./js/disclaimer.js": "./js/disclaimer.js?v=8cfa6424",
@@ -50,6 +51,8 @@
   "./js/layerfilter.js": "./js/layerfilter.js?v=276ac3fc",
   "./js/licence.js": "./js/licence.js?v=40c4472c",
   "./js/lines.js": "./js/lines.js?v=c9eece56",
+  "./js/mapfiles.js": "./js/mapfiles.js?v=cec7aafa",
+  "./js/mapsheet.js": "./js/mapsheet.js?v=f8c858e1",
   "./js/measure.js": "./js/measure.js?v=cae97b9f",
   "./js/nativefeatures.js": "./js/nativefeatures.js?v=62009469",
   "./js/nativeread.js": "./js/nativeread.js?v=6bc76074",
@@ -68,10 +71,11 @@
   "./js/regionfiles.js": "./js/regionfiles.js?v=a5414df7",
   "./js/relation.js": "./js/relation.js?v=ef793c24",
   "./js/relevance.js": "./js/relevance.js?v=b5470259",
-  "./js/runbar.js": "./js/runbar.js?v=2b85ec57",
+  "./js/runbar.js": "./js/runbar.js?v=55957d0b",
   "./js/runnav.js": "./js/runnav.js?v=dc96b229",
   "./js/runsource.js": "./js/runsource.js?v=61cb37e9",
   "./js/share.js": "./js/share.js?v=4241a061",
+  "./js/sheetpdf.js": "./js/sheetpdf.js?v=436fcfd1",
   "./js/siterole.js": "./js/siterole.js?v=5b3822fd",
   "./js/statement.js": "./js/statement.js?v=b8093a2d",
   "./js/storedruns.js": "./js/storedruns.js?v=3c1c628a",
@@ -81,6 +85,7 @@
   "./js/vendor/fileread.js": "./js/vendor/fileread.js?v=c6e0d988",
   "./js/vendor/flatgeobuf.js": "./js/vendor/flatgeobuf.js?v=5d6365ac",
   "./js/vendor/geodesic.js": "./js/vendor/geodesic.js?v=e5fd7a53",
+  "./js/vendor/pdf-lib.js": "./js/vendor/pdf-lib.js?v=cc150930",
   "./js/vendor/turf.js": "./js/vendor/turf.js?v=6dfb9fc9",
   "./js/videopage.js": "./js/videopage.js?v=87fe75dc",
   "./js/voiceclient.js": "./js/voiceclient.js?v=634682f2",
@@ -149,7 +154,7 @@
   <span class="bar-actions">
     <button type="button" id="series" class="pending" title="One map sheet per theme, in the analysis's grid"><span class="ic ic-map" aria-hidden="true"></span><span class="long">Map series</span><span class="short">Maps</span></button>
     <button type="button" id="copy" class="icon-only" title="Copy link"><span class="ic ic-link" aria-hidden="true"></span><span class="label">Copy link</span></button>
-    <button type="button" id="data" title="Download this analysis's data: GeoPackage, CSVs and a QGIS project"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
+    <button type="button" id="data" title="Download this analysis's data: GeoPackage, CSVs, a QGIS project and the maps"><span class="ic ic-download" aria-hidden="true"></span><span class="long">Download data</span><span class="short">Data</span></button>
   </span>
 </div>
 <p id="views-note" class="views-note" role="status" hidden></p>

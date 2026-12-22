@@ -27,7 +27,7 @@ import { statementOf, cellsOf, whyOf, line as statementLine } from "./statement.
 import { DISCLAIMER } from "./disclaimer.js";
 import { runJoins, entityGroups } from "./joins.js";
 import { collectShapes } from "./collect.js";
-import { qgisConnections, connectionsReadme } from "./qgisconnections.js";
+import { qgisConnections, connectionsReadme, OSM_TILES } from "./qgisconnections.js";
 import * as M from "./measure.js";
 import { serviceOf, nativeCode } from "./nativefeatures.js";
 export { serviceOf, nativeCode };
@@ -334,7 +334,7 @@ export function sourceTableRows(record, { sources = sourcesOfRun(record), more =
 // opts: { full, SQL, projector (or null), why_no_projector, grids (catalogue/grids.json), services (Map from
 //   lookUpServices), more, now }
 export function buildPack(record, opts) {
-  const { full = false, SQL, projector = null, grids = null, services = new Map(), more = false, now = new Date().toISOString() } = opts;
+  const { full = false, SQL, projector = null, grids = null, services = new Map(), more = false, maps = { files: [], plain: [], none: "" }, now = new Date().toISOString() } = opts;
   const r = record.tobler_run;
   const pc = r.presentation_crs || null;
   const slug = slugOf(r.site?.name);
@@ -486,20 +486,21 @@ export function buildPack(record, opts) {
   // The project opens on everything copied: the box of the layers, its edges taken into the grid.
   const ll = extentOf(layers);
   const extent = ll && grid ? boxInGrid(ll, grid.fwd) : ll;
-  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, title: `${r.study?.label || "Constraints screening"}: ${r.site?.name || "site"}` });
-  const wired = (qgs.match(/id="service_\d+"/g) || []).length;
+  const qgs = qgisProject({ name, slug, srs: view, data, layers, sources: sourceRows, grids, extent, maps: maps.files, title: `${r.study?.label || "Constraints screening"}: ${r.site?.name || "site"}` });
+  const wired = (qgs.match(/id="tobler_layer_service_\d+"/g) || []).length;
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
   const osmAsOf = (sourceRows.map((x) => String(x.layer).match(/^OpenStreetMap\b.*?data as of (\d{4}-\d{2}-\d{2})/i)?.[1]).filter(Boolean).sort().pop()) || "";
-  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files),
+  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, maps, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files),
     lookedUp: [...new Set([...services.values()].map((v) => v.looked_up).filter(Boolean))] });
   return {
     name,
     files: { [`${name}/README.txt`]: readme, [`${name}/${slug}.gpkg`]: gpkg, [`${name}/${slug}.qgs`]: qgs,
       [`${name}/checks.csv`]: csv(CHECK_FIELDS, checkRows), [`${name}/findings.csv`]: csv(FINDING_FIELDS, findingRows),
       [`${name}/sources.csv`]: csv(SOURCE_FIELDS, sourceRows), ...(partRows.length ? { [`${name}/entity_parts.csv`]: csv(PART_FIELDS, partRows) } : {}), [`${name}/run.json`]: runJson,
+      ...Object.fromEntries(maps.files.map((m) => [`${name}/maps/${m.file}`, m.bytes])),
       ...Object.fromEntries(Object.entries(conns.files).map(([f, x]) => [`${name}/${f}`, x])) },
-    summary: { layers: layers.map((l) => ({ table: l.table, rows: l.rows.length })), copied, notCopied, srs: data.id, project_srs: view.id, partial: !full, services: sourceRows.filter((s) => s.service_url).length, wired, connections: conns.connections.length },
+    summary: { layers: layers.map((l) => ({ table: l.table, rows: l.rows.length })), copied, notCopied, srs: data.id, project_srs: view.id, partial: !full, services: sourceRows.filter((s) => s.service_url).length, wired, connections: conns.connections.length, maps: maps.files.length },
   };
 }
 
@@ -626,17 +627,23 @@ const WKB_TYPE = { point: "MultiPoint", line: "MultiLineString", polygon: "Multi
 
 const crsXmlOf = (c) => `<spatialrefsys><wkt>${xml(c.wkt || "")}</wkt>${c.proj4 ? `<proj4>${xml(c.proj4)}</proj4>` : ""}<authid>EPSG:${c.id}</authid><description>${xml(c.name)}</description></spatialrefsys>`;
 // srs: the project's (the run's presentation CRS); data: the GeoPackage's (WGS 84).
-export function qgisProject({ name, slug, srs, data = srs, layers, sources, grids = null, extent, title }) {
+// QGIS ignores a layer id of ten characters or fewer and makes up its own, so the layer panel's entry for it points at
+// nothing: until 22 Dec "site_0" and every "service_…" were in the project and missing from the panel. The prefix keeps
+// every id longer than that (checked in QGIS 3.34; test/datapack.test.mjs holds the length).
+const layerId = (s) => `tobler_layer_${s}`;
+export function qgisProject({ name, slug, srs, data = srs, layers, sources, grids = null, extent, title, maps = [] }) {
   if (!srs?.units) throw new Error(`The QGIS project's map units weren't given for EPSG:${srs?.id}.`);
   const crsXml = crsXmlOf(srs), dataXml = crsXmlOf(data);
   const entries = [];
   layers.forEach((L, i) => {
-    const id = `${L.table}_${i}`;
+    const id = layerId(`${L.table}_${i}`);
     const colour = L.table === "site" ? "#d62728" : L.table === "distance_bands" ? "#555555" : L.table === "area_budget" ? "#2ca02c" : topicInfo(L.topic || "context")?.colour || "#444444";
     const style = L.table === "site" ? symbol(L.kind, colour, { fill: false, width: 0.8 }) : L.table === "distance_bands" ? symbol("polygon", colour, { fill: false, dash: true, width: 0.3 }) : symbol(L.kind, colour);
     const tips = L.fields.some(([n]) => n === "description");
     entries.push({ group: L.table.startsWith("found_") ? "Features found" : "Site", id, name: L.title, kind: L.kind, provider: "ogr", source: `./${slug}.gpkg|layername=${L.table}`, crs: dataXml, style, checked: true, tips });
   });
+  // The map sheets in the pack (js/mapfiles.js), off: pictures at different scales, so one at a time.
+  maps.forEach((m, i) => entries.push({ group: "Maps (pictures, at different scales)", id: layerId(`map_${i}`), name: `${m.title} 1:${m.scale.toLocaleString("en-GB")}`, kind: null, type: "raster", provider: "gdal", source: `./maps/${m.file}`, crs: crsXml, style: "", checked: false }));
   // The publishers' services, off until switched on (some are large: each draws for the map's extent). Each is opened
   // as published, in its own CRS, and reprojected by QGIS: asking the server for another CRS lets it choose the datum
   // shift (lesson 12), and QGIS 3.34's ArcGIS provider then filters by area wrongly and draws nothing (tested). QGIS
@@ -652,12 +659,15 @@ export function qgisProject({ name, slug, srs, data = srs, layers, sources, grid
     else if (typ === "wfs") { provider = "WFS"; source = `pagingEnabled='true' preferCoordinatesForWfsT11='false' restrictToRequestBBOX='1' srsname='EPSG:${crs.id}' typename='${s.service_layer}' url='${url}' version='auto'`; }
     else if (typ === "ogc-api-features") { const u = url.replace(/\/$/, ""); const k = u.lastIndexOf("/collections/"); if (k > 0) { provider = "OAPIF"; source = `restrictToRequestBBOX='1' typename='${u.slice(k + 13)}' url='${u.slice(0, k)}'`; } }
     if (!provider) return;
-    entries.push({ group: "Publishers' services (live; switch on to load)", id: `service_${i}`, name: `${s.layer} (${s.publisher || "publisher"}, ${s.licence_class === "open" ? "open licence" : s.licence})`, kind: null, provider, source, crs: crsXmlOf(crs), style: "", checked: false });
+    entries.push({ group: "Publishers' services (live; switch on to load)", id: layerId(`service_${i}`), name: `${s.layer} (${s.publisher || "publisher"}, ${s.licence_class === "open" ? "open licence" : s.licence})`, kind: null, provider, source, crs: crsXmlOf(crs), style: "", checked: false });
   });
+  // A background, off, last so it draws under everything: OpenStreetMap's own live tiles, as in the connection files.
+  entries.push({ group: "Background (live)", id: layerId("openstreetmap"), name: "OpenStreetMap (© OpenStreetMap contributors)", kind: null, type: "raster", provider: "wms",
+    source: `type=xyz&url=${OSM_TILES.url}&zmin=${OSM_TILES.zmin}&zmax=${OSM_TILES.zmax}`, crs: crsXmlOf(crsFor(3857, grids)), style: "", checked: false });
   const groups = [...new Set(entries.map((e) => e.group))];
   const tree = groups.map((g) => `<layer-tree-group name="${xml(g)}" checked="Qt::Checked" expanded="1">${entries.filter((e) => e.group === g).map((e) =>
     `<layer-tree-layer id="${e.id}" name="${xml(e.name)}" source="${xml(e.source)}" providerKey="${e.provider}" checked="${e.checked ? "Qt::Checked" : "Qt::Unchecked"}" expanded="0"/>`).join("")}</layer-tree-group>`).join("");
-  const maplayers = entries.map((e) => `<maplayer type="vector"${e.kind ? ` geometry="${GEOM[e.kind]}" wkbType="${WKB_TYPE[e.kind]}"` : ""} autoRefreshEnabled="0" refreshOnNotifyEnabled="0">
+  const maplayers = entries.map((e) => `<maplayer type="${e.type || "vector"}"${e.kind ? ` geometry="${GEOM[e.kind]}" wkbType="${WKB_TYPE[e.kind]}"` : ""} autoRefreshEnabled="0" refreshOnNotifyEnabled="0">
 <id>${e.id}</id><datasource>${xml(e.source)}</datasource><layername>${xml(e.name)}</layername>${e.crs ? `<srs>${e.crs}</srs>` : ""}<provider encoding="UTF-8">${e.provider}</provider>
 ${e.style ? `<renderer-v2 type="singleSymbol" symbollevels="0" enableorderby="0" forceraster="0"><symbols>${e.style}</symbols></renderer-v2>` : ""}
 ${e.tips ? `<previewExpression>"summary"</previewExpression><mapTip>[% "description" %]</mapTip>` : ""}
@@ -681,7 +691,7 @@ ${maplayers}
 
 // ---- the README --------------------------------------------------------------------------------------------------
 
-function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, connLines = [], connFiles = [], lookedUp = [] }) {
+function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, maps = { files: [], plain: [], none: "" }, connLines = [], connFiles = [], lookedUp = [] }) {
   const L = [];
   L.push(`Tobler data pack: ${r.study?.label || "Constraints screening"}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
@@ -689,14 +699,27 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
   if (partial) { L.push(`PARTIAL. ${partial}`); L.push(""); }
   L.push("What's in it");
   L.push(`- ${slug}.gpkg: a GeoPackage. Layers: ${layers.map((l) => `${l.table} (${l.rows.length})`).join(", ") || "none"}. Tables: about, checks, findings, sources.`);
-  L.push(`- ${slug}.qgs: a QGIS project (QGIS 3). Opens the GeoPackage's layers, styled${wired ? `, with ${wired} publisher's live service${wired === 1 ? "" : "s"} below them, switched off` : ""}. Keep it in the same folder as the GeoPackage.`);
+  L.push(`- ${slug}.qgs: a QGIS project (QGIS 3). Opens the GeoPackage's layers, styled${wired ? `, with ${wired} publisher's live service${wired === 1 ? "" : "s"} below them, switched off` : ""}${maps.files.length ? ", the maps" : ""} and an OpenStreetMap background, switched off too. Keep it in the same folder as the GeoPackage.`);
   L.push("- checks.csv: every check the screening ran and its result, worded as in the report.");
   L.push("- findings.csv: the findings, F numbers as in the report. The what_the_analyst_wrote column is the AI review's wording; distances and classes are Tobler's measurements.");
   L.push("- sources.csv: each layer the analysis read, its publisher, licence, service address, and whether its features are copied here.");
   if (parts) L.push("- entity_parts.csv (and the entity_parts table): a feature found in several parts (a site in parcels, a stream in several ways) is one row in the found_ layers, its parts collected into one shape, as the checks count it; this lists each part, with the row that holds it.");
   L.push("- run.json: Tobler's run record (GeoJSON, WGS 84 as stored), with the geometry of layers not copied left out.");
   if (connFiles.length) L.push(`- ${connFiles.join(", ")}: QGIS server connections to the services the analysis read (see "Services in QGIS" below).`);
+  if (maps.files.length) L.push(`- maps/: the analysis's ${maps.files.length} map sheets, each a georeferenced PDF named by its map. See "Maps" below.`);
   L.push("");
+  if (maps.files.length || maps.none) {
+    L.push("Maps");
+    if (maps.none) L.push(`- There are no maps in this pack: ${maps.none}.`);
+    else {
+      L.push(`- Drag one from the maps folder into QGIS and it opens in the right place, in EPSG:${maps.epsg} (${maps.name}).`);
+      L.push(`- They're at different scales, so they cover different areas: ${maps.files.map((m) => `${m.title} 1:${m.scale.toLocaleString("en-GB")}`).join("; ")}.`);
+      L.push("- Each is a picture of the whole sheet, so its title panel sits beside the map. For a sharp copy to read or print, use Save as PDF in Tobler's Figures tab. The shapes themselves are in the GeoPackage.");
+      if (maps.plain.length) L.push(`- Drawn without a basemap, which didn't load when the pack was made: ${maps.plain.join(", ")}.`);
+      L.push("- The maps show every feature the analysis found, including those from layers whose licence keeps their shapes out of the GeoPackage. Each map names its sources.");
+    }
+    L.push("");
+  }
   L.push("Coordinates");
   L.push(`- ${crsLine}`);
   L.push("- The GeoPackage holds the features as Tobler stored them, in WGS 84. Since 12 Dec 2026 most publishers' layers are read in their own coordinates and taken to WGS 84 by Tobler, one EPSG operation per layer; sources.csv says, for each layer, how its positions were reached (positions: transformed by Tobler, conversion only, declared WGS 84, or the publisher's server), the accuracy and the operation. OpenStreetMap is WGS 84 to begin with. Nothing is put back into a grid here: that would add a second transformation.");
@@ -726,7 +749,8 @@ function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notC
     L.push("");
   }
   const failed = sourceRows.filter((s) => s.service_lookup && s.atlas_id);
-  const unwired = sourceRows.filter((s) => s.service_url && s.atlas_id && !s.service_crs).length;
+  // Tobler's pinned copies aren't live services: their features are in the GeoPackage, and nothing is missing from the project.
+  const unwired = sourceRows.filter((s) => s.service_url && s.atlas_id && !s.service_crs && !/^Tobler's pinned copy/.test(s.service_type)).length;
   // A run from before Tobler kept its layers' records (invariant 15): their addresses are the atlas's today, not the run's.
   if (failed.length || unwired || lookedUp.length) {
     L.push("Live services");

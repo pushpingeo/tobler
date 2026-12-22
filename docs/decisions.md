@@ -4,6 +4,35 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16 and 21 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 22 Dec 2026 (~15:15): the georeferenced maps go in the data pack, and its QGIS project shows everything it holds
+
+- **Why.** Rob tried the georeferenced PDF in QGIS. The maps were in the right place (at different scales, by design),
+  but the list said only "Page 3 of …", and a button of its own was clutter. His call: keep them in the data pack, no
+  separate button, until one PDF is both sharp and georeferenced. He also asked for the pack's QGIS project to be
+  checked: it should hold layers for the web services and for the data in the pack.
+- **One PDF per map** (`js/mapfiles.js`), in the pack's `maps/`, named map first ("3-biodiversity-r2-scoop-hill….pdf").
+  GDAL writes each page's description itself, so names inside one PDF can't reach QGIS's list. Made whenever the pack
+  is (workspace, report, briefing, figures, Data page). The Georeferenced PDF buttons are gone.
+- **Judgement calls.** Not on a phone, as before; the pack and the page say so. A map that can't be drawn never costs
+  the person their data: the pack is saved without, saying why. After one basemap fails the rest are drawn plain,
+  since each wait can be 30 s; the README names them. The download takes longer than it did.
+- **A fault in the QGIS project, found by opening one in QGIS 3.34.** The site and every live service were in the
+  project but not in the Layers panel: QGIS ignores a layer id of ten characters or fewer ("site_0", "service_12") and
+  makes its own, so the panel's entries pointed at nothing. On a real pack of 19 Dec, 27 of 42 entries were empty; with
+  longer ids, 41 of 42 load. Every pack made before this has it. Now every id has a prefix, a unit test holds the
+  length, and `scripts/qgis-pack-check.py` opens a pack in QGIS.
+- **Also in the project now:** the maps and an OpenStreetMap background, both off. The README no longer says Tobler's
+  pinned copies are missing for want of a coordinate system: they aren't live services, and their features are in the
+  GeoPackage.
+- **Tested.** `npm test` 147 of 147. `browser-sheet` 75 of 75, desktop and phone, on the source and the built pages: the
+  pack's six maps read back by GDAL on each sheet's ground. `browser-tabs` 110 of 110, its pack made with a basemap that
+  never loads. In QGIS 3.34: the test pack's project opens with every entry filled, and a sheet lies under the site and
+  the features found; the 19 Dec pack's 26 services were opened live, 25 of them well (SEPA's Granted authorisations
+  answers but QGIS doesn't open it: not looked into).
+- **Not tested.** A real run on the preview with the real basemap in the pack; how long that takes; Safari and Firefox;
+  QGIS newer than 3.34; ArcGIS Pro.
+- **Approximations.** None. No answer changes, so no gate.
+
 ## 22 Dec 2026 (~14:30): the analysis on the map has its card ringed, and a tab's picker opens it
 
 - **Why.** Rob, on the preview: switching between analyses in the Report or Figures tab changed the map and the tab,
