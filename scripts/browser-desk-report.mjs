@@ -54,6 +54,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
     if (shape === "new") {
       check(editions == null || got.state.editions.length === editions, `${tag}: every edition read is listed (${got.state.editions.map((e) => `${e.years}${e.picture ? "" : ", no picture"}`).join("; ")})`);
       check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
+      if (/made-up/.test(name)) check(/The AI review's doubt: The permit doesn't say anything leaked\./.test(got.text), `${tag}: a linkage the AI review doubts says why`);
       check(!/undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b/.test(got.text.split("Method")[0]), `${tag}: no tool talk or empty values (${got.text.split("Method")[0].match(/.{0,30}(undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b).{0,20}/)?.[0] || "clean"})`);
       // Rob's print, 23 Dec: every mapped linkage's number is on a map, and nothing is drawn over a number on an old map.
       // Rob's prints, 23 Dec: every place a linkage names has a letter of its own, on a map and beside its linkage; nothing is drawn over one.

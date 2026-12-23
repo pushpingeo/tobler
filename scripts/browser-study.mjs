@@ -88,7 +88,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(card && card.title === "Contamination desk study: Area 1", `${label}: the card names the study (${card?.title})`);
   check(/^Possible linkages: investigate\./.test(card?.decision || ""), `${label}: the study's own decision words (${card?.decision?.slice(0, 60)})`);
   check(/Historic landfill 300 m north/.test(card?.flag || "") && /possible linkage/.test(card?.flag || ""), `${label}: the linkage is a finding, with its rating (${card?.flag?.slice(0, 120)})`);
-  check(/Source: Station Road tip.*→ Pathway: groundwater.*→ Receptor: public water supply/.test(card?.linkage || ""), `${label}: source → pathway → receptor in the finding (${card?.linkage})`);
+  check(/Source: Landfill: Station Road tip.*→ Pathway: groundwater.*→ Receptor: public water supply/.test(card?.linkage || ""), `${label}: source → pathway → receptor in the finding (${card?.linkage})`);
   check(/Potential sources/.test(card?.checks || "") && /Pathways/.test(card?.checks || "") && /Receptors/.test(card?.checks || "") && !/Heritage/.test(card?.checks || ""), `${label}: checks grouped as sources, pathways and receptors, and only the study's (${(card?.groups || []).join(" | ").slice(0, 120)})`);
   check(/What a full desk study would add/.test(card?.adds || "") && /historical maps/.test(card?.adds || ""), `${label}: what a full desk study would add`);
   check(card?.stale !== false, `${label}: no re-assess offer on a study`);
@@ -111,7 +111,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
     const rep = await rp.evaluate(() => ({ h1: `${document.querySelector(".kicker")?.textContent}|${document.querySelector("h1")?.textContent}`, error: window.__report?.error || "", body: document.body.textContent }));
     check(!rep.error && rep.h1 === "Contamination desk study|Area 1", `report opens with the study's title (${rep.error || rep.h1})`);
-    check(/Source: Station Road tip/.test(rep.body) && /What a full desk study would add/.test(rep.body), "the report shows the linkage and what a full desk study would add");
+    check(/Source: Landfill: Station Road tip/.test(rep.body) && /What a full desk study would add/.test(rep.body), "the report shows the linkage and what a full desk study would add");
     await page.screenshot({ path: "/tmp/study-report.png" });
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
