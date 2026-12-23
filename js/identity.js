@@ -17,6 +17,9 @@
 //   4. No identity, no merge. Two unnamed, uncoded features are two, unless rule 1 or the shape says otherwise. A
 //      proper name with the pieces touching joins the parts of one designation that has no code (rule 2's test, used
 //      within a layer too).
+//   5. Labels read off maps (a layer with an edition field; F87, Rob's choice 23 Dec 2026) are the one case where a name
+//      that isn't proper joins features: the same printed words on two editions, near enough, are one works
+//      (labelGroups). Never two labels of one edition, unless they're on one spot.
 // "Similar distance from the site" is never a test: it's a ring, not a place.
 //
 // Lines (roads, rivers, power lines) come in pieces: unnamed pieces that share a point are one line (strandsOf). Streams
@@ -74,6 +77,55 @@ export function sameExtent(a, b, { iou = 0.9, pointDeg = 0.0005 } = {}) {
   return inter / (area(a) + area(b) - inter) >= iou;
 }
 
+// ---- one works on several map editions (rule 5) ----
+// How far apart one works' labels are printed on two editions: measured on the lab's Scottish data, same words, nearest
+// match: 91% within 200 m between the 25-inch and the six-inch (2,711 pairs with a name of their own), 87% between the
+// 25-inch and the post-war map (703). Plain words ("Quarry", "Goods Shed") match neighbours as often as themselves
+// beyond about 100 m, so they're held closer: counting one twice is a smaller fault than hiding a source.
+export const LABEL_KM = 0.2;
+export const PLAIN_LABEL_KM = 0.1;
+// Two labels of one edition this close are one label read twice, or filed under two categories.
+export const SAME_SPOT_KM = 0.03;
+// The words a map uses for a kind of thing. A label made only of these (and of its own category's words) isn't a name of
+// its own. A word that isn't here makes the label a name, so a new kind of land use needs no change to be read.
+const PLAIN = new Set(`old new disused site of the and no works work wks mill mills factory foundry forge smithy smy kiln kilns pit pits quarry quarries shaft
+  shafts mine mines colliery collieries level levels adit air trial coal iron ironstone lead tin copper lime stone slate chalk clay sand gravel marl brick tile
+  cement pottery china glass gas gasworks gasometer gasometers gasholder holder oil petrol tar chemical dye bleach print printing cotton woollen wool paper flour corn saw
+  sawmill timber wood rope bone manure salt steel engineering engine shed sheds goods station sta stations railway tramway tram siding sidings yard yards depot dep
+  garage tank tanks reservoir filter filtering beds bed sewage refuse tip tips slag heap heaps scrap water pumping electricity electric power sub substation transformer
+  cemetery burial ground graveyard grave churchyard brewery distillery malthouse malthouses maltings tannery tan leather slaughter house slaughterhouse limekiln limekilns
+  ship shipbuilding boat building dock wharf rifle range magazine laundry bakery corporation council county burgh manufactory workings dismantled covered fire
+  lower upper north south east west little great main`.split(/\s+/));
+const plainLabel = (f) => { const own = new Set(normName(String(f.label_class ?? "").replace(/_/g, " ")).split(" ")); return normName(f.name).split(" ").every((w) => w.length < 2 || /^\d+$/.test(w) || PLAIN.has(w) || own.has(w)); };
+// items: { name, edition, label_class, geometry (a point) }. Returns Map index → group number, only for labels that share a
+// group. Nearest pairs first; a group holds one label (or one spot) of each edition, so two works of one name on one map
+// stay two whatever an older map shows between them. opts.distance: a distance in km, for tests.
+export function labelGroups(items, { distance = null } = {}) {
+  const at = (f) => (f.geometry?.type === "Point" ? f.geometry.coordinates : null);
+  const far = distance || ((a, b) => M.distanceKm(at(a), at(b)));
+  const byName = new Map();
+  items.forEach((f, i) => { const k = normName(f.name); if (!f.edition || !k || k === "no label" || !at(f)) return; (byName.get(k) || byName.set(k, []).get(k)).push(i); });
+  const parent = items.map((_, i) => i), editions = items.map((f) => new Set(f.edition ? [f.edition] : []));
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (const list of byName.values()) {
+    const pairs = [];
+    for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
+      const a = items[list[x]], b = items[list[y]], km = far(a, b), same = a.edition === b.edition;
+      const limit = same ? SAME_SPOT_KM : plainLabel(a) || plainLabel(b) ? PLAIN_LABEL_KM : LABEL_KM;
+      if (km <= limit) pairs.push({ i: list[x], j: list[y], km, same });
+    }
+    // One spot first, then across editions, nearest first.
+    pairs.sort((p, q) => (q.same - p.same) || p.km - q.km || p.i - q.i || p.j - q.j);
+    for (const p of pairs) {
+      const a = find(p.i), b = find(p.j);
+      if (a === b || (!p.same && [...editions[b]].some((e) => editions[a].has(e)))) continue;
+      parent[b] = a; for (const e of editions[b]) editions[a].add(e);
+    }
+  }
+  const size = new Map(); items.forEach((_, i) => size.set(find(i), (size.get(find(i)) || 0) + 1));
+  return new Map(items.map((_, i) => [i, find(i)]).filter(([, g]) => size.get(g) > 1));
+}
+
 // Groups features into entities (the entity, step 5). items: { layer, part, code, scheme, name, unnamed, geometry,
 // bbox, strand, touch_km }. layer: the layer it came from (atlas:<id>, osm:<kind>). part: the feature's own key
 // (js/ntrrun.js evidenceKey); leave it out where the layer's ids were set aside for the run (idsSetAside). touch_km:
@@ -116,6 +168,8 @@ export function groupEntities(items, opts = {}) {
   byKey((f) => { const c = normCode(f.code); return c ? `${f.layer}\u0000${c}` : null; }, "code");
   // A line's unnamed pieces that share a point (strand: set by the caller from strandsOf, per layer).
   byKey((f) => (f.strand == null ? null : `${f.layer}\u0000${f.strand}`), "strand");
+  // Rule 5: one works' labels on several map editions (label_group: set by the caller from labelGroups, per layer).
+  byKey((f) => (f.label_group == null ? null : `${f.layer}\u0000${f.label_group}`), "editions");
   // Rule 2: one scheme, one code, across layers.
   byKey((f) => { const c = normCode(f.code); return c && f.scheme ? `${f.scheme}\u0000${c}` : null; }, "scheme");
   // A proper name and touching (rules 2 and 4). Among features sharing a name only, swept by their boxes' west edge so

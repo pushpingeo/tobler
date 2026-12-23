@@ -33,7 +33,8 @@ export const KINDS = ["items", "network", "lines"];
 export const ID_SCHEME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // A layer's fields, as the files name them → the catalogue's old names. say: the fields said beside a feature's name in the
 // line the analyst reads (F118: a permit's kind and status), so a name alone never has to carry what the thing is.
-export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields", say: "say_fields" };
+// edition: the field naming the map edition a label was read off (F87): one works on several editions is counted once.
+export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields", say: "say_fields", edition: "edition_field" };
 export const ROLES = ["primary", "supplementary"];
 
 // A layer or gap line back in the old shape: no id, fields unfolded where they were, supplementary from the role.

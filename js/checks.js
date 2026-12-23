@@ -9,7 +9,7 @@ import { localise } from "./units.js";
 import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM, meetsSite } from "./relation.js";
 import { filterKeeps } from "./layerfilter.js";
 import { REASONS, statementOf, line as statementLine, sampledWords, sameAnswer } from "./statement.js";
-import { groupEntities, normCode, strandsOf, multiLineOf } from "./identity.js";
+import { groupEntities, labelGroups, normCode, strandsOf, multiLineOf } from "./identity.js";
 import * as M from "./measure.js";
 import { clipWords } from "./clipwords.js";
 
@@ -341,6 +341,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
       items.push({ ...x, code, src: si, layer: layerOf(a.source), kind: kindOf(plan, a.source), scheme: a.source.id_scheme || null, part: trusted ? x.part || null : null,
         dataset: a.meta?.dataset || "", publisher: whoOf(a), detail: detailOf(a.source, x), part_keys: [x.part, ...pieces.map((p) => p.part)].filter(Boolean),
         ...(whole ? { geometry: whole.geometry, bbox: whole.bbox, own_geometry: x.geometry, own_bbox: x.bbox } : {}),
+        ...(a.source.edition_field ? { edition: x.extra?.[a.source.edition_field] ?? null, label_class: a.source.class_field ? x.extra?.[a.source.class_field] ?? null : null } : {}),
         piece_refs: pieces.map((p) => ({ osm_key: p.osm_key })), ...(a.query ? { query: a.query } : {}), ...(a.source.precision_m ? { precision_m: a.source.precision_m } : {}) });
     }
   }
@@ -352,6 +353,11 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     const pieces = items.map((x, i) => ({ x, i })).filter(({ x }) => x.layer === layer && x.kind === "lines" && x.unnamed && /LineString/.test(x.geometry?.type || ""));
     const st = strandsOf(pieces.map(({ x, i }) => ({ geometry: x.geometry, key: i })));
     for (const { x, i } of pieces) x.strand = st.get(i);
+  }
+  // Labels read off several map editions: one works is one (js/identity.js rule 5; F87).
+  for (const layer of new Set(items.filter((x) => x.edition).map((x) => x.layer))) {
+    const labels = items.filter((x) => x.layer === layer && x.edition), g = labelGroups(labels);
+    labels.forEach((x, i) => { if (g.has(i)) x.label_group = g.get(i); });
   }
   // A network layer (Natuurnetwerk Nederland, residential land: a patchwork of parcels, not separate sites) isn't counted
   // (the statement step, Rob's wording of 7 Dec): its parts come out of the count, and the layer is present or not,
@@ -380,7 +386,7 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
     }
     if (head.own_geometry) { out.geometry = head.own_geometry; out.bbox = head.own_bbox; }
     delete out.own_geometry; delete out.own_bbox; delete out.piece_refs; delete out.pieces;
-    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.strand;
+    delete out.part; delete out.layer; delete out.scheme; delete out.kind; delete out.touch_km; delete out.strand; delete out.edition; delete out.label_class; delete out.label_group;
     out.same_by = parts.length > 1 ? [...g.why] : undefined;
     if (parts.length > 1) {
       // Every part's source travels with the entity (invariant 5): a cross-layer entity has more than one.

@@ -390,7 +390,7 @@ export function layerReadResult(out = {}) {
 // the move.
 export function analystLine(r = {}, { counted = [], nameOf = (f) => f.name } = {}) {
   const st = statementOf(r);
-  const parts = (f) => (f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${st.at_least ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
+  const parts = (f) => (f.more_parts && f.parts_are === "labels" ? ` (one place, labelled ${f.more_parts + 1} times on these maps; this is the nearest)` : f.more_parts ? ` (${f.parts_are === "pieces" ? "one line" : "one site"} in ${f.more_parts + 1}${st.at_least ? " or more" : ""} ${f.parts_are === "pieces" ? "pieces" : "parts"}; this is the nearest)` : "");
   const near = r.state === "found" && r.answer === "count_by_band" ? counted.map((f) => `${nameOf(f)}${parts(f)}`).slice(0, 3) : [];
   // Every source the check used (a UK check may read four nations' layers and JNCC's), titles only.
   const srcs = (r.sources?.length ? r.sources : r.source ? [r.source] : []).filter((x) => x.dataset);

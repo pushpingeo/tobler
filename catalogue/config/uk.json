@@ -3928,7 +3928,12 @@
     },
     "fields": {
      "name": "label",
-     "class": "category"
+     "class": "category",
+     "say": [
+      "category",
+      "years"
+     ],
+     "edition": "map"
     },
     "in": [
      "England",

@@ -36,13 +36,15 @@ export const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` 
 // osm:<kind>); brought-in layers q:in:<atlas_id>; sea values q:sea:<name>; boundaries q:boundaries:<title>; the analyst's own
 // q:an:<dataset id> and q:an:near:<feature type>. Ids only: the model never reads them.
 export const queryOf = (key) => (key ? `q:${key}` : null);
-// What's said beside a feature's name in the analyst's line (F118): the binding's say fields, read from the row's own
-// attributes, for the source that read it (by the query's id, never a title). The publisher's words, up to the first
-// semicolon and 80 characters; a field that's empty is left out.
-export function sayWords(sources = [], row = {}) {
-  const src = (sources || []).find((x) => x.say_fields?.length && (row.queries || []).includes(queryOf(keyOf(x))));
+// What's said beside a feature's name in the analyst's line (F118): the binding's say fields, read from the rows' own
+// attributes, for the source that read them (by the query's id, never a title). rows: the entity's rows, nearest first (one works on
+// several maps says every map's years). The publisher's words, up to the first semicolon and 80 characters, a code's
+// underscores as spaces; a field that's empty is left out.
+export function sayWords(sources = [], rows = []) {
+  const src = (sources || []).find((x) => x.say_fields?.length && (rows[0]?.queries || []).includes(queryOf(keyOf(x))));
   if (!src) return "";
-  return src.say_fields.map((k) => String(row.details?.[k] ?? "").split(";")[0].replace(/\s+/g, " ").trim().slice(0, 80)).filter(Boolean).join("; ");
+  const word = (row, k) => String(row.details?.[k] ?? "").split(";")[0].replace(/[\s_]+/g, " ").trim().slice(0, 80);
+  return src.say_fields.map((k) => [...new Set(rows.map((r) => word(r, k)).filter(Boolean))].join(", ")).filter(Boolean).join("; ");
 }
 // An entity's id under today's rules (step 4; the rules themselves are step 5): its lowest part key (an atlas layer and
 // publisher id, or an OSM kind and id), so the same parts give the same id whichever check holds them. A layer whose

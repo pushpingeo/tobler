@@ -818,7 +818,7 @@ export function traceChecks(run) {
         return { ...(p ? { fid: p.fid } : {}), ...(entity ? { entity } : {}), ...(partFids.length ? { part_fids: partFids } : {}),
           // "In N parts" only where the parts are one thing by the rules: a network layer's old grouping is a ring of
           // parcels, not a site (Fable); a line's pieces are pieces.
-          ...(m.other_parts?.some((x) => x.same_layer) && !(m.same_by || []).some((w) => /^network/.test(w)) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length, ...((m.same_by || []).includes("strand") ? { parts_are: "pieces" } : {}) } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
+          ...(m.other_parts?.some((x) => x.same_layer) && !(m.same_by || []).some((w) => /^network/.test(w)) ? { more_parts: m.other_parts.filter((x) => x.same_layer).length, ...((m.same_by || []).includes("strand") ? { parts_are: "pieces" } : (m.same_by || []).includes("editions") ? { parts_are: "labels" } : {}) } : {}), name: m.name, distance_km: m.around_site ? null : m.distance_km, ...(m.around_site ? { around: true } : relationPart(m)),
           ...(m.coverage ? { coverage: Math.round(m.coverage * 1000) / 1000 } : {}), ...(m.detail ? { detail: m.detail } : {}), ...(m.publisher ? { publisher: m.publisher } : {}), ...(m.network ? { network: true } : {}) };
       });
       delete r.members;
@@ -834,7 +834,7 @@ export function traceChecks(run) {
       // The entities the check counted, once each, nearest first (the entity, steps 5 and 6; fault 64: the Garvary judgement
       // read an SPA's second part as a second SPA). A member with no map id is named without one.
       const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
-      const said = (f) => { const row = f.fid && rowByFid.get(f.fid); const say = row && sayWords(plans.find((p) => p.check.id === r.id)?.sources, row); return say ? { say } : {}; };
+      const said = (f) => { const rows = [f.fid, ...(f.part_fids || [])].map((x) => x && rowByFid.get(x)).filter(Boolean); const say = rows.length ? sayWords(plans.find((p) => p.check.id === r.id)?.sources, rows) : ""; return say ? { say } : {}; };
       // A network's member is already in the check's line (present, nearest): not listed again (Fable, finished step).
       const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), ...said(f), more_parts: f.more_parts, parts_are: f.parts_are }));
       baselineLines.push(analystLine(r, { counted, nameOf }));
