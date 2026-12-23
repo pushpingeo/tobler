@@ -1,35 +1,6 @@
 // Judging one site's records many times (V7 step 5, 23 Dec 2026; a repeated-sample eval): what the desk study's test
-// runner needs to tell chance from cause. The publishers are read once and every later study is given the same replies,
-// so only the AI review can differ. No I/O here but the call it's given; tested in test/deskrepeat.test.mjs.
-
-// A fetch that asks once and gives the same reply after, a failure included (a source that failed for the first study
-// fails for all of them, or the studies wouldn't be of the same records).
-export function onceFetch(fetchFn) {
-  const kept = new Map();
-  return async (url, opts = {}) => {
-    const h = new Headers(opts.headers || {}), key = [opts.method || "GET", String(url), h.get("range") || "", typeof opts.body === "string" ? opts.body : opts.body ? String(opts.body) : ""].join("|");
-    if (!kept.has(key)) kept.set(key, (async () => {
-      const r = await fetchFn(url, opts);
-      return { status: r.status, statusText: r.statusText, headers: [...r.headers].filter(([k]) => !/^content-(encoding|length)$/i.test(k)), body: await r.arrayBuffer(), url: r.url };
-    })().then((v) => ({ v }), (e) => ({ e })));
-    const { v, e } = await kept.get(key);
-    if (e) throw e;
-    const r = new Response([204, 205, 304].includes(v.status) ? null : v.body.slice(0), { status: v.status, statusText: v.statusText, headers: v.headers });
-    Object.defineProperty(r, "url", { value: v.url });
-    return r;
-  };
-}
-// The same for a call that takes values and gives a value.
-export function onceCall(fn) {
-  const kept = new Map();
-  return async (...args) => {
-    const key = JSON.stringify(args);
-    if (!kept.has(key)) kept.set(key, Promise.resolve().then(() => fn(...args)).then((v) => ({ v }), (e) => ({ e })));
-    const { v, e } = await kept.get(key);
-    if (e) throw e;
-    return structuredClone(v);
-  };
-}
+// runner needs to tell chance from cause. A site is read, measured and traced once, and its AI review run again and again from
+// there, so only the review can differ. No I/O here; tested in test/deskrepeat.test.mjs.
 
 // jobs, at most n at a time, in order. Each answer is { ok } or { failed }.
 export async function pool(jobs, n) {

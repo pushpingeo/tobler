@@ -20,7 +20,9 @@ import { atlasCall } from "./atlas-client.mjs";
 import { historicMapsCall } from "./historic-maps-client.mjs";
 import { CONFIG } from "../js/config.js";
 import { scoreDesk, deskReport, totals } from "./desk-score.mjs";
-import { onceFetch, onceCall, pool, judgementOf, repeatReport } from "./desk-repeat.mjs";
+import { pool, judgementOf, repeatReport } from "./desk-repeat.mjs";
+import { judge, settleRecord, SCREEN_MAX_TOKENS } from "../js/ntrrun.js";
+import { WORKFLOWS } from "../js/workflows/index.js";
 
 const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? true : d; };
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -63,9 +65,8 @@ function epsgCall({ path, query = {} }) {
 }
 const readCore = await withManifest(async (path, kind) => (kind === "text" ? readFileSync(path, "utf8") : json(path)));
 
-const net = { fetch: (url, opts) => fetch(url, opts), historicMaps: historicMapsCall, atlas: atlasCall };
-// calls: where this study's model calls are kept. via: how it reaches the publishers (a repeat gives every study one set of replies).
-async function study(site, calls, { via = net, effort } = {}) {
+// calls: where this study's model calls are kept. call: another way to answer them (a repeat reads a site without asking).
+async function study(site, calls, { effort, call } = {}) {
   const data = await loadCore(readCore, {}), ref = R.createReference(async (n) => json(`data/ref/${n}.json`));
   const entry = data.profile.skills_offered.find((x) => x.id === "contamination-desk-study");
   const place = { id: `desk-${site.id}`, name: "The site", alias: "Area 1", feature: { type: "Feature", properties: {}, geometry: json(`${DIR}/${site.id}/site.geojson`).features[0].geometry },
@@ -73,14 +74,14 @@ async function study(site, calls, { via = net, effort } = {}) {
   let record = null;
   const host = {
     ref, headers: UA, list: [place], epsg: offline ? null : epsgCall, release: RELEASE, firms: null,
-    historicMaps: offline || !process.env.HISTORICAL_MAPS_API_KEY ? null : via.historicMaps,
+    historicMaps: offline || !process.env.HISTORICAL_MAPS_API_KEY ? null : historicMapsCall,
     transformationChoice: () => "choose", esriLicence: () => false, nonCommercial: () => false,
-    fetchFn: offline ? async () => { throw new Error("offline"); } : (url, opts = {}) => via.fetch(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
-    atlas: offline || !process.env.ATLAS_MCP_KEY ? null : (tool, args) => via.atlas(tool, args),
+    fetchFn: offline ? async () => { throw new Error("offline"); } : (url, opts = {}) => fetch(url, { ...opts, headers: { ...UA, ...(opts.headers || {}) } }),
+    atlas: offline || !process.env.ATLAS_MCP_KEY ? null : (tool, args) => atlasCall(tool, args),
     places: () => [place], findPlace: () => place, addFindings() {}, showFindings: () => ({ shown: 0 }), clearFindings() {},
     personSaid: () => "Contamination desk study", lastPersonText: () => "Contamination desk study",
   };
-  createCore({ data, host, callClaude: caller(calls, effort), model, onRun: (rec) => { record = rec; } });
+  createCore({ data, host, callClaude: call || caller(calls, effort), model, onRun: (rec) => { record = rec; } });
   const head = await host.screening.study(entry, place);
   if (!record) throw new Error(head?.not_available || "no record");
   return { ...record, features: record.features.map((f) => ({ type: "Feature", geometry: null, properties: f.properties })) };
@@ -89,30 +90,38 @@ async function study(site, calls, { via = net, effort } = {}) {
 const head = (cwd) => { try { return execFileSync("git", ["rev-parse", "HEAD"], { cwd }).toString().trim(); } catch { return null; } };
 const commits = () => writeFileSync(`${OUT}/commits.json`, JSON.stringify({ tobler: head("."), skills: head(PRIVATE_DIR), model, ...(efforts.join() === "default" ? {} : { effort: efforts }), at: new Date().toISOString() }, null, 1) + "\n");
 
+// One site's run as it stands just before the AI review, taken from a real study: everything read, measured and traced.
+async function readRun(site) {
+  const wf = WORKFLOWS.study, own = wf.judge; let run = null;
+  wf.judge = async (r) => { run ||= { ...r, evidence: structuredClone(r.evidence), checkResults: structuredClone(r.checkResults) }; return own(r); };
+  const nothing = { content: [{ type: "text", text: "```json\n{\"flags\":[]}\n```" }], usage: { input_tokens: 0, output_tokens: 0 }, stop_reason: "end_turn" };
+  try { await study(site, [], { call: async () => nothing }); } finally { wf.judge = own; }
+  if (!run) throw new Error("the study never reached its AI review");
+  return run;
+}
+// That run, reviewed and settled again by the same two stages a study uses. Its reply limit is a study's own (roomy).
+async function again(run, effort) {
+  const calls = [], ask = caller(calls, effort);
+  const mine = { ...run, evidence: structuredClone(run.evidence), checkResults: structuredClone(run.checkResults), callClaude: (a) => ask({ ...a, maxTokens: SCREEN_MAX_TOKENS }) };
+  await judge(mine);
+  return { calls, judgement: judgementOf(await settleRecord(mine)) };
+}
+
 if (repeat) {
-  // Each site read once by a study of its own (not counted), then judged from the same replies.
-  const vias = new Map(), arms = efforts.map((effort) => ({ effort, sites: [] }));
-  for (const site of sites) {
-    const via = { fetch: onceFetch(net.fetch), historicMaps: onceCall(net.historicMaps), atlas: onceCall(net.atlas) };
-    vias.set(site.id, via);
-    console.log(`== ${site.id}: reading its records`);
-    await study(site, [], { via, effort: "low" });
-  }
-  for (const arm of arms) {
-    const jobs = sites.flatMap((site) => Array.from({ length: repeat }, () => async () => { const calls = []; const record = await study(site, calls, { via: vias.get(site.id), effort: arm.effort }); return { site: site.id, calls, judgement: judgementOf(record) }; }));
-    const got = await pool(jobs, 5);
-    sites.forEach((site, i) => {
-      const mine = got.slice(i * repeat, (i + 1) * repeat), ok = mine.filter((x) => x.ok).map((x) => x.ok), text = (x) => JSON.stringify(x.calls[0]?.message), first = ok[0] ? text(ok[0]) : null;
-      const row = { site: site.id, judgements: ok.map((x) => x.judgement), failed: mine.filter((x) => x.failed).map((x) => x.failed), other_inputs: ok.filter((x) => text(x) !== first).length, calls: ok.flatMap((x) => x.calls.map(({ message, reply, ...c }) => c)) };
-      arm.sites.push(row);
-      writeFileSync(`${OUT}/${site.id}-${arm.effort}.json`, JSON.stringify({ site: site.id, effort: arm.effort, message: ok[0]?.calls[0]?.message[0]?.content ?? null, replies: ok.map((x) => x.calls.map((c) => c.reply)), ...row }, null, 1));
-      console.log(`   ${arm.effort} ${site.id}: ${ok.length} judged, ${row.failed.length} failed`);
-    });
-  }
+  const runs = new Map(), arms = efforts.map((effort) => ({ effort, sites: [] })), text = (x) => JSON.stringify(x.calls[0]?.message);
+  for (const site of sites) { const t0 = Date.now(); runs.set(site.id, await readRun(site)); console.log(`== ${site.id}: read in ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
   commits();
-  const text = repeatReport(arms, { label });
-  writeFileSync(`${OUT}/repeat.md`, text);
-  console.log(`\n${text}`);
+  for (const arm of arms) for (const site of sites) {
+    const got = await pool(Array.from({ length: repeat }, () => () => again(runs.get(site.id), arm.effort)), 10);
+    const ok = got.filter((x) => x.ok).map((x) => x.ok), first = ok[0] ? text(ok[0]) : null;
+    const row = { site: site.id, judgements: ok.map((x) => x.judgement), failed: got.filter((x) => x.failed).map((x) => x.failed), other_inputs: ok.filter((x) => text(x) !== first).length, calls: ok.flatMap((x) => x.calls.map(({ message, reply, ...c }) => c)) };
+    arm.sites.push(row);
+    // Written as it goes: a job that's stopped keeps what it has.
+    writeFileSync(`${OUT}/${site.id}-${arm.effort}.json`, JSON.stringify({ site: site.id, effort: arm.effort, message: ok[0]?.calls[0]?.message[0]?.content ?? null, replies: ok.map((x) => x.calls.map((c) => c.reply)), ...row }, null, 1));
+    writeFileSync(`${OUT}/repeat.md`, repeatReport(arms.filter((a) => a.sites.length), { label }));
+    console.log(`   ${arm.effort} ${site.id}: ${ok.length} judged, ${row.failed.length} failed`);
+  }
+  console.log(`\n${readFileSync(`${OUT}/repeat.md`, "utf8")}`);
   process.exit(arms.some((a) => a.sites.some((s) => s.failed.length)) ? 1 : 0);
 }
 
