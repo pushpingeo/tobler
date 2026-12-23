@@ -55,6 +55,13 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       check(editions == null || got.state.editions.length === editions, `${tag}: every edition read is listed (${got.state.editions.map((e) => `${e.years}${e.picture ? "" : ", no picture"}`).join("; ")})`);
       check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
       check(!/undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b/.test(got.text.split("Method")[0]), `${tag}: no tool talk or empty values (${got.text.split("Method")[0].match(/.{0,30}(undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b).{0,20}/)?.[0] || "clean"})`);
+      // Rob's print, 23 Dec: every mapped linkage's number is on a map, and nothing is drawn over a number on an old map.
+      // Rob's prints, 23 Dec: every place a linkage names has a letter of its own, on a map and beside its linkage; nothing is drawn over one.
+      const marks = await page.evaluate(() => ({ list: [...document.querySelectorAll(".linkages .places .num")].map((x) => x.textContent), rows: [...document.querySelectorAll(".sheet.today + .places .place")].map((x) => x.textContent), plans: window.__report.plans || [],
+        covered: [...document.querySelectorAll(".oldmap svg, .closeup svg")].flatMap((g) => { const all = [...g.querySelectorAll("*")], last = all.findLastIndex((e) => e.matches("circle.found")); return all.filter((e, i) => e.matches("rect.badge") && i < last); }).length }));
+      const drawn = new Set(marks.plans.flatMap((p) => p.labels).map((t) => t.split("  ")[0])), want = [...new Set(marks.list)];
+      check(want.every((n) => drawn.has(n) || marks.rows.some((t) => t.startsWith(n) && /no room/.test(t))) && marks.rows.length === want.length, `${tag}: every place a linkage names is lettered on a map and in its key (${want.join(", ") || "none"})`);
+      check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
     } else check(tiles === before, `${tag}: today's report asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
     if (label === "desktop") {
@@ -62,7 +69,21 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       const pdf = readFileSync(`${OUT}/${name}-${shape}.pdf`); console.log(`     ${tag} PDF: ${(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length} pages, ${Math.round(pdf.length / 1024)} KB`);
     }
   }
+  // Safari's print route (safariMargins in js/reportpage.js), forced here: this proves the page's margins, not Safari itself.
+  if (label === "desktop") {
+    const sp = await ctx.newPage(); await sp.addInitScript(() => { const was = CSS.supports.bind(CSS); CSS.supports = (...a) => (a[1] === "-apple-system-body" ? true : was(...a)); });
+    await sp.route(/^https:\/\//, (route) => route.abort());
+    await sp.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await sp.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+    check(await sp.evaluate(() => !!document.getElementById("safari-print")), `${name} ${label}: Safari's page margins are set when the browser is Safari`);
+    await sp.pdf({ path: `${OUT}/${name}-safari.pdf`, preferCSSPageSize: true, printBackground: true }); await sp.close();
+  }
+  // The same report from the link alone, as someone it was shared with sees it: the same marks on the old maps.
+  { const count = () => page.evaluate(() => document.querySelectorAll("circle.found").length), open = async (q) => { await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric${q}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); return count(); };
+    const own = await open(`&p=${pid}`), shared = await open("");
+    check(own === shared, `${name} ${label}: a shared link rings the same past uses (${shared} of ${own})`); }
   // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
+  // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.
+  if (process.env.TOBLER_DIST) { console.log(`SKIP ${name} ${label}: switched off (tested unbundled)`); await ctx.close(); continue; }
   const mark = tiles;
   await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "preview"', 'OLD_MAP_PICTURES = "off"') }));
   await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });

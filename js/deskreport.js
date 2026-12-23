@@ -8,7 +8,7 @@
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { checksView } from "./checks.js";
 import { partlyRead } from "./statement.js";
-import { editionsOf } from "./oldmaps.js";
+import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const low = (s) => (s && /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s || "");
@@ -70,6 +70,26 @@ export function linkages(run, dist = metres) {
   });
 }
 
+// The places on the maps, each with a letter of its own (Rob, 23 Dec: two quarries both marked "1, 2" said nothing). A number
+// is a linkage, a letter is a place; one place can be in several linkages. evidence: the rows the maps draw, one place's
+// parts sharing an entity_group. Lettered in the linkages' order, each one's sources first, then by distance.
+export function places(run, evidence) {
+  const src = new Set(groupOf(run, "sources").flatMap((c) => (c.features || []).flatMap((f) => [f.fid, ...(f.part_fids || [])])).filter(Boolean));
+  const keyOf = (p) => p.entity_group || p.fid, drawn = new Map(evidence.map((f) => [f.properties.fid, f.properties])), members = new Map();
+  for (const p of drawn.values()) members.set(keyOf(p), [...(members.get(keyOf(p)) || []), p]);
+  const out = new Map();
+  for (const f of run.flags || []) {
+    const cited = [...new Set((f.evidence || []).filter((e) => e.fid && !e.check && drawn.has(e.fid)).map((e) => keyOf(drawn.get(e.fid))))]
+      .map((key) => ({ key, parts: members.get(key) })).map((x) => ({ ...x, source: x.parts.some((p) => src.has(p.fid)), km: Math.min(...x.parts.map((p) => p.distance_km ?? 1e9)) }));
+    for (const x of cited.sort((a, b) => b.source - a.source || a.km - b.km)) {
+      if (!out.has(x.key)) out.set(x.key, { letter: letterOf(out.size), name: cap(x.parts[0].name), fids: x.parts.map((p) => p.fid), linkages: [] });
+      out.get(x.key).linkages.push(f.id);
+    }
+  }
+  return [...out.values()];
+}
+const letterOf = (n) => (n < 26 ? "" : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
+
 // The table of sources: everything the source checks found, nearest first, with what it is, how far, and which linkage
 // it's in. limit: how many rows are shown; the rest are counted, never dropped in silence.
 export function sourceRows(run, dist = metres, { limit = 24 } = {}) {
@@ -79,7 +99,7 @@ export function sourceRows(run, dist = metres, { limit = 24 } = {}) {
   for (const c of groupOf(run, "sources")) for (const f of c.features || []) {
     if (c.answer !== "count_by_band") continue;
     const ids = [...new Set([f.fid, ...(f.part_fids || [])].flatMap((x) => inFlag.get(x) || []))].sort();
-    rows.push({ name: cap(f.name), what: cap(f.say || String(f.detail || low(c.label)).replace(/_/g, " ")), far: farWords(f, dist), km: f.distance_km ?? 0, record: c.label, check: c.id, linkages: ids });
+    rows.push({ name: cap(f.name), what: cap(f.say || String(f.detail || low(c.label)).replace(/_/g, " ")), far: farWords(f, dist), km: f.distance_km ?? 0, record: c.label, check: c.id, linkages: ids, fids: [f.fid, ...(f.part_fids || [])] });
   }
   rows.sort((a, b) => a.km - b.km || (a.name < b.name ? -1 : 1));
   // A linkage's source is always in the table, however many nearer things there are.
@@ -115,6 +135,12 @@ export function otherLimits(run) {
   const words = (x) => new Set(String(x).toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4 && w !== "checked"));
   const listed = notChecked(run).map((g) => words(g.label));
   return (run.data_gaps || []).filter((g) => !(/n[o']t (been )?checked|unchecked|couldn't be/i.test(g) && listed.some((n) => { const w = words(g); return [...n].filter((x) => w.has(x)).length >= Math.min(2, n.size); })));
+}
+
+// A shared link that holds none of the old maps' records though the run found some.
+export function marksNotCarried(record) {
+  const r = record.tobler_run, c = (r.checks || []).find((x) => x.id === OLD_MAPS_CHECK);
+  return !!r.shared && !!(c?.features_total || c?.count) && !(record.features || []).some((f) => f.properties?.details?.map);
 }
 
 // The old maps section: each edition, with what the study found on it.

@@ -52,4 +52,23 @@ test("the pictures are for the preview only until the library answers, and one s
   assert.equal(oldMapPictures("beta.asktobler.com"), true);
   assert.equal(oldMapPictures("beta.asktobler.com", "off"), false); assert.equal(oldMapPictures("asktobler.com", "on"), true);
 });
+test("each place has one letter, whatever number of linkages name it (Rob's print, 23 Dec)", () => {
+  const row = (fid, km, group) => ({ properties: { fid, name: fid.toLowerCase(), distance_km: km, ...(group ? { entity_group: group } : {}) } });
+  const r = { study: { groups: [{ id: "sources", checks: ["c"] }] }, checks: [{ id: "c", features: [{ fid: "Q1" }, { fid: "Q2" }] }],
+    flags: [{ id: "1", evidence: [{ fid: "S1" }, { fid: "Q2" }, { fid: "Q1" }] }, { id: "2", evidence: [{ fid: "Q1" }, { fid: "Q2" }, { fid: "GONE" }, { check: "c" }] }] };
+  const p = D.places(r, [row("Q1", 0), row("Q2", 0.1), row("S1", 0, "g"), row("S2", 0.3, "g")]);
+  assert.deepEqual(p.map((x) => [x.letter, x.name, x.linkages.join()]), [["A", "Q1", "1,2"], ["B", "Q2", "1,2"], ["C", "S1", "1"]]); // sources first
+  assert.deepEqual(p[2].fids, ["S1", "S2"]); // one place's parts share its letter
+});
+{ // A shared link holds the old maps as the owner's copy does; an older link says its marks weren't carried (23 Dec).
+  const { slimRun, encodeRun, decodeRun } = await import("../js/share.js");
+  const link = await decodeRun(await encodeRun(slimRun(rec)));
+  test("a shared link carries every past use on each old map, with its picture's address", () => {
+    const got = (x) => D.oldMapParts(x).map((e) => [e.id, e.years, e.tile_layer, e.found.map((f) => f.fid).sort()]);
+    assert.ok(got(rec).some((e) => e[3].length)); assert.deepEqual(got(link), got(rec)); assert.equal(D.marksNotCarried(link), false); assert.equal(D.marksNotCarried(rec), false);
+    const old = clone(link); for (const f of old.features) delete f.properties.details;
+    assert.equal(D.marksNotCarried(old), true, "never read as none found");
+  });
+}
+
 console.log(`${passed} desk report tests passed`);

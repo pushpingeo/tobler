@@ -4,6 +4,33 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~13:00): a letter for each place, a number for each linkage (Rob's second print)
+
+Layout only. "1, 2" on both quarries named the linkages, not the places, so the map told him nothing.
+- **Each place a linkage names has a letter** (`places`, `js/deskreport.js`), the same on page 1, both maps, the close-ups
+  and the table. A number is only ever a linkage. A letter with no room on the map is said so in the key.
+- **A linkage's title shows both ends** ("Old quarries → Dryfe Water SSSI"), so two from one source no longer read the same.
+  The word stays, being the guidance's own (LCRM), with a one-line meaning above the list.
+- **North arrow:** 60% on old maps, 45% on close-ups (`arrow_scale`); other maps unchanged.
+- The "Not checked" table no longer leaves its heading alone at the foot of a page.
+
+## 23 Dec 2026 (~11:00): the contamination report after Rob's first print (Scoop Hill, V7)
+
+Layout only; no answer changes. Rob printed a 57 km² site from Safari. What he saw, and what was done:
+- **Both quarries said "1" though linkages 1 and 2 rest on them.** A map label took the first finding that names a
+  feature. This report's maps now show every number ("1, 2"), as the dark badges its list uses. Other maps keep the first.
+- **Numbers on the old map were hidden.** Rings were drawn over them. A past use is now a ring drawn by `mapsheet.js`
+  (`ringed`), with its badge above it, off the map's own words.
+- **A big site's old map can't be read.** Beyond 1:10,000 the site-wide picture names each past use, and up to four
+  that a linkage names are shown again at 1:5,000. Any left out are counted in words.
+- **Titles at the paper's edge on later pages.** Safari doesn't repeat padding across printed pages. There, the page
+  carries the margin (`safariMargins`) and the footer prints once, at the end. Checked by forcing that route in
+  Chromium; real Safari is Rob's to confirm.
+- **Found on the live preview:** a shared link dropped the old maps' marks and said "No past use found" beside eight. Links
+  now carry a desk study's past uses on old maps (map, years, tile); a link made earlier says they weren't carried.
+- **Polish:** today's masthead, rule and QR code; bigger site map; tables start with a capital; the back pages follow on
+  without a forced blank.
+
 ## 23 Dec 2026 (~08:30): the contamination report in the reports' new shape, with the old maps (V7, V3)
 
 - **What** (`js/deskreport.js` says it, `js/deskreportview.js` draws it). The answer and the linkages; the site today; the site on each old map
