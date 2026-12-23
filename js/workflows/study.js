@@ -25,19 +25,25 @@ export function studyMessage({ siteName, describe, origin, reach, baseline, sear
   ].filter(Boolean).join("\n");
 }
 
-// A study's decision, settled in code: when every source check came back not checked, nothing can be said about
-// linkages, so the decision is insufficient evidence whatever was written.
-export function settleStudy(decision, { study, checks = [] } = {}) {
+// A study's decision, settled in code from the linkages it raised (F119; Rob's choice by card, 23 Dec 2026), because the
+// same records gave two answers from run to run. A linkage found decides it: likely where one is rated likely with
+// medium or high confidence, else possible. With none, a source check that went unanswered makes it insufficient
+// evidence; every one answered, no linkages. As before, when no source record could be read at all, or none covers the
+// place, it's insufficient evidence whatever was written. flags: the record's own, after tracing, so a linkage that was
+// dropped decides nothing. The words are the profile's (study.decisions), found by how they begin.
+export function settleStudy(decision, { study, checks = [], flags = [] } = {}) {
   if (!decision) return decision;
+  const INSUFFICIENT = "insufficient evidence";
+  const word = (start) => (study.decisions || []).find((d) => d.startsWith(start)) || null;
   const sources = new Set(study.groups.find((g) => g.id === "sources")?.checks || []);
-  const ran = checks.filter((c) => sources.has(c.id));
-  if (decision.value !== "insufficient evidence" && ran.length && ran.every((c) => c.state === "not_checked")) {
-    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: none of the source records could be checked` };
-  }
-  if (decision.value !== "insufficient evidence" && !ran.length) {
-    return { ...decision, value: "insufficient evidence", changed: `from ${decision.value}: no source records cover this place` };
-  }
-  return decision;
+  const ran = checks.filter((c) => sources.has(c.id)), unanswered = ran.filter((c) => c.state === "not_checked");
+  const settled = (value, why) => (value && value !== decision.value ? { ...decision, value, changed: `from ${decision.value}: ${why}` } : decision);
+  if (!ran.length) return settled(INSUFFICIENT, "no source records cover this place");
+  if (unanswered.length === ran.length) return settled(INSUFFICIENT, "none of the source records could be checked");
+  if (flags.some((f) => f.linkage?.rating === "likely" && ["medium", "high"].includes(f.confidence))) return settled(word("likely linkages"), "a likely linkage was raised");
+  if (flags.length) return settled(word("possible linkages"), unanswered.length ? "a possible linkage was raised, though some source records weren't checked" : "a possible linkage was raised");
+  if (unanswered.length) return settled(INSUFFICIENT, "no linkage was raised, and some source records weren't checked");
+  return settled(word("no linkages"), "no linkage was raised, and every source record was checked");
 }
 
 // The check ids a study (or a budget, whose groups are made the same way) runs.
@@ -73,11 +79,11 @@ export default {
     return { res: await oneTurn({ callClaude, message, onEvent, prompt: studyPrompt(skill) }), repair: { prompt: studyPrompt(skill), ask: ASK } };
   },
 
-  settle(run, { checkResults, parsed }) {
+  settle(run, { checkResults, parsed, flags = [] }) {
     const { study, inputs, searchArea } = run;
     return {
       kind: study.id, parts: studyPart(study, checkResults),
-      decision: settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults }),
+      decision: settleStudy(readDecision(parsed.json?.decision, searchArea ? reword(parsed.json?.decision_why) : parsed.json?.decision_why, study.decisions), { study, checks: checkResults, flags }),
       order: {}, stage: inputs.stage || "", lookFor: false,
     };
   },

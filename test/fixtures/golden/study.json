@@ -62,7 +62,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "14.?.2-2e16fb0e"
+   "version": "14.?.2-76646fac"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -2293,7 +2293,8 @@
      "within_km": 0.5,
      "limit": 500,
      "fields": [
-      "category"
+      "category",
+      "years"
      ],
      "name_field": "label",
      "precision_m": 150,
