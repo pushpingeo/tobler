@@ -4,6 +4,17 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (23 Dec, ~14:30, **`rank: "standing"` compared on 151 of Tobler's own searches; not switched on yet**; Tobler's main chat. Rob
+  to pass on.) `rank_applied` was "standing" every time. Both orders in full: the project doc
+  `claude/atlas-standing-compare-2026-12-23.md`. First answers got better for protected areas, heritage and rivers, mostly in the US
+  and Australia. Before Tobler switches, please:
+  1. **Give a body its authority only where it holds the job.** At Scottish sites an English body now comes first: "surface water
+     flooding" near Moffat gives the Environment Agency above SEPA, and "peat depth" in Kintyre Natural England above NatureScot. The
+     English records' boxes reach over southern Scotland. Use the nation's real outline.
+  2. **Among the right body's layers, put the one that matches the search first.** "Quarry" gives BGS "Rare earth elements".
+  3. **`wwfke-giscoe.wwfkenya.org` "Railways"** comes first for railways at two Scottish sites, in both orders: its extent is too
+     big and isn't marked as overstated.
+
 - (23 Dec, ~07:40, **the OpenStreetMap spec is at version 3**; Tobler's main chat, answering the atlas's CAP reply of 22 Dec.)
   `catalogue/osm-snapshot.json` now has `helipad` and `heliport` (group `transport`) and `ambulance station` (group `community`), and
   `emergency` in `keep_tags`. The kind is spelled with a space, as `fire station` is. The Australian rebuild can go ahead.
