@@ -28,7 +28,7 @@ await t("Esri JSON: the atlas's cases (holes, a hole touching its outer, a stray
   assert.deepEqual(esriToGeoJSON({ x: 325802.9928, y: 92314.0641 }), { type: "Point", coordinates: [325802.9928, 92314.0641] });
   assert.equal(esriToGeoJSON(null), null);
 });
-await t("a shape of many rings: each hole in the smallest ring that holds it, the shape's order kept, and quickly (F126)", () => {
+await t("a shape of many rings: each hole in the smallest ring that holds it, the shape's order kept, and quickly (F128)", () => {
   // Clockwise, n corners a side; reversed it's a hole.
   const box = (x, y, d, n = 1) => { const r = []; for (let i = 0; i < n; i++) r.push([x, y + (d * i) / n]); for (let i = 0; i < n; i++) r.push([x + (d * i) / n, y + d]); for (let i = 0; i < n; i++) r.push([x + d, y + d - (d * i) / n]); for (let i = 0; i < n; i++) r.push([x + d - (d * i) / n, y]); return [...r, r[0]]; };
   // An island in a lake in an island, the big one first and last: the lake is the big one's, the pond the small one's.

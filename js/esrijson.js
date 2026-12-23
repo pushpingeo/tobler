@@ -31,7 +31,7 @@ export function esriToGeoJSON(g) {
     for (const r of rings) (ringArea(r) >= 0 ? outers : holes).push(r);
     const polys = outers.map((r) => ({ outer: r, area: Math.abs(ringArea(r)), box: boxOf(r), holes: [] }));
     // Smallest first, so the first ring that holds a hole is its home and the bigger ones aren't tried; a box rules a
-    // ring out before its corners are walked (F126, 23 Dec: one shape of 3 million corners, NatureScot's dissolved
+    // ring out before its corners are walked (F128, 23 Dec: one shape of 3 million corners, NatureScot's dissolved
     // protected areas, froze the page for over 20 minutes). The shape's own order is untouched.
     const bySize = polys.slice().sort((a, b) => a.area - b.area);
     for (const h of holes) {
