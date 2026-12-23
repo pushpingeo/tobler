@@ -1,6 +1,6 @@
 // Judging one site's records many times (scripts/desk-repeat.mjs; V7 step 5, 23 Dec 2026).
 import assert from "node:assert/strict";
-import { onceFetch, onceCall, pool, tally, judgementOf } from "../scripts/desk-repeat.mjs";
+import { onceFetch, onceCall, pool, tally, judgementOf, styleOf, repeatReport } from "../scripts/desk-repeat.mjs";
 
 // Asked once, the same reply after; a byte range and a body are questions of their own; a failure stays a failure.
 let n = 0;
@@ -23,4 +23,9 @@ const fl = (rating, ...evidence) => ({ id: "F-01", linkage: { rating }, evidence
 const js = [record([fl("possible", { fid: "E2" }, { fid: "E9" }), fl("likely", { fid: "E1" }, { check: "s" })]), record([fl("possible", { check: "z" })]), record([])].map(judgementOf);
 assert.deepEqual(js[0].linkages[0].sources, ["Works"]);
 assert.deepEqual(tally(js).sources, [{ name: "Works", raised: 1, likely: 1 }, { name: "z", raised: 1, likely: 0 }]);
+// The countable half of the house style: judging words, tool talk, evidence numbers; plain words count for neither.
+const words = (summary) => styleOf({ summary, why: "", data_gaps: [], linkages: [] });
+assert.deepEqual([words("The main concern is E7, 0.02 km off, flagged by the screen.").judging, words("The main concern is E7, 0.02 km off, flagged by the screen.").tool], [1, 4]);
+assert.deepEqual([words("An old map shows a gas works 180 m away. Ask the council.").judging, words("An old map shows a gas works 180 m away. Ask the council.").tool], [0, 0]);
+assert.match(repeatReport([{ effort: "default", sites: [{ site: "a", judgements: js, failed: [], calls: [], other_inputs: 0 }] }], { label: "x" }), /\| Works \| 1 of 3 \| 1 \|/);
 console.log("repeat runner tests passed");
