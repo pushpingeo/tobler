@@ -61,6 +61,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
         covered: [...document.querySelectorAll(".oldmap svg, .closeup svg")].flatMap((g) => { const all = [...g.querySelectorAll("*")], last = all.findLastIndex((e) => e.matches("circle.found")); return all.filter((e, i) => e.matches("rect.badge") && i < last); }).length }));
       const drawn = new Set(marks.plans.flatMap((p) => p.labels).map((t) => t.split("  ")[0])), want = [...new Set(marks.list)];
       check(want.every((n) => drawn.has(n) || marks.rows.some((t) => t.startsWith(n) && /no room/.test(t))) && marks.rows.length === want.length, `${tag}: every place a linkage names is lettered on a map and in its key (${want.join(", ") || "none"})`);
+      const back = await page.evaluate(() => ({ dts: [...document.querySelectorAll(".sources .attrib-lines dt")].map((x) => x.textContent), heads: document.querySelectorAll(".sources h3").length, bullets: document.querySelectorAll(".sources li").length }));
+      check(back.dts.length > 0 && new Set(back.dts).size === back.dts.length && !back.heads && !back.bullets, `${tag}: sources, licences and attribution are one list, each publisher once (${back.dts.length})`);
       check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
     } else check(tiles === before, `${tag}: today's report asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });

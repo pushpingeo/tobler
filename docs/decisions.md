@@ -4,6 +4,14 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~14:00): the contamination report's sources, licences and attribution are one list (Rob)
+
+Layout only; no answer changes. The new report named each publisher under Sources, then again under Attribution.
+- **One entry per publisher** (`sourcesOnce`, `js/report.js`): its layers, their licence, then its own statement word for word. A plain credit
+  is dropped because the entry already says it; the Open Government Licence line is said once, without repeating the publishers.
+- A statement shared by several publishers, or by one not listed, goes after the list, never dropped (tested).
+- **Only the contamination report's new shape.** The screening report and today's contamination report still have both lists.
+
 ## 23 Dec 2026 (~13:00): a letter for each place, a number for each linkage (Rob's second print)
 
 Layout only. "1, 2" on both quarries named the linkages, not the places, so the map told him nothing.

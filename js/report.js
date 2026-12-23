@@ -12,6 +12,8 @@ import { budgetGaps } from "./developable.js";
 import { noCheckGap, checksView, checkLine, bandLabel } from "./checks.js";
 import { pageOneOf } from "./statement.js";
 import * as M from "./measure.js";
+import { classifyLicence } from "./licence.js";
+import { OGL_LINE } from "./attribution.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 // A finding's topic as the report names it. Frameworks (plan item 3c) will choose the heading; until then the neutral topic.
@@ -274,4 +276,27 @@ export function sourceGroups(record) {
     return { publisher: g.publisher, licence: g.licence, prefix, note, layers: [...new Set(layers)],
       queried: ds.length ? (ds.length > 1 ? `${ds[0]} to ${ds.at(-1)}` : ds[0]) : "" };
   }).sort((a, b) => (a.prefix || a.publisher || a.layers[0]).localeCompare(b.prefix || b.publisher || b.layers[0]));
+}
+
+// Sources, licences and the statements they ask for as one list (Rob, 23 Dec: the contamination report said each publisher
+// twice). lines: attributionLines' (js/attribution.js). Returns { entries: [{ publisher, items: [{ layers, licence }],
+// statements }], closing }. A publisher's own statement goes under its name, word for word. A plain credit is left out,
+// because the entry already says the layer, publisher and licence. The OGL's line is said once, without its list of
+// publishers. A statement shared by several publishers, or by one not in the list, is said after it, never dropped.
+export function sourcesOnce(record, lines) {
+  const by = new Map(), closing = [];
+  for (const g of sourceGroups(record)) {
+    const publisher = g.publisher || g.prefix || "Publisher not stated";
+    if (!by.has(publisher)) by.set(publisher, { publisher, items: [], statements: [] });
+    const link = classifyLicence(g.licence).link ? "licence given only as a link: " : "";
+    by.get(publisher).items.push({ layers: `${g.prefix && g.prefix !== publisher ? `${g.prefix}: ` : ""}${g.layers.join("; ")}${g.note ? ` (${g.note})` : ""}`, licence: g.licence ? `${link}${g.licence}` : "Licence not stated" });
+  }
+  const same = (a, b) => a.replace(/[.\s]+$/, "").trim() === b.replace(/[.\s]+$/, "").trim();
+  for (const l of lines) {
+    if (l.from === "credit") continue;
+    if (l.from === "licence") { closing.push(l.text.startsWith(OGL_LINE) ? OGL_LINE : l.text); continue; }
+    const e = l.publishers.length === 1 ? by.get(l.publishers[0]) : null;
+    if (!e) closing.push(l.text); else if (!same(l.text, e.publisher)) e.statements.push(l.text);
+  }
+  return { entries: [...by.values()].sort((a, b) => a.publisher.localeCompare(b.publisher)), closing };
 }

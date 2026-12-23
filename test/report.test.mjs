@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { slimRun, encodeRun, decodeRun, shareCode, simplifyGeometry, SHARE_PREFIX, sheetLink } from "../js/share.js";
 import { cutToBox, cutEdges, withOutlines, OPEN_SIDE } from "../js/collect.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages, sourceGroups } from "../js/report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, summaryBlocks, decisionText, changeLog, checksOf, gapsOf, pageOne, topicPages, sourceGroups, sourcesOnce } from "../js/report.js";
 
 let passed = 0;
 const test = async (name, fn) => { await fn(); passed++; console.log("ok", name); };
@@ -283,5 +283,21 @@ await test("a share link keeps a cross-layer entity as one row per layer, each w
   const held = new Set(back.features.map((f) => f.properties.fid));
   assert.ok(held.has(f3.relevance.ref), `relevance.ref ${f3.relevance.ref} is held`);
   for (const fid of f3.fids) assert.ok(held.has(fid));
+});
+await test("23 Dec: sources, licences and attribution as one list: each publisher once, its own statement word for word, nothing dropped", async () => {
+  const { attributionLines, OGL_LINE, OSM_LINE } = await import("../js/attribution.js");
+  const ev = (dataset, publisher, licence) => ({ type: "Feature", geometry: null, properties: { role: "evidence", dataset, publisher, licence } });
+  const checked = [["Flood zones", "Environment Agency", "Open Government Licence v3.0", "a"], ["Landfill", "Environment Agency", "Open Government Licence v3.0", "b"], ["SSSI", "Natural England", "Open Government Licence v3.0", "c"], ["Old maps", "The lab", "CC BY 4.0", "d"], ["Mystery", "Someone", "", "e"], ["Homes", "OpenStreetMap contributors", "ODbL 1.0", "f"]]
+    .map(([dataset, publisher, licence, atlas_id]) => ({ dataset, publisher, licence, atlas_id, status: "found", checked_at: "2026-12-23T08:00:00Z" }));
+  const rec = { features: checked.map((c) => ev(c.dataset, c.publisher, c.licence)), tobler_run: { checked, flags: [] } };
+  const lines = attributionLines(checked, { attributions: new Map([["c", "© Natural England copyright. Contains OS data."]]) });
+  const { entries, closing } = sourcesOnce(rec, lines), all = JSON.stringify({ entries, closing });
+  assert.equal(new Set(entries.map((e) => e.publisher)).size, entries.length);
+  for (const c of checked) { assert.equal(all.split(c.dataset).length, 2, c.dataset); assert.ok(entries.some((e) => e.publisher === c.publisher), c.publisher); }
+  assert.deepEqual(entries.find((e) => e.publisher === "Natural England").statements, ["© Natural England copyright. Contains OS data."]);
+  assert.equal(entries.find((e) => e.publisher === "Someone").items[0].licence, "Licence not stated");
+  assert.deepEqual(closing.sort(), [OGL_LINE, OSM_LINE].sort());
+  const odd = sourcesOnce(rec, [{ text: "Said by two.", publishers: ["Environment Agency", "Natural England"], from: "publisher" }, { text: "Not listed.", publishers: ["Nobody"], from: "publisher" }]);
+  assert.deepEqual(odd.closing, ["Said by two.", "Not listed."]);
 });
 console.log(`${passed} report tests passed`);

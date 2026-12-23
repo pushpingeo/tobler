@@ -17,7 +17,7 @@ import { seaLines, seaMatters } from "./seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "./siterole.js";
 import { elevationLine } from "./elevation.js";
 import { relevanceLine, isRelevanceRun, inSentence, shortLabel } from "./relevance.js";
-import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups } from "./report.js";
+import { findingLabels, findingRows, evidenceRows, sourcesOf, gapsOf, checksOf, decisionText, summaryBlocks, changeLog, pageOne, topicPages, reportHeadline, sourceGroups, sourcesOnce } from "./report.js";
 import { distanceNote, netWords, budgetGaps } from "./developable.js";
 import { presentationLine } from "./presentation.js";
 import { openRun, pageCode, pageRef } from "./runsource.js";
@@ -97,6 +97,26 @@ function paintAttribution(box, sources, attributions = null, year = "") {
   box.replaceChildren(...(byWho.size ? [dl] : []), ...loose.map((l) => el("p", l.text)));
   window.__report.attribution = lines.map((l) => l.text);
 }
+// Sources, licences and attribution as one list (sourcesOnce, js/report.js), for the contamination report's new shape.
+function paintSourcesOnce(box, record, attributions = null) {
+  const year = queriedYear(record), lines = attributionLines(sourcesOf(record), { attributions }).map((l) => ({ ...l, text: withYear(l.text, year) }));
+  const { entries, closing } = sourcesOnce(record, lines), dl = el("dl", null, "lines attrib-lines");
+  for (const e of entries) {
+    const dd = el("dd");
+    for (const i of e.items) dd.append(el("div", `${i.layers}. ${i.licence.replace(/\.$/, "")}.`));
+    for (const t of e.statements) dd.append(el("div", t));
+    dl.append(el("dt", e.publisher), dd);
+  }
+  box.replaceChildren(...(entries.length ? [dl] : [el("p", "No layers were read for this analysis.")]), ...closing.map((t) => el("p", t)));
+  window.__report.attribution = lines.map((l) => l.text);
+}
+function sourcesOnceSection(record) {
+  const sec = el("section", null, "sources once"), box = el("div", null, "attribution");
+  sec.append(el("h2", "Sources and licences"), box, el("p", BASEMAP_LINE, "made"));
+  paintSourcesOnce(box, record);
+  attributionFor(record).then((m) => { if (m.size) paintSourcesOnce(box, record, m); }).catch(() => {});
+  return sec;
+}
 // "[insert year]", "[year]", "(year)", "<year>": the query year, or taken out when there's none.
 function withYear(text, year) {
   const t = String(text).replace(/\[\s*(?:insert\s+)?year\s*\]|\(\s*(?:insert\s+)?year\s*\)|<\s*year\s*>/gi, year || "");
@@ -118,7 +138,9 @@ function queriedLine(record) {
 }
 function queriedYear(record) { return (queriedDays(record).at(-1) || "").slice(0, 4); }
 // The publishers' statements by dataset, from the atlas; the run's sources with their atlas ids come from the pack's list.
-async function attributionFor(record) {
+const lookedUp = new WeakMap(); // asked once a record, however many lists use it
+function attributionFor(record) { if (!lookedUp.has(record)) lookedUp.set(record, lookUpFor(record)); return lookedUp.get(record); }
+async function lookUpFor(record) {
   const D = await import("./datapack.js");
   const m = await lookUpAttributions(D.sourcesOfRun(record), atlasViaWorker, { layers: record.tobler_run?.layers || null });
   window.__report.attributionLookedUp = m.size;
@@ -388,7 +410,7 @@ function render(record) {
       safariMargins();
       siteFig.fig.remove();
       const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(),
-        site: siteSec, method: meth, sources: src, foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
+        site: siteSec, method: meth, sources: sourcesOnceSection(record), foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
         projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
       pending.push((async () => {
         kit.ask = await asset("catalogue/industries/energy.json").then((p) => p.skills_offered.find((x) => x.id === r.study.id) || {}).catch(() => ({}));
