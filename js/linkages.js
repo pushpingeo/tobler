@@ -92,12 +92,14 @@ export function writeUps(L, flags, isBrought = () => false) {
   const ids = new Set(L.opened.map((k) => k.id)), mine = new Map();
   for (const by of [(k, x) => idOf(x) === k.id, (k, x) => !ids.has(idOf(x)) && evOf(x).some((e) => k.members.some((m) => (m.fid || m.check).toUpperCase() === refOf(e)))])
     for (const k of L.opened) if (!mine.has(k)) { const f = list.find((x) => !used.has(x) && by(k, x)); if (f) { mine.set(k, f); used.add(f); } }
+  // A source is evidence only for the linkage it opened: the AI's own evidence is for the pathway and the receptor.
+  const sources = new Set([...L.opened, ...L.more, ...L.others].flatMap((k) => [...k.members, ...k.further]).map((m) => String(m.fid || m.check).toUpperCase()));
   const out = L.opened.map((k) => {
     const f = mine.get(k);
     const doubt = String(f?.doubt || "").replace(/\s+/g, " ").trim().slice(0, 300);
     return { risk: String(f?.risk || "").trim() || `${cap(k.kind)} could affect the site`, topic: topicOf(k.topic),
       linkage: { source: sourceWords(k), pathway: String(f?.linkage?.pathway || "").trim(), receptor: String(f?.linkage?.receptor || "").trim(), rating: k.rating, opened: k.id, ...(doubt ? { doubt } : {}) },
-      severity: f?.severity, confidence: k.confidence, evidence: [...k.members.map((m) => m.fid || m.check), ...evOf(f)],
+      severity: f?.severity, confidence: k.confidence, evidence: [...k.members.map((m) => m.fid || m.check), ...evOf(f).filter((e) => !sources.has(refOf(e)))],
       why: f ? String(f.why || "") : "The records open this linkage, but the AI review didn't write it up.", next_step: String(f?.next_step || "") };
   });
   const set_aside = [];

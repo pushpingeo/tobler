@@ -85,6 +85,9 @@ export function resolveRef(e, byFid, byCheck, d, sea) {
   return { ref: id, traced: false, why: c ? `the check came back ${c.state === "none" ? "none found" : "not checked"}` : "not in this analysis" };
 }
 
+// Linkages opened by the rule keep its order (js/linkages.js: likely first, then stronger, then nearer), so their numbers don't
+// move with the AI's severity; one the AI raised from a brought-in layer comes after them. 0 where neither is a rule's.
+const byRule = (a, b) => { const n = (f) => (f.linkage?.opened ? Number(f.linkage.opened.slice(1)) : Infinity), x = n(a), y = n(b); return x === y ? 0 : x - y; };
 // Returns { flags, not_raised }. evidence: the run's evidence features; ctx.checks: the run's check results.
 // relevance: the topic order, for a screen ordered and badged by relevance (package E): the flag's class is set in code
 // from its evidence, and the analyst's severity and confidence, if it sent any, aren't kept. Without it (a study, an
@@ -121,7 +124,7 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
   const maps = relevance ? checkMaps(checks || [], evidence) : null;
   const kept = all.filter((f) => f.traced > 0)
     .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f), checks) : f))
-    .sort(relevance ? compareFlags(relevance) : (a, b) => (b.linkage?.rating === "likely") - (a.linkage?.rating === "likely") || sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
+    .sort(relevance ? compareFlags(relevance) : (a, b) => byRule(a, b) || sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
     // Finding IDs follow the order shown, so F-01 is the same on the card, the map, the download and later the PDF.
     .map(({ _i, ...f }, i) => ({ id: findingId(i), ...f }));
   const not_raised = all.filter((f) => f.traced === 0).map((f) => ({ risk: f.risk, theme: f.theme, refs: f.untraced_refs || [] }));

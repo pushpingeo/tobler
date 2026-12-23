@@ -1,5 +1,6 @@
 // What opens a contaminant linkage, and its rating, settled in code (js/linkages.js; F119, 23 Dec 2026).
 import assert from "node:assert/strict";
+import "../js/ntrrun.js"; // the trace loads through the run
 import { readFileSync } from "node:fs";
 import { openLinkages, linkageLines, writeUps, sourceWords } from "../js/linkages.js";
 
@@ -56,13 +57,20 @@ assert.match(told, /S2, .*Further off: E3 Far Cement 440 m/);
 assert.match(linkageLines(openLinkages(site([[map, "Pottery", 0.3, old("brick_tile_lime_cement", "medium")]]))), /No record opens a linkage[\s\S]*not a linkage[\s\S]*Pottery 300 m/);
 
 // The write-ups: the AI's words, code's source, rating, confidence and evidence, whatever it wrote for them.
-const wrote = [{ source_id: "s2", risk: "Lime", linkage: { source: "fuel tanks", pathway: "soil", receptor: "pupils", rating: "likely" }, confidence: "high", severity: "medium", evidence: ["E9"], why: "w", next_step: "n", doubt: " a weak  source " }, { risk: "Radon", evidence: ["E9"] }, { source_id: "S2", risk: "again", evidence: [] }, { risk: "From the person's layer", linkage: { rating: "likely" }, evidence: [{ id: "[e20]" }] }];
+const wrote = [{ source_id: "s2", risk: "Lime", linkage: { source: "fuel tanks", pathway: "soil", receptor: "pupils", rating: "likely" }, confidence: "high", severity: "medium", evidence: ["E9", "E3", "[E4]"], why: "w", next_step: "n", doubt: " a weak  source " }, { risk: "Radon", evidence: ["E9"] }, { source_id: "S2", risk: "again", evidence: [] }, { risk: "From the person's layer", linkage: { rating: "likely" }, evidence: [{ id: "[e20]" }] }];
 const w = writeUps(L, wrote, (id) => id === "E20");
 assert.deepEqual(w.flags.map((f) => f.linkage.rating), ["possible", "possible", "possible"]);
 assert.deepEqual(w.flags[1].linkage, { source: "Brick, tile, lime or cement works: A Cement and B Cement", pathway: "soil", receptor: "pupils", rating: "possible", opened: "S2", doubt: "a weak source" });
 assert.equal(w.flags[1].confidence, "medium"); assert.deepEqual(w.flags[1].evidence, ["E2", "E1", "E9"]);
+// E3 is further off and E4 is another linkage's: the AI can't add a source.
 assert.match(w.flags[0].why, /didn't write it up/); assert.equal(w.unwritten, 1);
 assert.deepEqual(w.set_aside, ["Radon", "again"]);
 assert.equal(writeUps(L, null).flags.length, 2, "a reply with no flags still leaves the linkages");
 assert.ok(sourceWords({ kind: "mine or shaft", members: Array.from({ length: 9 }, (_, i) => ({ name: `A very long name for an old pit, number ${i}` })) }).length <= 160);
+// The record's order is the rule's, whatever severity the AI gave.
+const flag = (opened, severity) => ({ risk: opened || "own", linkage: { rating: "possible", ...(opened ? { opened } : {}) }, severity, confidence: "medium", evidence: ["E1"] });
+const { traceResult } = await import("../js/run/trace.js");
+const ev = [{ properties: { fid: "E1", name: "x", distance_km: 1 } }];
+assert.deepEqual(traceResult([flag("S2", "high"), flag(null, "high"), flag("S1", "low")], ev, { asset: null }).flags.map((f) => f.risk), ["S1", "S2", "own"]);
+assert.deepEqual(traceResult([{ ...flag(null, "low"), risk: "a" }, { ...flag(null, "high"), risk: "b" }], ev, { asset: null }).flags.map((f) => f.risk), ["b", "a"], "a study without the rule keeps severity's order");
 console.log("linkage tests passed");
