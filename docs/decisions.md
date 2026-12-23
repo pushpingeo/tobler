@@ -19,6 +19,26 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Approximations:** the index's outlines are taken in WGS 84 as its server gives them, so a sheet edge along the site's edge can fall either way
   (no answer reads it). That each tile set is drawn from the sheets in the index of the same name is inferred, not confirmed by the library.
 
+## 23 Dec 2026 (~19:00): the first simulated user, and what it found (Rob)
+
+An agent with a goal and no knowledge of our rules used the preview: Edinburgh, a site, a second site, back to the first, a solar check
+on "the other one". The first try hit F128 below; the second finished. Every answer was about the site it meant.
+- **Asking for another site in words doesn't move the page to it** (F130): the check ran on site 2 while the header, card and buttons
+  stayed on site 1. The analyst wasn't fooled ("how big is it?" gave site 2). `siteInFocus` can't see this: every part of the page agreed,
+  on the wrong site. So a played conversation is read against the person's words, not only against "agree".
+- `scripts/journey.mjs` keeps the tester's hands and eyes for the next ones. Nothing about the flow is changed yet: the rules are Rob's.
+
+## 23 Dec 2026 (~18:30): one huge shape froze the page for good (F128, called F126 in the commit; found by the first simulated conversation)
+
+A made-up consultant drew a site west of Edinburgh and asked "what's near this?". The page never answered again.
+- **Cause.** NatureScot's "30 x 30 Dissolved Protected Areas" is one shape of 3.1 million corners, 3,322 outlines and 1,428 holes (50 MB).
+  `esriToGeoJSON` tried every hole against every outline: about 2 s a hole, so some 50 minutes on the page's one thread.
+- **Fix** (`js/esrijson.js`): smallest outline first, stopping at the one that holds the hole, and a box rules an outline out before its
+  corners are walked. 3 s on that shape. **Same answer:** identical on 155 real polygons from that conversation and 20,000 random
+  ones, so no gate was run.
+- **Tried** on the local page with the live model: the same question answered in 18 s. **Left (F129):** drawing that shape still holds
+  the page for some seconds, and the map isn't moved to the site that was asked about.
+
 ## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
 
 Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.
@@ -538,7 +558,6 @@ Layout only; no answer changes. Rob printed a 57 km² site from Safari. What he 
   `js/checks.js` and `js/share.js`. Test: `test/clipwords.test.mjs`, which also holds every reason in the config under
   the limit. The analyst's own compact lists still cut at 160 (`js/run/session.js`): not something a person reads.
 - **Gate before merging:** the AI review may read these reasons, so a longer one could move its words.
-
 
 ## 22 Dec 2026 (~10:45): roads by their number, secondary roads everywhere, and a buildings line (H19; Rob's yes, 22 Dec)
 
@@ -1807,7 +1826,6 @@ marked *(review)*.
   pages), so no check reaches the real tile server; a check's workspace falls back to the OpenFreeMap it fakes or
   refuses, as before. `browser-basemap` routes it on its page; `TOBLER_BASEMAP_AS_IS=1` lets it through.
 - **Help:** `help/outputs.html` says which background map is where and its credits; watched against `js/basemap.js`.
-
 
 ## 19 Dec 2026: Figures as a tab and one Share action (U8, U9; Rob picked mock-up B)
 

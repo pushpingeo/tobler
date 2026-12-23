@@ -19,6 +19,9 @@ Releases are in `docs/releasing.md`.
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
   will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
   button.
+- **Played-through conversations** (23 Dec): `scripts/journey.mjs` lets a separate agent use the live preview as a person
+  would, seeing only screenshots, while what the page believes goes to a hidden log. Real model and data, about a cent
+  or two each on Haiku. Not a check. The brief and how to read the result: `claude/reviewers.md`, "The simulated user".
 - **Actions** start through the REST API (`gh workflow run` needs GraphQL, which isn't available):
   `gh api -X POST repos/pushpingeo/tobler/actions/workflows/<file>/dispatches -f ref=main …`. The digest:
   `log-digest.yml` with `-f 'inputs[days]=7'`, about 4 minutes.

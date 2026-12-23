@@ -14,6 +14,8 @@ function pointInRing(p, r) {
   }
   return inside;
 }
+// A ring's box: [west, south, east, north].
+const boxOf = (r) => { let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity; for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; } return [w, s, e, n]; };
 const xy2 = (c) => [+c[0], +c[1]];
 export function esriToGeoJSON(g) {
   if (!g) return null;
@@ -27,10 +29,20 @@ export function esriToGeoJSON(g) {
     const rings = g.rings.map((a) => a.map(xy2)).filter((r) => r.length >= 4);
     const outers = [], holes = [];
     for (const r of rings) (ringArea(r) >= 0 ? outers : holes).push(r);
-    const polys = outers.map((r) => ({ outer: r, area: Math.abs(ringArea(r)), holes: [] }));
+    const polys = outers.map((r) => ({ outer: r, area: Math.abs(ringArea(r)), box: boxOf(r), holes: [] }));
+    // Smallest first, so the first ring that holds a hole is its home and the bigger ones aren't tried; a box rules a
+    // ring out before its corners are walked (F128, 23 Dec: one shape of 3 million corners, NatureScot's dissolved
+    // protected areas, froze the page for over 20 minutes). The shape's own order is untouched.
+    const bySize = polys.slice().sort((a, b) => a.area - b.area);
     for (const h of holes) {
-      const home = polys.filter((p) => h.some((pt) => pointInRing(pt, p.outer))).sort((a, b) => a.area - b.area)[0];
-      if (home) home.holes.push(h); else polys.push({ outer: h.slice().reverse(), area: Math.abs(ringArea(h)), holes: [] });
+      const b = boxOf(h);
+      const home = bySize.find((p) => p.box[0] <= b[2] && p.box[2] >= b[0] && p.box[1] <= b[3] && p.box[3] >= b[1]
+        && h.some((pt) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && pointInRing(pt, p.outer)));
+      if (home) { home.holes.push(h); continue; }
+      const own = { outer: h.slice().reverse(), area: Math.abs(ringArea(h)), box: b, holes: [] };
+      polys.push(own);
+      const at = bySize.findIndex((p) => p.area > own.area);
+      bySize.splice(at < 0 ? bySize.length : at, 0, own);
     }
     const out = polys.map((p) => [p.outer.slice().reverse(), ...p.holes.map((h) => h.slice().reverse())]);
     if (!out.length) return null;

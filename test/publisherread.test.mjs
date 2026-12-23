@@ -28,6 +28,22 @@ await t("Esri JSON: the atlas's cases (holes, a hole touching its outer, a stray
   assert.deepEqual(esriToGeoJSON({ x: 325802.9928, y: 92314.0641 }), { type: "Point", coordinates: [325802.9928, 92314.0641] });
   assert.equal(esriToGeoJSON(null), null);
 });
+await t("a shape of many rings: each hole in the smallest ring that holds it, the shape's order kept, and quickly (F128)", () => {
+  // Clockwise, n corners a side; reversed it's a hole.
+  const box = (x, y, d, n = 1) => { const r = []; for (let i = 0; i < n; i++) r.push([x, y + (d * i) / n]); for (let i = 0; i < n; i++) r.push([x + (d * i) / n, y + d]); for (let i = 0; i < n; i++) r.push([x + d, y + d - (d * i) / n]); for (let i = 0; i < n; i++) r.push([x + d - (d * i) / n, y]); return [...r, r[0]]; };
+  // An island in a lake in an island, the big one first and last: the lake is the big one's, the pond the small one's.
+  for (const order of [[0, 1], [1, 0]]) {
+    const outers = [box(0, 0, 100), box(40, 40, 20)], lake = box(30, 30, 40).reverse(), pond = box(45, 45, 5).reverse();
+    const g = esriToGeoJSON({ rings: [...order.map((i) => outers[i]), pond, lake] });
+    assert.deepEqual(g.coordinates.map((p) => [p.length, Math.min(...p[0].map((c) => c[0]))]), order.map((i) => [2, [0, 40][i]]));
+    assert.equal(Math.min(...g.coordinates[order.indexOf(1)][1].map((c) => c[0])), 45);
+  }
+  // A thousand islands with a lake each. Every hole against every corner of every ring was 24 thousand million steps.
+  const rings = []; for (let i = 0; i < 1000; i++) { const x = (i % 40) * 10, y = Math.floor(i / 40) * 10; rings.push(box(x, y, 8, 100), box(x + 2, y + 2, 4, 15).reverse()); }
+  const at = Date.now(), g = esriToGeoJSON({ rings }), ms = Date.now() - at;
+  assert.ok(g.coordinates.length === 1000 && g.coordinates.every((p) => p.length === 2));
+  assert.ok(ms < 3000, `took ${ms} ms`);
+});
 
 await t("CRS names and axis order, as the atlas reads them", () => {
   assert.equal(crsCode("urn:ogc:def:crs:EPSG::28992"), "EPSG:28992");
