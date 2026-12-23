@@ -196,7 +196,7 @@ function start() {
   // drawing, and not on the place being adjusted, whose clicks are the tool's.
   for (const id of ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"]) {
     map.on("click", id, (e) => {
-      if (W.draw && W.draw.getMode() !== "select") return;
+      if (drawingClick()) return;
       const pid = e.features?.[0]?.properties?.pid;
       if (pid && pid !== W.adjustingId) onSelect(pid);
     });
@@ -226,7 +226,7 @@ function start() {
   map.addLayer({ id: "sitefile-line", type: "line", source: "sitefile", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["case", picked, C.pole, C.sea], "line-width": ["case", picked, 3, cur, 1.8, 1], "line-opacity": ["case", picked, 1, cur, 1, 0.5] } });
   map.addLayer({ id: "sitefile-pt", type: "circle", source: "sitefile", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["case", picked, 7, 5], "circle-color": ["case", picked, C.pole, C.white], "circle-stroke-color": ["case", picked, C.white, C.sea], "circle-stroke-width": 2 } });
   for (const id of ["sitefile-fill", "sitefile-line", "sitefile-pt"]) {
-    map.on("click", id, (e) => { const fid = e.features?.[0]?.properties?.fid; if (fid) toggleFileFeature(fid); });
+    map.on("click", id, (e) => { const fid = e.features?.[0]?.properties?.fid; if (fid && !drawingClick()) toggleFileFeature(fid); });
     map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
   }
@@ -262,7 +262,7 @@ function start() {
   map.addLayer({ id: "find-cluster", type: "circle", source: "find-points", filter: group,
     paint: { "circle-color": ["case", oneTopic, ["match", ["get", "tmin"], ...TOPIC_IDS.flatMap((k, i) => [i, TOPICS[k].colour]), C.ink], C.ink],
       "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 50, 18], "circle-opacity": 0.9, "circle-stroke-color": C.white, "circle-stroke-width": 2 } });
-  map.on("click", "find-cluster", openCluster);
+  map.on("click", "find-cluster", (e) => { if (!drawingClick()) openCluster(e); });
   // An area budget's shapes (the developable area): what was taken off, by topic; soft constraints dashed; what's left
   // outlined strongly. Its own layer: it changes only when another run is shown.
   map.addSource("budget", { type: "geojson", data: turf.featureCollection([]) });
@@ -346,14 +346,14 @@ function start() {
   });
   // A drag on the map: Terra Draw draws the shape as it moves. Our copy goes through MapLibre's worker and would trail
   // a frame or two behind as a "shadow", so it's left out until the pointer lifts, then redrawn where the shape landed.
-  map.getCanvasContainer().addEventListener("pointerdown", () => { pointerDown = true; });
+  map.getCanvasContainer().addEventListener("pointerdown", () => { pointerDown = true; pressDrew = drawingNow(); }, { capture: true });
   const lift = () => { pointerDown = false; if (liveEdit) { liveEdit = null; scheduleRefresh(); } };
   window.addEventListener("pointerup", lift);
   window.addEventListener("pointercancel", lift);
   // A click on the map (not while drawing): the place under it shows its size, anywhere else none does, and the
   // analyst's dimension line goes. This is the only "hide": nothing to switch on or off (Rob, 3 Dec).
   map.on("click", (e) => {
-    if ((W.draw && W.draw.getMode() !== "select") || Date.now() < heldUntil) return;
+    if (drawingClick() || Date.now() < heldUntil) return;
     const layers = ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"].filter((l) => map.getLayer(l));
     const pid = map.queryRenderedFeatures(e.point, { layers })[0]?.properties?.pid || null;
     clearLine();
@@ -377,6 +377,13 @@ function start() {
 
 let refreshQueued = false;
 let pointerDown = false, liveEdit = null; // the place being dragged on the map, if any
+// A click that began while drawing belongs to the drawing. The click that finishes a shape puts the tool back to
+// "select" before MapLibre hears the same click, so asking the mode alone let it through to whatever lay under the new
+// shape: a site drawn inside Edinburgh lost the focus to Edinburgh (F125, 23 Dec). Every click handler on the map asks
+// drawingClick, never the mode.
+let pressDrew = false;
+const drawingNow = () => !!W.draw && W.draw.getMode() !== "select";
+const drawingClick = () => drawingNow() || pressDrew;
 let liveQueued = false, heldFor = null; // heldFor: the place whose drag the places' layer is already drawn without
 // The shape being drawn (not a place yet), on its own layer. Cheap: one small shape, whatever the project holds.
 function paintLive(snapshot) {
@@ -776,7 +783,7 @@ function findingsAt(point) {
 }
 const tapRank = (f) => { const t = f.geometry?.type || ""; return /Point/.test(t) ? 0 : /Line/.test(t) ? 1 : 2; };
 function findingPopup(e) {
-  if (W.draw && W.draw.getMode() !== "select") return;
+  if (drawingClick()) return;
   if (clusterAt(e.point) != null) return; // the group's own click zooms in
   const list = findingsAt(e.point);
   if (!list.length) return;

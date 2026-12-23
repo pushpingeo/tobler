@@ -55,7 +55,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   - Checked by `test/workspace.test.mjs` (the assignments; one repaint per tick in the fixed order; registration in
     an init function; the init order; a paint never saves or reorders; the hand calls are the listed ones),
     `scripts/browser-focus.mjs` (F104) and `scripts/browser-repaint.mjs` (the save follows a repaint; the resume
-    offer survives one on an empty page).
+    offer survives one on an empty page);
+    `scripts/browser-flow.mjs` (F125: a
+    site drawn inside another keeps the focus; header, card, working set and analyst agree after each step).
 - **A place is in the drawing tool only while it's drawn or adjusted** (1 Dec). Terra Draw redraws everything it holds
   on every pointer move, so places at rest are "parked": drawn by Tobler's own `aoi` layer from `p.feature` (the
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has

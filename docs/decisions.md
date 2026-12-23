@@ -7,7 +7,7 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 ## 23 Dec 2026 (~17:00): which records make a contaminant linkage is settled in code (F119, F123, F124; Rob, by card)
 
 The same records gave different answers from run to run. Rob chose, by card: code opens each linkage and rates it; the AI writes
-it up and can doubt one, never drop one.
+it up and never drops one. Its doubt line is kept in the record, not shown (Rob, after measuring: mostly true of any record).
 - **The rule** (`js/linkages.js`; its numbers in the profile, `linkage_rule`): a strong source opens one if it could be within 250 m,
   its position's accuracy allowed for; a medium one if it's within 250 m as measured; a weak one never alone. One kind, one linkage.
   A strong source on the site or within 50 m makes it likely, at medium confidence where the position is rough.
@@ -20,6 +20,17 @@ it up and can doubt one, never drop one.
 - A study numbers its evidence in the plan's order, so the same records read the same to the AI.
 - **Measured** by judging one set of records many times (`desk-gate.mjs --repeat`): figures stay in the private repo and the project.
 - **Known limit (Rob: merge, source it later):** 250 m is UK practice, so a US Superfund site further off opens nothing (F126).
+## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
+
+Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.
+- **Cause.** The new site took the focus, then lost it: the drawing tool goes back to "select" as the shape finishes, before
+  MapLibre hears the same click, so the "not while drawing" guard let the click through to Edinburgh.
+- **Fix.** A click that began while drawing belongs to the drawing (`drawingClick`, `js/ws/map.js`), and every click handler on the
+  main map asks it. A site file's features and the point groups had no guard at all; they have it now.
+- **The check.** `scripts/site-in-focus.mjs` asks the header, the active card, the working set and the analyst's summary which site
+  they're on; `browser-flow` fails unless all four agree after each step (50; 10 fail without the fix).
+- **Not decided here:** what happens to a suggested place once the person draws their own; showing on the map which site is in focus;
+  telling the analyst what `[in focus]` means. Played-through conversations come first.
 
 ## 23 Dec 2026 (~14:00): the contamination report's sources, licences and attribution are one list (Rob)
 
