@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
+
+Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.
+- **Cause.** The new site took the focus, then lost it: the drawing tool goes back to "select" as the shape finishes, before
+  MapLibre hears the same click, so the "not while drawing" guard let the click through to Edinburgh.
+- **Fix.** A click that began while drawing belongs to the drawing (`drawingClick`, `js/ws/map.js`), and every click handler on the
+  main map asks it. A site file's features and the point groups had no guard at all; they have it now.
+- **The check.** `scripts/site-in-focus.mjs` asks the header, the active card, the working set and the analyst's summary which site
+  they're on; `browser-flow` fails unless all four agree after each step (50; 10 fail without the fix).
+- **Not decided here:** what happens to a suggested place once the person draws their own; showing on the map which site is in focus;
+  telling the analyst what `[in focus]` means. Played-through conversations come first.
+
 ## 23 Dec 2026 (~17:00): which records make a contaminant linkage is settled in code (F119, F123, F124; Rob, by card)
 
 The same records gave different answers from run to run. Rob chose, by card: code opens each linkage and rates it; the AI writes
@@ -20,17 +32,6 @@ it up and never drops one. Its doubt line is kept in the record, not shown (Rob,
 - A study numbers its evidence in the plan's order, so the same records read the same to the AI.
 - **Measured** by judging one set of records many times (`desk-gate.mjs --repeat`): figures stay in the private repo and the project.
 - **Known limit (Rob: merge, source it later):** 250 m is UK practice, so a US Superfund site further off opens nothing (F126).
-## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
-
-Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.
-- **Cause.** The new site took the focus, then lost it: the drawing tool goes back to "select" as the shape finishes, before
-  MapLibre hears the same click, so the "not while drawing" guard let the click through to Edinburgh.
-- **Fix.** A click that began while drawing belongs to the drawing (`drawingClick`, `js/ws/map.js`), and every click handler on the
-  main map asks it. A site file's features and the point groups had no guard at all; they have it now.
-- **The check.** `scripts/site-in-focus.mjs` asks the header, the active card, the working set and the analyst's summary which site
-  they're on; `browser-flow` fails unless all four agree after each step (50; 10 fail without the fix).
-- **Not decided here:** what happens to a suggested place once the person draws their own; showing on the map which site is in focus;
-  telling the analyst what `[in focus]` means. Played-through conversations come first.
 
 ## 23 Dec 2026 (~14:00): the contamination report's sources, licences and attribution are one list (Rob)
 
