@@ -60,7 +60,8 @@ export function toFeature(o) {
 // Every tile of the box asked, the answers merged (a record on two tiles once). Returns
 // { features, sources_read, credit, caution, capped?, partly?, not_checked? }: capped when any tile said truncated
 // (the API sorts by concern then distance from the tile's centre, so a truncated tile is a sample: lesson 4); partly
-// when some tiles failed; not_checked when every tile failed or the box is too big.
+// when some tiles failed; not_checked when every tile failed or the box is too big. A source read carries its map's tile
+// address (tile_layer, tile_z) where the service gives it, else from any record of that map in the box, near or far.
 export async function historicMapsIn(call, bbox) {
   const tiles = tilesFor(bbox);
   if (!tiles) return { not_checked: `The area is too large for the historic maps service (more than ${MAX_TILES} calls of ${TILE_KM} km).` };
@@ -77,9 +78,9 @@ export async function historicMapsIn(call, bbox) {
     for (const s of a.coverage?.sources_read || []) {
       const was = sources.get(s.source);
       // A source is read for the whole box only if every tile that read it says so.
-      sources.set(s.source, { source: s.source, ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1 });
+      sources.set(s.source, { source: s.source, ...(s.name ? { name: s.name } : {}), ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), ...(was?.tile_layer || s.tile_layer ? { tile_layer: was?.tile_layer || s.tile_layer, tile_z: was?.tile_z ?? s.tile_z } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1 });
     }
-    for (const o of a.observations || []) { const k = o.id ?? `${o.lat},${o.lon},${o.label}`; if (!byId.has(k)) byId.set(k, o); }
+    for (const o of a.observations || []) { const s = sources.get(o.source); if (s && !s.tile_layer && o.tile_layer) { s.tile_layer = o.tile_layer; s.tile_z = o.tile_z; } const k = o.id ?? `${o.lat},${o.lon},${o.label}`; if (!byId.has(k)) byId.set(k, o); }
   }
   const features = [...byId.values()].map(toFeature).filter(Boolean);
   return { features, sources_read: [...sources.values()], credit: [...credit], caution,

@@ -62,7 +62,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "14.?.2-76646fac"
+   "version": "14.?.2-0bce5645"
   },
   "decision": {
    "value": "possible linkages: investigate",

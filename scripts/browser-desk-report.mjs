@@ -1,0 +1,75 @@
+// The contamination desk study's report in both shapes, side by side (V3 and V7, 23 Dec 2026): today's and the new one, from
+// the same record, on a desktop and a phone, and as an A4 PDF. Checks what a person would notice first: it draws, nothing
+// is wider than the screen, each old map edition has its picture with its years and credit, the switch turns them off, and the
+// PDF's sheets hold together. Pictures and PDFs go to /tmp/tobler-desk for Claude to look at before Rob.
+// With no --record it uses a made-up site (below) and stand-in tiles, so it needs no network. --live lets the basemap's and
+// the library's real tiles through.
+// Run: node --import ./scripts/route-local.mjs scripts/browser-desk-report.mjs [--record=<file>] [--live] [chrome path]
+import { chromium } from "playwright-core";
+import { readFileSync, mkdirSync } from "node:fs";
+import { basename } from "node:path";
+import { encodeRun, slimRun } from "../js/share.js";
+import { offline } from "../test/epsg-offline.mjs";
+import { deskRecord } from "../test/fixtures/desk-record.mjs";
+import { NLS_CREDIT } from "../js/oldmaps.js";
+
+const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const LIVE = process.argv.includes("--live"), FILE = arg("record");
+const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
+const OUT = "/tmp/tobler-desk"; mkdirSync(OUT, { recursive: true });
+const record = FILE ? JSON.parse(readFileSync(FILE, "utf8")) : await deskRecord(), name = FILE ? basename(FILE, ".json") : "made-up";
+const epsg = offline(), code = await encodeRun(slimRun(record)), pid = "p-desk";
+const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#ffffff" } }] };
+const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+const results = []; const check = (ok, what) => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"} ${what}`); };
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const editions = record.tobler_run.checks.find((c) => c.id === "ground.gb-land-use")?.maps_read?.length ?? null;
+
+for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }, false], ["phone", { width: 390, height: 844 }, true]]) {
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 }), page = await ctx.newPage(), errors = [];
+  let tiles = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/^https:\/\//, async (route) => {
+    const u = route.request().url();
+    if (u.endsWith("/epsg")) { try { return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(await epsg(JSON.parse(route.request().postData()))) }); } catch (e) { return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: e.message }) }); } }
+    const old = /mapseries-tilesets|old-maps\.test/.test(u); if (old) tiles++;
+    if (LIVE && /mapseries-tilesets|openfreemap/.test(u)) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type") || "", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
+    if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
+    if (old) return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: TILE });
+    return route.abort();
+  });
+  await page.goto("http://localhost:8000/report.html"); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 60000 });
+  await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
+    rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); }; rq.onerror = () => rej(rq.error); }), { id: pid, name: "desk", places: [], runs: [record] });
+  for (const shape of ["today", "new"]) {
+    const tag = `${name} ${label} ${shape}`, before = tiles;
+    await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}${shape === "new" ? "&shape=new" : ""}#${code}`);
+    await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+    const got = await page.evaluate((vw) => ({ state: { ...window.__report, maps: null }, error: document.querySelector("main .error")?.textContent || null, wide: document.documentElement.scrollWidth > vw + 1 || innerWidth > vw + 1,
+      over: [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > vw + 1).slice(0, 3).map((e) => `${e.tagName}.${e.className}`), switch: document.querySelector(".shape-switch a")?.textContent,
+      old: [...document.querySelectorAll(".oldmap")].map((f) => ({ title: f.querySelector("h3").textContent, cap: f.querySelector("figcaption").textContent, image: !!f.querySelector("svg image") })), text: document.querySelector("main").innerText }), viewport.width);
+    check(!got.error && !got.state.error && !errors.length, `${tag}: draws (${got.error || got.state.error || errors[0] || `${got.state.engine}, basemaps ${got.state.basemaps}`})`);
+    check(!got.wide, `${tag}: no wider than the screen${got.wide ? ` (${got.over.join(", ")})` : ""}`);
+    check((shape === "new" ? /today/ : /new report/).test(got.switch || ""), `${tag}: offers the other shape`);
+    if (shape === "new") {
+      check(editions == null || got.state.editions.length === editions, `${tag}: every edition read is listed (${got.state.editions.map((e) => `${e.years}${e.picture ? "" : ", no picture"}`).join("; ")})`);
+      check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
+      check(!/undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b/.test(got.text.split("Method")[0]), `${tag}: no tool talk or empty values (${got.text.split("Method")[0].match(/.{0,30}(undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b).{0,20}/)?.[0] || "clean"})`);
+    } else check(tiles === before, `${tag}: today's report asks for no old maps`);
+    await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
+    if (label === "desktop") {
+      await page.pdf({ path: `${OUT}/${name}-${shape}.pdf`, preferCSSPageSize: true, printBackground: true });
+      const pdf = readFileSync(`${OUT}/${name}-${shape}.pdf`); console.log(`     ${tag} PDF: ${(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length} pages, ${Math.round(pdf.length / 1024)} KB`);
+    }
+  }
+  // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
+  const mark = tiles;
+  await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "preview"', 'OLD_MAP_PICTURES = "off"') }));
+  await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+  const off = await page.evaluate(() => ({ figs: document.querySelectorAll(".oldmap").length, links: document.querySelectorAll(".edition a").length }));
+  check(off.figs === 0 && tiles === mark, `${name} ${label}: switched off, no picture is drawn and none is asked for (${off.links} links instead)`);
+  await ctx.close();
+}
+await browser.close();
+console.log(`${results.filter(Boolean).length} of ${results.length} passed`);
+process.exitCode = results.every(Boolean) ? 0 : 1;

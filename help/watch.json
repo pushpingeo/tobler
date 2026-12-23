@@ -89,7 +89,7 @@
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "js/datapack.js#copyRule": "e05552c73512",
         "js/datapack.js#PACK_VERSION": "107c5864a291",
-        "js/identity.js#groupEntities": "57943c5dca63",
+        "js/identity.js#groupEntities": "d4d6716529e9",
         "js/query.js#COMPLETENESS": "0fdc638e24f8",
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
         "js/relation.js#ADJACENT_KM": "519129f7ea0c",
@@ -109,7 +109,7 @@
         "catalogue/readable-crs.json": "1fb45a606dc5",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2026-12-23"
     },
     "places.html": {
       "sources": {
@@ -206,11 +206,11 @@
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",
       "sources": {
-        "catalogue/industries/energy.json#skills_offered": "a3246701be81",
-        "private:skills/contamination-desk-study/SKILL.md#version": "bb026a29b679",
+        "catalogue/industries/energy.json#skills_offered": "f0472456fe76",
+        "private:skills/contamination-desk-study/SKILL.md#version": "76f931f4ad24",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-23"
     },
     "outputs.html": {
       "sources": {
@@ -322,11 +322,11 @@
     },
     "docs/running.md": {
       "sources": {
-        "scripts/browser-*.mjs": "b792cc56fc26",
+        "scripts/browser-*.mjs": "444b8c66aa80",
         ".github/workflows/": "1ec28f22bbac",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2026-12-23"
     },
     "docs/releasing.md": {
       "sources": {

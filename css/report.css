@@ -217,3 +217,92 @@ p.nc { font-size: 13px; }
   html.embed body { padding-bottom: 150px; }
   html.embed #print { display: none; }
 }
+
+/* The desk study in the reports' new shape (V3, V7; 23 Dec 2026): the mock-up's page, one column, figures in the margin. */
+.shape-switch { max-width: 860px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; color: var(--ink-2); }
+main.desk { font-size: 16px; line-height: 1.5; }
+.desk h2 { font-size: 18px; margin: 26px 0 10px; }
+.desk h3 { font-size: 15px; margin: 18px 0 6px; }
+.desk .mast { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 20px; }
+.desk .mast h1 { font-size: 32px; line-height: 1.15; margin: 2px 0 0; }
+.desk .over { margin: 0; font-size: 14px; color: var(--ink-2); }
+.desk .facts-line { display: flex; flex-direction: column; text-align: right; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); flex: none; }
+.desk .lead { font-size: 21px; line-height: 1.4; margin: 0 0 6px; text-wrap: pretty; }
+.desk .linkages { list-style: none; margin: 0; padding: 0; }
+.desk .linkages > li { display: grid; grid-template-columns: 112px 1fr; gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--rule); break-inside: avoid; }
+.desk .linkages > li:first-child { border-top: 0; padding-top: 0; }
+.desk .figure { display: flex; flex-direction: column; gap: 6px; }
+.desk .num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.desk .far { font-size: 20px; line-height: 1.15; font-weight: 700; }
+.desk .linkages h3 { margin: 0 0 4px; font-size: 16.5px; }
+.desk .linkages p { margin: 0 0 6px; }
+.desk .route { display: flex; flex-direction: column; font-size: 14.5px; }
+.desk .rate { font-size: 14px; font-weight: 400; color: var(--ink-2); display: block; }
+.desk .who { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; margin: 20px 0 0; }
+.desk .page { margin-top: 44px; border-top: 2px solid var(--ink); padding-top: 18px; }
+.desk .part h2 { font-size: 24px; line-height: 1.25; margin: 0; }
+.desk .part p { margin: 6px 0 14px; }
+.desk .sheet { margin: 0 0 20px; break-inside: avoid; }
+.desk .sheet h3 { margin: 0 0 6px; }
+.desk .face { min-height: 160px; background: #eef2f2; border: 1px solid var(--ink); }
+.desk .face svg > rect:last-of-type { stroke: none; }
+.desk .brand .logo { font-weight: 700; font-size: 16px; color: var(--ink); }
+.desk .brand { margin-bottom: 4px; }
+.desk .face.missing { display: grid; place-items: center; padding: 24px; color: var(--ink-2); font-size: 14px; }
+.desk .face svg { display: block; width: 100%; height: auto; }
+.desk .rows { font-size: 13.5px; line-height: 1.4; table-layout: fixed; margin-bottom: 6px; }
+.desk .rows th, .desk .rows td { padding: 7px 12px 7px 0; border-top: 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; font-size: 13.5px; color: var(--ink); font-weight: 400; }
+.desk .rows thead th { font-weight: 600; font-size: 13px; color: var(--ink-2); border-bottom: 2px solid var(--ink); }
+.desk .rows tbody th { font-weight: 600; }
+.desk .rows.sources th:nth-child(1) { width: 28%; } .desk .rows.sources th:nth-child(2) { width: 28%; } .desk .rows.sources th:nth-child(3) { width: 15%; } .desk .rows.sources th:nth-child(4) { width: 19%; } .desk .rows.sources th:nth-child(5) { width: 10%; }
+.desk .rows.two th:nth-child(1) { width: 32%; }
+.desk .rows.three th:nth-child(1) { width: 26%; } .desk .rows.three th:nth-child(2) { width: 46%; }
+.desk .after { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 14px; }
+.desk .edition a { color: inherit; }
+@media screen and (max-width: 720px) {
+  .shape-switch { margin-top: 10px; }
+  .desk .mast { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .desk .mast h1 { font-size: 26px; }
+  .desk .facts-line { text-align: left; flex-direction: row; flex-wrap: wrap; gap: 2px 12px; }
+  .desk .lead { font-size: 18px; }
+  .desk .linkages > li { grid-template-columns: 1fr; }
+  .desk .figure { flex-direction: row; align-items: center; gap: 10px; }
+  .desk .far { font-size: 17px; }
+  .desk .part h2 { font-size: 21px; }
+  .desk .rows, .desk .rows tbody, .desk .rows tr, .desk .rows td, .desk .rows tbody th { display: block; width: auto !important; }
+  .desk .rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .desk .rows tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .desk .rows th, .desk .rows td { border: 0; padding: 1px 0; }
+  .desk .rows td:not(:empty)::before { content: attr(data-col) ": "; color: var(--ink-2); }
+}
+@media print {
+  main.desk { font-size: 10pt; line-height: 1.42; }
+  .desk .page { break-before: page; margin-top: 0; border-top: 0; padding-top: 0; }
+  .desk .mast { margin-bottom: 4mm; padding-bottom: 3mm; }
+  .desk .mast h1 { font-size: 21pt; }
+  .desk .over, .desk .facts-line { font-size: 9pt; }
+  .desk .lead { font-size: 12.5pt; line-height: 1.33; }
+  .desk h2 { font-size: 12.5pt; margin: 5mm 0 2mm; }
+  .desk h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; }
+  .desk .part h2 { font-size: 16pt; }
+  .desk .part p { margin: 1.5mm 0 3mm; }
+  .desk .linkages > li { grid-template-columns: 27mm 1fr; gap: 1mm 5mm; padding: 2.6mm 0; }
+  .desk .far { font-size: 13pt; } .desk .num { width: 6mm; height: 6mm; font-size: 9pt; }
+  .desk .linkages h3 { font-size: 11pt; }
+  .desk .linkages p { margin-bottom: 1mm; }
+  .desk .route { flex-direction: row; flex-wrap: wrap; gap: 0 5mm; }
+  .desk .route, .desk .rate { font-size: 9pt; }
+  .desk .answer { font-size: 9.4pt; line-height: 1.36; }
+  .desk .who { font-size: 8.5pt; margin-top: 4mm; padding-top: 2mm; }
+  .desk .rows th, .desk .rows td { font-size: 8.8pt; padding: 1.4mm 3mm 1.4mm 0; }
+  .desk .rows thead th { font-size: 8.5pt; }
+  .desk .rows thead { display: table-header-group; }
+  .desk .sheet { margin-bottom: 4mm; } .desk .sheet figcaption, .desk .key { font-size: 8.5pt; }
+  .desk h2, .desk h3, .desk .part { break-after: avoid; }
+  .desk .together, .desk .rows tr { break-inside: avoid; }
+  .desk .linkages > li { padding: 2.2mm 0; }
+  .desk .brand { display: flex; align-items: center; justify-content: flex-end; gap: 2mm; }
+  .desk .qr.print-only { display: block; width: 12mm; height: 12mm; } .desk .qr-url.print-only { display: none; }
+  .desk .back section { break-before: auto; }
+  .desk .back p, .desk .back li, .desk .back .facts, .desk .back dl.lines { font-size: 8.8pt; line-height: 1.36; }
+}

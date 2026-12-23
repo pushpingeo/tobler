@@ -54,17 +54,17 @@
 
 <h3>The conclusion</h3>
 <div id="decisions"><p class="quiet">Loading…</p></div>
-<p class="rule"><strong>This is where it differs from the constraints screening.</strong> The screening gives no verdict and the AI rates nothing. Here the AI does choose the conclusion from the fixed list, rates each linkage as likely or possible, and gives it a severity and a confidence. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
-<p><strong>Insufficient evidence</strong> is for when the source checks that matter here couldn't be answered: a service failed, or there's no layer for the region.</p>
+<p class="rule"><strong>This is where it differs from the constraints screening.</strong> The screening gives no verdict and the AI rates nothing. Here the AI rates each linkage as likely or possible, and gives it a severity and a confidence. Tobler's code then sets the conclusion from those ratings by a fixed rule, so the same linkages always give the same one. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
+<p><strong>Insufficient evidence</strong> is for when no linkage was raised and one or more source checks couldn't be answered: a service failed, or there's no layer for the region. Where a linkage was raised, it decides the conclusion, and what wasn't checked is listed as a gap.</p>
 
 <h3>What a full desk study adds</h3>
 <div id="adds"><p class="quiet">Loading…</p></div>
 
 <h2 id="limits">What it doesn't do</h2>
 <ul>
-  <li><strong>Past land use is the biggest gap, almost everywhere.</strong> Open records of it exist for Northern Ireland and a few councils. On a previously developed site with no such record, the study can't rule out contamination from past uses, and should say so.</li>
-  <li><strong>In Great Britain, old maps help but don't close the gap.</strong> Tobler reads the land-use labels on the six-inch Ordnance Survey maps of about 1888 to 1914 (gas works, quarries, tanneries, tips, tanks), and in a few towns later and larger-scale maps, from a dataset built in Tobler's lab. A record means a map showed that use there then, not that the ground is contaminated. Most positions are where the label was printed, often 80 m or more from the works itself, so the check looks 500 m out and nearby distances read "within 150 m". Works drawn without a label are missed, and nothing after about 1973 is included. Each finding links to the map tile it came from.</li>
-  <li><strong>In England the main source records aren't in the catalogue yet.</strong> The result says which checks had no layer.</li>
+  <li><strong>Past land use is the biggest gap, almost everywhere.</strong> Great Britain has the labels on old maps (below), and Northern Ireland and a few councils have records of their own. On a previously developed site where those show nothing, the study can't rule out contamination from past uses, and should say so.</li>
+  <li><strong>In Great Britain, old maps help but don't close the gap.</strong> Tobler reads the land-use labels on the six-inch Ordnance Survey maps of about 1888 to 1914 (gas works, quarries, tanneries, tips, tanks), and in a few towns later and larger-scale maps, from a dataset built in Tobler's lab. A record means a map showed that use there then, not that the ground is contaminated. Most positions are where the label was printed, often 80 m or more from the works itself, so the check looks 500 m out and nearby distances read "within 150 m". Works drawn without a label are missed, and nothing after about 1973 is included. A works labelled on several map editions is counted once: the same name on two maps, within 200 m, or 100 m for plain words like "Quarry". Each finding links to the map tile it came from.</li>
+  <li><strong>Some records can't be read in every nation.</strong> Scotland and Wales have no landfill layer Tobler can use, for one. The result says which checks had no layer, and why.</li>
   <li><strong>Geology and permeability aren't read.</strong> Pathways through the ground are inferred from protection zones, not from the rock.</li>
   <li><strong>"No linkages identified in open records" isn't a clean bill of health.</strong> It means nothing in these layers forms a chain.</li>
   <li><strong>A pollution incident record</strong> says something went wrong nearby once. It doesn't say what's there now.</li>

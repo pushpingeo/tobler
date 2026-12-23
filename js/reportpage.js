@@ -27,6 +27,9 @@ import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
 import * as M from "./measure.js";
+import { isDeskStudy } from "./deskreport.js";
+import { drawDeskReport } from "./deskreportview.js";
+import { isBetaHost, oldMapPictures } from "./config.js";
 import { withOutlines, OPEN_SIDE } from "./collect.js";
 import { releaseWords, checkedRelease, LOCAL } from "./release.js";
 
@@ -342,7 +345,7 @@ function render(record) {
   const meth = el("section", null, "method");
   meth.append(el("h2", "Method"));
   meth.append(el("p", `Method: ${r.skill?.name} ${r.skill?.version}${r.industry ? ` (${r.industry} profile)` : ""}${r.screen_config ? `, screen ${r.screen_config.id} ${r.screen_config.version}` : ""}${configWords(r.config)}${r.budget ? "" : `, AI review by ${r.model || "the AI model"}`}${releaseWords(r.release) ? `${r.budget ? ", " : " in "}${releaseWords(r.release)}` : ""}. ${r.method}`));
-  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No AI reviewed this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), worked out by AI review from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, historical maps or commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Each finding's class is set by Tobler from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is an AI rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
+  meth.append(el("p", r.budget ? "An area budget: each deduction's features come from the checks, within the deduction's buffer; the rules (which deductions, their buffers and why) are the developable area skill's, for the asset type, with any changes the person asked for. Hard constraints, then buffers, then what's avoided by default are taken off in that order, each counted once; soft constraints are measured on what's left and not taken off. No AI reviewed this: it's arithmetic on the data." : r.study ? "Each finding is a possible contaminant linkage (a source, a pathway and a receptor), worked out by AI review from the checks alone, in the shape of the Environment Agency's LCRM Stage 1 desk study. Severity is how much a linkage would matter if it is real; confidence is how sure the evidence is. Open records only: no walkover, no full reading of the historical maps and no commercial search." : isRelevanceRun(r) ? "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Each finding's class is set by Tobler from how its evidence sits against the site: on the site or at its edge (within 50 m), within the distance its check looks out to, dependent on a pathway such as water, within a distance the person widened, or beyond the usual range. Findings are listed in that order, then nearest first. Nothing in the order or the headline is an AI rating." : "Findings carry a neutral theme (biodiversity, water, heritage and so on); this is a desk screening, not an EIA or IFC review. Severity is how much a finding would matter if the evidence is right; confidence is how sure the evidence is."));
   // The run's presentation CRS (invariant 10): the system this report's maps and coordinates are in.
   if (r.presentation_crs?.code) meth.append(el("p", `Coordinates shown in ${presentationLine(r.presentation_crs)}`));
   const held = precisionNote(record.features || [], km);
@@ -377,6 +380,22 @@ function render(record) {
   const lead = [...head, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
   const evid = record.features.filter((f) => f.properties.role === "evidence");
+  // The desk study in the reports' new shape (V3, V7): on the preview, beside today's, until Rob has looked at both.
+  if (isDeskStudy(r) && newShapeHere()) {
+    shapeSwitch();
+    if (newShape()) {
+      printFoot(r, s, kindLabel);
+      siteFig.fig.remove();
+      const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(),
+        site: siteSec, method: meth, sources: src, foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
+        projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
+      pending.push((async () => {
+        kit.ask = await asset("catalogue/industries/energy.json").then((p) => p.skills_offered.find((x) => x.id === r.study.id) || {}).catch(() => ({}));
+        await drawDeskReport(record, kit);
+      })().catch((e) => { window.__report.error = e.message; main.replaceChildren(el("p", `The report couldn't be drawn (${e.message}).`, "error")); }).finally(() => { window.__report.ready = true; }));
+      return;
+    }
+  }
   // An area budget, a run from before checks, or a run without findings to page keeps the single-page layout.
   if (r.budget || !Array.isArray(r.checks)) {
     main.replaceChildren(...lead, summary, siteSec, findSec, ...(ckSec ? [ckSec] : []), evSec, meth, src, foot);
@@ -426,11 +445,9 @@ function render(record) {
   const area = String(s.summary || "").split(",")[0].trim();
   rhText.append(el("p", kindLabel, "kicker"), el("h1", s.name || "Site"),
     el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
+  const brand = brandMark();
   // Tobler's name, and on paper a small QR code to asktobler.com (Rob, 29 Nov: "nice and tidy, as small as practically
   // possible"). A fixed file (img/qr-asktobler.svg, made once with the qrcode package, checked to decode), no library.
-  const brand = el("div", null, "brand");
-  const qr = el("img", null, "qr print-only"); qr.src = "img/qr-asktobler.svg"; qr.alt = "QR code: asktobler.com";
-  brand.append(el("div", "Tobler", "logo"), qr, el("div", "asktobler.com", "qr-url print-only"));
   rh.append(rhText, brand);
   // The headline in plain words (Rob, 29 Nov): what's on the site, then the nearest of the rest by name. Written in
   // code; the counts of checks moved to Not checked.
@@ -502,16 +519,37 @@ function render(record) {
   src.insertBefore(el("p", `Every layer this report and its maps draw on, by publisher, with its licence. Data queried ${queriedLine(record)}. A licence the publisher doesn't state stays "not stated". Check licences before any commercial use.`, "made"), src.children[1]);
   src.classList.add("new-page");
 
-  // Tobler's own footer on every printed page, in place of the browser's (Rob, 29 Nov).
+  printFoot(r, s, kindLabel);
+  main.replaceChildren(pageOneSec, listsSec, ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
+  const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
+  pending.push(done);
+  done.finally(() => { window.__report.ready = true; });
+}
+
+function brandMark() {
+  const brand = el("div", null, "brand");
+  const qr = el("img", null, "qr print-only"); qr.src = "img/qr-asktobler.svg"; qr.alt = "QR code: asktobler.com";
+  brand.append(el("div", "Tobler", "logo"), qr, el("div", "asktobler.com", "qr-url print-only"));
+  return brand;
+}
+// Tobler's own footer on every printed page, in place of the browser's (Rob, 29 Nov).
+function printFoot(r, s, kindLabel) {
   document.querySelector(".print-foot")?.remove();
   const pf = el("div", null, "print-foot");
   const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(`${r.release ? (checkedRelease(r.release) === LOCAL ? " (local copy)" : ` ${checkedRelease(r.release)}`) : ""} · screen a site of your own at asktobler.com`));
   pf.append(pfl, el("span", [s.name, kindLabel.toLowerCase(), `screened ${when(r.finished_at)}`].filter(Boolean).join(" · ")));
   document.body.append(pf);
-  main.replaceChildren(pageOneSec, listsSec, ...topicSecs.map((x) => x.sec), ...(restSec ? [restSec] : []), siteSec, ...(gapSec.childElementCount ? [gapSec] : []), meth, src, foot);
-  const done = reportMaps(record, p1Map, topicSecs, { site, evid, searchArea });
-  pending.push(done);
-  done.finally(() => { window.__report.ready = true; });
+}
+
+// The new shape is offered on the preview only (and a local copy), as a link between the two; today's stays the default.
+function newShapeHere(host = location.hostname) { return isBetaHost(host) || host === "localhost" || host === "127.0.0.1"; }
+function newShape() { return new URLSearchParams(location.search).get("shape") === "new"; }
+function shapeSwitch() {
+  const u = new URL(location.href), on = newShape();
+  if (on) u.searchParams.delete("shape"); else u.searchParams.set("shape", "new");
+  const a = el("a", on ? "Show today's report" : "Show the new report"); a.href = u.href;
+  const p = el("p", null, "shape-switch screen-only"); p.append(document.createTextNode(on ? "You're looking at the new report. " : "There's a new version of this report to compare. "), a);
+  main.before(p);
 }
 
 // One row per finding: its number, words, topic, evidence, class (or older runs' rating) and nearest distance.

@@ -30,6 +30,11 @@ export function voiceHostedBase(loc = globalThis.location) {
 // it gets main's prompts and skills; everything else (asktobler.com, the gate, a local check, github.io) to tobler-api,
 // as before.
 export const API = "https://tobler-api.robdunfey.workers.dev";
+// The old Ordnance Survey map pictures in the desk study's report (V7, 23 Dec 2026): "off", "preview" or "on". They're the
+// National Library of Scotland's, and showing them in a report people download isn't cleared yet, so asktobler.com
+// keeps the links alone. The one switch: nothing else decides.
+export const OLD_MAP_PICTURES = "preview";
+export const oldMapPictures = (host = globalThis.location?.hostname || "", setting = OLD_MAP_PICTURES) => setting === "on" || (setting === "preview" && (isBetaHost(host) || host === "localhost" || host === "127.0.0.1"));
 export const BETA_API = "https://tobler-api-beta.robdunfey.workers.dev";
 export function apiFor(loc = globalThis.location) {
   return loc && isBetaHost(loc.hostname) ? BETA_API : API;

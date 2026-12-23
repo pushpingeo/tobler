@@ -31,6 +31,10 @@ export const edgeWords = (e) => `along the site boundary, within about ${edgeMet
 const edgeCount = (e) => `${e.count} along the site boundary${e.names?.length ? ` (${e.names.join(", ")}${e.count > e.names.length ? " and others" : ""})` : ""}, within about ${edgeMetres(e)} m, so not clear whether on the site`;
 
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
+// Whether a check that answered read only part of what it asks for, for a sentence that names such checks (the desk
+// study's opening): some sources missing, or records its publisher holds only in part.
+export function partlyRead(r = {}) { const st = statementOf(r); return !!(st.partly || st.partial || st.only_partial); }
+
 export function statementOf(r = {}) {
   const query = checkCompleteness(r.sources || []);
   const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}), ...(r.partly ? { partly: r.partly } : {}) };

@@ -29,6 +29,8 @@ Releases are in `docs/releasing.md`.
 - **The data pack's QGIS project, in QGIS:** `scripts/qgis-pack-check.py <project.qgs> [picture.png]` (how to install
   QGIS is at its top). It lists what the Layers panel would show and fails on an entry with nothing behind it. Run it
   when `qgisProject` in `js/datapack.js` changes; `browser-sheet` leaves a whole pack in `/tmp/tobler-sheet/`.
+- **`browser-desk-report`** draws the contamination report in both shapes from one record (`--record=<file>`, or a made-up site), desktop, phone
+  and PDF, into `/tmp/tobler-desk/`; `--live` lets the real map tiles through.
 - **The model without Tobler** (V4, 22 Dec): `scripts/without-tobler.mjs`, run only by the "Without Tobler" Action in
   `tobler-skills` (it reads the answer sheets): `gh api -X POST repos/pushpingeo/tobler-skills/actions/workflows/without-tobler.yml/dispatches -f ref=main -f 'inputs[args]=--label=<label> --sites=R1,R19 --repeats=1'`.
   `--budget` caps the spend in USD; the same label carries on from saved transcripts. **It runs only on

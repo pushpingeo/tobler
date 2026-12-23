@@ -4,6 +4,40 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~08:30): the contamination report in the reports' new shape, with the old maps (V7, V3)
+
+- **What** (`js/deskreport.js` says it, `js/deskreportview.js` draws it). The answer and the linkages; the site today; the site on each old map
+  edition; what was found and who to ask; the same method, sources and licences as before. On the preview it's offered beside today's
+  report (`?shape=new`); today's is the default until Rob has compared them.
+- **Rob's choices (cards, 23 Dec):** code writes the opening and the AI explains each linkage; every edition read gets a picture, found on or not.
+- **The pictures** come straight from the National Library of Scotland's tiles, warped into the run's grid as the basemap is. One setting
+  (`OLD_MAP_PICTURES` in `js/config.js`) turns them off; "preview" keeps them off asktobler.com until the library answers.
+- **Nothing lists the editions or the kinds of land use:** they're read from the record (`maps_read`, new on the check). An edition with no
+  record near the site has no tile address yet: asked of the lab.
+- **Judgement calls.** A linkage that cites no source a check found reads "Not mapped"; today's report gives the distance of whatever it
+  cites, a school's included. On the maps a number goes only on what a linkage names. Pictures reach about 125 m round the site; what's
+  further out is in the table. Tobler hasn't checked how well the library's maps fit today's grid, and the page says so.
+- **Can it change an answer?** No: the page only.
+
+## 23 Dec 2026 (~08:15): the desk study's decision is settled in code (F119; Rob's choice by card)
+
+- **What.** A linkage raised decides it; with none, a source check left unanswered makes it "insufficient evidence". The skill (0.5-draft) says
+  the same, so the summary matches. As before, with no source record readable at all it's "insufficient evidence" whatever was raised.
+- **Replayed over the 15 baseline runs:** dev-4 reads "possible linkages" every time (it was two and one); nothing else moves. The rule was
+  seen on these sites before it was chosen.
+- **What it means in Scotland and Wales:** a site with nothing found reads "insufficient evidence", because landfill can't be checked there.
+- **Can it change an answer?** Yes, on purpose.
+
+## 23 Dec 2026 (~08:10): one works on several map editions is counted once (F87; Rob's choice by card)
+
+- **What** (`js/identity.js` rule 5, `labelGroups`). The same printed words on two editions within 200 m are one works; 100 m for plain words
+  ("Old Quarry"). Two labels of one edition stay two unless they're on one spot (30 m). Every label stays in the record.
+- **Where the distances come from:** the lab's Scottish data, same words, nearest match. 25-inch to six-inch: median 79 m, 91% within 200 m
+  (2,711 pairs). 25-inch to post-war: median 47 m, 87% (703). Plain words match neighbours as often as themselves beyond about 100 m.
+- **The plain words are a list.** A word that isn't on it makes a label a name, held to 200 m; a category's own words are always plain.
+- **Tried on dev-3:** 31 rows to 25. The analyst's line now says each works' kind and years, which it never had.
+- **Can it change an answer?** Yes: counts of past uses where several editions were read (Scottish towns today).
+
 ## 23 Dec 2026 (~08:00): England's permits are named by their site, with what they are (F118), and the desk study's list is put right (F117)
 
 - **Why.** Both Environment Agency permit layers were named by the permit number. The analyst read "673978 0.02 km" and "Bm4201ie", with nothing

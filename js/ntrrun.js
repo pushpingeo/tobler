@@ -697,7 +697,7 @@ export async function fetchLayers(run) {
       const touchKm = (c) => { const m = od.near_simplified_m != null && c.distance_km <= (od.near_km ?? 0) ? od.near_simplified_m : od.simplified_m; return m > 0 ? round(TOUCH_KM + m / 1000, 3) : null; };
       layerAnswers.set(l.key, withCompleteness({ query, features: got.map((c) => ({ cid: c.id, ...(evidenceKey(c) ? { part: evidenceKey(c) } : {}), name: c.name, ...(c.unnamed || label ? { unnamed: true } : {}), ...(touchKm(c) ? { touch_km: touchKm(c) } : {}), distance_km: c.distance_km, around_site: !!c.around_site, extra: c.extra || {}, bbox: box(c), geometry: c.geometry, coverage: cov(c), ...relationPart(c) })),
         meta: { dataset: raw.dataset, publisher: raw.publisher, licence: raw.licence, checked_at: raw.checked_at, capped: raw.capped || false, ...(raw.partly_checked ? { partial: raw.partly_checked } : {}), returned: raw.returned_by_service, ...(raw.capped && raw.fetch_limit && !raw.wide_failed ? { limit: raw.fetch_limit } : {}), ...((raw.capped || raw.wide_failed) && raw.complete_within_km != null ? { complete_within_km: raw.complete_within_km } : {}), ...(raw.wide_failed ? { wide_failed: raw.wide_failed } : {}), fetched_km: raw.within_km,
-          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}), ...(raw.geodesy ? { geodesy: raw.geodesy } : {}), ...(raw.read_by ? { read_by: raw.read_by } : {}) } }));
+          ...(raw.no_data_areas?.length ? { no_data: raw.no_data_areas } : {}), ...(raw.sources_read?.length ? { maps_read: raw.sources_read } : {}), ...(raw.geodesy ? { geodesy: raw.geodesy } : {}), ...(raw.read_by ? { read_by: raw.read_by } : {}) } }));
     } catch (e) {
       onEvent({ type: "tool", name: "get_data", input, error: String(e.message || e), ms: Date.now() - t0, baseline: true });
       layerAnswers.set(l.key, { not_checked: String(e.message || e), query });
@@ -736,6 +736,9 @@ export function answerLayerChecks(run) {
         if (next) r.next_to = { name: next.name, distance_km: round(next.distance_km, 3) };
       }
     }
+    // Which map editions were read for the old-maps check, found or not (V7): the report shows each one's picture.
+    const maps = answers.flatMap((a) => a.meta?.maps_read || []);
+    if (maps.length) r.maps_read = maps;
     results.set(p.check.id, r);
     // A pending source beside answered ones is still a gap to list.
     for (const a of answers.filter((y) => y.source.pending)) checked.push({ evidence: p.check.topic, dataset: `${p.check.label} (${a.source.region})`, result: "not checked", why: K.pendingWhy(a.source), check: p.check.id });
@@ -834,7 +837,7 @@ export function traceChecks(run) {
       // The entities the check counted, once each, nearest first (the entity, steps 5 and 6; fault 64: the Garvary judgement
       // read an SPA's second part as a second SPA). A member with no map id is named without one.
       const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
-      const said = (f) => { const rows = [f.fid, ...(f.part_fids || [])].map((x) => x && rowByFid.get(x)).filter(Boolean); const say = rows.length ? sayWords(plans.find((p) => p.check.id === r.id)?.sources, rows) : ""; return say ? { say } : {}; };
+      const said = (f) => { const rows = [f.fid, ...(f.part_fids || [])].map((x) => x && rowByFid.get(x)).filter(Boolean); const say = rows.length ? sayWords(plans.find((p) => p.check.id === r.id)?.sources, rows) : ""; if (say) f.say = say; return say ? { say } : {}; };
       // A network's member is already in the check's line (present, nearest): not listed again (Fable, finished step).
       const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), ...said(f), more_parts: f.more_parts, parts_are: f.parts_are }));
       baselineLines.push(analystLine(r, { counted, nameOf }));
