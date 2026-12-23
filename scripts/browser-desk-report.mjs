@@ -42,8 +42,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
     if (u.startsWith("https://geoserver.nls.uk/")) { indexAsked++; if (!indexUp) return route.abort();
       if (LIVE) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
       const l = new URL(u).searchParams.get("typeNames").slice(4); return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: INDEX[l], numberMatched: INDEX[l].length }) }); }
-    const old = /mapseries-tilesets|old-maps\.test/.test(u); if (old) tiles++;
-    if (LIVE && /mapseries-tilesets|openfreemap/.test(u)) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type") || "", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
+    const old = /mapseries-tilesets|geo\.nls\.uk\/mapdata2|old-maps\.test/.test(u); if (old) tiles++;
+    if (LIVE && /mapseries-tilesets|geo\.nls\.uk|openfreemap/.test(u)) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type") || "", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
     if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
     if (old) return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: TILE });
     return route.abort();
@@ -77,7 +77,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
       const sh = await page.evaluate(() => ({ line: document.querySelector(".sheetline")?.textContent, rows: [...document.querySelectorAll(".mapsheets tbody tr")].map((r) => r.innerText.replace(/\s+/g, " ")), under: [...document.querySelectorAll(".oldmap .sheetlinks a")].map((a) => a.href) }));
       if (/made-up/.test(name)) {
-        check(sh.line === "The library lists 4 map sheets over this site. 2 were read: 1 for every kind of past use and 1 in part. 2 haven't been read. The full list is in the back pages.", `${tag}: says how many sheets there are and how many were read (${sh.line})`);
+        check(sh.line === "The library lists 4 map sheets over this site. 1 was read, for every kind of past use. 1 more may have been: only part of this area was read on its edition. 2 haven't been read. The full list is in the back pages.", `${tag}: says how many sheets there are and how many were read (${sh.line})`);
         check(sh.rows.length === 4 && /in copyright/.test(sh.rows.at(-1)), `${tag}: the back pages list every sheet (${sh.rows.length} rows)`);
         check(sh.under.join() === "https://maps.nls.uk/view/1,https://maps.nls.uk/view/3", `${tag}: each picture links to its own sheet`);
       } else console.log(`     ${sh.line}\n     links: ${sh.under.join(", ")}`);

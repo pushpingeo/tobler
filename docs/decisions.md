@@ -13,11 +13,13 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   weren't read for, and the study's conclusion doesn't change. Rob's choice by card (the stricter reading would hit nearly every clean site in a Scottish town).
 - **New kinds have plain words;** a feature drawn without a label is "Unlabelled quarry or pit", not "(no label)", and still never joins another.
 - **One edition can be several sets of tiles** (the English 25-inch, one a county): all are drawn, the set with the nearest past use on top.
-- **The sheets** (`js/sheetindex.js`; Rob: a sentence under the maps and a table at the back, the site itself only, a link per sheet, looked up
+- **The sheets** (`js/sheetindex.js`; Rob: a sentence and a table at the back; the sentence sits above the pictures, not under them, or it spilled onto a page of its own, the site itself only, a link per sheet, looked up
   when the report opens). A sheet is matched by its own id through the library's index of each seamless layer the lab read, never by years.
   Nothing from the index is stored, and it follows the pictures' switch, so asktobler.com never asks for it.
 - **Approximations:** the index's outlines are taken in WGS 84 as its server gives them, so a sheet edge along the site's edge can fall either way
-  (no answer reads it). That each tile set is drawn from the sheets in the index of the same name is inferred, not confirmed by the library.
+  (no answer reads it). That each tile set is drawn from the sheets in the index of the same name is inferred, not confirmed by the library, and it has holes.
+- **A real study at Birkenhead** (the preview) showed a sheet in the index with no picture in the layer. So where any of the area wasn't read, or holds
+  no map, a sheet of that edition is "can't say", never counted as read; a blank picture says why it's blank.
 - **Measured:** 20 reviews at each development site on one evening's records, old code and new: no decision moved by our code. dev-3 went from
   likely to possible on the old code too, because the lab now files a yard 40 m off as a council yard. UK gate clean; merged on Rob's yes.
 

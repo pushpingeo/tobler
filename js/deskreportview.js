@@ -80,6 +80,12 @@ export function drawDeskReport(record, kit) {
   // 3. The site on old maps.
   const editions = D.oldMapParts(rec), shown = [];
   const oldSec = editions.length ? sec("page old", head("The site on old maps", kit.oldMaps ? "One picture for each map edition read here, oldest first, all to the same frame. The site is outlined in red and each past use Tobler lists is ringed. Look for what isn't labelled: tips, tanks and sidings are often drawn without a word." : "The map editions read here, oldest first. The pictures aren't shown; each link opens the map.")) : null;
+  // Which sheets exist over the site and which were read, filled in when the library's index answers. Before the pictures, so on
+  // paper it never spills onto a page of its own.
+  const mapCheck = r.checks.find((c) => c.id === OLD_MAPS_CHECK), siteShape = record.features.find((f) => f.properties?.role === "site");
+  const listSheets = !!(kit.oldMaps && oldSec && siteShape?.geometry), sheetLine = listSheets ? el("p", "Looking up which map sheets exist here…", "sheetline") : null, sheetBox = listSheets ? el("div", null, "sheetbox") : null;
+  if (sheetLine) oldSec.append(sheetLine);
+  if (oldSec) oldSec.append(el("p", `The years are the range the edition could date from. The library placed these maps on today's grid; Tobler hasn't checked their fit, so read positions as approximate.${kit.oldMaps ? " Where a picture is blank, the library's joined-up map has nothing there; its own sheets may." : ""} A map shows what was there, not that the ground is contaminated.`, "gloss"));
   // A link made before links carried the old maps' marks: say so, never "none".
   const lost = D.marksNotCarried(rec);
   for (const e of editions) {
@@ -96,11 +102,6 @@ export function drawDeskReport(record, kit) {
       if (seen.size) d.append(ul); oldSec.append(d);
     }
   }
-  // Which sheets exist over the site and which were read, filled in when the library's index answers.
-  const mapCheck = r.checks.find((c) => c.id === OLD_MAPS_CHECK), siteShape = record.features.find((f) => f.properties?.role === "site");
-  const listSheets = !!(kit.oldMaps && oldSec && siteShape?.geometry), sheetLine = listSheets ? el("p", "Looking up which map sheets exist here…", "sheetline") : null, sheetBox = listSheets ? el("div", null, "sheetbox") : null;
-  if (sheetLine) oldSec.append(sheetLine);
-  if (oldSec) oldSec.append(el("p", "The years are the range the edition could date from. The library placed these maps on today's grid; Tobler hasn't checked their fit, so read positions as approximate. A map shows what was there, not that the ground is contaminated.", "who"));
 
   // 4. What was found, and who to ask.
   const table = (cols, rows, cls = "") => {
@@ -143,8 +144,8 @@ export function drawDeskReport(record, kit) {
     }
     if (rows.length) {
       const t = table(["Map", "Surveyed or revised", "Sheets over the site", "Read by Tobler"], rows.map((x) => [`${x.scale}, ${x.label}`, x.surveyed, "", S.STATUS_WORDS[x.status]]), "mapsheets");
-      rows.forEach((x, i) => { const twice = (s) => x.sheets.filter((y) => y.name === s.name).length > 1;
-        t.tBodies[0].rows[i].cells[2].append(...between(x.sheets.map((s) => { const name = `${s.name}${twice(s) ? ` (${s.year})` : ""}`; return s.url ? linkTo(s, name) : document.createTextNode(`${name} (${s.why_no_link})`); }))); });
+      rows.forEach((x, i) => { const same = (s) => x.sheets.filter((y) => y.name === s.name), twice = (s) => same(s).length > 1, when = (s) => (same(s).filter((y) => y.year === s.year).length > 1 ? `published ${s.published[0] || "undated"}` : s.year);
+        t.tBodies[0].rows[i].cells[2].append(...between(x.sheets.map((s) => { const name = `${s.name}${twice(s) ? ` (${when(s)})` : ""}`; return s.url ? linkTo(s, name) : document.createTextNode(`${name} (${s.why_no_link})`); }))); });
       sheetBox.append(el("h3", "Map sheets over the site"), t,
         el("p", "From the National Library of Scotland's index, looked up when this report was opened. \"Read\" means Tobler's old-maps service went through the sheet for past uses, not that its picture is shown here. On the six-inch maps only the printed words were read. Sheets of one survey printed more than once are listed once. Town plans and smaller scales aren't listed.", "after"));
     }

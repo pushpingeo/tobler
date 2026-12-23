@@ -4,7 +4,8 @@
 //
 // A sheet is matched to an edition by its own id. The library publishes an index of each seamless layer, and the lab read
 // its tiles from those layers, so a sheet in a layer's index is one that edition's tiles show (inferred from the layers'
-// names, not confirmed by the library). Years can't do it: at one site the seamless 25-inch layer holds an 1872 sheet.
+// names, not confirmed by the library; and a layer can have a hole where its index lists a sheet, as at Birkenhead, so a sheet
+// counts as read only where the check read every square of the area). Years can't do it: at one site the seamless 25-inch layer holds an 1872 sheet.
 // Being in it isn't being read: that's the check's maps_read (js/oldmaps.js readingOf). A picture isn't a reading either.
 //
 // The index's outlines come in WGS 84 from its own server and are used for one thing, whether a sheet covers part of the
@@ -39,7 +40,7 @@ const years = (t) => (String(t).match(/\b1[789]\d\d\b/g) || []).map(Number);
 // One index record as a sheet: its name, edition, when it was surveyed and published (the library's own words), its page.
 export function sheetOf(p = {}, scale) {
   const raw = clean(p.SHEET) || clean(p.DATES), grid = scale === "2500" || scale === "1250";
-  const edition = String(p.EDITION || "").replace(/\/\*$/, "").trim();
+  const edition = String(p.EDITION || "").replace(/\/\*?$/, "").trim();
   const surveyed = words(p.DATES, /(?:Surveyed \/ Revised|Surveyed|Revised):\s*([^<]*)/i), published = words(p.DATES, /(?:Published|Copyright):\s*([^<]*)/i).replace(/\s*\((later printing|in copyright|no copy in nls)\)?.*$/i, "");
   const url = /^https:\/\/maps\.nls\.uk\//.test(p.IMAGEURL || "") ? p.IMAGEURL : null;
   return { ids: p.IMAGE ? [String(p.IMAGE)] : [], scale, name: grid ? raw.replace(/\s*-\s*[A-Z/*]+$/, "") : raw.replace(/ [Ss]heet /, " ").replace(/, (?=[IVXLCn\d])/, " "), edition, series: String(p.SERIES || ""),
@@ -59,13 +60,13 @@ export function mergePrintings(sheets, leads = new Set()) {
 }
 
 // How a sheet was read, from the check's maps_read. status: "read", "some_kinds", "part" (some of the area's squares weren't
-// read, and the lab counts squares, not sheets) or "not_read"; "unknown" when it can't be told.
+// read or hold no map; the lab counts squares, not sheets, so which sheets were read can't be said) or "not_read"; "unknown" when it can't be told.
 export function statusOf(source, mapsRead) {
   if (!mapsRead) return { status: "unknown" };
   const m = source && mapsRead.find((x) => x.source === source);
   if (!m) return { status: "not_read" };
   const r = readingOf(m);
-  return { status: r.read === "none" ? "not_read" : r.read === "part" ? "part" : r.not_for.length ? "some_kinds" : "read", not_for: r.not_for };
+  return { status: r.read === "none" ? "not_read" : r.read === "part" || m.tiles_no_map ? "part" : r.not_for.length ? "some_kinds" : "read", not_for: r.not_for };
 }
 
 // Every sheet over the site. mapsRead: the check's maps_read, null when the run doesn't say. Returns { sheets, failed: [scale
@@ -94,7 +95,7 @@ export async function sheetsOver(site, mapsRead, { fetchFn = globalThis.fetch } 
 
 // The table's rows: one for each scale, edition and reading, oldest first within a scale. A county series' later editions
 // have no number of their own, so sheets surveyed within two years of each other are one row.
-const ORDINAL = { 1: "first edition", 2: "second edition" };
+const ORDINAL = { 1: "first edition", "1A": "first edition", 2: "second edition" };
 export function sheetRows(sheets) {
   const rows = [];
   for (const sc of SCALES) {
@@ -108,7 +109,7 @@ export function sheetRows(sheets) {
   }
   return rows.map(({ last, ...r }) => { const ys = r.sheets.flatMap((s) => years(s.surveyed)), a = ys.length ? Math.min(...ys) : null, b = ys.length ? Math.max(...ys) : null; return { ...r, surveyed: a == null ? "not given" : a === b ? String(a) : `${a} to ${b}` }; });
 }
-export const STATUS_WORDS = { read: "Read", some_kinds: "Read, but not for every kind of past use", part: "Partly read here", not_read: "Not read", unknown: "Not checked" };
+export const STATUS_WORDS = { read: "Read", some_kinds: "Read, but not for every kind of past use", part: "Can't say: only part of this area was read", not_read: "Not read", unknown: "Not checked" };
 
 const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 // The sentence under the old maps. An index that didn't answer is "not checked", never "none".
@@ -117,13 +118,13 @@ export function sheetSentence({ sheets, failed, overfull }) {
   const n = (s) => sheets.filter((x) => x.status === s).length, many = (k, w) => `${k} ${k === 1 ? w[0] : w[1]}`, out = [];
   if (!sheets.length) out.push(`The library's index lists no Ordnance Survey sheet over this site at the scales that answered.`);
   else {
-    const how = [[n("read"), "for every kind of past use"], [n("some_kinds"), "for only some kinds of past use"], [n("part"), "in part"]].filter(([k]) => k), got = n("read") + n("some_kinds") + n("part");
+    const how = [[n("read"), "for every kind of past use"], [n("some_kinds"), "for only some kinds of past use"]].filter(([k]) => k), got = n("read") + n("some_kinds"), part = n("part");
     out.push(`The library lists ${overfull.length ? "at least " : ""}${many(sheets.length, ["map sheet", "map sheets"])} over this site.`);
     if (n("unknown") === sheets.length) out.push("This study doesn't say which were read.");
-    else { out.push(got ? `${got === sheets.length ? "All were read" : `${got} ${got === 1 ? "was" : "were"} read`}${how.length === 1 ? `, ${got === 1 || how[0][1] === "in part" ? "" : "each "}${how[0][1]}` : `: ${andList(how.map(([k, w]) => `${k} ${w}`))}`}.` : "None of them has been read."); if (n("not_read") && got) out.push(`${n("not_read")} ${n("not_read") === 1 ? "hasn't" : "haven't"} been read.`); if (n("unknown")) out.push(`For ${n("unknown")}, it couldn't be checked.`); }
+    else { out.push(got ? `${got === sheets.length ? "All were read" : `${got} ${got === 1 ? "was" : "were"} read`}${how.length === 1 ? `, ${got === 1 ? "" : "each "}${how[0][1]}` : `: ${andList(how.map(([k, w]) => `${k} ${w}`))}`}.` : part ? "" : "None of them has been read."); if (part) out.push(`${part} ${got ? "more " : ""}may have been: only part of this area was read on ${part === 1 ? "its edition" : "their editions"}.`); if (n("not_read") && (got || part)) out.push(`${n("not_read")} ${n("not_read") === 1 ? "hasn't" : "haven't"} been read.`); if (n("unknown")) out.push(`For ${n("unknown")}, it couldn't be checked.`); }
   }
   if (failed.length) out.push(`The index didn't answer for the ${andList(failed)} maps, so those weren't checked.`);
-  return out.join(" ");
+  return out.filter(Boolean).join(" ");
 }
 // The sheets one edition's picture shows, each with its page in the library's viewer.
 export const sheetsShown = (sheets, source) => sheets.filter((s) => s.source === source && s.url);

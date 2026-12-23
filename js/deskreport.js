@@ -148,7 +148,7 @@ export function editionNote(e, reach) {
   const n = e.found.length, r = e.reading, some = r.read === "part";
   if (r.read === "none" && !n) return r.no_sheet ? "The library holds no sheet of this edition here, so there was nothing to read." : "Not checked: this edition hasn't been read here.";
   const lead = n ? `${cap(countWords(n, "past use"))} found on this map within ${reach}.` : `No past use found ${some ? "on the part of this map that was read" : `on this map within ${reach}`}.`;
-  return [lead, some && n ? "Only part of this area was read on it." : "", r.not_for.length ? `Not looked for on it, so not checked: ${kindList(r.not_for)}.` : ""].filter(Boolean).join(" ");
+  return [lead, some && n ? "Only part of this area was read." : "", r.not_for.length ? `Not looked for on it, so not checked: ${kindList(r.not_for)}.` : ""].filter(Boolean).join(" ");
 }
 // The old maps section: each edition, with what the study found on it.
 export function oldMapParts(record) {

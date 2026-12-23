@@ -49,7 +49,7 @@ test("an edition says what it wasn't read for, and one never read here never say
   const [first, between, later] = D.oldMapParts(rec).map((e) => D.editionNote(e, "500 m"));
   assert.equal(first, "Two past uses found on this map within 500 m.");
   assert.equal(between, "The library holds no sheet of this edition here, so there was nothing to read.");
-  assert.equal(later, "One past use found on this map within 500 m. Only part of this area was read on it. Not looked for on it, so not checked: dock or wharf; council, builders', stone or scrap yard.");
+  assert.equal(later, "One past use found on this map within 500 m. Only part of this area was read. Not looked for on it, so not checked: dock or wharf; council, builders', stone or scrap yard.");
   const r = (m) => D.editionNote({ found: [], reading: O.readingOf(m) }, "500 m");
   assert.equal(r({ tiles_read: 2, tiles_not_checked: 7, complete: false }), "No past use found on the part of this map that was read.");
   assert.equal(r({ tiles_read: 0, tiles_no_map: 4, tiles_not_checked: 5, complete: false, kinds_not_looked_for: ["dock_wharf"] }), "Not checked: this edition hasn't been read here.");

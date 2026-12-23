@@ -40,6 +40,9 @@ await test("only the layers the check read are asked for: a study that read the 
 await test("part of the area read, or an edition with none read here, is said", async () => {
   const part = await S.sheetsOver(site, [SIX, { ...LATER, tiles_read: 1, tiles_not_checked: 3, complete: false }], { fetchFn: fake() });
   assert.equal(by(part)["25-inch Kent XIX.3 1"], "part");
+  assert.match(S.sheetSentence(part), /1 was read, for every kind of past use\. 1 more may have been: only part of this area was read on its edition\. 5 haven't been read\.$/, "never counted as read");
+  // Birkenhead, 23 Dec: the joined-up map has a hole where its index lists a sheet.
+  assert.equal(by(await S.sheetsOver(site, [SIX, { ...LATER, tiles_no_map: 2 }], { fetchFn: fake() }))["25-inch Kent XIX.3 1"], "part");
   const none = await S.sheetsOver(site, [SIX, { ...LATER, tiles_read: 0, tiles_no_map: 4 }], { fetchFn: fake() });
   assert.equal(by(none)["25-inch Kent XIX.3 1"], "not_read");
 });
