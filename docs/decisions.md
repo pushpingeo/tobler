@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~17:00): which records make a contaminant linkage is settled in code (F119, F123, F124; Rob, by card)
+
+The same records gave different answers from run to run. Rob chose, by card: code opens each linkage and rates it; the AI writes
+it up and can doubt one, never drop one.
+- **The rule** (`js/linkages.js`; its numbers in the profile, `linkage_rule`): a strong source opens one if it could be within 250 m,
+  its position's accuracy allowed for; a medium one if it's within 250 m as measured; a weak one never alone. One kind, one linkage.
+  A strong source on the site or within 50 m makes it likely, at medium confidence where the position is rough.
+- **How strong:** the old-maps lab's own `concern`; landfill, mine waste and US Superfund sites strong (my call for Superfund); a landfill's
+  waste permit strong; every other source check medium. In a search area nothing is likely, because the outline isn't known.
+- **The AI is shown every record** by kind (it had the nearest three of each check), with kinds in plain words (`js/kindwords.js`). Those words
+  also reach the screening's permitted-sites line. The source's words are code's: "depot garage tank" had become "old fuel tanks".
+- **At most six are written up;** any more are named in the record. A coal mining zone and old shafts are one matter.
+- What the AI raises outside the rule is set aside and kept on the record, unless it rests on a layer the person brought in.
+- A study numbers its evidence in the plan's order, so the same records read the same to the AI.
+- **Measured** by judging one set of records many times (`desk-gate.mjs --repeat`): figures stay in the private repo and the project.
+
 ## 23 Dec 2026 (~14:00): the contamination report's sources, licences and attribution are one list (Rob)
 
 Layout only; no answer changes. The new report named each publisher under Sources, then again under Attribution.

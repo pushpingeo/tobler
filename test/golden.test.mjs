@@ -126,7 +126,7 @@ await golden("study", async () => {
 
 \`\`\`json
 {"decision":"possible linkages: investigate","decision_why":"A historic landfill 300 m north, and the site is in a source protection zone.",
- "flags":[{"risk":"Historic landfill 300 m north could affect groundwater in the source protection zone","topic":"ground-soil",
+ "flags":[{"source_id":"S1","risk":"Historic landfill 300 m north could affect groundwater in the source protection zone","topic":"ground-soil",
    "linkage":{"source":"Station Road tip (historic landfill)","pathway":"groundwater (source protection zone)","receptor":"public water supply","rating":"possible"},
    "severity":"medium","confidence":"medium","evidence":["${F.refIn(req, "Station Road tip")}"],
    "why":"landfill leachate","next_step":"historical maps and a commercial environmental search"}],

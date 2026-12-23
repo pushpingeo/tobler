@@ -34,7 +34,8 @@
 <ol>
   <li><strong>The plan.</strong> One card says what will be checked. Nothing runs until you say go.</li>
   <li><strong>The checks.</strong> Code runs the checks below, grouped as sources, pathways and receptors, and measures each from the site's edge. Each is found, none found or not checked.</li>
-  <li><strong>The judgement.</strong> One sealed AI step, with no tools, reads the results and looks for plausible chains: a source, a route, and something at the end of it. Each chain it can support from the evidence becomes one flag.</li>
+  <li><strong>The rule.</strong> Code settles which records make a linkage and how each is rated, from how strong the source is and how far it is from the site. The same records always give the same linkages.</li>
+  <li><strong>The write-up.</strong> One sealed AI step, with no tools, writes up each linkage: the route, what it could harm, why it matters and what to do next. It can say it doubts one, and why. It can't drop one or change its rating.</li>
   <li><strong>The tracing.</strong> Code checks every flag cites evidence the analysis holds, and fills in names, distances and sources from the record. A linkage that can't be traced isn't raised.</li>
 </ol>
 
@@ -54,8 +55,9 @@
 
 <h3>The conclusion</h3>
 <div id="decisions"><p class="quiet">Loading…</p></div>
-<p class="rule"><strong>This is where it differs from the constraints screening.</strong> The screening gives no verdict and the AI rates nothing. Here the AI rates each linkage as likely or possible, and gives it a severity and a confidence. Tobler's code then sets the conclusion from those ratings by a fixed rule, so the same linkages always give the same one. Those are its judgement of the evidence, not measurements. The distances and sources beside them are Tobler's.</p>
-<p><strong>Insufficient evidence</strong> is for when no linkage was raised and one or more source checks couldn't be answered: a service failed, or there's no layer for the region. Where a linkage was raised, it decides the conclusion, and what wasn't checked is listed as a gap.</p>
+<p class="rule"><strong>This is where it differs from the constraints screening.</strong> The screening gives no verdict and the AI rates nothing. Here code rates each linkage and sets the conclusion from those ratings, both by a fixed rule, and the AI says only how much a linkage would matter if it were real (its severity).</p>
+<p><strong>What makes a linkage.</strong> A strong source (a gas works, a tannery, a landfill) counts if it could be within 250 m of the site, allowing for how rough its position is. A medium one (a cement works, a permitted site) counts if it's within 250 m as measured. A weak one (a corn mill) doesn't count on its own. A strong source on the site or within 50 m of it makes a <strong>likely</strong> linkage; anything else is <strong>possible</strong>. How strong an old-map record is comes from Tobler's lab, which rates each kind of land use.</p>
+<p><strong>Insufficient evidence</strong> is for when no linkage was found and one or more source checks couldn't be answered: a service failed, or there's no layer for the region. Where one was found, it decides the conclusion, and what wasn't checked is listed as a gap.</p>
 
 <h3>What a full desk study adds</h3>
 <div id="adds"><p class="quiet">Loading…</p></div>

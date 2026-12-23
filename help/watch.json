@@ -36,7 +36,7 @@
     "method.html": {
       "sources": {
         "test/invariants.test.mjs": "8ebf741ef20a",
-        "js/run/trace.js#traceResult": "9c65c4673653",
+        "js/run/trace.js#traceResult": "e9620396f3d5",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
         "catalogue/pins.json#read": "36e0b7062f77",
@@ -52,7 +52,7 @@
         "catalogue/readers.json#fallback": "30a0924a3360",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2026-12-23"
     },
     "countries.html": {
       "sources": {
@@ -167,7 +167,7 @@
       "sources": {
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
-        "js/run/trace.js#traceResult": "9c65c4673653",
+        "js/run/trace.js#traceResult": "e9620396f3d5",
         "private:skills/ntr-screening/SKILL.md#version": "4eddec2e78ea",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -176,7 +176,7 @@
         "js/gaps.js#gapSummary": "e4dea5717c40",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-22"
+      "reviewed": "2026-12-23"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",
@@ -206,8 +206,8 @@
     "contamination.html": {
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",
       "sources": {
-        "catalogue/industries/energy.json#skills_offered": "f0472456fe76",
-        "private:skills/contamination-desk-study/SKILL.md#version": "76f931f4ad24",
+        "catalogue/industries/energy.json#skills_offered": "ec38f68cd877",
+        "private:skills/contamination-desk-study/SKILL.md#version": "cb2a8655a212",
         "docs/words.md": "4934b0492cf2"
       },
       "reviewed": "2026-12-23"

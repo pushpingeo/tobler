@@ -1,5 +1,6 @@
 // Ids and keys a run gives what it reads (moved from js/ntrrun.js, H14, 14 Dec 2026; no logic changed).
 import * as turf from "../vendor/turf.js";
+import { kindWords } from "../kindwords.js";
 
 export const findingId = (i) => `F-${String(i + 1).padStart(2, "0")}`;
 // The key an evidence row is held by, from the feature itself (the entity, step 3), or null for the old key: an atlas
@@ -38,12 +39,12 @@ export const keyOf = (x) => (x.atlas_id ? `${x.atlas_id}|${x.name_field || ""}` 
 export const queryOf = (key) => (key ? `q:${key}` : null);
 // What's said beside a feature's name in the analyst's line (F118): the binding's say fields, read from the rows' own
 // attributes, for the source that read them (by the query's id, never a title). rows: the entity's rows, nearest first (one works on
-// several maps says every map's years). The publisher's words, up to the first semicolon and 80 characters, a code's
-// underscores as spaces; a field that's empty is left out.
+// several maps says every map's years). The publisher's words, up to the first semicolon and 80 characters, a code or
+// shorthand in plain words (js/kindwords.js); a field that's empty is left out.
 export function sayWords(sources = [], rows = []) {
   const src = (sources || []).find((x) => x.say_fields?.length && (rows[0]?.queries || []).includes(queryOf(keyOf(x))));
   if (!src) return "";
-  const word = (row, k) => String(row.details?.[k] ?? "").split(";")[0].replace(/[\s_]+/g, " ").trim().slice(0, 80);
+  const word = (row, k) => kindWords(String(row.details?.[k] ?? "").split(";")[0]).slice(0, 80);
   return src.say_fields.map((k) => [...new Set(rows.map((r) => word(r, k)).filter(Boolean))].join(", ")).filter(Boolean).join("; ");
 }
 // An entity's id under today's rules (step 4; the rules themselves are step 5): its lowest part key (an atlas layer and

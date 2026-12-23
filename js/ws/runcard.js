@@ -530,12 +530,13 @@ export function paintRun(entry) {
       const src = sourceNote(f);
       if (src) body.append(el("p", src, "srcnote"));
     } else body.append(el("p", `${topicInfo(f.theme).label}.${f.severity ? ` Severity ${f.severity}, confidence ${f.confidence}.` : ""} ${f.why || ""}${f.confidence_capped ? ` (Confidence ${f.confidence_capped}.)` : ""}`, "why"));
-    // A contaminant linkage (the desk study): source, pathway and receptor, each in the analyst's words.
+    // A contaminant linkage (the desk study): source, pathway and receptor; which it is and its rating are code's (js/linkages.js).
     if (f.linkage) {
       const lk = el("p", null, "linkage");
       [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
         .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
       body.append(lk);
+      if (f.linkage.doubt) body.append(el("p", `The AI review's doubt: ${f.linkage.doubt}`));
     }
     if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); body.append(nx); }
     const ev = el("ul", null, "ev");

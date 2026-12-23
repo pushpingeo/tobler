@@ -66,16 +66,20 @@ furthest reach, 0 when inside only), `runLike` (`{ reach }`, for banding), `resu
 
 ## Added by `judge`
 
+`linkages` (a study with a `linkage_rule`: which records open a linkage and how each is rated, `js/linkages.js`),
 `checksSettled` (from here a feature arriving again keeps its row), `analystOff`, `analystWhy`, `analystCode` (a screen
 with the analyst switched off or capped), `budgetOut` (a budget's result and shapes), `parsed` (`{ json, summary }`),
 `usage`, `repaired`, `debug`.
 
 ## Read by `settleRecord`
 
-All of the above; it returns the record (`{ type, tobler_run, features }`) and adds nothing to the run. The record's
+All of the above, with `linkageNotes` (what the AI review raised outside the rule, how many it left unwritten) from the
+workflow's `written`; it returns the record (`{ type, tobler_run, features }`) and adds nothing else to the run. The record's
 `release` ("v1", "preview 2026-12-14 a1b2c3d" or "local") is `host.release`, checked; it travels in the share link
 (`slimRun`) and is shown in the report's method line and footer, the data pack's about table and MCP's screen and
 `get_run` replies. Runs from before 14 Dec have none, and outputs say nothing for them.
+A study's record also has `linkages_opened`, and, only where there are any, `linkages_not_shown` (kinds past the rule's
+most), `linkages_unwritten` and `set_aside` (F119, 23 Dec).
 The record's `said_corrected` (V3, 22 Dec; `js/saidcheck.js`), only where something changed: what the AI review wrote in
 its summary, a gap or a flag's why that the record contradicts, as `{ where, said, now, check, record }`. The text in
 the record is the corrected one. Counts tied to one check, and a site said to be inside or covered by something, are

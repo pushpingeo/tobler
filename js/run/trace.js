@@ -108,7 +108,8 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
       risk: String(flag.risk || [flag.what, flag.concern].filter(Boolean).join(": ")).trim(), theme: topicOf(flag.topic || flag.theme),
       ...(flag.linkage && typeof flag.linkage === "object" ? { linkage: {
         source: String(flag.linkage.source || "").slice(0, 160), pathway: String(flag.linkage.pathway || "").slice(0, 160), receptor: String(flag.linkage.receptor || "").slice(0, 160),
-        rating: ["likely", "possible"].includes(flag.linkage.rating) ? flag.linkage.rating : "possible" } } : {}),
+        rating: ["likely", "possible"].includes(flag.linkage.rating) ? flag.linkage.rating : "possible",
+        ...(flag.linkage.opened ? { opened: flag.linkage.opened } : {}), ...(flag.linkage.doubt ? { doubt: String(flag.linkage.doubt).slice(0, 300) } : {}) } } : {}),
       ...(relevance ? {} : { confidence: CONF_ORDER[flag.confidence] != null ? flag.confidence : "low",
         severity: SEV_ORDER[flag.severity] != null ? flag.severity : null }), why: flag.why || "",
       next_step: String(flag.next_step || "").trim(), evidence: traced,
@@ -120,7 +121,7 @@ export function traceResult(flags, evidence, d, { checks = [], sea = null, relev
   const maps = relevance ? checkMaps(checks || [], evidence) : null;
   const kept = all.filter((f) => f.traced > 0)
     .map((f, i) => (relevance ? withWords({ ...f, relevance: relevanceOf(f.evidence, maps), _i: i }, raw.get(f), checks) : f))
-    .sort(relevance ? compareFlags(relevance) : (a, b) => sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
+    .sort(relevance ? compareFlags(relevance) : (a, b) => (b.linkage?.rating === "likely") - (a.linkage?.rating === "likely") || sevRank(a) - sevRank(b) || CONF_ORDER[a.confidence] - CONF_ORDER[b.confidence] || (a.nearest_km ?? 1e9) - (b.nearest_km ?? 1e9))
     // Finding IDs follow the order shown, so F-01 is the same on the card, the map, the download and later the PDF.
     .map(({ _i, ...f }, i) => ({ id: findingId(i), ...f }));
   const not_raised = all.filter((f) => f.traced === 0).map((f) => ({ risk: f.risk, theme: f.theme, refs: f.untraced_refs || [] }));

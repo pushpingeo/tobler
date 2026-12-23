@@ -23,5 +23,9 @@ assert.equal(wst.fields.name, "LIC_SITE"); assert.ok(wst.fields.keep.includes("L
 for (const b of [ind, wst]) assert.ok(b.fields.say.every((k) => b.fields.keep.includes(k)), `${b.id}: what's said is kept too`);
 // One works on several maps says each map's years once.
 const maps = { service: "m", say_fields: ["category", "years"] };
-assert.equal(sayWords([maps], [...row(maps, { category: "mill_other", years: "1888–1914" }), ...row(maps, { category: "mill_other", years: "1944–1966" })]), "mill other; 1888–1914, 1944–1966");
-console.log("7 say words tests passed");
+assert.equal(sayWords([maps], [...row(maps, { category: "mill_other", years: "1888–1914" }), ...row(maps, { category: "mill_other", years: "1944–1966" })]), "mill; 1888–1914, 1944–1966");
+// A code or shorthand in plain words (js/kindwords.js, F124); anything else is left as the publisher wrote it.
+assert.equal(sayWords([waste], row(waste, { kind: "75kte HCI Waste TS", status: "Revoked" })), "household, commercial and industrial waste transfer station; Revoked");
+assert.equal(sayWords([maps], row(maps, { category: "depot_garage_tank", years: "1944–1966" })), "depot, yard, garage or tank; 1944–1966");
+assert.equal(sayWords([waste], row(waste, { kind: "Landfill taking Non-Biodegradeable Wastes" })), "Landfill taking Non-Biodegradeable Wastes");
+console.log("8 say words tests passed");

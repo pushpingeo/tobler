@@ -155,7 +155,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
       checks_scale: r.checks_scale, ...pick(r, ["checks_version", "checks_merge_shapes", "no_check_topics", "topic_labels"]) } : {}),
     // What Tobler kept for each layer the run read (invariant 15; Rob, 15 Dec: carried in full, short links are the norm).
     ...pick(r, ["layers"]),
-    data_gaps: r.data_gaps, summary: r.summary, ...pick(r, ["said_corrected"]), disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off", ...(r.analyst_why ? { analyst_why: String(r.analyst_why).slice(0, 300) } : {}) } : {}),
+    data_gaps: r.data_gaps, summary: r.summary, ...pick(r, ["said_corrected", "linkages_opened"]), disclaimer: r.disclaimer, ...(r.analyst === "off" ? { analyst: "off", ...(r.analyst_why ? { analyst_why: String(r.analyst_why).slice(0, 300) } : {}) } : {}),
     ...(r.replaces ? { replaces: r.replaces } : {}), ...(r.follows ? { follows: r.follows } : {}), ...(r.out_of_date ? { out_of_date: r.out_of_date } : {}),
     assessments: (r.assessments || []).map((a) => ({ at: a.at, within_km: a.within_km, flags: a.flags?.length ?? 0, decision: a.decision?.value ?? null })),
     // Rows found (the map sheet and the report read it as rows); and how many lines they read as (one source, name,

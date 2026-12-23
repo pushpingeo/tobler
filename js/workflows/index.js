@@ -9,12 +9,15 @@
 //   reachFor(run)     a per-check reach that wins over every other (id → km), or null.
 //   judge(run)        the one judgement: { res } (a model turn) or { parsed } (no model), with { repair } for a cut-off
 //                     reply ({ prompt, ask }) and, for a budget, { budgetOut }.
+//   written(run, flags)  optional: the flags the record keeps, from the ones the AI wrote, before their evidence is traced
+//                     (a study's linkages are opened and rated by code: js/linkages.js).
 //   settle(run, { checkResults, parsed, flags })  the record's kind-specific fields: kind, parts (study, budget),
 //                     decision, order (relevance order and headline), stage, look_for.
 //   headline(record)  what the conversation agent gets back.
 // And a few traits, each read by one stage: byRelevance (settle and trace: order and badge flags by relevance),
 // interim (the page's early draw), patient (Overpass's patient wait: nobody watches a sealed study), topicGaps ("topics
-// with no check"), broughtIn (layers the person brought in are fetched again).
+// with no check"), broughtIn (layers the person brought in are fetched again), fixedIds
+// (evidence numbered by the plan's order, not by which source answered first, so the same records are the same words).
 import screen from "./screen.js";
 import study from "./study.js";
 import budget from "./budget.js";

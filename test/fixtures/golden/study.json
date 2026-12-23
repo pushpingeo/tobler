@@ -59,10 +59,23 @@
     "a site walkover"
    ]
   },
+  "linkages_opened": [
+   {
+    "id": "S1",
+    "kind": "landfill",
+    "check": "ground.landfill",
+    "rating": "possible",
+    "strength": "high",
+    "confidence": "medium",
+    "fids": [
+     "E2"
+    ]
+   }
+  ],
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "14.?.2-0bce5645"
+   "version": "14.?.2-7cee2c77"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -177,10 +190,11 @@
     "risk": "Historic landfill 300 m north could affect groundwater in the source protection zone",
     "theme": "ground-soil",
     "linkage": {
-     "source": "Station Road tip (historic landfill)",
+     "source": "Landfill: Station Road tip",
      "pathway": "groundwater (source protection zone)",
      "receptor": "public water supply",
-     "rating": "possible"
+     "rating": "possible",
+     "opened": "S1"
     },
     "confidence": "medium",
     "severity": "medium",

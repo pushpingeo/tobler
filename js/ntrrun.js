@@ -788,11 +788,25 @@ const nameOf = (f) => `${f.fid ? `${f.fid} ` : ""}${plainName(f)}`;
 
 // Stage 3, trace: the checks' answers in plan order, each tied to its evidence on the map by id, and the lines the
 // analyst will read. No network and no model.
+// Evidence numbered in the plan's order (the check, then distance, name and id), not in the order the sources answered:
+// the same records then read the same to the AI every time (F119, 23 Dec 2026). Before anything has read a number.
+function renumber(run) {
+  const order = new Map(run.plans.flatMap((p) => p.sources.map((x) => queryOf(keyOf(x)))).filter(Boolean).map((q, i) => [q, i]).reverse());
+  const rank = (p) => Math.min(...(p.queries || []).map((q) => order.get(q) ?? 1e6), 1e6);
+  const keyById = new Map([...run.idFid].reverse().map(([k, fid]) => [fid, String(k)]));
+  const by = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  run.evidence.sort(({ properties: a }, { properties: b }) => rank(a) - rank(b) || (a.distance_km ?? 0) - (b.distance_km ?? 0) || by(a.name, b.name) || by(keyById.get(a.fid) || "", keyById.get(b.fid) || ""));
+  const now = new Map(run.evidence.map((f, i) => [f.properties.fid, `E${i + 1}`]));
+  for (const f of run.evidence) f.properties.fid = now.get(f.properties.fid);
+  for (const [k, fid] of run.idFid) run.idFid.set(k, now.get(fid) ?? fid);
+}
+
 export function traceChecks(run) {
   const { site, plans, results, evidence, calls, catalogue, scale, searchArea, seaRes, brought, reach, inside } = run;
   // In plan order (the catalogue's order), only checks that ran or were found wanting: a value check that didn't
   // apply here (no sea within reach, inside only) is left out, as checks that don't apply are.
   const checkResults = plans.map((p) => results.get(p.check.id)).filter(Boolean);
+  if (run.workflow.fixedIds) renumber(run);
   // A search area is never "on site": the checks say "in the search area" (js/siterole.js).
   if (searchArea) for (const r of checkResults) {
     r.search_area = true;
@@ -964,7 +978,7 @@ export async function settleRecord(run) {
   // A screen is ordered and badged by relevance, set in code (package E, Rob 27 Nov); a study keeps its own order.
   const wf = run.workflow;
   const byRelevance = !!wf.byRelevance;
-  const traced = traceResult(parsed.json?.flags, evidence, runLike, { checks: checkResults, sea: seaVals, relevance: byRelevance ? (catalogue?.topics || []).map((t) => t.id) : null });
+  const traced = traceResult(wf.written ? wf.written(run, parsed.json?.flags) : parsed.json?.flags, evidence, runLike, { checks: checkResults, sea: seaVals, relevance: byRelevance ? (catalogue?.topics || []).map((t) => t.id) : null });
   let flags = traced.flags;
   // A summary put together from a repaired result is rebuilt from the traced flags, so its lines carry the place words
   // code wrote (step 2, 29 Nov) and can't disagree with the card.

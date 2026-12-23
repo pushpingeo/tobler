@@ -15,6 +15,9 @@
       {"id": "pathways", "label": "Pathways", "checks": ["water.source-protection", "water.flood-zones", "water.surface-water", "ground.peat"]},
       {"id": "receptors", "label": "Receptors", "checks": ["community.homes", "community.schools", "community.health-care", "bio.national-sites", "bio.sac", "bio.spa", "bio.ramsar", "community.radon"]}
      ],
+     "about_linkage_rule": "What opens a contaminant linkage and how it's rated (js/linkages.js; Rob's choices by card, 23 Dec 2026). open_km: usual practice looks 250 m round a site; a strong source's position accuracy is allowed for, a medium one's isn't. next_to_km: a strong source on the site or this near makes a likely linkage, at medium confidence where its position is rough. strength_field: the old maps lab's own concern rating. strength: a check's records where they carry no rating of their own; medium unless named here.",
+     "linkage_rule": {"open_km": 0.25, "next_to_km": 0.05, "max": 6, "strength_field": "concern", "kind_fields": ["category", "licence_type", "primary_activity"],
+      "strength": {"ground.landfill": "high", "ground.mining-waste": "high", "ground.us-superfund": "high"}, "strong_kinds": {"air.permitted-sites": ["landfill"]}, "joins": {"mine_shaft": "mining", "hazards.coal-mining": "mining"}},
      "decisions": ["no linkages identified in open records", "possible linkages: investigate", "likely linkages: investigate before purchase or design", "insufficient evidence"],
      "full_study_adds": ["every edition of the historical maps, read in full (the core of a full desk study; Tobler lists past uses from maps and records only where they have been read for this place)", "geology and aquifer designations", "groundwater abstractions and private water supplies", "unexploded ordnance", "a site walkover"],
      "who_to_ask_about": "Who holds the answer to a check, by nation, for the report's table. {regulator} is the nation's environment regulator.",

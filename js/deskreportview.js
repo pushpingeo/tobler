@@ -56,6 +56,7 @@ export function drawDeskReport(record, kit) {
       if (mine.length) { const x = el("span", null, "places"); x.append(el("b", "On the maps: "), ...named(mine)); route.append(x); }
       body.append(route);
       body.append(el("p", U.localise(l.why || l.risk)));
+      if (l.doubt) { const d = el("p"); d.append(el("b", "The AI review's doubt: "), document.createTextNode(U.localise(l.doubt))); body.append(d); }
       if (l.next) { const n = el("p"); n.append(el("b", "Next: "), document.createTextNode(U.localise(l.next))); body.append(n); }
       h.append(el("span", `${l.rating ? `${l.rating.charAt(0).toUpperCase()}${l.rating.slice(1)}` : "Linkage"}${l.confidence ? `, ${l.confidence} confidence` : ""}`, "rate"));
       li.append(fig, body); list.append(li);
@@ -67,7 +68,7 @@ export function drawDeskReport(record, kit) {
     const p = el("p"); p.append(el("strong", `${D.listWords(gaps.map((g, i) => (i ? g.label.charAt(0).toLowerCase() + g.label.slice(1) : g.label)))} ${gaps.length === 1 ? "was" : "were"} not checked.`), document.createTextNode(" Not checked isn't the same as none found. The table says why, and who to ask."));
     answer.append(el("h2", "What we don't know"), p);
   }
-  answer.append(el("p", `${links.length ? "Tobler's AI review wrote the words on each linkage. Everything else is measured by Tobler from published records. Where the two disagree, go by the measurements." : "Everything here is measured by Tobler from published records."} A desk study from open records, not advice or a survey.`, "who"));
+  answer.append(el("p", `${links.length ? `${r.linkages_opened ? "Tobler's rule settles which linkages are listed and how each is rated. Its" : "Tobler's"} AI review wrote the words on each linkage. Everything else is measured by Tobler from published records. Where the two disagree, go by the measurements.` : "Everything here is measured by Tobler from published records."} A desk study from open records, not advice or a survey.`, "who"));
 
   // 2. The site today.
   const picture = (cls, alt) => { const f = el("figure", null, `sheet ${cls}`), box = el("div", null, "face"); box.setAttribute("role", "img"); box.setAttribute("aria-label", alt); const cap = el("figcaption"); f.append(box, cap); return { f, box, cap }; };
