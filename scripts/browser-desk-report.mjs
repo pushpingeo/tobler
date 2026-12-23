@@ -63,6 +63,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
     }
   }
   // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
+  // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.
+  if (process.env.TOBLER_DIST) { console.log(`SKIP ${name} ${label}: switched off (tested unbundled)`); await ctx.close(); continue; }
   const mark = tiles;
   await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "preview"', 'OLD_MAP_PICTURES = "off"') }));
   await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
