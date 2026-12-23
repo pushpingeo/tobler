@@ -10,6 +10,7 @@
 
 import * as turf from "./vendor/turf.js";
 import * as M from "./measure.js";
+import { kindWords } from "./kindwords.js";
 
 // The API's own limit is 10 km a side; tiles a little smaller, so rounding never trips it.
 export const TILE_KM = 9.5;
@@ -43,6 +44,9 @@ export function tileUrl(o = {}) {
 // Category codes in words, for a record's type ("gas_works" → "gas works").
 export const categoryWords = (c) => String(c || "land use").replace(/_/g, " ");
 
+// A record's name: the words printed on the map; for one drawn without any ("(no label)" from the service), what it is.
+export const labelOf = (o = {}) => (!o.label || /^\(no label\)/i.test(o.label) ? `Unlabelled ${kindWords(o.category || "land use")}` : o.label);
+
 // The years a map could date from, in words: "1892–1905", or one year.
 export const yearsOf = (o = {}) => (o.date_from && o.date_to && o.date_from !== o.date_to ? `${o.date_from}–${o.date_to}` : String(o.date_from || o.date_to || ""));
 
@@ -62,6 +66,7 @@ export function toFeature(o) {
 // (the API sorts by concern then distance from the tile's centre, so a truncated tile is a sample: lesson 4); partly
 // when some tiles failed; not_checked when every tile failed or the box is too big. A source read carries its map's tile
 // address (tile_layer, tile_z) where the service gives it, else from any record of that map in the box, near or far.
+// complete is false where any tile wasn't read; a tile the library holds no sheet for isn't one (tiles_no_map).
 export async function historicMapsIn(call, bbox) {
   const tiles = tilesFor(bbox);
   if (!tiles) return { not_checked: `The area is too large for the historic maps service (more than ${MAX_TILES} calls of ${TILE_KM} km).` };
@@ -76,12 +81,18 @@ export async function historicMapsIn(call, bbox) {
     caution = caution || a.caution || null;
     for (const c of a.credit || []) credit.add(c);
     for (const s of a.coverage?.sources_read || []) {
-      const was = sources.get(s.source);
+      const was = sources.get(s.source), sum = (k) => (s[k] == null && was?.[k] == null ? {} : { [k]: (was?.[k] || 0) + (s[k] || 0) });
       // A source is read for the whole box only if every tile that read it says so.
-      sources.set(s.source, { source: s.source, ...(s.name ? { name: s.name } : {}), ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), ...(was?.tile_layer || s.tile_layer ? { tile_layer: was?.tile_layer || s.tile_layer, tile_z: was?.tile_z ?? s.tile_z } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1 });
+      sources.set(s.source, { source: s.source, ...(s.name ? { name: s.name } : {}), ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), ...(was?.tile_layer || s.tile_layer ? { tile_layer: was?.tile_layer || s.tile_layer, tile_z: was?.tile_z ?? s.tile_z } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1,
+        // What it wasn't read for, and how much of the area was read (F127): "none" from it means nothing for those kinds,
+        // nor where no tile was read. Left out where the service doesn't say.
+        ...sum("tiles_read"), ...sum("tiles_no_map"), ...sum("tiles_not_checked"),
+        ...(s.kinds_not_looked_for || was?.kinds_not_looked_for ? { kinds_not_looked_for: [...new Set([...(was?.kinds_not_looked_for || []), ...(s.kinds_not_looked_for || [])])].sort() } : {}) });
     }
     for (const o of a.observations || []) { const s = sources.get(o.source); if (s && !s.tile_layer && o.tile_layer) { s.tile_layer = o.tile_layer; s.tile_z = o.tile_z; } const k = o.id ?? `${o.lat},${o.lon},${o.label}`; if (!byId.has(k)) byId.set(k, o); }
   }
+  // An edition one part of the area doesn't mention wasn't looked at there.
+  for (const s of sources.values()) if (s.tiles < ok.length) s.complete = false;
   const features = [...byId.values()].map(toFeature).filter(Boolean);
   return { features, sources_read: [...sources.values()], credit: [...credit], caution,
     ...(capped ? { capped: "The historic maps service returned its 2,000-record limit for part of the area, so there may be more." } : {}),

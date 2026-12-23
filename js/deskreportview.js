@@ -81,14 +81,15 @@ export function drawDeskReport(record, kit) {
   // A link made before links carried the old maps' marks: say so, never "none".
   const lost = D.marksNotCarried(rec);
   for (const e of editions) {
-    const n = e.found.length, note = lost ? "This link doesn't carry the past uses found on this map; the table lists them." : n ? `${D.countWords(n, "past use").replace(/^./, (c) => c.toUpperCase())} found on this map within ${dist(reachOf(r))}.` : `No past use found on this map within ${dist(reachOf(r))}.`;
+    const note = lost ? "This link doesn't carry the past uses found on this map; the table lists them." : D.editionNote(e, dist(reachOf(r)));
     const title = `Ordnance Survey, ${e.years}`;
-    if (kit.oldMaps && e.tile_layer) {
+    const unread = e.reading.read === "none" && !e.found.length;
+    if (kit.oldMaps && e.tile_layer && !unread) {
       const p = picture("oldmap", `Old map of ${e.years} with the site outlined`);
       p.f.prepend(el("h3", title)); p.cap.textContent = `${note} ${NLS_CREDIT}.`;
       oldSec.append(p.f); shown.push({ e, p, note });
     } else {
-      const d = el("div", null, "edition"); d.append(el("h3", title), el("p", `${note}${kit.oldMaps ? " Its picture isn't available here." : ""}`));
+      const d = el("div", null, "edition"); d.append(el("h3", title), el("p", `${note}${kit.oldMaps && !unread ? " Its picture isn't available here." : ""}`));
       const seen = new Set(), ul = el("ul"); for (const f of e.found) if (f.tile && !seen.has(f.tile)) { seen.add(f.tile); const li = el("li"), a = el("a", f.name); a.href = f.tile; a.rel = "noopener"; a.target = "_blank"; li.append(a); ul.append(li); }
       if (seen.size) d.append(ul); oldSec.append(d);
     }

@@ -1,11 +1,13 @@
 // The historic maps (the lab's API, 9 Dec): tiles, merging, completeness, and what get_data makes of a record.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { tilesFor, sidesKm, historicMapsIn, toFeature, tileUrl, TILE_KM, MAX_TILES } from "../js/historicmaps.js";
+import { tilesFor, sidesKm, historicMapsIn, toFeature, tileUrl, labelOf, TILE_KM, MAX_TILES } from "../js/historicmaps.js";
 import { createDataTools } from "../js/datatools.js";
 import { completenessOf } from "../js/query.js";
 import { loadCatalogue } from "../js/countryconfig.js";
 import { planChecks } from "../js/checks.js";
+import { statementOf, line, analystLine } from "../js/statement.js";
+import { hasWords } from "../js/kindwords.js";
 
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log(`ok ${name}`); };
@@ -50,6 +52,38 @@ await test("tiles merged: a record on two tiles once; truncated is capped; a fai
   assert.match(partly.partly, /1 of 4 parts/);
   const none = await historicMapsIn(async () => { throw new Error("401"); }, [-3.61, 55.97, -3.59, 55.98]);
   assert.match(none.not_checked, /didn't answer \(401\)/);
+});
+
+await test("what a map wasn't read for, and how much was read, come through the parts of the area (F127)", async () => {
+  const src = (extra) => ({ source: "later", extent: "tiles", date_from: 1951, date_to: 1973, ...extra }), big = [-3.8, 55.9, -3.5, 56.05];
+  const parts = [[src({ tiles_read: 2, tiles_no_map: 0, tiles_not_checked: 7, complete: false, kinds_not_looked_for: ["dock_wharf"] })], [src({ tiles_read: 9, tiles_no_map: 0, tiles_not_checked: 0, complete: true, kinds_not_looked_for: ["dock_wharf", "timber_yard"] })], [], []];
+  let i = 0;
+  const [s] = (await historicMapsIn(async () => answer([], { coverage: { sources_read: parts[i++] } }), big)).sources_read;
+  assert.deepEqual([s.tiles_read, s.tiles_not_checked, s.complete, s.kinds_not_looked_for], [11, 7, false, ["dock_wharf", "timber_yard"]]);
+  i = 1; const [half] = (await historicMapsIn(async () => answer([], { coverage: { sources_read: parts[i++ % 4] } }), big)).sources_read;
+  assert.equal(half.complete, false, "a part of the area that doesn't mention the map wasn't looked at");
+  const [old] = (await historicMapsIn(async () => answer([]), [-3.61, 55.97, -3.59, 55.98])).sources_read;
+  assert.ok(!("kinds_not_looked_for" in old) && !("tiles_read" in old), "left out where the service doesn't say");
+});
+
+await test("the check's line says it beside a none and beside a count; a none stays a none for the maps read for everything", () => {
+  const six = { source: "six", date_from: 1888, date_to: 1914, complete: true, kinds_not_looked_for: [] };
+  const later = { source: "a", date_from: 1944, date_to: 1966, tiles_read: 9, tiles_no_map: 0, tiles_not_checked: 0, complete: true, kinds_not_looked_for: ["dock_wharf", "timber_yard"] };
+  const c = { id: "ground.gb-land-use", label: "Past land use", topic: "ground-soil", answer: "count_by_band", state: "none", count: 0, bands: [], reach_km: 0.5 };
+  const words = (maps_read, more = {}) => line(statementOf({ ...c, maps_read, ...more }));
+  assert.equal(words([six]), "none found within 500 m");
+  const gap = "On the maps of 1892 to 1905 and 1944 to 1966 these kinds weren't looked for, so finding none there means not checked: dock or wharf; timber yard";
+  assert.equal(words([six, later, { ...later, source: "b", date_from: 1892, date_to: 1905 }]), `none found within 500 m. ${gap}`);
+  assert.match(words([six, later], { state: "found", count: 1, bands: [{ from_km: 0, to_km: 0.1, label: "0–100 m", count: 1 }] }), /^1 within 500 m .*\. On the map of 1944 to 1966 these kinds weren't looked for/);
+  assert.equal(words([six, { ...later, tiles_read: 0, tiles_no_map: 9 }]), "none found within 500 m", "no sheet here: nothing was left unread");
+  assert.match(words([six, { ...later, tiles_read: 2, tiles_not_checked: 7, complete: false, kinds_not_looked_for: [] }]), /Only part of this area was read on the map of 1944 to 1966$/);
+  assert.match(analystLine({ ...c, maps_read: [six, later] }), /finding none there means not checked: dock or wharf; timber yard/, "the AI review reads it too");
+});
+
+await test("every kind the service lists has plain words, and one drawn without a label a name", () => {
+  for (const k of ["gas_works", "chemical_tar_oil", "tannery_leather", "metal_works_foundry", "electricity_works", "mine_shaft", "waste_sewage_refuse", "depot_garage_tank", "textile_dye_bleach", "quarry_pit", "brick_tile_lime_cement", "paper_mill", "military_explosives", "railway_land", "works_unspecified", "engineering_works", "brewery_distillery_malting", "slaughterhouse", "smithy", "burial_ground", "mill_other", "dock_wharf", "shipyard_boatyard", "timber_yard", "scrap_builders_yard", "electricity_substation", "redeveloped"])
+    assert.ok(hasWords(k), k);
+  assert.equal(labelOf({ label: "(no label)", category: "quarry_pit" }), "Unlabelled quarry or pit"); assert.equal(labelOf({ label: "Sand Pit" }), "Sand Pit");
 });
 
 // get_data with the historic maps service, as the run asks it.

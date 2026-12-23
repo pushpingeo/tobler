@@ -7,7 +7,7 @@
 // The style is the house style: lead with what matters, say a thing once, the number and not the adjective, no tool talk.
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { checksView } from "./checks.js";
-import { partlyRead } from "./statement.js";
+import { partlyRead, kindList } from "./statement.js";
 import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
@@ -143,6 +143,13 @@ export function marksNotCarried(record) {
   return !!r.shared && !!(c?.features_total || c?.count) && !(record.features || []).some((f) => f.properties?.details?.map);
 }
 
+// What an edition's caption says was found on it, never "none" where it wasn't read (F127). n: the past uses on it; reach: in words.
+export function editionNote(e, reach) {
+  const n = e.found.length, r = e.reading, some = r.read === "part";
+  if (r.read === "none" && !n) return r.no_sheet ? "The library holds no sheet of this edition here, so there was nothing to read." : "Not checked: this edition hasn't been read here.";
+  const lead = n ? `${cap(countWords(n, "past use"))} found on this map within ${reach}.` : `No past use found ${some ? "on the part of this map that was read" : `on this map within ${reach}`}.`;
+  return [lead, some && n ? "Only part of this area was read on it." : "", r.not_for.length ? `Not looked for on it, so not checked: ${kindList(r.not_for)}.` : ""].filter(Boolean).join(" ");
+}
 // The old maps section: each edition, with what the study found on it.
 export function oldMapParts(record) {
   const rows = new Map((record.features || []).map((f) => [f.properties?.fid, f.properties]));

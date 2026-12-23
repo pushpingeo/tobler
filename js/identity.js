@@ -104,7 +104,7 @@ export function labelGroups(items, { distance = null } = {}) {
   const at = (f) => (f.geometry?.type === "Point" ? f.geometry.coordinates : null);
   const far = distance || ((a, b) => M.distanceKm(at(a), at(b)));
   const byName = new Map();
-  items.forEach((f, i) => { const k = normName(f.name); if (!f.edition || !k || k === "no label" || !at(f)) return; (byName.get(k) || byName.set(k, []).get(k)).push(i); });
+  items.forEach((f, i) => { const k = normName(f.name); if (!f.edition || !k || k === "no label" || k.startsWith("unlabelled ") || !at(f)) return; (byName.get(k) || byName.set(k, []).get(k)).push(i); });
   const parent = items.map((_, i) => i), editions = items.map((f) => new Set(f.edition ? [f.edition] : []));
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   for (const list of byName.values()) {

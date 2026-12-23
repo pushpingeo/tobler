@@ -28,6 +28,7 @@ test("different names, and labels with no edition or no words, never join", () =
   assert.deepEqual(groups([pt("Phoenix Works", "a", 0, 0), pt("Globe Works", "b", 0, 0)]), ["0", "1"]);
   assert.deepEqual(groups([pt("Gas Works", null, 0, 0), pt("Gas Works", "b", 0, 0)]), ["0", "1"]);
   assert.deepEqual(groups([pt("(no label)", "a", 0, 0), pt("(no label)", "b", 0, 0)]), ["0", "1"]);
+  assert.deepEqual(groups([pt("Unlabelled quarry or pit", "a", 0, 0), pt("Unlabelled quarry or pit", "b", 0, 0)]), ["0", "1"]);
 });
 test("the order the labels arrive in doesn't change the answer", () => {
   const l = [pt("Tramway Depot", "a", 0, 0), pt("Tramway Depot", "b", 42, 34), pt("Tramway Depot", "c", 22, 72), pt("Tramway Depot", "c", 300, 0)];

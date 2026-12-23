@@ -10,6 +10,8 @@ import { bandLabel } from "./reach.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
 import { whereWords, distanceWords, isOnSite, meetsSite } from "./relation.js";
 import { checkCompleteness, layerRead } from "./query.js";
+import { readingOf } from "./oldmaps.js";
+import { kindWords } from "./kindwords.js";
 
 // Why a check wasn't checked, when the check itself doesn't say. "no_check" is for a topic, not a check.
 export const REASONS = {
@@ -33,11 +35,32 @@ const edgeCount = (e) => `${e.count} along the site boundary${e.names?.length ? 
 // What a check's answer says, as values. kind: not_checked, value, classes, irz, inside, count.
 // Whether a check that answered read only part of what it asks for, for a sentence that names such checks (the desk
 // study's opening): some sources missing, or records its publisher holds only in part.
-export function partlyRead(r = {}) { const st = statementOf(r); return !!(st.partly || st.partial || st.only_partial); }
+export function partlyRead(r = {}) { const st = statementOf(r); return !!(st.partly || st.partial || st.only_partial || st.maps); }
+
+// What the old maps weren't read for (F127, invariant 4): the service lists, for each edition, the kinds nobody looked for
+// on it and how much of the area was read. Said beside the answer, found or none, so a none from the six-inch maps never
+// reads as a none from the later ones. An edition the library has no sheet of here isn't a gap in the reading: left out.
+const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+export const kindList = (ks) => ks.map(kindWords).join("; ");
+export function mapGapsOf(maps = []) {
+  const rs = maps.map(readingOf).filter((x) => !x.no_sheet && (x.read !== "all" || x.not_for.length));
+  return rs.length ? rs.sort((a, b) => (a.years < b.years ? -1 : a.years > b.years ? 1 : 0)) : null;
+}
+export function mapGapWords(gaps) {
+  if (!gaps?.length) return "";
+  const of = (xs) => `the ${xs.length === 1 ? "map" : "maps"} of ${andList([...new Set(xs.map((x) => x.years))])}`;
+  const by = new Map(), out = [];
+  for (const x of gaps) if (x.not_for.length) { const k = x.not_for.join("|"); by.set(k, [...(by.get(k) || []), x]); }
+  for (const xs of by.values()) out.push(`On ${of(xs)} these kinds weren't looked for, so finding none there means not checked: ${kindList(xs[0].not_for)}`);
+  const part = gaps.filter((x) => x.read === "part"), none = gaps.filter((x) => x.read === "none");
+  if (part.length) out.push(`Only part of this area was read on ${of(part)}`);
+  if (none.length) out.push(`Not read here: ${of(none)}`);
+  return out.join(". ");
+}
 
 export function statementOf(r = {}) {
   const query = checkCompleteness(r.sources || []);
-  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}), ...(r.partly ? { partly: r.partly } : {}) };
+  const common = { id: r.id, label: r.label, must: !!r.must, topic: r.topic, state: r.state, ...(r.caveat ? { caveat: r.caveat } : {}), ...(query ? { query } : {}), ...(r.partly ? { partly: r.partly } : {}), ...(r.state !== "not_checked" && r.maps_read && mapGapsOf(r.maps_read) ? { maps: mapGapsOf(r.maps_read) } : {}) };
   if (r.state === "not_checked") {
     return { ...common, kind: "not_checked", reason: r.reason || null, why: r.why || REASONS[r.reason] || "no reason given", reach_km: r.reach_km ?? null,
       ...(r.sampled ? { sampled: r.sampled } : {}), ...(r.none_within_km != null ? { none_within_km: r.none_within_km } : {}), ...(r.partly ? { partly: r.partly } : {}) };
@@ -175,7 +198,7 @@ export { kmMetric };
 // caveat: true adds the check's caveat to the line, for readers that don't show the card's caveats block (the data
 // pack's result, the analyst's checks block, MCP); the card and report show it once, in that block.
 export function line(st, { caveat = false, ...opts } = {}) {
-  const text = lineOnly(st, opts);
+  const said = lineOnly(st, opts), text = st.maps ? `${said.replace(/\.$/, "")}. ${mapGapWords(st.maps)}` : said;
   if (!caveat || !st.caveat || st.kind === "not_checked") return text;
   return `${text.replace(/\.$/, "")}. ${st.caveat}`;
 }
@@ -333,6 +356,7 @@ export function cellsOf(st) {
   if (st.unclear) q.push("on the site: not checked (only a sample came back)");
   if (st.kind === "classes" && st.near?.some((c) => c.sampled)) q.push("nearby distances from the sample");
   if (st.partly) q.push(`partly checked: ${st.partly}`);
+  if (st.maps) q.push(mapGapWords(st.maps));
   if (st.kind === "count" && st.sampled) q.push(`counted layers not checked: ${whyOf(st)}`);
   for (const p of st.presence || []) {
     const where = p.on_site ? `on the site${p.site_share != null ? `, ${p.at_least ? "at least " : ""}${shareWords(p.site_share)} of it` : ""}`
@@ -357,7 +381,7 @@ export function cellsOf(st) {
 // must not show a rewording as a change). The reason's words are left out; what it rests on (sampled, how far whole)
 // is kept.
 export function sameAnswer(a, b) {
-  const val = (c) => { const { why, label, id, topic, must, caveat, query, ...v } = statementOf(c); return v; };
+  const val = (c) => { const { why, label, id, topic, must, caveat, query, maps, ...v } = statementOf(c); return v; };
   const x = val(a), y = val(b);
   // A network's bands (8 Dec) and its precision: a run before them isn't changed by not having them.
   const strip = (v, w) => {

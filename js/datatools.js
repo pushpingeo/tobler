@@ -14,7 +14,7 @@ import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
 import { kmMetric } from "./units.js";
-import { historicMapsIn, boxAround, categoryWords } from "./historicmaps.js";
+import { historicMapsIn, boxAround, categoryWords, labelOf } from "./historicmaps.js";
 import * as M from "./measure.js";
 import { fetchLayer, weaker, seedOf, keptRecordFor } from "./nativefeatures.js";
 
@@ -457,7 +457,7 @@ export function createDataTools(host) {
             // (the binding's name_is_label), shown and never matched. The map tile goes with it as its evidence link.
             const pr = f.properties || {};
             nameFrom = "description";
-            c = candidate({ name: tidyName(pr.label || categoryWords(pr.category)), type: categoryWords(pr.category), geometry: f.geometry,
+            c = candidate({ name: tidyName(labelOf(pr)), type: categoryWords(pr.category), geometry: f.geometry,
               source: { id: "service", service: d.service.key, title: d.title, publisher: d.publisher, licence: d.licence, authoritative: false, ...(pr.map_tile ? { url: pr.map_tile } : {}) } });
             if (pr.id != null) c.fid = { field: "id", value: pr.id };
           } else if (d.service) {

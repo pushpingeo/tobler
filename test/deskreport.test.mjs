@@ -45,6 +45,17 @@ test("every edition read is listed, found on or not, oldest first, from the reco
   const old = clone(rec); old.tobler_run.checks.forEach((c) => delete c.maps_read);
   assert.deepEqual(O.editionsOf(old).map((x) => [x.id, x.tile_layer, x.tile_z]), [["first", "https://old-maps.test/first/{z}/{x}/{y}.png", 16], ["later", "https://old-maps.test/later/{z}/{x}/{y}.png", 17]]);
 });
+test("an edition says what it wasn't read for, and one never read here never says none (F127)", () => {
+  const [first, between, later] = D.oldMapParts(rec).map((e) => D.editionNote(e, "500 m"));
+  assert.equal(first, "Two past uses found on this map within 500 m.");
+  assert.equal(between, "The library holds no sheet of this edition here, so there was nothing to read.");
+  assert.equal(later, "One past use found on this map within 500 m. Only part of this area was read on it. Not looked for on it, so not checked: dock or wharf; council, builders', stone or scrap yard.");
+  const r = (m) => D.editionNote({ found: [], reading: O.readingOf(m) }, "500 m");
+  assert.equal(r({ tiles_read: 2, tiles_not_checked: 7, complete: false }), "No past use found on the part of this map that was read.");
+  assert.equal(r({ tiles_read: 0, tiles_no_map: 4, tiles_not_checked: 5, complete: false, kinds_not_looked_for: ["dock_wharf"] }), "Not checked: this edition hasn't been read here.");
+  assert.equal(r({ complete: true }), "No past use found on this map within 500 m.", "a record from before the counts reads as it did");
+  assert.match(D.opening(run).text, /Past land use \(old maps, Great Britain\) was only partly read\./);
+});
 test("a tile's address is taken apart only when it is one", () => { assert.equal(O.layerOfTile("https://example.org/map"), null); assert.equal(O.layerOfTile("http://x.test/1/2/3.png"), null); });
 test("the pictures are for the preview only until the library answers, and one setting turns them off", () => {
   assert.equal(OLD_MAP_PICTURES, "preview");
@@ -65,7 +76,7 @@ test("each place has one letter, whatever number of linkages name it (Rob's prin
   const link = await decodeRun(await encodeRun(slimRun(rec)));
   test("a shared link carries every past use on each old map, with its picture's address", () => {
     const got = (x) => D.oldMapParts(x).map((e) => [e.id, e.years, e.tile_layer, e.found.map((f) => f.fid).sort()]);
-    assert.ok(got(rec).some((e) => e[3].length)); assert.deepEqual(got(link), got(rec)); assert.equal(D.marksNotCarried(link), false); assert.equal(D.marksNotCarried(rec), false);
+    assert.ok(got(rec).some((e) => e[3].length)); assert.deepEqual(got(link), got(rec)); assert.deepEqual(D.oldMapParts(link).map((e) => e.reading), D.oldMapParts(rec).map((e) => e.reading), "and what each map wasn't read for (F127)"); assert.equal(D.marksNotCarried(link), false); assert.equal(D.marksNotCarried(rec), false);
     const old = clone(link); for (const f of old.features) delete f.properties.details;
     assert.equal(D.marksNotCarried(old), true, "never read as none found");
   });

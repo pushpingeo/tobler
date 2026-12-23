@@ -14,18 +14,26 @@ export function layerOfTile(url) {
 // "1888–1914" as a report says it: "1888 to 1914".
 export const yearWords = (from, to) => (from && to && from !== to ? `${from} to ${to}` : String(from || to || ""));
 
+// How much of the area one edition was read for (F127). read: "all", "part" or "none"; no_sheet: the library holds none of
+// it here, so there was nothing to read; not_for: the kinds nobody looked for on it. A record from before the service's
+// tile counts were kept says only complete or not.
+export function readingOf(m = {}) {
+  const read = m.tiles_read == null ? (m.complete === false ? "part" : "all") : !m.tiles_read ? "none" : m.tiles_not_checked || m.complete === false ? "part" : "all";
+  return { years: yearWords(m.date_from, m.date_to), read, ...(read === "none" && m.tiles_no_map && !m.tiles_not_checked ? { no_sheet: true } : {}), not_for: read === "none" ? [] : m.kinds_not_looked_for || [] };
+}
+
 // Every edition read for this run, oldest first: [{ id, from, to, years, tile_layer, tile_z, complete, fids: [rows on it] }].
 // tile_layer is null when the run doesn't hold the map's address (an edition read with no record near the site).
 export function editionsOf(record) {
   const r = record.tobler_run || {};
   const by = new Map();
   for (const m of (r.checks || []).find((c) => c.id === OLD_MAPS_CHECK)?.maps_read || []) {
-    by.set(m.source, { id: m.source, from: m.date_from || null, to: m.date_to || null, tile_layer: m.tile_layer || null, tile_z: m.tile_z ?? null, complete: m.complete !== false, fids: [] });
+    by.set(m.source, { id: m.source, from: m.date_from || null, to: m.date_to || null, tile_layer: m.tile_layer || null, tile_z: m.tile_z ?? null, complete: m.complete !== false, reading: readingOf(m), fids: [] });
   }
   for (const f of record.features || []) {
     const p = f.properties || {}, d = p.details || {};
     if (p.role !== "evidence" || !d.map || !(d.years || d.map_tile)) continue;
-    if (!by.has(d.map)) { const [a, b] = String(d.years || "").split("–").map((x) => +x || null); by.set(d.map, { id: d.map, from: a, to: b || a, tile_layer: null, tile_z: null, complete: true, fids: [] }); }
+    if (!by.has(d.map)) { const [a, b] = String(d.years || "").split("–").map((x) => +x || null); by.set(d.map, { id: d.map, from: a, to: b || a, tile_layer: null, tile_z: null, complete: true, reading: { read: "all", not_for: [] }, fids: [] }); }
     const e = by.get(d.map);
     if (!e.tile_layer) Object.assign(e, layerOfTile(d.map_tile) || {});
     e.fids.push(p.fid);
