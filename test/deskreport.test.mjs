@@ -21,7 +21,7 @@ test("the opening is code's: the decision, the sources by name and distance, wha
 });
 test("with no linkage it never says the ground is clean", () => {
   const r = clone(run); r.flags = [];
-  assert.match(D.opening(r).text, /No linkage was found in the records that could be read\. One source record couldn't be read/);
+  assert.match(D.opening(r).text, /No linkage was found in the records that could be read\. That isn't a clean bill of health: .* One source record couldn't be read/);
 });
 test("a linkage that cites no mapped source says so, not its receptor's distance", () => {
   const r = clone(run); r.flags[0].evidence = [{ fid: "S1", name: "A school", distance_km: 0.01 }];

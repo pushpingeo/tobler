@@ -5,7 +5,7 @@
 // Who writes what (Rob's choice by card, 23 Dec): code writes the opening, the figures and the tables, the same every time from the
 // same record; the AI review's words explain each linkage and what to do about it, and are said to be its own.
 // The style is the house style: lead with what matters, say a thing once, the number and not the adjective, no tool talk.
-import { whereWords, distanceWords, heldToPrecision } from "./relation.js";
+import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { checksView } from "./checks.js";
 import { partlyRead } from "./statement.js";
 import { editionsOf } from "./oldmaps.js";
@@ -21,11 +21,11 @@ export const isDeskStudy = (run) => run?.study?.id === "contamination-desk-study
 
 // How far off a thing is, as the table and the figures say it. A position good only to 150 m never says 20 m.
 export function farWords(f, dist = metres) {
-  if (f.relation === "within" || f.relation === "crosses" || f.relation === "covers") return "On the site";
   if (f.on_edge) return "At the edge";
+  if (isOnSite(f)) return "On the site";
   if (f.distance_km == null) return "";
   if (heldToPrecision(f)) return cap(distanceWords(f, dist));
-  return f.distance_km === 0 ? "On the site" : dist(f.distance_km);
+  return dist(f.distance_km);
 }
 const groupOf = (run, id) => (run.study.groups.find((g) => g.id === id)?.checks || []).map((c) => run.checks.find((r) => r.id === c)).filter(Boolean);
 
@@ -52,6 +52,7 @@ export function opening(run, dist = metres) {
     lines.push(`${cap(countWords(flags.length, what))} ${flags.length === 1 ? "was" : "were"} found, and none is confirmed.`);
     if (from.length) lines.push(`${from.length === 1 ? "The nearest source is" : "The nearest sources are"} ${listWords(from.map((e) => `${e.name} (${low(placeOf(e, dist))})`))}.`);
   } else lines.push(un.length ? "No linkage was found in the records that could be read." : `${cap(countWords(sources.length, "source record"))} ${sources.length === 1 ? "was" : "were"} read for this place, and no linkage was found.`);
+  if (!flags.length) lines.push("That isn't a clean bill of health: a past use that no record shows wouldn't appear here.");
   if (un.length) lines.push(`${cap(countWords(un.length, "source record"))} couldn't be read: ${listWords(un.map((c) => low(c.label)))}.`);
   const part = sources.filter((c) => c.state !== "not_checked" && partlyRead(c));
   if (part.length) lines.push(`${cap(listWords(part.map((c, i) => (i ? low(c.label) : c.label))))} ${part.length === 1 && !/s$/.test(part[0].label) ? "was" : "were"} only partly read.`);

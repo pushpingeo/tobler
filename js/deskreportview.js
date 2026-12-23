@@ -52,7 +52,7 @@ export function drawDeskReport(record, kit) {
     const p = el("p"); p.append(el("strong", `${D.listWords(gaps.map((g, i) => (i ? g.label.charAt(0).toLowerCase() + g.label.slice(1) : g.label)))} ${gaps.length === 1 ? "was" : "were"} not checked.`), document.createTextNode(" Not checked isn't the same as none found. The table says why, and who to ask."));
     answer.append(el("h2", "What we don't know"), p);
   }
-  answer.append(el("p", `${links.length ? "Tobler's AI review wrote the words on each linkage. " : ""}Everything else is measured by Tobler from published records. Where the two disagree, go by the measurements. A desk study from open records, not advice or a survey.`, "who"));
+  answer.append(el("p", `${links.length ? "Tobler's AI review wrote the words on each linkage. Everything else is measured by Tobler from published records. Where the two disagree, go by the measurements." : "Everything here is measured by Tobler from published records."} A desk study from open records, not advice or a survey.`, "who"));
 
   // 2. The site today.
   const picture = (cls, alt) => { const f = el("figure", null, `sheet ${cls}`), box = el("div", null, "face"); box.setAttribute("role", "img"); box.setAttribute("aria-label", alt); const cap = el("figcaption"); f.append(box, cap); return { f, box, cap }; };
