@@ -31,8 +31,9 @@ export const KINDS = ["items", "network", "lines"];
 // A layer's id_scheme (identity rule 2): two layers' codes are compared only when both declare the same scheme. A
 // short lower-case name for the numbering, not a field name: "jncc-uk-site-code", "au-heritage-database-place-id".
 export const ID_SCHEME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-// A layer's fields, as the files name them → the catalogue's old names.
-export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields" };
+// A layer's fields, as the files name them → the catalogue's old names. say: the fields said beside a feature's name in the
+// line the analyst reads (F118: a permit's kind and status), so a name alone never has to carry what the thing is.
+export const FIELD_NAMES = { name: "name_field", code: "code_field", class: "class_field", keep: "keep_fields", say: "say_fields" };
 export const ROLES = ["primary", "supplementary"];
 
 // A layer or gap line back in the old shape: no id, fields unfolded where they were, supplementary from the role.

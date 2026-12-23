@@ -47,7 +47,7 @@ import { placeRole, coverageIn, whereText, applySearchArea, reword, sameShape, S
 import { presentationCrs, presentationLine } from "./presentation.js";
 import { skillReady } from "./skillref.js";
 import * as M from "./measure.js";
-import { boxOf, entityOf, evidenceKey, fetchFilter, keyOf, osmIdOf, partFid, queryOf, sameSpot } from "./run/ids.js";
+import { boxOf, entityOf, evidenceKey, fetchFilter, keyOf, osmIdOf, partFid, queryOf, sameSpot, sayWords } from "./run/ids.js";
 import { settleSaid } from "./saidcheck.js";
 import { checkedFrom, notRaisedGap, parseResult, readLookFor, summaryFromResult, traceResult } from "./run/trace.js";
 
@@ -551,7 +551,7 @@ export async function fetchLayers(run) {
     l.km = Math.max(l.km, Math.min(MAX_KM, Math.max(0, p.reach_km || 0)));
     l.below_km = Math.min(l.below_km, Math.min(MAX_KM, Math.max(0, p.reach_km || 0)));
     if (p.check.answer === "classes") l.coverage = true;
-    for (const f of [x.code_field, x.filter?.field, x.class_field, ...(x.keep_fields || [])].filter(Boolean)) l.fields.add(f);
+    for (const f of [x.code_field, x.filter?.field, x.class_field, ...(x.keep_fields || []), ...(x.say_fields || [])].filter(Boolean)) l.fields.add(f);
     layerFetch.set(key, l);
   }
   const layers = [...layerFetch.values()];
@@ -780,7 +780,7 @@ export async function settleValues(run) {
 }
 
 // A piece of evidence as the analyst reads it: its name, then how far; with its evidence id first, the id a flag cites (E7).
-const plainName = (f) => `${f.name}${f.details?.sides ? ` [${f.details.sides}${f.details.line_type ? `, ${f.details.line_type}` : ""}]` : ""} ${f.surrounds ? "(around the site: a wide area it lies within)" : `${f.distance_km} km`}`;
+const plainName = (f) => `${f.name}${f.say ? ` (${f.say})` : ""}${f.details?.sides ? ` [${f.details.sides}${f.details.line_type ? `, ${f.details.line_type}` : ""}]` : ""} ${f.surrounds ? "(around the site: a wide area it lies within)" : `${f.distance_km} km`}`;
 const nameOf = (f) => `${f.fid ? `${f.fid} ` : ""}${plainName(f)}`;
 
 // Stage 3, trace: the checks' answers in plan order, each tied to its evidence on the map by id, and the lines the
@@ -834,8 +834,9 @@ export function traceChecks(run) {
       // The entities the check counted, once each, nearest first (the entity, steps 5 and 6; fault 64: the Garvary judgement
       // read an SPA's second part as a second SPA). A member with no map id is named without one.
       const sidesOf = (f) => { const d = f.fid && rowByFid.get(f.fid)?.details; return d?.sides ? { details: { sides: d.sides, ...(d.line_type ? { line_type: d.line_type } : {}) } } : {}; };
+      const said = (f) => { const row = f.fid && rowByFid.get(f.fid); const say = row && sayWords(plans.find((p) => p.check.id === r.id)?.sources, row); return say ? { say } : {}; };
       // A network's member is already in the check's line (present, nearest): not listed again (Fable, finished step).
-      const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), more_parts: f.more_parts, parts_are: f.parts_are }));
+      const counted = (r.features || []).filter((f) => !f.network).map((f) => ({ fid: f.fid, name: f.name, distance_km: f.distance_km ?? 0, ...(f.around ? { surrounds: true } : {}), ...sidesOf(f), ...said(f), more_parts: f.more_parts, parts_are: f.parts_are }));
       baselineLines.push(analystLine(r, { counted, nameOf }));
       if (r.irz) for (const z of r.irz.filter((y) => y.consult)) baselineLines.push(`  - Natural England's wording, ${z.category}: ${z.texts.join(" | ")}`);
     }

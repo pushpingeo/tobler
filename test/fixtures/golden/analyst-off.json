@@ -13,7 +13,7 @@
   "industry": null,
   "screen_config": {
    "id": "default",
-   "version": "14.?.?-736e6de1"
+   "version": "14.?.?-91bb8018"
   },
   "decision": null,
   "order": "relevance",
@@ -734,25 +734,6 @@
     "check": "ground.mining-waste"
    },
    {
-    "query": "q:81ad43b046380b3d|LIC_NMBR",
-    "evidence": "air-climate",
-    "dataset": "Environmental permits for waste sites, England (Environment Agency)",
-    "publisher": "Environment Agency",
-    "licence": "Environment Agency Conditional Licence",
-    "checked_at": "2026-12-14T06:00:00.000Z",
-    "result": "none in dataset",
-    "count": 0,
-    "positions": {
-     "status": "publisher's server"
-    },
-    "outline_detail": {
-     "simplified_m": 5
-    },
-    "returned_by_service": 0,
-    "read_by": "atlas",
-    "check": "air.permitted-sites"
-   },
-   {
     "query": "q:3eaf87babe29452a|name",
     "evidence": "heritage",
     "dataset": "Conservation Areas, England: councils missing from Historic England's layer (via planning.data.gov.uk)",
@@ -791,7 +772,26 @@
     "check": "land.green-belt"
    },
    {
-    "query": "q:e96296234c630eca|Permit_Number",
+    "query": "q:81ad43b046380b3d|LIC_SITE",
+    "evidence": "air-climate",
+    "dataset": "Environmental permits for waste sites, England (Environment Agency)",
+    "publisher": "Environment Agency",
+    "licence": "Environment Agency Conditional Licence",
+    "checked_at": "2026-12-14T06:00:00.000Z",
+    "result": "none in dataset",
+    "count": 0,
+    "positions": {
+     "status": "publisher's server"
+    },
+    "outline_detail": {
+     "simplified_m": 5
+    },
+    "returned_by_service": 0,
+    "read_by": "atlas",
+    "check": "air.permitted-sites"
+   },
+   {
+    "query": "q:e96296234c630eca|Installation_Name",
     "evidence": "air-climate",
     "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
     "publisher": "Environment Agency",
@@ -2433,7 +2433,7 @@
      "publisher": "Environment Agency",
      "licence": "Environment Agency Conditional Licence",
      "checked_at": "2026-12-14T06:00:00.000Z",
-     "query": "q:e96296234c630eca|Permit_Number",
+     "query": "q:e96296234c630eca|Installation_Name",
      "state": "answered",
      "query_completeness": "complete",
      "positions": {
@@ -2508,7 +2508,7 @@
       "publisher": "Environment Agency",
       "licence": "Environment Agency Conditional Licence",
       "checked_at": "2026-12-14T06:00:00.000Z",
-      "query": "q:e96296234c630eca|Permit_Number",
+      "query": "q:e96296234c630eca|Installation_Name",
       "state": "answered",
       "query_completeness": "complete",
       "positions": {
@@ -2522,7 +2522,7 @@
       "publisher": "Environment Agency",
       "licence": "Environment Agency Conditional Licence",
       "checked_at": "2026-12-14T06:00:00.000Z",
-      "query": "q:81ad43b046380b3d|LIC_NMBR",
+      "query": "q:81ad43b046380b3d|LIC_SITE",
       "state": "answered",
       "query_completeness": "complete",
       "positions": {
@@ -6748,27 +6748,6 @@
    {
     "tool": "get_data",
     "input": {
-     "dataset": "B9",
-     "place": "York solar",
-     "theme": "air-climate",
-     "within_km": 1,
-     "limit": 500,
-     "fields": [
-      "LIC_EPR",
-      "STAT_SDESC",
-      "licence_type"
-     ],
-     "name_field": "LIC_NMBR",
-     "close_in": {
-      "below_km": 1,
-      "on_site": false
-     }
-    },
-    "ms": 0
-   },
-   {
-    "tool": "get_data",
-    "input": {
      "dataset": "B17",
      "place": "York solar",
      "theme": "heritage",
@@ -6811,6 +6790,28 @@
    {
     "tool": "get_data",
     "input": {
+     "dataset": "B9",
+     "place": "York solar",
+     "theme": "air-climate",
+     "within_km": 1,
+     "limit": 500,
+     "fields": [
+      "LIC_EPR",
+      "STAT_SDESC",
+      "licence_type",
+      "LIC_NMBR"
+     ],
+     "name_field": "LIC_SITE",
+     "close_in": {
+      "below_km": 1,
+      "on_site": false
+     }
+    },
+    "ms": 0
+   },
+   {
+    "tool": "get_data",
+    "input": {
      "dataset": "B8",
      "place": "York solar",
      "theme": "air-climate",
@@ -6820,9 +6821,10 @@
       "EPR_Ref",
       "Status",
       "primary_activity",
-      "Local_Authority"
+      "Local_Authority",
+      "Permit_Number"
      ],
-     "name_field": "Permit_Number",
+     "name_field": "Installation_Name",
      "close_in": {
       "below_km": 1,
       "on_site": false

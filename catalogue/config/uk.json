@@ -1704,12 +1704,17 @@
      "as_of": "2026-12-04"
     },
     "fields": {
-     "name": "Permit_Number",
+     "name": "Installation_Name",
      "code": "EPR_Ref",
      "keep": [
       "Status",
       "primary_activity",
-      "Local_Authority"
+      "Local_Authority",
+      "Permit_Number"
+     ],
+     "say": [
+      "primary_activity",
+      "Status"
      ]
     },
     "in": [
@@ -1729,11 +1734,16 @@
      "as_of": "2026-12-04"
     },
     "fields": {
-     "name": "LIC_NMBR",
+     "name": "LIC_SITE",
      "code": "LIC_EPR",
      "keep": [
       "STAT_SDESC",
-      "licence_type"
+      "licence_type",
+      "LIC_NMBR"
+     ],
+     "say": [
+      "licence_type",
+      "STAT_SDESC"
      ]
     },
     "in": [

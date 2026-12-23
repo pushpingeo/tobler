@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~08:00): England's permits are named by their site, with what they are (F118), and the desk study's list is put right (F117)
+
+- **Why.** Both Environment Agency permit layers were named by the permit number. The analyst read "673978 0.02 km" and "Bm4201ie", with nothing
+  to say which was a waste site; one desk study swapped them.
+- **What.** The name is the publisher's own site name: `Installation_Name` (on 6,330 of 6,333 records) and `LIC_SITE` (18,841 of 19,092). The
+  number stays in the record. A binding can now list the fields to `say` beside a name, and only the analyst's line reads them:
+  "Whitehaven Skips & Services Transfer Station (75kte HCI Waste TS; Revoked)". Generic, not a permit rule.
+- **Judgement call:** the publisher's words are shown as they are, abbreviations too. About 700 waste records are named "Mobile Plant" or a
+  rule number ("S R 2010 No 4"), which is what the register holds. Some site names are a business's name; it's a public register.
+- **F117.** The list said open records cover past land use only in Northern Ireland and a few councils. Now: every edition of the maps, read
+  in full, is what a full study adds.
+- **Can it change an answer?** Yes: names and the analyst's words, in England. No count or distance.
+
 ## 23 Dec 2026 (~07:40): OpenStreetMap copy, spec version 3: helipads, heliports, ambulance stations
 
 - **Why.** The atlas asked for them before it rebuilds Australia (`claude/cap-data-reply-2026-12-22.md`); they're for the CAP skill.

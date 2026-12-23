@@ -52,7 +52,7 @@
     }
    ],
    "full_study_adds": [
-    "historical maps and past land use (the core of a full desk study; open records only cover Northern Ireland and a few councils)",
+    "every edition of the historical maps, read in full (the core of a full desk study; Tobler lists past uses from maps and records only where they have been read for this place)",
     "geology and aquifer designations",
     "groundwater abstractions and private water supplies",
     "unexploded ordnance",
@@ -62,7 +62,7 @@
   "industry": "energy",
   "screen_config": {
    "id": "default",
-   "version": "14.?.2-a297328f"
+   "version": "14.?.2-2e16fb0e"
   },
   "decision": {
    "value": "possible linkages: investigate",
@@ -509,7 +509,7 @@
     "query": "q:osm:health care"
    },
    {
-    "query": "q:81ad43b046380b3d|LIC_NMBR",
+    "query": "q:81ad43b046380b3d|LIC_SITE",
     "evidence": "air-climate",
     "dataset": "Environmental permits for waste sites, England (Environment Agency)",
     "publisher": "Environment Agency",
@@ -528,7 +528,7 @@
     "check": "air.permitted-sites"
    },
    {
-    "query": "q:e96296234c630eca|Permit_Number",
+    "query": "q:e96296234c630eca|Installation_Name",
     "evidence": "air-climate",
     "dataset": "Environmental permits for industrial installations, England (Environment Agency)",
     "publisher": "Environment Agency",
@@ -1531,7 +1531,7 @@
      "publisher": "Environment Agency",
      "licence": "Environment Agency Conditional Licence",
      "checked_at": "2026-12-14T06:00:00.000Z",
-     "query": "q:e96296234c630eca|Permit_Number",
+     "query": "q:e96296234c630eca|Installation_Name",
      "state": "answered",
      "query_completeness": "complete",
      "positions": {
@@ -1594,7 +1594,7 @@
       "publisher": "Environment Agency",
       "licence": "Environment Agency Conditional Licence",
       "checked_at": "2026-12-14T06:00:00.000Z",
-      "query": "q:e96296234c630eca|Permit_Number",
+      "query": "q:e96296234c630eca|Installation_Name",
       "state": "answered",
       "query_completeness": "complete",
       "positions": {
@@ -1608,7 +1608,7 @@
       "publisher": "Environment Agency",
       "licence": "Environment Agency Conditional Licence",
       "checked_at": "2026-12-14T06:00:00.000Z",
-      "query": "q:81ad43b046380b3d|LIC_NMBR",
+      "query": "q:81ad43b046380b3d|LIC_SITE",
       "state": "answered",
       "query_completeness": "complete",
       "positions": {
@@ -2555,9 +2555,10 @@
      "fields": [
       "LIC_EPR",
       "STAT_SDESC",
-      "licence_type"
+      "licence_type",
+      "LIC_NMBR"
      ],
-     "name_field": "LIC_NMBR",
+     "name_field": "LIC_SITE",
      "close_in": {
       "below_km": 0.5,
       "on_site": false
@@ -2577,9 +2578,10 @@
       "EPR_Ref",
       "Status",
       "primary_activity",
-      "Local_Authority"
+      "Local_Authority",
+      "Permit_Number"
      ],
-     "name_field": "Permit_Number",
+     "name_field": "Installation_Name",
      "close_in": {
       "below_km": 0.5,
       "on_site": false
