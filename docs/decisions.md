@@ -30,6 +30,9 @@ on "the other one". The first try hit F128 below; the second finished. Every ans
 - **Asking for another site in words doesn't move the page to it** (F130): the check ran on site 2 while the header, card and buttons
   stayed on site 1. The analyst wasn't fooled ("how big is it?" gave site 2). `siteInFocus` can't see this: every part of the page agreed,
   on the wrong site. So a played conversation is read against the person's words, not only against "agree".
+- **Seven more the same evening** (~20:00). Going to another site in words never moved the page (5 of 5), and a question later gave an answer
+  for the wrong site; "the other one" deleted a shape just drawn (F132). Evidence and draft rules: `claude/journeys-2026-12-23.md`,
+  `claude/conversation-rules-2026-12-23.md`. The script now holds one browser open, so it can be a phone, reload and load a file.
 - `scripts/journey.mjs` keeps the tester's hands and eyes for the next ones. Nothing about the flow is changed yet: the rules are Rob's.
 
 ## 23 Dec 2026 (~18:30): one huge shape froze the page for good (F128, called F126 in the commit; found by the first simulated conversation)
