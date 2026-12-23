@@ -16,7 +16,12 @@
       {"id": "receptors", "label": "Receptors", "checks": ["community.homes", "community.schools", "community.health-care", "bio.national-sites", "bio.sac", "bio.spa", "bio.ramsar", "community.radon"]}
      ],
      "decisions": ["no linkages identified in open records", "possible linkages: investigate", "likely linkages: investigate before purchase or design", "insufficient evidence"],
-     "full_study_adds": ["historical maps and past land use (the core of a full desk study; open records only cover Northern Ireland and a few councils)", "geology and aquifer designations", "groundwater abstractions and private water supplies", "unexploded ordnance", "a site walkover"]},
+     "full_study_adds": ["historical maps and past land use (the core of a full desk study; open records only cover Northern Ireland and a few councils)", "geology and aquifer designations", "groundwater abstractions and private water supplies", "unexploded ordnance", "a site walkover"],
+     "who_to_ask_about": "Who holds the answer to a check, by nation, for the report's table. {regulator} is the nation's environment regulator.",
+     "regulators": {"England": "Environment Agency", "Scotland": "SEPA", "Wales": "Natural Resources Wales", "Northern Ireland": "Northern Ireland Environment Agency"},
+     "who_to_ask": {"ground.landfill": "{regulator}, and the council's contaminated land officer", "ground.mining-waste": "{regulator}", "ground.council-records": "The council's contaminated land officer",
+      "ground.gb-land-use": "The council's contaminated land officer", "ground.ni-land-use": "The council's contaminated land officer", "air.permitted-sites": "{regulator}", "water.pollution-incidents": "{regulator}",
+      "hazards.coal-mining": "Mining Remediation Authority", "water.source-protection": "{regulator}", "water.flood-zones": "{regulator}", "water.surface-water": "{regulator}, or the council", "community.radon": "UK Health Security Agency"}},
     {"id": "developable-area", "label": "Developable area", "status": "ready", "kind": "budget", "skill": "developable-area", "setting": "land", "roles": ["area", "footprint"],
      "about": "How much of the site could be built on: the gross area, each deduction and its reason, and what's left, on the map."}
   ],

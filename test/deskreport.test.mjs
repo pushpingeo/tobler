@@ -1,0 +1,55 @@
+// The desk study's report in the new shape: what it says (js/deskreport.js) and the old map editions (js/oldmaps.js). V3, V7.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { deskRecord } from "./fixtures/desk-record.mjs";
+import * as D from "../js/deskreport.js";
+import * as O from "../js/oldmaps.js";
+import { oldMapPictures, OLD_MAP_PICTURES } from "../js/config.js";
+let passed = 0; const test = (n, f) => { f(); passed++; console.log(`ok ${n}`); };
+const rec = await deskRecord(), run = rec.tobler_run, clone = (x) => structuredClone(x);
+const ask = JSON.parse(readFileSync(new URL("../catalogue/industries/energy.json", import.meta.url))).skills_offered.find((x) => x.id === "contamination-desk-study");
+
+test("the opening is code's: the decision, the sources by name and distance, what couldn't be read", () => {
+  const o = D.opening(run);
+  assert.equal(o.lead, "Possible linkages: investigate.");
+  assert.match(o.text, /^Two possible contaminant linkages were found, and none is confirmed\. /);
+  assert.match(o.text, /Wharf Lane Transfer Station \(on site\) and Partridge Gas Works \(within 150 m\)/);
+  assert.match(o.text, /One source record couldn't be read: water pollution incidents\./);
+  // Nothing the AI wrote is in it, so the same record always opens the same way.
+  const other = clone(run); other.decision.why = "SOMETHING ELSE"; other.summary = "SOMETHING ELSE"; other.flags.forEach((f) => { f.why = f.risk = "SOMETHING ELSE"; });
+  assert.deepEqual(D.opening(other), o);
+});
+test("with no linkage it never says the ground is clean", () => {
+  const r = clone(run); r.flags = [];
+  assert.match(D.opening(r).text, /No linkage was found in the records that could be read\. That isn't a clean bill of health: .* One source record couldn't be read/);
+});
+test("a linkage that cites no mapped source says so, not its receptor's distance", () => {
+  const r = clone(run); r.flags[0].evidence = [{ fid: "S1", name: "A school", distance_km: 0.01 }];
+  assert.equal(D.linkages(r)[0].figure, "Not mapped");
+  assert.equal(D.linkages(run)[0].figure, "Within 150 m", "a label good to 150 m never says 30 m");
+  assert.equal(D.linkages(run)[1].figure, "On the site");
+});
+test("the table holds every source, a linkage's always, and counts what it leaves out", () => {
+  const all = D.sourceRows(run); assert.deepEqual(all.rows.map((x) => x.name), ["Wharf Lane Transfer Station", "Partridge Gas Works", "Old Quarry"]); assert.equal(all.more, 0);
+  assert.deepEqual(all.rows[1].linkages, ["F-01"]);
+  const cut = D.sourceRows(run, undefined, { limit: 1 }); assert.deepEqual(cut.rows.map((x) => x.name), ["Wharf Lane Transfer Station", "Partridge Gas Works"]); assert.equal(cut.more, 1);
+});
+test("what wasn't checked says why and who to ask, by nation", () => {
+  assert.deepEqual(D.notChecked(run, ask), [{ id: "water.pollution-incidents", label: "Water pollution incidents", why: "the service didn't answer", ask: "Environment Agency" }]);
+  const r = clone(run); r.data_gaps = ["Water pollution incidents not checked. Ask the regulator.", "Works drawn without a label aren't listed."];
+  assert.deepEqual(D.otherLimits(r), ["Works drawn without a label aren't listed."]);
+});
+test("every edition read is listed, found on or not, oldest first, from the record alone", () => {
+  const e = D.oldMapParts(rec); assert.deepEqual(e.map((x) => [x.years, x.found.length, !!x.tile_layer]), [["1888 to 1914", 2, true], ["1920 to 1939", 0, false], ["1951 to 1973", 1, true]]);
+  // A record made before maps_read was kept: the editions come from what was found on them.
+  const old = clone(rec); old.tobler_run.checks.forEach((c) => delete c.maps_read);
+  assert.deepEqual(O.editionsOf(old).map((x) => [x.id, x.tile_layer, x.tile_z]), [["first", "https://old-maps.test/first/{z}/{x}/{y}.png", 16], ["later", "https://old-maps.test/later/{z}/{x}/{y}.png", 17]]);
+});
+test("a tile's address is taken apart only when it is one", () => { assert.equal(O.layerOfTile("https://example.org/map"), null); assert.equal(O.layerOfTile("http://x.test/1/2/3.png"), null); });
+test("the pictures are for the preview only until the library answers, and one setting turns them off", () => {
+  assert.equal(OLD_MAP_PICTURES, "preview");
+  for (const h of ["asktobler.com", "www.asktobler.com", "tobler-web.robdunfey.workers.dev", "pushpingeo.github.io", ""]) assert.equal(oldMapPictures(h), false, h);
+  assert.equal(oldMapPictures("beta.asktobler.com"), true);
+  assert.equal(oldMapPictures("beta.asktobler.com", "off"), false); assert.equal(oldMapPictures("asktobler.com", "on"), true);
+});
+console.log(`${passed} desk report tests passed`);
