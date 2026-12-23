@@ -40,6 +40,8 @@ Releases are in `docs/releasing.md`.
 - **The desk study's test set** (V7): `scripts/desk-gate.mjs`, run by the "Desk study test" Action in `tobler-skills`
   (args `--label=<label>`; development sites only, unless `--set=held-back`). The sheets, the class rule and what a build
   chat may read: `tobler-skills` `eval/desk-study/README.md`.
+  To tell chance from cause: `--repeat=20` (with `--effort=default,high` to compare efforts) reads each development site once and
+  reviews it 20 times; five sites take 5 to 7 minutes and about $0.25. Three ordinary runs can't show steadiness.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
