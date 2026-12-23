@@ -6,6 +6,8 @@ import { editionStyle, NLS_CREDIT, PICTURE_KM } from "./oldmaps.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { withinReach } from "./reach.js";
+import * as S from "./sheetindex.js";
+import { OLD_MAPS_CHECK } from "./oldmaps.js";
 
 const FRAME_SITE = { x: 0, y: 0, w: 182, h: 192 };
 const FRAME_OLD = { x: 0, y: 0, w: 182, h: 104 }; // two to an A4 page, with their captions
@@ -94,6 +96,10 @@ export function drawDeskReport(record, kit) {
       if (seen.size) d.append(ul); oldSec.append(d);
     }
   }
+  // Which sheets exist over the site and which were read, filled in when the library's index answers.
+  const mapCheck = r.checks.find((c) => c.id === OLD_MAPS_CHECK), siteShape = record.features.find((f) => f.properties?.role === "site");
+  const listSheets = !!(kit.oldMaps && oldSec && siteShape?.geometry), sheetLine = listSheets ? el("p", "Looking up which map sheets exist here…", "sheetline") : null, sheetBox = listSheets ? el("div", null, "sheetbox") : null;
+  if (sheetLine) oldSec.append(sheetLine);
   if (oldSec) oldSec.append(el("p", "The years are the range the edition could date from. The library placed these maps on today's grid; Tobler hasn't checked their fit, so read positions as approximate. A map shows what was there, not that the ground is contaminated.", "who"));
 
   // 4. What was found, and who to ask.
@@ -117,6 +123,7 @@ export function drawDeskReport(record, kit) {
   if (r.study.full_study_adds?.length) { const ul = el("ul"); r.study.full_study_adds.forEach((g) => ul.append(el("li", `${g.charAt(0).toUpperCase()}${g.slice(1)}`))); back.append(ul); }
   const limits = D.otherLimits(r);
   if (limits.length) { const ul = el("ul"); limits.forEach((g) => ul.append(el("li", U.localise(g)))); back.append(el("h3", "Limits the AI review noted"), ul); }
+  if (sheetBox) back.append(sheetBox);
   back.append(kit.site, kit.method, kit.sources, kit.foot);
   if (oldSec) kit.sources.append(el("p", `Old map pictures: Ordnance Survey maps. ${NLS_CREDIT}.`, "made"));
 
@@ -124,7 +131,26 @@ export function drawDeskReport(record, kit) {
   state.shape = "new"; state.editions = editions.map((e) => ({ id: e.id, years: e.years, picture: shown.some((x) => x.e === e) }));
   const list = places.length ? el("p", null, "places after") : null;
   if (list) { list.append(...named(places)); today.f.after(list); }
-  return drawMaps({ today, key, shown, kit, inputs, letters, list });
+  const linkTo = (s, text = s.name) => { const a = el("a", text); a.href = s.url; a.rel = "noopener"; a.target = "_blank"; return a; };
+  const between = (nodes) => nodes.flatMap((x, i) => (i ? [document.createTextNode(", "), x] : [x]));
+  const drawSheets = async () => {
+    if (!listSheets) return;
+    const got = await S.sheetsOver(siteShape, mapCheck?.maps_read || null, { fetchFn: kit.fetchFn }), rows = S.sheetRows(got.sheets);
+    sheetLine.textContent = `${S.sheetSentence(got)}${rows.length ? " The full list is in the back pages." : ""}`;
+    for (const { e, p } of shown) {
+      const mine = S.sheetsShown(got.sheets, e.id); if (!mine.length) continue;
+      const x = el("p", null, "sheetlinks"); x.append(document.createTextNode(`See the ${mine.length === 1 ? "sheet" : "sheets"} at the library: `), ...between(mine.map((s) => linkTo(s)))); p.f.append(x);
+    }
+    if (rows.length) {
+      const t = table(["Map", "Surveyed or revised", "Sheets over the site", "Read by Tobler"], rows.map((x) => [`${x.scale}, ${x.label}`, x.surveyed, "", S.STATUS_WORDS[x.status]]), "mapsheets");
+      rows.forEach((x, i) => { const twice = (s) => x.sheets.filter((y) => y.name === s.name).length > 1;
+        t.tBodies[0].rows[i].cells[2].append(...between(x.sheets.map((s) => { const name = `${s.name}${twice(s) ? ` (${s.year})` : ""}`; return s.url ? linkTo(s, name) : document.createTextNode(`${name} (${s.why_no_link})`); }))); });
+      sheetBox.append(el("h3", "Map sheets over the site"), t,
+        el("p", "From the National Library of Scotland's index, looked up when this report was opened. \"Read\" means Tobler's old-maps service went through the sheet for past uses, not that its picture is shown here. On the six-inch maps only the printed words were read. Sheets of one survey printed more than once are listed once. Town plans and smaller scales aren't listed.", "after"));
+    }
+    state.sheets = { count: got.sheets.length, rows: rows.length, failed: got.failed, overfull: got.overfull, line: sheetLine.textContent };
+  };
+  return Promise.all([drawMaps({ today, key, shown, kit, inputs, letters, list }), drawSheets().catch((e) => { state.sheets = { error: e.message }; sheetLine.textContent = "Which map sheets exist here wasn't checked: the list couldn't be made."; })]);
 }
 const reachOf = (r) => r.checks.find((c) => c.id === "ground.gb-land-use")?.reach_km ?? TODAY_KM;
 

@@ -409,7 +409,7 @@ function render(record) {
       printFoot(r, s, kindLabel);
       safariMargins();
       siteFig.fig.remove();
-      const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(),
+      const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(), fetchFn: (u, o) => fetch(u, o),
         site: siteSec, method: meth, sources: sourcesOnceSection(record), foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
         projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
       pending.push((async () => {

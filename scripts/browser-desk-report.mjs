@@ -17,10 +17,17 @@ const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.le
 const LIVE = process.argv.includes("--live"), FILE = arg("record");
 const CHROME = process.argv.find((a, i) => i >= 2 && a.startsWith("/")) || "/usr/bin/google-chrome";
 const OUT = "/tmp/tobler-desk"; mkdirSync(OUT, { recursive: true });
-const record = FILE ? JSON.parse(readFileSync(FILE, "utf8")) : await deskRecord(), name = FILE ? basename(FILE, ".json") : "made-up";
+// The made-up site's two maps take the lab's own names for them, so its sheets can be matched.
+const LAB = { first: "os_six_inch_2nd_labels", later: "nls_2500_national_grid_B_1951_1973" }, named = (r) => JSON.parse(JSON.stringify(r).replace(/"(source|map)":"(first|later)"/g, (_, k, v) => `"${k}":"${LAB[v]}"`));
+const record = FILE ? JSON.parse(readFileSync(FILE, "utf8")) : named(await deskRecord()), name = FILE ? basename(FILE, ".json") : "made-up";
 const epsg = offline(), code = await encodeRun(slimRun(record)), pid = "p-desk";
 const BLANK = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#ffffff" } }] };
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+// The library's index of sheets, made up: three over the site, one of them read for every kind and one not.
+const over = record.features.find((f) => f.properties.role === "site").geometry, sheet = (id, SHEET, EDITION, dates, url = true) => ({ type: "Feature", geometry: over, properties: { IMAGE: id, SHEET, EDITION, SERIES: "OS", IN_NLS: "Y", DATES: `Series<br>${dates}`, IMAGEURL: url ? `https://maps.nls.uk/view/${id}` : "" } });
+const INDEX = { OS_6inch_all_find: [sheet("1", "Berkshire X.NE", "2", "Revised: 1898<br>Published: 1900"), sheet("2", "Berkshire X", "1", "Surveyed: 1874 to 1875<br>Published: 1883")], Six_Inch_GB_WFS: [sheet("1", "Berkshire X.NE", "2", "Revised: 1898<br>Published: 1900")],
+  OS_25inch_all_find: [], OS_National_Grid_all_find_2500: [sheet("3", "SU4997-SU5097 - BB", "BB", "Revised: 1969<br>Published: 1970"), sheet("4", "SU4997-SU5097 - CC", "CC", "Revised: 1988<br>Copyright: 1989 <a>(In copyright)</a>", false)], National_Grid_WFS_2500_B: [sheet("3", "SU4997-SU5097 - BB", "BB", "Revised: 1969<br>Published: 1970")], OS_National_Grid_all_find_1250: [] };
+let indexUp = true, indexAsked = 0;
 const results = []; const check = (ok, what) => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"} ${what}`); };
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const editions = record.tobler_run.checks.find((c) => c.id === "ground.gb-land-use")?.maps_read?.length ?? null;
@@ -32,6 +39,9 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
   await page.route(/^https:\/\//, async (route) => {
     const u = route.request().url();
     if (u.endsWith("/epsg")) { try { return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(await epsg(JSON.parse(route.request().postData()))) }); } catch (e) { return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ message: e.message }) }); } }
+    if (u.startsWith("https://geoserver.nls.uk/")) { indexAsked++; if (!indexUp) return route.abort();
+      if (LIVE) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
+      const l = new URL(u).searchParams.get("typeNames").slice(4); return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ features: INDEX[l], numberMatched: INDEX[l].length }) }); }
     const old = /mapseries-tilesets|old-maps\.test/.test(u); if (old) tiles++;
     if (LIVE && /mapseries-tilesets|openfreemap/.test(u)) { try { const r = await fetch(u); return route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type") || "", "access-control-allow-origin": "*" }, body: Buffer.from(await r.arrayBuffer()) }); } catch { return route.abort(); } }
     if (u === "https://tiles.openfreemap.org/styles/positron") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BLANK) });
@@ -65,6 +75,12 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       const back = await page.evaluate(() => ({ dts: [...document.querySelectorAll(".sources .attrib-lines dt")].map((x) => x.textContent), heads: document.querySelectorAll(".sources h3").length, bullets: document.querySelectorAll(".sources li").length }));
       check(back.dts.length > 0 && new Set(back.dts).size === back.dts.length && !back.heads && !back.bullets, `${tag}: sources, licences and attribution are one list, each publisher once (${back.dts.length})`);
       check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
+      const sh = await page.evaluate(() => ({ line: document.querySelector(".sheetline")?.textContent, rows: [...document.querySelectorAll(".mapsheets tbody tr")].map((r) => r.innerText.replace(/\s+/g, " ")), under: [...document.querySelectorAll(".oldmap .sheetlinks a")].map((a) => a.href) }));
+      if (/made-up/.test(name)) {
+        check(sh.line === "The library lists 4 map sheets over this site. 2 were read: 1 for every kind of past use and 1 in part. 2 haven't been read. The full list is in the back pages.", `${tag}: says how many sheets there are and how many were read (${sh.line})`);
+        check(sh.rows.length === 4 && /in copyright/.test(sh.rows.at(-1)), `${tag}: the back pages list every sheet (${sh.rows.length} rows)`);
+        check(sh.under.join() === "https://maps.nls.uk/view/1,https://maps.nls.uk/view/3", `${tag}: each picture links to its own sheet`);
+      } else console.log(`     ${sh.line}\n     links: ${sh.under.join(", ")}`);
     } else check(tiles === before, `${tag}: today's report asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
     if (label === "desktop") {
@@ -87,11 +103,15 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
   // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
   // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.
   if (process.env.TOBLER_DIST) { console.log(`SKIP ${name} ${label}: switched off (tested unbundled)`); await ctx.close(); continue; }
-  const mark = tiles;
+  // The library's index down: not checked, and the rest of the report stands.
+  { indexUp = false; await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); indexUp = true;
+    const d = await page.evaluate(() => ({ line: document.querySelector(".sheetline")?.textContent, rows: document.querySelectorAll(".mapsheets").length, maps: document.querySelectorAll(".oldmap svg image").length, links: document.querySelectorAll(".sheetlinks").length }));
+    check(/wasn't checked/.test(d.line) && !d.rows && !d.links && d.maps > 0, `${name} ${label}: the index down reads not checked, the pictures stay (${d.line})`); }
+  const mark = tiles, askedBefore = indexAsked;
   await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "preview"', 'OLD_MAP_PICTURES = "off"') }));
   await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
   const off = await page.evaluate(() => ({ figs: document.querySelectorAll(".oldmap").length, links: document.querySelectorAll(".edition a").length }));
-  check(off.figs === 0 && tiles === mark, `${name} ${label}: switched off, no picture is drawn and none is asked for (${off.links} links instead)`);
+  check(off.figs === 0 && tiles === mark && indexAsked === askedBefore, `${name} ${label}: switched off, no picture is drawn and none is asked for (${off.links} links instead)`);
   await ctx.close();
 }
 await browser.close();

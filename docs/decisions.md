@@ -4,6 +4,21 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~19:20): what the old maps weren't read for, and which sheets exist (F127, V7; Rob, four choices by card)
+
+- **What the service said and Tobler dropped** (F127): the kinds nobody looked for on each edition, and how many squares of the area were
+  read, had no sheet, or weren't checked. An edition with no sheet here at all came back "complete" and the report said "no past use found
+  on this map". Now carried on `maps_read` to the check's line (`mapGapsOf`, `js/statement.js`), the report's captions, the link and the AI.
+- **A none stays a none** where the six-inch maps, read for every kind, show nothing: the line and the opening say what the later maps
+  weren't read for, and the study's conclusion doesn't change. My call, put to Rob with the gate.
+- **New kinds have plain words;** a feature drawn without a label is "Unlabelled quarry or pit", not "(no label)", and still never joins another.
+- **One edition can be several sets of tiles** (the English 25-inch, one a county): all are drawn, the set with the nearest past use on top.
+- **The sheets** (`js/sheetindex.js`; Rob: a sentence under the maps and a table at the back, the site itself only, a link per sheet, looked up
+  when the report opens). A sheet is matched by its own id through the library's index of each seamless layer the lab read, never by years.
+  Nothing from the index is stored, and it follows the pictures' switch, so asktobler.com never asks for it.
+- **Approximations:** the index's outlines are taken in WGS 84 as its server gives them, so a sheet edge along the site's edge can fall either way
+  (no answer reads it). That each tile set is drawn from the sheets in the index of the same name is inferred, not confirmed by the library.
+
 ## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
 
 Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.

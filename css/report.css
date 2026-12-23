@@ -260,7 +260,9 @@ main.desk { font-size: 16px; line-height: 1.5; }
 .desk .rows.two th:nth-child(1) { width: 32%; }
 .desk .rows.three th:nth-child(1) { width: 26%; } .desk .rows.three th:nth-child(2) { width: 46%; }
 .desk .after { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 14px; }
-.desk .edition a { color: inherit; }
+.desk .edition a, .desk .sheetlinks a, .desk .mapsheets a { color: inherit; }
+.desk .sheetlinks { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
+.desk .rows.mapsheets th:nth-child(1) { width: 25%; } .desk .rows.mapsheets th:nth-child(2) { width: 17%; } .desk .rows.mapsheets th:nth-child(3) { width: 34%; }
 @media screen and (max-width: 720px) {
   .shape-switch { margin-top: 10px; }
   .desk .lead { font-size: 18px; }
@@ -304,6 +306,7 @@ main.desk { font-size: 16px; line-height: 1.5; }
   .desk .rows th, .desk .rows td { font-size: 8.8pt; padding: 1.4mm 3mm 1.4mm 0; }
   .desk .rows thead th { font-size: 8.5pt; }
   .desk .rows thead { display: table-header-group; }
+  .desk .sheetlinks { font-size: 8.5pt; margin: .5mm 0 0; }
   .desk .sheet { margin-bottom: 4mm; } .desk .sheet figcaption, .desk .key { font-size: 8.5pt; }
   .desk h2, .desk h3, .desk .part { break-after: avoid; }
   .desk .together, .desk .rows tr { break-inside: avoid; }

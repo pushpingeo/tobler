@@ -28,7 +28,7 @@ export function editionsOf(record) {
   const r = record.tobler_run || {};
   const by = new Map();
   for (const m of (r.checks || []).find((c) => c.id === OLD_MAPS_CHECK)?.maps_read || []) {
-    by.set(m.source, { id: m.source, from: m.date_from || null, to: m.date_to || null, tile_layer: m.tile_layer || null, tile_z: m.tile_z ?? null, complete: m.complete !== false, reading: readingOf(m), fids: [] });
+    by.set(m.source, { id: m.source, from: m.date_from || null, to: m.date_to || null, tile_layer: m.tile_layer || null, tile_z: m.tile_z ?? null, ...(m.more_tile_layers?.length ? { more_tile_layers: m.more_tile_layers } : {}), complete: m.complete !== false, reading: readingOf(m), fids: [] });
   }
   for (const f of record.features || []) {
     const p = f.properties || {}, d = p.details || {};
@@ -37,15 +37,20 @@ export function editionsOf(record) {
     const e = by.get(d.map);
     if (!e.tile_layer) Object.assign(e, layerOfTile(d.map_tile) || {});
     e.fids.push(p.fid);
+    const t = layerOfTile(d.map_tile)?.tile_layer;
+    if (t && e.more_tile_layers && !(e.nearest_km <= p.distance_km)) { e.nearest_km = p.distance_km; e.nearest_set = t; }
   }
+  // Sets of tiles overlap at a county's edge, where one is blank paper: the set with the past use nearest the site goes on top.
+  for (const e of by.values()) if (e.nearest_set) { const all = [e.tile_layer, ...e.more_tile_layers].filter((x) => x !== e.nearest_set); e.tile_layer = all.shift(); e.more_tile_layers = [...all, e.nearest_set]; delete e.nearest_set; delete e.nearest_km; }
   return [...by.values()].map((e) => ({ ...e, years: yearWords(e.from, e.to) })).sort((a, b) => (a.from || 0) - (b.from || 0) || (a.to || 0) - (b.to || 0) || (a.id < b.id ? -1 : 1));
 }
 
 // The map style that draws one edition alone, for js/basemapwarp.js, which takes it into the run's grid as it does the
 // basemap. The tiles are 256 pixels; beyond the zoom they're known at, the last ones are enlarged.
 export function editionStyle(e) {
-  return { version: 8, sources: { old: { type: "raster", tiles: [e.tile_layer], tileSize: 256, minzoom: 0, maxzoom: e.tile_z || 16, attribution: NLS_CREDIT } },
-    layers: [{ id: "paper", type: "background", paint: { "background-color": "#f4f1e6" } }, { id: "old", type: "raster", source: "old", paint: { "raster-fade-duration": 0 } }] };
+  const sets = [e.tile_layer, ...(e.more_tile_layers || [])].map((t, i) => [`old${i || ""}`, t]);
+  return { version: 8, sources: Object.fromEntries(sets.map(([id, t]) => [id, { type: "raster", tiles: [t], tileSize: 256, minzoom: 0, maxzoom: e.tile_z || 16, attribution: NLS_CREDIT }])),
+    layers: [{ id: "paper", type: "background", paint: { "background-color": "#f4f1e6" } }, ...sets.map(([id]) => ({ id, type: "raster", source: id, paint: { "raster-fade-duration": 0 } }))] };
 }
 
 // How far round the site a picture shows, in km: enough to see the neighbours, close enough to read the map.

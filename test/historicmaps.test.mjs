@@ -7,6 +7,7 @@ import { completenessOf } from "../js/query.js";
 import { loadCatalogue } from "../js/countryconfig.js";
 import { planChecks } from "../js/checks.js";
 import { statementOf, line, analystLine } from "../js/statement.js";
+import { editionStyle, editionsOf } from "../js/oldmaps.js";
 import { hasWords } from "../js/kindwords.js";
 
 let n = 0;
@@ -64,6 +65,18 @@ await test("what a map wasn't read for, and how much was read, come through the 
   assert.equal(half.complete, false, "a part of the area that doesn't mention the map wasn't looked at");
   const [old] = (await historicMapsIn(async () => answer([]), [-3.61, 55.97, -3.59, 55.98])).sources_read;
   assert.ok(!("kinds_not_looked_for" in old) && !("tiles_read" in old), "left out where the service doesn't say");
+});
+
+await test("a map kept as one set of tiles a county keeps them all, and its picture draws them all", async () => {
+  const set = (c) => ({ source: "eng", tile_layer: `https://t.test/${c}/{z}/{x}/{y}.png`, tile_z: 17 });
+  const [s] = (await historicMapsIn(async () => answer([OBS("a", set("lancashire")), OBS("b", set("cheshire")), OBS("c", set("lancashire"))], { coverage: { sources_read: [{ source: "eng", extent: "tiles", complete: true }] } }), [-3.61, 55.97, -3.59, 55.98])).sources_read;
+  assert.deepEqual([s.tile_layer, s.more_tile_layers], ["https://t.test/lancashire/{z}/{x}/{y}.png", ["https://t.test/cheshire/{z}/{x}/{y}.png"]]);
+  assert.deepEqual(Object.values(editionStyle(s).sources).map((x) => x.tiles[0]), [s.tile_layer, ...s.more_tile_layers]);
+  assert.deepEqual(Object.keys(editionStyle({ tile_layer: "x" }).sources), ["old"]);
+  // The one drawn last, on top, is the one with the past use nearest the site.
+  const row = (fid, km, c) => ({ properties: { role: "evidence", fid, distance_km: km, details: { map: "eng", years: "1892–1914", map_tile: `https://t.test/${c}/17/1/2.png` } } });
+  const [e] = editionsOf({ tobler_run: { checks: [{ id: "ground.gb-land-use", maps_read: [s] }] }, features: [row("E1", 0.4, "cheshire"), row("E2", 0.1, "lancashire")] });
+  assert.match(Object.values(editionStyle(e).sources).at(-1).tiles[0], /lancashire/); assert.equal(Object.keys(editionStyle(e).sources).length, 2);
 });
 
 await test("the check's line says it beside a none and beside a count; a none stays a none for the maps read for everything", () => {

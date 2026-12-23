@@ -65,7 +65,8 @@ export function toFeature(o) {
 // { features, sources_read, credit, caution, capped?, partly?, not_checked? }: capped when any tile said truncated
 // (the API sorts by concern then distance from the tile's centre, so a truncated tile is a sample: lesson 4); partly
 // when some tiles failed; not_checked when every tile failed or the box is too big. A source read carries its map's tile
-// address (tile_layer, tile_z) where the service gives it, else from any record of that map in the box, near or far.
+// address (tile_layer, tile_z) where the service gives it, else from any record of that map in the box, near or far. One map can be several sets of tiles (the English
+// 25-inch has one for each county): the others are more_tile_layers.
 // complete is false where any tile wasn't read; a tile the library holds no sheet for isn't one (tiles_no_map).
 export async function historicMapsIn(call, bbox) {
   const tiles = tilesFor(bbox);
@@ -83,13 +84,13 @@ export async function historicMapsIn(call, bbox) {
     for (const s of a.coverage?.sources_read || []) {
       const was = sources.get(s.source), sum = (k) => (s[k] == null && was?.[k] == null ? {} : { [k]: (was?.[k] || 0) + (s[k] || 0) });
       // A source is read for the whole box only if every tile that read it says so.
-      sources.set(s.source, { source: s.source, ...(s.name ? { name: s.name } : {}), ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), ...(was?.tile_layer || s.tile_layer ? { tile_layer: was?.tile_layer || s.tile_layer, tile_z: was?.tile_z ?? s.tile_z } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1,
+      sources.set(s.source, { source: s.source, ...(s.name ? { name: s.name } : {}), ...(s.date_from ? { date_from: s.date_from, date_to: s.date_to } : {}), ...(was?.tile_layer || s.tile_layer ? { tile_layer: was?.tile_layer || s.tile_layer, tile_z: was?.tile_z ?? s.tile_z } : {}), ...(was?.more_tile_layers ? { more_tile_layers: was.more_tile_layers } : {}), extent: s.extent || null, complete: (was ? was.complete : true) && s.complete !== false, tiles: (was?.tiles || 0) + 1,
         // What it wasn't read for, and how much of the area was read (F127): "none" from it means nothing for those kinds,
         // nor where no tile was read. Left out where the service doesn't say.
         ...sum("tiles_read"), ...sum("tiles_no_map"), ...sum("tiles_not_checked"),
         ...(s.kinds_not_looked_for || was?.kinds_not_looked_for ? { kinds_not_looked_for: [...new Set([...(was?.kinds_not_looked_for || []), ...(s.kinds_not_looked_for || [])])].sort() } : {}) });
     }
-    for (const o of a.observations || []) { const s = sources.get(o.source); if (s && !s.tile_layer && o.tile_layer) { s.tile_layer = o.tile_layer; s.tile_z = o.tile_z; } const k = o.id ?? `${o.lat},${o.lon},${o.label}`; if (!byId.has(k)) byId.set(k, o); }
+    for (const o of a.observations || []) { const s = sources.get(o.source); if (s && !s.tile_layer && o.tile_layer) { s.tile_layer = o.tile_layer; s.tile_z = o.tile_z; } else if (s && o.tile_layer && o.tile_layer !== s.tile_layer && !s.more_tile_layers?.includes(o.tile_layer)) (s.more_tile_layers ||= []).push(o.tile_layer); const k = o.id ?? `${o.lat},${o.lon},${o.label}`; if (!byId.has(k)) byId.set(k, o); }
   }
   // An edition one part of the area doesn't mention wasn't looked at there.
   for (const s of sources.values()) if (s.tiles < ok.length) s.complete = false;
