@@ -207,7 +207,7 @@
       "generated": "the checks by group, the conclusions and what a full study adds are worked out in the page from catalogue/industries/energy.json and catalogue/config/checks.json",
       "sources": {
         "catalogue/industries/energy.json#skills_offered": "ec38f68cd877",
-        "private:skills/contamination-desk-study/SKILL.md#version": "cb2a8655a212",
+        "private:skills/contamination-desk-study/SKILL.md#version": "b334d8ff066c",
         "docs/words.md": "4934b0492cf2"
       },
       "reviewed": "2026-12-23"
