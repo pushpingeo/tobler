@@ -221,12 +221,15 @@ p.nc { font-size: 13px; }
 /* The desk study in the reports' new shape (V3, V7; 23 Dec 2026): the mock-up's page, one column, figures in the margin. */
 .shape-switch { max-width: 860px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; color: var(--ink-2); }
 main.desk { font-size: 16px; line-height: 1.5; }
+.desk .rh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 16px; }
+.desk .rh h1 { margin: 2px 0; font-size: 28px; line-height: 1.15; }
+.desk .rh .meta { margin: 0; }
+.desk .brand { display: flex; flex-direction: column; align-items: flex-end; gap: 1.2mm; }
+.desk .logo { font-weight: 700; letter-spacing: .02em; font-size: 16px; }
+.desk .closeups { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 0 0 16px; }
+.desk .closeup { margin: 0; }
 .desk h2 { font-size: 18px; margin: 26px 0 10px; }
 .desk h3 { font-size: 15px; margin: 18px 0 6px; }
-.desk .mast { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 20px; }
-.desk .mast h1 { font-size: 32px; line-height: 1.15; margin: 2px 0 0; }
-.desk .over { margin: 0; font-size: 14px; color: var(--ink-2); }
-.desk .facts-line { display: flex; flex-direction: column; text-align: right; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); flex: none; }
 .desk .lead { font-size: 21px; line-height: 1.4; margin: 0 0 6px; text-wrap: pretty; }
 .desk .linkages { list-style: none; margin: 0; padding: 0; }
 .desk .linkages > li { display: grid; grid-template-columns: 112px 1fr; gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--rule); break-inside: avoid; }
@@ -245,9 +248,6 @@ main.desk { font-size: 16px; line-height: 1.5; }
 .desk .sheet { margin: 0 0 20px; break-inside: avoid; }
 .desk .sheet h3 { margin: 0 0 6px; }
 .desk .face { min-height: 160px; background: #eef2f2; border: 1px solid var(--ink); }
-.desk .face svg > rect:last-of-type { stroke: none; }
-.desk .brand .logo { font-weight: 700; font-size: 16px; color: var(--ink); }
-.desk .brand { margin-bottom: 4px; }
 .desk .face.missing { display: grid; place-items: center; padding: 24px; color: var(--ink-2); font-size: 14px; }
 .desk .face svg { display: block; width: 100%; height: auto; }
 .desk .rows { font-size: 13.5px; line-height: 1.4; table-layout: fixed; margin-bottom: 6px; }
@@ -261,14 +261,13 @@ main.desk { font-size: 16px; line-height: 1.5; }
 .desk .edition a { color: inherit; }
 @media screen and (max-width: 720px) {
   .shape-switch { margin-top: 10px; }
-  .desk .mast { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .desk .mast h1 { font-size: 26px; }
-  .desk .facts-line { text-align: left; flex-direction: row; flex-wrap: wrap; gap: 2px 12px; }
   .desk .lead { font-size: 18px; }
   .desk .linkages > li { grid-template-columns: 1fr; }
   .desk .figure { flex-direction: row; align-items: center; gap: 10px; }
   .desk .far { font-size: 17px; }
   .desk .part h2 { font-size: 21px; }
+  .desk .closeups { grid-template-columns: 1fr; }
+  .desk .rh h1 { font-size: 24px; }
   .desk .rows, .desk .rows tbody, .desk .rows tr, .desk .rows td, .desk .rows tbody th { display: block; width: auto !important; }
   .desk .rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .desk .rows tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
@@ -278,10 +277,15 @@ main.desk { font-size: 16px; line-height: 1.5; }
 @media print {
   main.desk { font-size: 10pt; line-height: 1.42; }
   .desk .page { break-before: page; margin-top: 0; border-top: 0; padding-top: 0; }
-  .desk .mast { margin-bottom: 4mm; padding-bottom: 3mm; }
-  .desk .mast h1 { font-size: 21pt; }
-  .desk .over, .desk .facts-line { font-size: 9pt; }
-  .desk .lead { font-size: 12.5pt; line-height: 1.33; }
+  .desk .rh { padding-bottom: 2.5mm; margin-bottom: 4mm; }
+  .desk .rh h1 { font-size: 18pt; } .desk .rh .meta { font-size: 8.5pt; } .desk .logo { font-size: 12pt; }
+  .desk .qr.print-only { display: block; width: 12mm; height: 12mm; }
+  .desk .qr-url.print-only { display: block; font-size: 6.5pt; color: var(--ink-2); }
+  .desk .part { border-top: .5mm solid var(--ink); padding-top: 2.5mm; }
+  .desk .closeups { gap: 3mm 4mm; margin-bottom: 3mm; }
+  .safari-print main.desk { padding-top: 0; padding-bottom: 0; }
+  .safari-print .print-foot { position: static; margin: 6mm 14mm 0; } /* Safari repeats a fixed footer on the last page only */
+  .desk .lead { font-size: 11.5pt; line-height: 1.33; }
   .desk h2 { font-size: 12.5pt; margin: 5mm 0 2mm; }
   .desk h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; }
   .desk .part h2 { font-size: 16pt; }
@@ -300,9 +304,12 @@ main.desk { font-size: 16px; line-height: 1.5; }
   .desk .sheet { margin-bottom: 4mm; } .desk .sheet figcaption, .desk .key { font-size: 8.5pt; }
   .desk h2, .desk h3, .desk .part { break-after: avoid; }
   .desk .together, .desk .rows tr { break-inside: avoid; }
-  .desk .linkages > li { padding: 2.2mm 0; }
-  .desk .brand { display: flex; align-items: center; justify-content: flex-end; gap: 2mm; }
-  .desk .qr.print-only { display: block; width: 12mm; height: 12mm; } .desk .qr-url.print-only { display: none; }
+  .desk .linkages > li { padding: 1.7mm 0; }
+  .desk .answer h2 { margin: 3.2mm 0 1.5mm; } .desk .answer .who { margin-top: 2mm; padding-top: 1.2mm; font-size: 8pt; line-height: 1.3; }
+  .desk .answer h2 + p { margin: 0; } .desk .linkages { margin-bottom: 0; }
+  .desk .rh { margin-bottom: 3mm; }
   .desk .back section { break-before: auto; }
+  .desk .page.back { break-before: auto; margin-top: 8mm; }
+  .desk .linkages .rate { display: inline; margin-left: 2.5mm; }
   .desk .back p, .desk .back li, .desk .back .facts, .desk .back dl.lines { font-size: 8.8pt; line-height: 1.36; }
 }

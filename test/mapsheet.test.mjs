@@ -365,4 +365,12 @@ await test("a huge outline with thousands of holes (SEPA's river flooding, 4 Dec
   assert.ok(plan.legend.some((l) => /River flooding/.test(l.label)));
 });
 
+await test("a badge stands clear of its ring, goes above it first, and carries every number (Rob's print, 23 Dec)", () => {
+  const frame = { x: 0, y: 0, w: 180, h: 100 }, pt = { flag: "1", label_text: "1, 2", mm: { points: [[90, 50]], lines: [], polys: [] } };
+  const [b] = S.placeLabels([pt], frame, [], 3.6, 3.4, true);
+  assert.equal(b.text, "1, 2"); assert.ok(b.box.y + b.box.h <= 50 - 2.5, "above the ring");
+  const [plain] = S.placeLabels([{ ...pt, label_text: null }], frame);
+  assert.equal(plain.text, "1"); assert.equal(plain.anchor, "start"); // every other map is as it was
+});
+
 console.log(`${passed} map sheet tests passed`);

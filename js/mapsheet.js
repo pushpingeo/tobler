@@ -184,6 +184,8 @@ export function barCorner(frame, { site, drawn, arrow }) {
 export const LABEL_MM = 2.8; // about 8 pt
 const MAX_LABELS = 30;
 const PER_FLAG = 4;
+const BADGE_PAD = 1.1; // the dark badge's room either side of its number, in mm
+const INK_RING = "#a63d00";
 const anchorXY = (a) => (a.kind === "line" ? a.pts[Math.floor(a.pts.length / 2)] : [a.x, a.y]);
 const near = (a, b) => { const [ax, ay] = anchorXY(a), [bx, by] = anchorXY(b); return Math.hypot(ax - bx, ay - by) < 8; };
 const textW = (t, mm = LABEL_MM) => t.length * mm * 0.56;
@@ -194,26 +196,29 @@ const clean = (t) => String(t || "").trim();
 // panel's key says what each number is, in the card's order (Rob, 28 Nov: "just put F1 on the map … like a key").
 // Placed in the card's order, so F-01 wins a crowded spot. Kept inside the frame and clear of each other and of the
 // north arrow; a label that can't be placed clear is left off, never overlapped. Unflagged features aren't labelled.
-export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
+// A layer's label_text, where a map gives one, stands in for the flag's number: all the numbers of a thing two findings
+// share ("1, 2"), or a name on an old map too small to read. gap: how far a point's label stands off it, in mm.
+export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM, gap = 2.2, badges = false) {
   const inner = { x: frame.x + 2, y: frame.y + 2, w: frame.w - 4, h: frame.h - 4 };
   const best = [], perFlag = new Map();
   const order = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
   const done = new Set(); // flag and entity: each entity carries a flag's number once (the entity, step 6)
-  for (const l of [...layers].filter((x) => x.flag).sort(order)) {
-    if ((perFlag.get(l.flag) || 0) >= PER_FLAG) continue;
-    if (l.entity && done.has(`${l.flag}|${l.entity}`)) continue;
+  for (const l of [...layers].filter((x) => x.flag || x.label_text).sort(order)) {
+    const text = l.label_text || l.flag;
+    if ((perFlag.get(text) || 0) >= PER_FLAG) continue;
+    if (l.entity && done.has(`${text}|${l.entity}`)) continue;
     const a = anchorOf(l.mm, inner);
     if (!a) continue;
-    if (l.entity) done.add(`${l.flag}|${l.entity}`);
+    if (l.entity) done.add(`${text}|${l.entity}`);
     // Two features of one flag side by side take one number.
-    if (best.some((b) => b.text === l.flag && near(b.a, a))) continue;
-    perFlag.set(l.flag, (perFlag.get(l.flag) || 0) + 1);
-    best.push({ text: l.flag, a, order: best.length });
+    if (best.some((b) => b.text === text && near(b.a, a))) continue;
+    perFlag.set(text, (perFlag.get(text) || 0) + 1);
+    best.push({ text, a, order: best.length });
   }
   const placed = [], taken = [...obstacles];
   for (const { text, a } of best) {
     if (placed.length >= MAX_LABELS) break;
-    const w = textW(text, mm), h = mm * 1.15;
+    const w = textW(text, mm) + (badges ? BADGE_PAD * 2 : 0), h = badges ? mm * 1.5 : mm * 1.15;
     const tries = a.kind === "line" ? lineTries(a, w, h) : a.kind === "area" && a.room.w > w + 2 && a.room.h > h + 1 ? [{ x: a.x, y: a.y + h * 0.35, anchor: "middle" }] : [];
     if (a.kind === "area") {
       // Too small to hold its name: beside the shape, not over it.
@@ -221,9 +226,11 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
       tries.push({ x: x1 + 1, y: cy + h * 0.35, anchor: "start" }, { x: x0 - 1, y: cy + h * 0.35, anchor: "end" },
         { x: cx, y: y0 - 1.2, anchor: "middle" }, { x: cx, y: y1 + h * 0.8 + 0.6, anchor: "middle" });
     } else if (a.kind === "point") {
-      const r = 2.2;
+      const r = gap;
       tries.push({ x: a.x + r, y: a.y + h * 0.35, anchor: "start" }, { x: a.x - r, y: a.y + h * 0.35, anchor: "end" },
         { x: a.x, y: a.y - r - 0.4, anchor: "middle" }, { x: a.x, y: a.y + r + h * 0.8, anchor: "middle" });
+      // An old map's own words start at the mark and run right, so a badge goes above first, off the word it's about.
+      if (badges && gap > 2.2 && /^[\d, ]+$/.test(text)) tries.unshift(tries[2]);
     }
     for (const t of tries) {
       const box = t.box || { x: t.anchor === "start" ? t.x : t.anchor === "end" ? t.x - w : t.x - w / 2, y: t.y - h * 0.8, w, h };
@@ -235,6 +242,16 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM) {
     }
   }
   return placed;
+}
+
+// A number as the dark badge the report's list uses, so the two read as one and it stands out on an old map; any name after
+// it on a white strip.
+function badge(L, mm) {
+  const [, num, name] = /^(\d+(?:, \d+)*)?\s*(.*)$/.exec(L.text), { x, y, w, h } = L.box, r = h / 2;
+  const nw = num ? Math.max(textW(num, mm) + BADGE_PAD * 2, h) : 0, ty = y + h / 2 + mm * 0.35, out = [];
+  if (name) out.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(nw + textW(name, mm) * 0.9 + BADGE_PAD * 2)}" height="${f2(h)}" rx="${f2(r)}" fill="#fff" fill-opacity="0.92"/><text x="${f2(x + nw + BADGE_PAD)}" y="${f2(ty)}" font-size="${mm}" font-weight="700" fill="${INK}">${esc(name)}</text>`);
+  if (num) out.push(`<rect class="badge" x="${f2(x)}" y="${f2(y)}" width="${f2(nw)}" height="${f2(h)}" rx="${f2(r)}" fill="${INK}" stroke="#fff" stroke-width="0.5"/><text x="${f2(x + nw / 2)}" y="${f2(ty)}" font-size="${mm}" font-weight="700" text-anchor="middle" fill="#fff">${esc(num)}</text>`);
+  return out.join("");
 }
 
 // Where to put a feature's label: a point, the middle of its longest stretch of line in the frame, or the most inner
@@ -308,8 +325,10 @@ export function planSheet(inputs, projector) {
   const gb = boundsOf([projectGeometry(grown.geometry, fwd)]);
   const pad = extent_km > 0 ? 1 : 1.15; // a site map leaves the site a little room
   const wM = Math.max(gb.x1 - gb.x0, 1) * pad, hM = Math.max(gb.y1 - gb.y0, 1) * pad;
-  const scale = scaleFor(wM, hM, frame);
-  const cx = (gb.x0 + gb.x1) / 2, cy = (gb.y0 + gb.y1) / 2;
+  // A close-up (inputs.view: { centre: [lon, lat], scale }) shows one spot at a scale of its own, not the whole site.
+  const view = inputs.view || null;
+  const scale = view ? view.scale : scaleFor(wM, hM, frame);
+  const [cx, cy] = view ? fwd(view.centre) : [(gb.x0 + gb.x1) / 2, (gb.y0 + gb.y1) / 2];
   const halfW = frame.w * scale / 2000, halfH = frame.h * scale / 2000;
   const ground = { e0: cx - halfW, e1: cx + halfW, n0: cy - halfH, n1: cy + halfH };
   const toMm = ([e, n]) => [frame.x + (e - ground.e0) * 1000 / scale, frame.y + (ground.n1 - n) * 1000 / scale];
@@ -340,7 +359,7 @@ export function planSheet(inputs, projector) {
     const theme = topicOf(f.properties.theme);
     return { name: f.properties.name || "", theme, colour: topicInfo(theme).colour, dataset: f.properties.dataset || topicInfo(theme).label,
       publisher: f.properties.publisher || "", licence: f.properties.licence || "", checked_at: f.properties.checked_at || "", surrounds: !!f.properties.surrounds, label: f.properties.label || null, distance_km: f.properties.distance_km, type: f.properties.type || "",
-      legend_name: f.properties.legend_name || null, layer: f.properties.layer || null, entity: f.properties.entity_group || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry), ...cutMm(f) };
+      legend_name: f.properties.legend_name || null, label_text: f.properties.label_text || null, layer: f.properties.layer || null, entity: f.properties.entity_group || null, flag: f.properties.flag || null, rank: Number.isFinite(f.properties.flag_rank) ? f.properties.flag_rank : Infinity, mm: mmOf(f.geometry), ...cutMm(f) };
   }).map((l) => ({ ...l, draws: drawsIn(l.mm, frame) }));
   // An area a link cut at its check's reach (cut_box): its real boundary is what's outlined; the cut edge isn't drawn, and
   // where one is in the frame the reader is told (open_sides).
@@ -379,7 +398,7 @@ export function planSheet(inputs, projector) {
   const arrow = arrowCorner(frame, { site: siteMm, drawn });
 
   const bar = inputs.frame ? barCorner(frame, { site: siteMm, drawn, arrow: arrow.corner }) : null;
-  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: nameOf(l) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM);
+  const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: nameOf(l) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM, inputs.ringed ? 3.4 : undefined, !!inputs.badges);
 
   const interval = tickInterval(scale);
   const ticks = {
@@ -405,7 +424,7 @@ export function planSheet(inputs, projector) {
   const findings = (inputs.flags || []).filter((f) => drawnFlags.has(f.id) || f.on_sheet !== false).map((f) => ({ ...f, drawn: drawnFlags.has(f.id) }));
   return { paper, frame, scale, ground, site: siteMm, rings, layers, legend, arrow, bar, ticks, locator, labels, findings, label_mm: inputs.label_mm || LABEL_MM,
     dashed_site: !!inputs.dashed_site, scale_bar_m: bar ? scaleBarLength(scale, REPORT_BAR.w - 6) : scaleBarLength(scale), title: inputs.title || "", subtitle: inputs.subtitle || "", pc: inputs.pc || null,
-    sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), open_sides, notes: [...(inputs.notes || []), ...(open_sides ? [OPEN_SIDE] : [])] };
+    ringed: !!inputs.ringed, badges: !!inputs.badges, sources: [...src.values()].sort((a, b) => a.dataset.localeCompare(b.dataset)), small: inputs.small || [], wide_scale: WIDE_SCALES.includes(scale), open_sides, notes: [...(inputs.notes || []), ...(open_sides ? [OPEN_SIDE] : [])] };
 }
 // A layer's name in plain words for the legend when no check names it: the source's title without its publisher,
 // caveats or dates in brackets (those are under Sources) and without the "OpenStreetMap:" lead-in.
@@ -601,6 +620,8 @@ function faceSvg(plan, basemap, clip = "frame") {
     if (l.mm.polys.length) out.push(`<path${cls} d="${polysD(l.mm.polys)}" fill="${l.colour}" fill-opacity="${l.surrounds ? 0.03 : q ? 0.08 : 0.16}" fill-rule="evenodd" ${l.outline ? 'stroke="none"' : edge}/>`);
     if (l.outline?.length) out.push(`<path class="open-outline" d="${l.outline.map(lineD).join("")}" fill="none" ${edge}/>`);
     for (const ln of l.mm.lines) out.push(`<path${q ? ' class="context"' : ""} d="${lineD(ln)}" fill="none" stroke="${l.colour}" stroke-width="${q ? 0.35 : 0.6}"${q ? ' stroke-opacity="0.7"' : ""}/>`);
+    // On an old map a thing is ringed, not covered, so the drawing under it can be read (V7).
+    if (plan.ringed) { for (const [x, y] of l.mm.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="2.5" fill="none" stroke="#fff" stroke-width="1.4"/><circle class="found" cx="${f2(x)}" cy="${f2(y)}" r="2.5" fill="none" stroke="${INK_RING}" stroke-width="${q ? 0.5 : 0.8}"/>`); continue; }
     for (const [x, y] of l.mm.points) out.push(q ? `<circle class="context" cx="${f2(x)}" cy="${f2(y)}" r="0.75" fill="${l.colour}" fill-opacity="0.75" stroke="#fff" stroke-width="0.2"/>`
       : `<circle cx="${f2(x)}" cy="${f2(y)}" r="1.3" fill="${l.colour}" stroke="#fff" stroke-width="0.35"/>`);
   }
@@ -612,6 +633,7 @@ function faceSvg(plan, basemap, clip = "frame") {
   for (const [x, y] of plan.site.points) out.push(`<circle cx="${f2(x)}" cy="${f2(y)}" r="1.6" fill="${SITE_COLOUR}" stroke="#fff" stroke-width="0.6"/>`);
   // Feature labels: the findings' own names, dark with a white halo, each once (Rob, 28 Nov; skill section 6).
   for (const L of plan.labels) {
+    if (plan.badges) { out.push(badge(L, plan.label_mm || LABEL_MM)); continue; }
     out.push(`<text x="${f2(L.x)}" y="${f2(L.y)}" font-size="${plan.label_mm || LABEL_MM}" font-weight="700" text-anchor="${L.anchor}"${L.angle ? ` transform="rotate(${f2(L.angle)} ${f2(L.x)} ${f2(L.y)})"` : ""} fill="${INK}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round" paint-order="stroke">${esc(L.text)}</text>`);
   }
   // Band labels, at the top of each ring that draws.

@@ -55,12 +55,26 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       check(editions == null || got.state.editions.length === editions, `${tag}: every edition read is listed (${got.state.editions.map((e) => `${e.years}${e.picture ? "" : ", no picture"}`).join("; ")})`);
       check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
       check(!/undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b/.test(got.text.split("Method")[0]), `${tag}: no tool talk or empty values (${got.text.split("Method")[0].match(/.{0,30}(undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b).{0,20}/)?.[0] || "clean"})`);
+      // Rob's print, 23 Dec: every mapped linkage's number is on a map, and nothing is drawn over a number on an old map.
+      const marks = await page.evaluate(() => ({ list: [...document.querySelectorAll(".linkages > li")].filter((li) => !/Not mapped/.test(li.textContent)).map((li) => li.querySelector(".num").textContent), plans: window.__report.plans || [],
+        covered: [...document.querySelectorAll(".oldmap svg, .closeup svg")].flatMap((g) => { const all = [...g.querySelectorAll("*")], last = all.findLastIndex((e) => e.matches("circle.found")); return all.filter((e, i) => e.matches("rect.badge") && i < last); }).length }));
+      const shown = new Set((marks.plans.find((p) => p.id === "today")?.labels || []).flatMap((t) => t.split(", ")));
+      check(marks.list.every((n) => shown.has(n)), `${tag}: every mapped linkage's number is on the site map (${marks.list.join(", ") || "none"})`);
+      check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
     } else check(tiles === before, `${tag}: today's report asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
     if (label === "desktop") {
       await page.pdf({ path: `${OUT}/${name}-${shape}.pdf`, preferCSSPageSize: true, printBackground: true });
       const pdf = readFileSync(`${OUT}/${name}-${shape}.pdf`); console.log(`     ${tag} PDF: ${(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length} pages, ${Math.round(pdf.length / 1024)} KB`);
     }
+  }
+  // Safari's print route (safariMargins in js/reportpage.js), forced here: this proves the page's margins, not Safari itself.
+  if (label === "desktop") {
+    const sp = await ctx.newPage(); await sp.addInitScript(() => { const was = CSS.supports.bind(CSS); CSS.supports = (...a) => (a[1] === "-apple-system-body" ? true : was(...a)); });
+    await sp.route(/^https:\/\//, (route) => route.abort());
+    await sp.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await sp.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+    check(await sp.evaluate(() => !!document.getElementById("safari-print")), `${name} ${label}: Safari's page margins are set when the browser is Safari`);
+    await sp.pdf({ path: `${OUT}/${name}-safari.pdf`, preferCSSPageSize: true, printBackground: true }); await sp.close();
   }
   // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
   // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.

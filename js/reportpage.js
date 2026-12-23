@@ -385,6 +385,7 @@ function render(record) {
     shapeSwitch();
     if (newShape()) {
       printFoot(r, s, kindLabel);
+      safariMargins();
       siteFig.fig.remove();
       const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(),
         site: siteSec, method: meth, sources: src, foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
@@ -539,6 +540,15 @@ function printFoot(r, s, kindLabel) {
   const pfl = el("span"); pfl.append(el("b", "Tobler"), document.createTextNode(`${r.release ? (checkedRelease(r.release) === LOCAL ? " (local copy)" : ` ${checkedRelease(r.release)}`) : ""} · screen a site of your own at asktobler.com`));
   pf.append(pfl, el("span", [s.name, kindLabel.toLowerCase(), `screened ${when(r.finished_at)}`].filter(Boolean).join(" · ")));
   document.body.append(pf);
+}
+
+// Safari doesn't repeat main's padding on each printed page (box-decoration-break), so a page after the first began at the
+// paper's edge (Rob's print, 23 Dec). There the page itself carries the top and bottom margins; every other browser keeps a
+// page margin of 0, which is what stops Chrome printing its own header and footer. css/report.css has the other half.
+function safariMargins() {
+  if (!globalThis.CSS?.supports?.("font", "-apple-system-body") || document.getElementById("safari-print")) return;
+  document.documentElement.classList.add("safari-print");
+  const st = el("style"); st.id = "safari-print"; st.textContent = "@page { size: A4; margin: 14mm 0 16mm; }"; document.head.append(st);
 }
 
 // The new shape is offered on the preview only (and a local copy), as a link between the two; today's stays the default.
