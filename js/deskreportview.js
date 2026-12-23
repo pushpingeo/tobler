@@ -56,7 +56,6 @@ export function drawDeskReport(record, kit) {
       if (mine.length) { const x = el("span", null, "places"); x.append(el("b", "On the maps: "), ...named(mine)); route.append(x); }
       body.append(route);
       body.append(el("p", U.localise(l.why || l.risk)));
-      if (l.doubt) { const d = el("p"); d.append(el("b", "The AI review's doubt: "), document.createTextNode(U.localise(l.doubt))); body.append(d); }
       if (l.next) { const n = el("p"); n.append(el("b", "Next: "), document.createTextNode(U.localise(l.next))); body.append(n); }
       h.append(el("span", `${l.rating ? `${l.rating.charAt(0).toUpperCase()}${l.rating.slice(1)}` : "Linkage"}${l.confidence ? `, ${l.confidence} confidence` : ""}`, "rate"));
       li.append(fig, body); list.append(li);

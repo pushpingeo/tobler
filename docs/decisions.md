@@ -19,6 +19,7 @@ it up and can doubt one, never drop one.
 - What the AI raises outside the rule is set aside and kept on the record, unless it rests on a layer the person brought in.
 - A study numbers its evidence in the plan's order, so the same records read the same to the AI.
 - **Measured** by judging one set of records many times (`desk-gate.mjs --repeat`): figures stay in the private repo and the project.
+- **Known limit (Rob: merge, source it later):** 250 m is UK practice, so a US Superfund site further off opens nothing (F126).
 
 ## 23 Dec 2026 (~14:00): the contamination report's sources, licences and attribution are one list (Rob)
 

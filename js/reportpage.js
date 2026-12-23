@@ -613,7 +613,6 @@ function findingsTable(r, rows, { compact = false } = {}) {
         .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
       lk.append(document.createTextNode(` (${f.linkage.rating} linkage)`));
       what.append(lk);
-      if (f.linkage.doubt) what.append(el("p", `The AI review's doubt: ${f.linkage.doubt}`));
     }
     if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); what.append(nx); }
     const rating = el("td", null, "rating");

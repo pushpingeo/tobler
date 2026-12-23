@@ -1,6 +1,7 @@
 // Which records open a contaminant linkage in a desk study, and how it's rated: settled in code from the record (F119;
 // Rob's choices by card, 23 Dec 2026), because the same records gave different answers from run to run. The AI review writes
-// each opened linkage up (the pathway, the receptor, why it matters, what to do) and can doubt one, never drop one.
+// each opened linkage up (the pathway, the receptor, why it matters, what to do) and never drops one. Its doubt about one is kept in
+// the record and not shown (Rob, 23 Dec): it doubted most for what's true of any record.
 // The numbers and what counts as strong are the profile's (skills_offered → linkage_rule); nothing is asked of a model here.
 //
 // How it goes: a source record has a strength (its own concern rating where the source gives one, else its check's) and a

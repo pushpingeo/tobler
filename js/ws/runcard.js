@@ -536,7 +536,6 @@ export function paintRun(entry) {
       [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
         .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
       body.append(lk);
-      if (f.linkage.doubt) body.append(el("p", `The AI review's doubt: ${f.linkage.doubt}`));
     }
     if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); body.append(nx); }
     const ev = el("ul", null, "ev");

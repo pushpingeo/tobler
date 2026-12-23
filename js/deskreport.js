@@ -66,7 +66,7 @@ export function linkages(run, dist = metres) {
   return (run.flags || []).map((f) => {
     const e = sourceEvidence(run, f), l = f.linkage || {};
     return { id: f.id, figure: e ? farWords(e, dist) : "Not mapped", source: cap(l.source || f.risk), pathway: l.pathway || "", receptor: l.receptor || "",
-      rating: l.rating || "", confidence: f.confidence || "", risk: f.risk, why: f.why || "", doubt: l.doubt || "", next: f.next_step || "" };
+      rating: l.rating || "", confidence: f.confidence || "", risk: f.risk, why: f.why || "", next: f.next_step || "" };
   });
 }
 
