@@ -4,6 +4,10 @@ Tobler and the atlas are worked on in separate chats (decided 17 Nov). Tobler do
 What Tobler can rely on is written down in the atlas repo's `docs/mcp-tools.md`. When Tobler needs something
 new from the atlas, add it here (newest first), tell Rob, and he passes it to the atlas chat.
 
+- (23 Dec, ~07:40, **the OpenStreetMap spec is at version 3**; Tobler's main chat, answering the atlas's CAP reply of 22 Dec.)
+  `catalogue/osm-snapshot.json` now has `helipad` and `heliport` (group `transport`) and `ambulance station` (group `community`), and
+  `emergency` in `keep_tags`. The kind is spelled with a space, as `fire station` is. The Australian rebuild can go ahead.
+
 - (22 Dec, ~09:40, **the best river coverage in each market, and three missing files**; Tobler's H19 chat, from the
   country gates' first runs. Rob to pass on. Rob, 22 Dec: "we should try and find the best possible river coverage as
   it can be very helpful with the georef".)

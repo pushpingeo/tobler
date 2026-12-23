@@ -54,6 +54,11 @@ export const OSM_KINDS = {
   "ferry terminal": { sel: ['nwr["amenity"="ferry_terminal"]'], match: (t) => t.amenity === "ferry_terminal", name: () => "Ferry terminal" },
   police: { sel: ['nwr["amenity"="police"]'], match: (t) => t.amenity === "police", name: () => "Police station" },
   "fire station": { sel: ['nwr["amenity"="fire_station"]'], match: (t) => t.amenity === "fire_station", name: () => "Fire station" },
+  // Air and road emergency care, for the CAP skill (agreed with the atlas, 22 Dec). A helipad or heliport on the map isn't
+  // a place anyone may land: permission, lighting and hours aren't known.
+  helipad: { sel: ['nwr["aeroway"="helipad"]'], match: (t) => t.aeroway === "helipad", name: () => "Helipad" },
+  heliport: { sel: ['nwr["aeroway"="heliport"]'], match: (t) => t.aeroway === "heliport", name: () => "Heliport" },
+  "ambulance station": { sel: ['nwr["emergency"="ambulance_station"]'], match: (t) => t.emergency === "ambulance_station", name: () => "Ambulance station" },
   // Minor roads: whether any road reaches a site with no main road nearby. In their own group of the copy
   // (minor-roads), so the main roads check never reads them, and read in a small box first (firstKm): a 40 km box
   // in London holds about 245,000 of them, far over what a phone should read. Only when that box holds none is the
@@ -231,7 +236,7 @@ const PLURAL = { "power line": "power lines", substation: "substations", pipelin
   "wind turbine": "wind turbines", homes: "residential land", school: "schools", "health care": "hospitals, clinics and care homes",
   building: "buildings", "water body": "water bodies", watercourse: "rivers, streams and ditches",
   "telecoms mast": "telecoms masts", port: "ports and harbours", "ferry terminal": "ferry terminals", police: "police stations",
-  "fire station": "fire stations", "minor road": "minor roads and tracks" };
+  "fire station": "fire stations", helipad: "helipads", heliport: "heliports", "ambulance station": "ambulance stations", "minor road": "minor roads and tracks" };
 export const osmTitle = (kind) => `OpenStreetMap: ${PLURAL[kind] || kind} (completeness varies)`;
 // From Tobler's copy, the title says how old the data is.
 export const copyTitle = (kind, asOf) => osmTitle(kind).replace(/\)$/, `; Tobler's copy${asOf ? `, data as of ${String(asOf).slice(0, 10)}` : ""})`);

@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~07:40): OpenStreetMap copy, spec version 3: helipads, heliports, ambulance stations
+
+- **Why.** The atlas asked for them before it rebuilds Australia (`claude/cap-data-reply-2026-12-22.md`); they're for the CAP skill.
+- **What.** Three kinds in `catalogue/osm-snapshot.json` and `js/osmchecks.js`, and `emergency` in `keep_tags`.
+- **Can it change an answer?** No: no check reads them yet. The pinned copies were built from version 2 and don't hold them, so if
+  one were asked for today it would go to Overpass, never read as "none".
+
 ## 22 Dec 2026 (~23:25): six answer-changing fixes merged together (Tidy; Rob's yes by card)
 
 - F3, F58, F60, F85, F99 and F106, each with its own entry below. One gate run for all of them, `tidy-batch-uk-2026-12-22`: 65 of 65 must
