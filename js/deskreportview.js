@@ -68,8 +68,10 @@ export function drawDeskReport(record, kit) {
   // 3. The site on old maps.
   const editions = D.oldMapParts(rec), shown = [];
   const oldSec = editions.length ? sec("page old", head("The site on old maps", kit.oldMaps ? "One picture for each map edition read here, oldest first, all to the same frame. The site is outlined in red and each past use Tobler lists is ringed. Look for what isn't labelled: tips, tanks and sidings are often drawn without a word." : "The map editions read here, oldest first. The pictures aren't shown; each link opens the map.")) : null;
+  // A link made before links carried the old maps' marks: say so, never "none".
+  const lost = D.marksNotCarried(rec);
   for (const e of editions) {
-    const n = e.found.length, note = n ? `${D.countWords(n, "past use").replace(/^./, (c) => c.toUpperCase())} found on this map within ${dist(reachOf(r))}.` : `No past use found on this map within ${dist(reachOf(r))}.`;
+    const n = e.found.length, note = lost ? "This link doesn't carry the past uses found on this map; the table lists them." : n ? `${D.countWords(n, "past use").replace(/^./, (c) => c.toUpperCase())} found on this map within ${dist(reachOf(r))}.` : `No past use found on this map within ${dist(reachOf(r))}.`;
     const title = `Ordnance Survey, ${e.years}`;
     if (kit.oldMaps && e.tile_layer) {
       const p = picture("oldmap", `Old map of ${e.years} with the site outlined`);

@@ -8,7 +8,7 @@
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { checksView } from "./checks.js";
 import { partlyRead } from "./statement.js";
-import { editionsOf } from "./oldmaps.js";
+import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const low = (s) => (s && /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s || "");
@@ -115,6 +115,12 @@ export function otherLimits(run) {
   const words = (x) => new Set(String(x).toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4 && w !== "checked"));
   const listed = notChecked(run).map((g) => words(g.label));
   return (run.data_gaps || []).filter((g) => !(/n[o']t (been )?checked|unchecked|couldn't be/i.test(g) && listed.some((n) => { const w = words(g); return [...n].filter((x) => w.has(x)).length >= Math.min(2, n.size); })));
+}
+
+// A shared link that holds none of the old maps' records though the run found some.
+export function marksNotCarried(record) {
+  const r = record.tobler_run, c = (r.checks || []).find((x) => x.id === OLD_MAPS_CHECK);
+  return !!r.shared && !!(c?.features_total || c?.count) && !(record.features || []).some((f) => f.properties?.details?.map);
 }
 
 // The old maps section: each edition, with what the study found on it.

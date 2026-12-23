@@ -76,6 +76,10 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
     check(await sp.evaluate(() => !!document.getElementById("safari-print")), `${name} ${label}: Safari's page margins are set when the browser is Safari`);
     await sp.pdf({ path: `${OUT}/${name}-safari.pdf`, preferCSSPageSize: true, printBackground: true }); await sp.close();
   }
+  // The same report from the link alone, as someone it was shared with sees it: the same marks on the old maps.
+  { const count = () => page.evaluate(() => document.querySelectorAll("circle.found").length), open = async (q) => { await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric${q}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); return count(); };
+    const own = await open(`&p=${pid}`), shared = await open("");
+    check(own === shared, `${name} ${label}: a shared link rings the same past uses (${shared} of ${own})`); }
   // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
   // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.
   if (process.env.TOBLER_DIST) { console.log(`SKIP ${name} ${label}: switched off (tested unbundled)`); await ctx.close(); continue; }

@@ -52,4 +52,15 @@ test("the pictures are for the preview only until the library answers, and one s
   assert.equal(oldMapPictures("beta.asktobler.com"), true);
   assert.equal(oldMapPictures("beta.asktobler.com", "off"), false); assert.equal(oldMapPictures("asktobler.com", "on"), true);
 });
+{ // A shared link holds the old maps as the owner's copy does; an older link says its marks weren't carried (23 Dec).
+  const { slimRun, encodeRun, decodeRun } = await import("../js/share.js");
+  const link = await decodeRun(await encodeRun(slimRun(rec)));
+  test("a shared link carries every past use on each old map, with its picture's address", () => {
+    const got = (x) => D.oldMapParts(x).map((e) => [e.id, e.years, e.tile_layer, e.found.map((f) => f.fid).sort()]);
+    assert.ok(got(rec).some((e) => e[3].length)); assert.deepEqual(got(link), got(rec)); assert.equal(D.marksNotCarried(link), false); assert.equal(D.marksNotCarried(rec), false);
+    const old = clone(link); for (const f of old.features) delete f.properties.details;
+    assert.equal(D.marksNotCarried(old), true, "never read as none found");
+  });
+}
+
 console.log(`${passed} desk report tests passed`);

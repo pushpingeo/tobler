@@ -16,6 +16,8 @@ Layout only; no answer changes. Rob printed a 57 km² site from Safari. What he 
 - **Titles at the paper's edge on later pages.** Safari doesn't repeat padding across printed pages. There, the page
   carries the margin (`safariMargins`) and the footer prints once, at the end. Checked by forcing that route in
   Chromium; real Safari is Rob's to confirm.
+- **Found on the live preview:** a shared link dropped the old maps' marks and said "No past use found" beside eight. Links
+  now carry a desk study's past uses on old maps (map, years, tile); a link made earlier says they weren't carried.
 - **Polish:** today's masthead, rule and QR code; bigger site map; tables start with a capital; the back pages follow on
   without a forced blank.
 

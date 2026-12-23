@@ -77,7 +77,10 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   // so its theme maps had no farmland grade and little of the flooding, though its own lines gave their shares.
   // Such a shape is carried only as far out as its own check looked (at least 1 km): beyond that the check says nothing,
   // and one coastal flood zone runs the length of Scotland (263,000 characters for the metres that touch a site).
-  const carry = new Set([...flagged, ...(r.budget ? [] : evidence.filter((f) => meetsSite(f.properties)).map((f) => f.properties.fid))]);
+  // A desk study's past uses on old maps all travel (small points), with their map, years and tile: its report rings each on
+  // the old map's picture, and without them a link said "no past use found" beside eight (23 Dec).
+  const onOldMap = (f) => !!r.study && !!f.properties.details?.map;
+  const carry = new Set([...flagged, ...evidence.filter(onOldMap).map((f) => f.properties.fid), ...(r.budget ? [] : evidence.filter((f) => meetsSite(f.properties)).map((f) => f.properties.fid))]);
   // An area budget's shapes (what's left, what was taken off) travel too: they are its findings.
   // An entity whose parts a flag cites travels as one shape, its parts collected (never unioned), under its head's id
   // (the entity, step 6: a flagged road carries every way in reach; Fable). as: each flagged part's id → the id that
@@ -90,7 +93,7 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
   for (const f of evidence) {
     if (!carry.has(f.properties.fid)) continue;
     const g = groups.get(f.properties.fid);
-    const k = g && g.fids.length > 1 ? `g|${g.id}|${J.layerKey(J.sourceOf(f.properties) || f.properties)}` : `f|${f.properties.fid}`;
+    const k = g && g.fids.length > 1 && !onOldMap(f) ? `g|${g.id}|${J.layerKey(J.sourceOf(f.properties) || f.properties)}` : `f|${f.properties.fid}`;
     if (!bundles.has(k)) bundles.set(k, { g, parts: [] });
     bundles.get(k).parts.push(f);
   }
@@ -162,11 +165,11 @@ export function slimRun(record, { tol = 0.0002, now = () => new Date().toISOStri
     evidence_total: found, evidence_rows: evidence.length,
     evidence_lines: ((keys) => new Set(evidence.map((f) => keys.get(f.properties))).size)(lineKeys(evidence.map((f) => f.properties))),
     // One count of what was found, here and in evidence_total: things, not rows (a budget's link said 86 beside 83).
-    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${found} features found; shapes simplified for display` : `the ${new Set(carried.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} features behind the flags or on the site, of ${found} found; shapes simplified for display` },
+    shared: { at: now(), evidence: r.budget ? `the area budget's shapes, of ${found} features found; shapes simplified for display` : `the ${new Set(carried.map((f) => groups.get(f.properties.fid)?.id || f.properties.fid)).size} features behind the flags or on the site${evidence.some(onOldMap) ? ", and the past uses on old maps" : ""}, of ${found} found; shapes simplified for display` },
   };
   return {
     type: "FeatureCollection", tobler_run: run,
-    features: feats.map((f) => ({ type: "Feature", properties: pick(f.properties, KEEP_PROPS), geometry: simplifyGeometry(f.geometry, tol, f.properties.cut_box) })),
+    features: feats.map((f) => ({ type: "Feature", properties: { ...pick(f.properties, KEEP_PROPS), ...(onOldMap(f) ? { details: pick(f.properties.details, ["map", "years", "map_tile"]) } : {}) }, geometry: simplifyGeometry(f.geometry, tol, f.properties.cut_box) })),
   };
 }
 
