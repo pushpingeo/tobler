@@ -237,6 +237,8 @@ main.desk { font-size: 16px; line-height: 1.5; }
 .desk .figure { display: flex; flex-direction: column; gap: 6px; }
 .desk .num { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .desk .far { font-size: 20px; line-height: 1.15; font-weight: 700; }
+.desk .num.letter { display: inline-grid; width: 20px; height: 20px; font-size: 12px; vertical-align: 1px; }
+.desk .place { display: inline-block; margin-right: 12px; } .desk .gloss { color: var(--ink-2); font-size: 14.5px; margin: 0 0 12px; }
 .desk .linkages h3 { margin: 0 0 4px; font-size: 16.5px; }
 .desk .linkages p { margin: 0 0 6px; }
 .desk .route { display: flex; flex-direction: column; font-size: 14.5px; }
@@ -291,7 +293,8 @@ main.desk { font-size: 16px; line-height: 1.5; }
   .desk .part h2 { font-size: 16pt; }
   .desk .part p { margin: 1.5mm 0 3mm; }
   .desk .linkages > li { grid-template-columns: 27mm 1fr; gap: 1mm 5mm; padding: 2.6mm 0; }
-  .desk .far { font-size: 13pt; } .desk .num { width: 6mm; height: 6mm; font-size: 9pt; }
+  .desk .far { font-size: 13pt; } .desk .num { width: 6mm; height: 6mm; font-size: 9pt; } .desk .num.letter { width: 4.6mm; height: 4.6mm; font-size: 8pt; }
+  .desk .gloss { font-size: 9pt; margin: 0 0 2mm; } .desk .places { font-size: 9pt; }
   .desk .linkages h3 { font-size: 11pt; }
   .desk .linkages p { margin-bottom: 1mm; }
   .desk .route { flex-direction: row; flex-wrap: wrap; gap: 0 5mm; }
@@ -306,7 +309,7 @@ main.desk { font-size: 16px; line-height: 1.5; }
   .desk .together, .desk .rows tr { break-inside: avoid; }
   .desk .linkages > li { padding: 1.7mm 0; }
   .desk .answer h2 { margin: 3.2mm 0 1.5mm; } .desk .answer .who { margin-top: 2mm; padding-top: 1.2mm; font-size: 8pt; line-height: 1.3; }
-  .desk .answer h2 + p { margin: 0; } .desk .linkages { margin-bottom: 0; }
+  .desk .answer h2 + p { margin: 0; } .desk .answer h2 + p.gloss { margin-bottom: 2mm; } .desk .linkages { margin-bottom: 0; }
   .desk .rh { margin-bottom: 3mm; }
   .desk .back section { break-before: auto; }
   .desk .page.back { break-before: auto; margin-top: 8mm; }

@@ -125,10 +125,12 @@ export function drawsIn(s, b) {
 
 export const ARROW = { w: 12, h: 22, inset: 5 };
 export const CORNERS = ["top left", "top right", "bottom left", "bottom right"];
-export function cornerBox(frame, corner) {
-  const x = corner.endsWith("left") ? frame.x + ARROW.inset : frame.x + frame.w - ARROW.inset - ARROW.w;
-  const y = corner.startsWith("top") ? frame.y + ARROW.inset : frame.y + frame.h - ARROW.inset - ARROW.h;
-  return { x, y, w: ARROW.w, h: ARROW.h };
+// k: a smaller arrow for a small picture (Rob, 23 Dec: too big on the old maps).
+export function cornerBox(frame, corner, k = 1) {
+  const w = ARROW.w * k, h = ARROW.h * k, inset = ARROW.inset * k;
+  const x = corner.endsWith("left") ? frame.x + inset : frame.x + frame.w - inset - w;
+  const y = corner.startsWith("top") ? frame.y + inset : frame.y + frame.h - inset - h;
+  return { x, y, w, h };
 }
 // How busy a box on the map is: does the site touch it, and what share of a 16 × 16 grid of points in it is drawn on.
 // Only edges that reach the box's band of y matter to it (Rob, 4 Dec: every edge in Scotland was tested 256 times a
@@ -165,8 +167,8 @@ function busyness(b, { site, drawn }) {
   return { siteHit, share: hits / (N * N) };
 }
 // The first quiet corner (the site doesn't touch it and under 5% of it is drawn on), else the least busy.
-export function arrowCorner(frame, { site, drawn }) {
-  const scored = CORNERS.map((corner) => { const box = cornerBox(frame, corner); return { corner, box, ...busyness(box, { site, drawn }) }; });
+export function arrowCorner(frame, { site, drawn, k = 1 }) {
+  const scored = CORNERS.map((corner) => { const box = cornerBox(frame, corner, k); return { corner, box, ...busyness(box, { site, drawn }) }; });
   const quiet = scored.find((c) => !c.siteHit && c.share < 0.05);
   return quiet ? { ...quiet, quiet: true } : { ...scored.slice().sort((a, b) => (a.siteHit - b.siteHit) || (a.share - b.share))[0], quiet: false };
 }
@@ -230,7 +232,7 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM, gap = 
       tries.push({ x: a.x + r, y: a.y + h * 0.35, anchor: "start" }, { x: a.x - r, y: a.y + h * 0.35, anchor: "end" },
         { x: a.x, y: a.y - r - 0.4, anchor: "middle" }, { x: a.x, y: a.y + r + h * 0.8, anchor: "middle" });
       // An old map's own words start at the mark and run right, so a badge goes above first, off the word it's about.
-      if (badges && gap > 2.2 && /^[\d, ]+$/.test(text)) tries.unshift(tries[2]);
+      if (badges && gap > 2.2 && /^([\d, ]+|[A-Z]{1,2})$/.test(text)) tries.unshift(tries[2]);
     }
     for (const t of tries) {
       const box = t.box || { x: t.anchor === "start" ? t.x : t.anchor === "end" ? t.x - w : t.x - w / 2, y: t.y - h * 0.8, w, h };
@@ -244,10 +246,10 @@ export function placeLabels(layers, frame, obstacles = [], mm = LABEL_MM, gap = 
   return placed;
 }
 
-// A number as the dark badge the report's list uses, so the two read as one and it stands out on an old map; any name after
+// A number or a letter as the dark badge the report's list uses, so the two read as one and it stands out on an old map; any name after
 // it on a white strip.
 function badge(L, mm) {
-  const [, num, name] = /^(\d+(?:, \d+)*)?\s*(.*)$/.exec(L.text), { x, y, w, h } = L.box, r = h / 2;
+  const [, num, name] = /^(?:(\d+(?:, \d+)*|[A-Z]{1,2})(?=\s{2}|$))?\s*(.*)$/.exec(L.text), { x, y, w, h } = L.box, r = h / 2;
   const nw = num ? Math.max(textW(num, mm) + BADGE_PAD * 2, h) : 0, ty = y + h / 2 + mm * 0.35, out = [];
   if (name) out.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(nw + textW(name, mm) * 0.9 + BADGE_PAD * 2)}" height="${f2(h)}" rx="${f2(r)}" fill="#fff" fill-opacity="0.92"/><text x="${f2(x + nw + BADGE_PAD)}" y="${f2(ty)}" font-size="${mm}" font-weight="700" fill="${INK}">${esc(name)}</text>`);
   if (num) out.push(`<rect class="badge" x="${f2(x)}" y="${f2(y)}" width="${f2(nw)}" height="${f2(h)}" rx="${f2(r)}" fill="${INK}" stroke="#fff" stroke-width="0.5"/><text x="${f2(x + nw / 2)}" y="${f2(ty)}" font-size="${mm}" font-weight="700" text-anchor="middle" fill="#fff">${esc(num)}</text>`);
@@ -395,7 +397,7 @@ export function planSheet(inputs, projector) {
 
   const drawn = [...rings.filter((r) => r.draws).map((r) => ({ mm: { points: [], lines: r.mm.polys.flat(), polys: [] }, fill: false })),
     ...layers.filter((l) => l.draws).map((l) => ({ mm: l.mm, fill: !l.surrounds }))];
-  const arrow = arrowCorner(frame, { site: siteMm, drawn });
+  const arrow = arrowCorner(frame, { site: siteMm, drawn, k: inputs.arrow_scale || 1 });
 
   const bar = inputs.frame ? barCorner(frame, { site: siteMm, drawn, arrow: arrow.corner }) : null;
   const labels = placeLabels(layers.filter((l) => l.draws).map((l) => ({ ...l, layerName: nameOf(l) })), frame, [arrow.box, ...(bar ? [bar.box] : [])], inputs.label_mm || LABEL_MM, inputs.ringed ? 3.4 : undefined, !!inputs.badges);
@@ -462,12 +464,12 @@ function textBlock(x, y, lines, size, { weight = 400, fill = INK, lead = 1.3 } =
 }
 
 function northArrow(b) {
-  const cx = b.x + b.w / 2, top = b.y + 7, base = b.y + b.h - 1, half = 3.2;
+  const k = b.h / ARROW.h, cx = b.x + b.w / 2, top = b.y + 7 * k, base = b.y + b.h - k, half = 3.2 * k;
   // Split down its length: left half black, right half white, black outline; N above. No halo, no circle.
-  return `<g class="north-arrow" stroke="#000" stroke-width="0.35" stroke-linejoin="round">`
-    + `<path d="M${f2(cx)} ${f2(top)}L${f2(cx - half)} ${f2(base)}L${f2(cx)} ${f2(base - 3)}Z" fill="#000"/>`
-    + `<path d="M${f2(cx)} ${f2(top)}L${f2(cx + half)} ${f2(base)}L${f2(cx)} ${f2(base - 3)}Z" fill="#fff"/>`
-    + `</g><text x="${f2(cx)}" y="${f2(b.y + 5)}" font-size="4.2" font-weight="700" text-anchor="middle" fill="#000">N</text>`;
+  return `<g class="north-arrow" stroke="#000" stroke-width="${f2(0.35 * k)}" stroke-linejoin="round">`
+    + `<path d="M${f2(cx)} ${f2(top)}L${f2(cx - half)} ${f2(base)}L${f2(cx)} ${f2(base - 3 * k)}Z" fill="#000"/>`
+    + `<path d="M${f2(cx)} ${f2(top)}L${f2(cx + half)} ${f2(base)}L${f2(cx)} ${f2(base - 3 * k)}Z" fill="#fff"/>`
+    + `</g><text x="${f2(cx)}" y="${f2(b.y + 5 * k)}" font-size="${f2(4.2 * k)}" font-weight="700" text-anchor="middle" fill="#000">N</text>`;
 }
 
 function scaleBar(x, y, lengthM, scale) {

@@ -6,7 +6,6 @@ import { editionStyle, NLS_CREDIT, PICTURE_KM } from "./oldmaps.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { withinReach } from "./reach.js";
-import { runJoins } from "./joins.js";
 
 const FRAME_SITE = { x: 0, y: 0, w: 182, h: 192 };
 const FRAME_OLD = { x: 0, y: 0, w: 182, h: 104 }; // two to an A4 page, with their captions
@@ -28,6 +27,13 @@ export function drawDeskReport(record, kit) {
   const sec = (cls, ...kids) => { const x = el("section", null, cls); x.append(...kids.filter(Boolean)); return x; };
   const head = (t, note) => { const x = el("header", null, "part"); x.append(el("h2", t)); if (note) x.append(el("p", note)); return x; };
 
+  // What the maps draw, and the letter each place a linkage names has on them. An area a check lies in isn't a place.
+  const cites = { ...rec, tobler_run: { ...r, flags: r.flags.map((f) => ({ ...f, evidence: (f.evidence || []).filter((e) => !e.check) })) } };
+  const inputs = sheetInputs(cites, { kind: "around", printed: new Date().toISOString() });
+  const places = D.places(r, inputs.evidence.filter((f) => isOld(f) || onSiteMap(f))), letters = new Map(places.flatMap((p) => p.fids.map((id) => [id, p.letter])));
+  const badge = (t) => el("span", t, "num letter");
+  const named = (list) => list.flatMap((p) => { const x = el("span", null, "place"); x.append(badge(p.letter), document.createTextNode(` ${p.name}`)); return [x, document.createTextNode(" ")]; });
+
   // 1. The answer.
   const o = D.opening(r, dist), links = D.linkages(r, dist), gaps = D.notChecked(r, kit.ask);
   // The masthead every Tobler report has: what it is, the site, one line of facts; the name on the right.
@@ -43,15 +49,19 @@ export function drawDeskReport(record, kit) {
     for (const l of links) {
       const li = el("li"), fig = el("div", null, "figure"), body = el("div");
       fig.append(el("span", l.id, "num"), el("span", U.localise(l.figure).replace(/(\d) (?=k?m\b|mi\b|ft\b)/g, "$1\u00a0"), "far"));
-      const h = el("h3", l.source); body.append(h);
+      const h = el("h3", l.receptor ? `${l.source} → ${l.receptor}` : l.source); body.append(h);
       const route = el("p", null, "route");
-      for (const [k, v] of [["Pathway", l.pathway], ["At risk", l.receptor]]) if (v) { const x = el("span"); x.append(el("b", `${k}: `), document.createTextNode(v)); route.append(x); }
-      body.append(route, el("p", U.localise(l.why || l.risk)));
+      for (const [k, v] of [["Pathway", l.pathway]]) if (v) { const x = el("span"); x.append(el("b", `${k}: `), document.createTextNode(v)); route.append(x); }
+      const mine = places.filter((p) => p.linkages.includes(l.id));
+      if (mine.length) { const x = el("span", null, "places"); x.append(el("b", "On the maps: "), ...named(mine)); route.append(x); }
+      body.append(route);
+      body.append(el("p", U.localise(l.why || l.risk)));
       if (l.next) { const n = el("p"); n.append(el("b", "Next: "), document.createTextNode(U.localise(l.next))); body.append(n); }
-      h.append(el("span", `${l.rating ? `${l.rating.charAt(0).toUpperCase()}${l.rating.slice(1)} linkage` : "Linkage"}${l.confidence ? `, ${l.confidence} confidence` : ""}`, "rate"));
+      h.append(el("span", `${l.rating ? `${l.rating.charAt(0).toUpperCase()}${l.rating.slice(1)}` : "Linkage"}${l.confidence ? `, ${l.confidence} confidence` : ""}`, "rate"));
       li.append(fig, body); list.append(li);
     }
-    answer.append(el("h2", links.length === 1 ? "The possible linkage" : "The possible linkages"), list);
+    answer.append(el("h2", links.length === 1 ? "The possible linkage" : "The possible linkages"),
+      el("p", "A linkage is a source of contamination, something it could harm, and the pathway between them.", "gloss"), list);
   }
   if (gaps.length) {
     const p = el("p"); p.append(el("strong", `${D.listWords(gaps.map((g, i) => (i ? g.label.charAt(0).toLowerCase() + g.label.slice(1) : g.label)))} ${gaps.length === 1 ? "was" : "were"} not checked.`), document.createTextNode(" Not checked isn't the same as none found. The table says why, and who to ask."));
@@ -63,7 +73,7 @@ export function drawDeskReport(record, kit) {
   const picture = (cls, alt) => { const f = el("figure", null, `sheet ${cls}`), box = el("div", null, "face"); box.setAttribute("role", "img"); box.setAttribute("aria-label", alt); const cap = el("figcaption"); f.append(box, cap); return { f, box, cap }; };
   const today = picture("today", `Map of the site and what was found within ${dist(TODAY_KM)}`), key = el("ul", null, "key");
   today.f.append(key);
-  const todaySec = sec("page", head("The site today", `What the records hold on the site and within ${dist(TODAY_KM)} of it.${links.length ? " Numbers are the linkages on page 1." : ""}`), today.f);
+  const todaySec = sec("page", head("The site today", `What the records hold on the site and within ${dist(TODAY_KM)} of it.${places.length ? " Each letter is a place a linkage on page 1 names." : ""}`), today.f);
 
   // 3. The site on old maps.
   const editions = D.oldMapParts(rec), shown = [];
@@ -89,17 +99,17 @@ export function drawDeskReport(record, kit) {
   const table = (cols, rows, cls = "") => {
     const t = el("table", null, `rows ${cls}`.trim()), tr = el("tr"); cols.forEach((c) => { const th = el("th", c); th.scope = "col"; tr.append(th); });
     t.append(el("thead"), el("tbody")); t.tHead.append(tr);
-    for (const cells of rows) { const x = el("tr"); cells.forEach((c, i) => { const td = el(i ? "td" : "th", c == null || c === "" ? "" : U.localise(String(c))); if (!i) td.scope = "row"; td.dataset.col = cols[i]; x.append(td); }); t.tBodies[0].append(x); }
+    for (const cells of rows) { const x = el("tr"); cells.forEach((v, i) => { const c = v?.text ?? v, td = el(i ? "td" : "th", c == null || c === "" ? "" : U.localise(String(c))); if (v?.letter) td.prepend(badge(v.letter), " "); if (!i) td.scope = "row"; td.dataset.col = cols[i]; x.append(td); }); t.tBodies[0].append(x); }
     return t;
   };
   const found = D.sourceRows(r, dist), other = D.answerRows(r, "sources", U.getUnits());
   const tableSec = sec("page", head("What was found, and who to ask"));
   tableSec.append(el("h3", "Possible sources"));
-  if (found.rows.length) tableSec.append(table(["Source", "What the record says", "How far", "Record", "Linkage"], found.rows.map((x) => [x.name, x.what, x.far, x.record.replace(/^Past land use \(old maps, Great Britain\)$/, "Old maps").replace(/^Permitted industrial and waste sites$/, "Permits"), D.listWords(x.linkages) || "None"]), "sources"));
+  if (found.rows.length) tableSec.append(table(["Source", "What the record says", "How far", "Record", "Linkage"], found.rows.map((x) => [{ letter: x.fids.map((id) => letters.get(id)).find(Boolean), text: x.name }, x.what, x.far, x.record.replace(/^Past land use \(old maps, Great Britain\)$/, "Old maps").replace(/^Permitted industrial and waste sites$/, "Permits"), D.listWords(x.linkages) || "None"]), "sources"));
   if (found.more) tableSec.append(el("p", `${D.countWords(found.more, "more source")[0].toUpperCase()}${D.countWords(found.more, "more source").slice(1)}, further off, ${found.more === 1 ? "is" : "are"} in the data download.`, "after"));
   if (other.length) tableSec.append(el("h3", "Other source records"), table(["Record", "What it says"], other.map((x) => [x.label, up(x.line)]), "two"));
   for (const [g, h] of [["pathways", "Pathways"], ["receptors", "What could be harmed"]]) { const rows = D.answerRows(r, g, U.getUnits()); if (rows.length) tableSec.append(el("h3", h), table([h === "Pathways" ? "Route" : "Receptor", "What the records say"], rows.map((x) => [x.label, up(x.line)]), "two")); }
-  if (gaps.length) tableSec.append(el("h3", "Not checked: ask these"), table(["Record", "Why", "Who to ask"], gaps.map((x) => [x.label, up(x.why), x.ask || "The publisher"]), "three"));
+  if (gaps.length) { const box = el("div", null, gaps.length <= 8 ? "together" : ""); box.append(el("h3", "Not checked: ask these"), table(["Record", "Why", "Who to ask"], gaps.map((x) => [x.label, up(x.why), x.ask || "The publisher"]), "three")); tableSec.append(box); }
 
   // 5. What's behind it: what a full study adds, the caveats, then the same back pages as every report.
   const back = sec("page back", head("What a full desk study would add"));
@@ -111,26 +121,29 @@ export function drawDeskReport(record, kit) {
 
   main.replaceChildren(answer, todaySec, ...(oldSec ? [oldSec] : []), tableSec, back);
   state.shape = "new"; state.editions = editions.map((e) => ({ id: e.id, years: e.years, picture: shown.some((x) => x.e === e) }));
-  return drawMaps(rec, { today, key, shown, dist, kit });
+  const list = places.length ? el("p", null, "places after") : null;
+  if (list) { list.append(...named(places)); today.f.after(list); }
+  return drawMaps({ today, key, shown, kit, inputs, letters, list });
 }
 const reachOf = (r) => r.checks.find((c) => c.id === "ground.gb-land-use")?.reach_km ?? TODAY_KM;
 
-async function drawMaps(record, { today, key, shown, dist, kit }) {
+const isOld = (f) => !!f.properties.details?.map_tile;
+const onSiteMap = (f) => f.properties.surrounds || withinReach(f.properties.distance_km ?? 0, TODAY_KM);
+async function drawMaps({ today, key, shown, kit, inputs: all, letters, list }) {
   const { state, projector: make, basemap, credit, maplibregl, el } = kit;
   let projector = null;
   try { projector = await make(); } catch (e) { state.engine = `failed: ${e.message || e}`; }
   if (!projector) { for (const p of [today, ...shown.map((x) => x.p)]) { p.box.classList.add("missing"); p.box.textContent = "This map couldn't be drawn: the coordinate system wasn't available."; } return; }
-  // A number goes only on what a linkage names, not on everything in a check it mentions; a thing two linkages share has both.
-  const cites = { ...record, tobler_run: { ...record.tobler_run, flags: record.tobler_run.flags.map((f) => ({ ...f, evidence: (f.evidence || []).filter((e) => !e.check) })) } };
-  const J = runJoins(cites), all = sheetInputs(cites, { kind: "around", printed: new Date().toISOString() });
-  const numbers = (f) => (J.flagOf(f.properties) ? J.flagsOf(f.properties).join(", ") : "");
-  const labelled = (list, names = false) => list.map((f) => ({ ...f, properties: { ...f.properties, label_text: [numbers(f), names ? up(f.properties.name) : ""].filter(Boolean).join("  ") || null } }));
-  const isOld = (f) => !!f.properties.details?.map_tile;
-  const near = { ...all, evidence: labelled(all.evidence.filter((f) => f.properties.surrounds || withinReach(f.properties.distance_km ?? 0, TODAY_KM))), rings_km: all.rings_km.filter((k) => k <= TODAY_KM), extent_km: TODAY_KM };
+  const letter = (f) => letters.get(f.properties.fid) || "";
+  const labelled = (list, names = false) => list.map((f) => ({ ...f, properties: { ...f.properties, label_text: [letter(f), names ? up(f.properties.name) : ""].filter(Boolean).join("  ") || null } }));
+  const near = { ...all, evidence: labelled(all.evidence.filter(onSiteMap)), rings_km: all.rings_km.filter((k) => k <= TODAY_KM), extent_km: TODAY_KM };
   const jobs = [{ p: today, plan: planSheet({ ...near, frame: FRAME_SITE, label_mm: 3.4, badges: true }, projector), style: basemap, id: "today", credit: `Basemap: ${credit}` }];
+  // A letter with no clear room on the map is left off it, so the key says so.
+  const placed = new Set(jobs[0].plan.labels.map((l) => l.text));
+  for (const x of list?.querySelectorAll(".place") || []) if (!placed.has(x.querySelector(".num").textContent)) x.append(el("i", " (no room to mark it here)"));
   for (const { e, p, note } of shown) {
     const mine = all.evidence.filter((f) => isOld(f) && e.fids.includes(f.properties.fid));
-    const base = { ...all, rings_km: [], extent_km: PICTURE_KM, label_mm: LABEL_OLD_MM, ringed: true, badges: true };
+    const base = { ...all, rings_km: [], extent_km: PICTURE_KM, label_mm: LABEL_OLD_MM, ringed: true, badges: true, arrow_scale: 0.6 };
     const old = (extra) => ({ style: editionStyle(e), credit: NLS_CREDIT, ...extra });
     let plan = planSheet({ ...base, evidence: labelled(mine), frame: shown.length > 1 ? FRAME_OLD : FRAME_ONE }, projector);
     // A big site: the map's own words are too small to read, so each past use is named, and what a linkage rests on is
@@ -139,13 +152,13 @@ async function drawMaps(record, { today, key, shown, dist, kit }) {
     if (wide) plan = planSheet({ ...base, evidence: labelled(mine, true), frame: FRAME_OLD }, projector);
     jobs.push(old({ p, note, id: `old-${e.id}`, plan, total: mine.length, wide }));
     if (!wide) continue;
-    const seen = new Set(), spots = mine.filter((f) => { const k = f.properties.entity_group || f.properties.fid; return numbers(f) && f.geometry?.type === "Point" && !seen.has(k) && seen.add(k); });
+    const seen = new Set(), spots = mine.filter((f) => { const k = f.properties.entity_group || f.properties.fid; return letter(f) && f.geometry?.type === "Point" && !seen.has(k) && seen.add(k); });
     if (!spots.length) continue;
     const row = el("div", null, "closeups"); p.f.after(row);
     spots.slice(0, MAX_CLOSEUPS).forEach((f, i) => {
       const fig = el("figure", null, "sheet closeup"), box = el("div", null, "face"), cap = el("figcaption"); box.setAttribute("role", "img"); box.setAttribute("aria-label", `Old map of ${e.years}, close up at ${f.properties.name}`);
-      cap.append(el("b", `${numbers(f)}  ${up(f.properties.name)}`), document.createTextNode(`, on the ${e.years} map`)); fig.append(box, cap); row.append(fig);
-      jobs.push(old({ p: { box, cap }, id: `old-${e.id}-${i}`, closeup: true, plan: planSheet({ ...base, evidence: labelled(mine), frame: FRAME_CLOSE, view: { centre: f.geometry.coordinates, scale: CLOSE_SCALE } }, projector) }));
+      cap.append(el("span", letter(f), "num letter"), el("b", ` ${up(f.properties.name)}`), document.createTextNode(`, on the ${e.years} map`)); fig.append(box, cap); row.append(fig);
+      jobs.push(old({ p: { box, cap }, id: `old-${e.id}-${i}`, closeup: true, plan: planSheet({ ...base, evidence: labelled(mine), arrow_scale: 0.45, frame: FRAME_CLOSE, view: { centre: f.geometry.coordinates, scale: CLOSE_SCALE } }, projector) }));
     });
     if (spots.length > MAX_CLOSEUPS) row.after(el("p", `${D.countWords(spots.length - MAX_CLOSEUPS, "more place").replace(/^./, (c) => c.toUpperCase())} a linkage names ${spots.length - MAX_CLOSEUPS === 1 ? "isn't" : "aren't"} shown close up.`, "after"));
   }

@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~13:00): a letter for each place, a number for each linkage (Rob's second print)
+
+Layout only. "1, 2" on both quarries named the linkages, not the places, so the map told him nothing.
+- **Each place a linkage names has a letter** (`places`, `js/deskreport.js`), the same on page 1, both maps, the close-ups
+  and the table. A number is only ever a linkage. A letter with no room on the map is said so in the key.
+- **A linkage's title shows both ends** ("Old quarries → Dryfe Water SSSI"), so two from one source no longer read the same.
+  The word stays, being the guidance's own (LCRM), with a one-line meaning above the list.
+- **North arrow:** 60% on old maps, 45% on close-ups (`arrow_scale`); other maps unchanged.
+- The "Not checked" table no longer leaves its heading alone at the foot of a page.
+
 ## 23 Dec 2026 (~11:00): the contamination report after Rob's first print (Scoop Hill, V7)
 
 Layout only; no answer changes. Rob printed a 57 km² site from Safari. What he saw, and what was done:

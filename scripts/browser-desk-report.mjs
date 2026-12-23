@@ -56,10 +56,11 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
       check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
       check(!/undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b/.test(got.text.split("Method")[0]), `${tag}: no tool talk or empty values (${got.text.split("Method")[0].match(/.{0,30}(undefined|\bnull\b|NaN|\bF-\d\d|\brun R\d|\bflags?\b).{0,20}/)?.[0] || "clean"})`);
       // Rob's print, 23 Dec: every mapped linkage's number is on a map, and nothing is drawn over a number on an old map.
-      const marks = await page.evaluate(() => ({ list: [...document.querySelectorAll(".linkages > li")].filter((li) => !/Not mapped/.test(li.textContent)).map((li) => li.querySelector(".num").textContent), plans: window.__report.plans || [],
+      // Rob's prints, 23 Dec: every place a linkage names has a letter of its own, on a map and beside its linkage; nothing is drawn over one.
+      const marks = await page.evaluate(() => ({ list: [...document.querySelectorAll(".linkages .places .num")].map((x) => x.textContent), rows: [...document.querySelectorAll(".sheet.today + .places .place")].map((x) => x.textContent), plans: window.__report.plans || [],
         covered: [...document.querySelectorAll(".oldmap svg, .closeup svg")].flatMap((g) => { const all = [...g.querySelectorAll("*")], last = all.findLastIndex((e) => e.matches("circle.found")); return all.filter((e, i) => e.matches("rect.badge") && i < last); }).length }));
-      const shown = new Set((marks.plans.find((p) => p.id === "today")?.labels || []).flatMap((t) => t.split(", ")));
-      check(marks.list.every((n) => shown.has(n)), `${tag}: every mapped linkage's number is on the site map (${marks.list.join(", ") || "none"})`);
+      const drawn = new Set(marks.plans.flatMap((p) => p.labels).map((t) => t.split("  ")[0])), want = [...new Set(marks.list)];
+      check(want.every((n) => drawn.has(n) || marks.rows.some((t) => t.startsWith(n) && /no room/.test(t))) && marks.rows.length === want.length, `${tag}: every place a linkage names is lettered on a map and in its key (${want.join(", ") || "none"})`);
       check(marks.covered === 0, `${tag}: no ring is drawn over a number`);
     } else check(tiles === before, `${tag}: today's report asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
