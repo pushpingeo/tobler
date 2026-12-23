@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 23 Dec 2026 (~18:30): one huge shape froze the page for good (F126, found by the first simulated conversation)
+
+A made-up consultant drew a site west of Edinburgh and asked "what's near this?". The page never answered again.
+- **Cause.** NatureScot's "30 x 30 Dissolved Protected Areas" is one shape of 3.1 million corners, 3,322 outlines and 1,428 holes (50 MB).
+  `esriToGeoJSON` tried every hole against every outline: about 2 s a hole, so some 50 minutes on the page's one thread.
+- **Fix** (`js/esrijson.js`): smallest outline first, stopping at the one that holds the hole, and a box rules an outline out before its
+  corners are walked. 3 s on that shape. **Same answer:** identical on 155 real polygons from that conversation and 20,000 random
+  ones, so no gate was run.
+- **Tried** on the local page with the live model: the same question answered in 18 s. **Left (F127):** drawing that shape still holds
+  the page for some seconds, and the map isn't moved to the site that was asked about.
+
 ## 23 Dec 2026 (~17:45): a click that finishes a shape no longer reaches what's under it (F125, Rob)
 
 Rob: he searched for Edinburgh, drew his own site inside it, and Tobler stayed on Edinburgh.
