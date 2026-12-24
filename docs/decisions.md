@@ -22,7 +22,11 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   4.0 s (Ohio; WebKit 3.4 and 4.5 s, Arizona), the whole file refused each time. The branch's door, asked range-first with Cloudflare's real answer behind it: 1.0 s (Pennsylvania).
 - **`scripts/live-osm-reads.mjs`** is the check: a real browser, its cache on, no routes. In the nightly against the preview, six British places (Rob's yes by card, 24 Dec).
 - **Merged on Rob's yes by card, 24 Dec.** Gate `osm-reads-uk-2026-12-24`: 65 of 65 must facts with a check, no regressions.
-- **Not tested until it's on the preview:** the door on Cloudflare itself. Keeping happens only on asktobler.com's own addresses (workers.dev answers DYNAMIC), so a
+- **On the preview, 25 Dec ~00:50, the door on Cloudflare itself:** asked range-first for Virginia's buildings (861 MB, cold), 206 and 13,000 bytes in 0.7 s. Chrome there: cold
+  Washington and Georgia 3.0 and 2.5 s; six British places, 48 of 48 reads. WebKit there (macOS and Linux runners): 52 of 52, cold Illinois (958 MB) 4.0 and 2.6 s. No whole
+  file sent for a part anywhere. The timing page, each kind twice in one Chrome session: 20.6 and 31.3 s, then 20.4 and 30.1. Two real screens near Gorebridge in one session:
+  every OpenStreetMap read from the copy. **Not tested:** a real phone, Safari itself, Firefox. asktobler.com keeps both faults until its next release.
+- **Before the merge, what couldn't be tested:** the door on Cloudflare itself. Keeping happens only on asktobler.com's own addresses (workers.dev answers DYNAMIC), so a
   version's preview address can't show it; here the door ran in Node with the live door standing for Cloudflare.
 - **Approximation:** none in a measure. The door's memory of big files is per isolate, so a new one may waste one cancelled ask.
 
