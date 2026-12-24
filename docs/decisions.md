@@ -4,6 +4,23 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 24 Dec 2026 (evening): placing a figure made fast (V1, step 4)
+
+Design and results: the project's `claude/figure-fit-js-design-2026-12-24.md`. Still not wired to the page.
+- **The heavy arithmetic is our own C** (`scripts/wasm/figuresearch.c`, compiled by clang to `js/figuresearch.wasm`, 41 KB; Rob's choice, 24 Dec; no library).
+  The search, the blurs and the two pictures of the map are in it; what to try, what a peak is, and the refusal rule stay in `js/`. The JavaScript
+  versions are gone, so there's one of each. `test/figurefast.test.mjs` holds the C to OpenCV's blur, to the Fourier sum and to a plain correlation written out.
+- **The scales, rotations and scores are the ones the rule was fixed on.** What's new is how they're computed: the ground is cut into tiles that suit the
+  processor's cache, and its spread under the figure is worked out once a scale (turning the figure doesn't change it).
+- **Scored against the js/ of this afternoon:** the same accept or refuse on all 16 figures (same pixels, and Chrome's own drawing) and on all 105
+  must-refuse cases; every position the same to 3 mm. That one is a nearly blank page, where single precision shows.
+- **Time, desktop Chrome in the workspace, nothing else running:** 14 to 39 s a figure, median 25 (it was 36 to 223, median 103, drawing and grid included).
+- **Memory:** the matching holds 78 to 244 MB, known and given back. The whole tab's peak fell only a little on ordinary figures (four measured), because the map page
+  and the browser's own leftovers are most of it, and from 1.7 to 1.3 GB on an A1 sheet of line work: `undrawn` no longer has pdf.js build the page's drawing list twice.
+- **`figure-time.html`** times a made-up figure, drawn from OpenStreetMap near Linlithgow, on whatever device opens it. Linked from nowhere, sends nothing.
+- **Approximation:** the blurs are now single precision (they were double inside, single outside). Up to 3 mm on the ground; it changed no verdict.
+- **It needs WebAssembly's vector instructions** (Safari 16.4, March 2023, or later). There's no slower way round for an older browser: it would stop with an error.
+
 ## 24 Dec 2026: placing a map figure, in the browser (V1, step 3; Rob's two choices by card)
 
 Design: the project's `claude/figure-fit-js-design-2026-12-24.md`; what the fit does and why: `claude/figure-to-boundary-design-2026-12-21.md`. Not wired to the page.

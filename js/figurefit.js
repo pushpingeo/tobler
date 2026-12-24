@@ -9,6 +9,7 @@
 import { distanceKm } from "./measure.js";
 import { frames, gridLines, MAX_SIDE, scaleBar, straighten } from "./figureread.js";
 import { centreOf, channels, eachHalf, refine, refitOnHalves, roughSearch, toPlane } from "./figurematch.js";
+import { newFast } from "./figurefast.js";
 import { kindsFor, metresAbout, readGround } from "./figureground.js";
 import { shrink } from "./pixels.js";
 
@@ -66,29 +67,28 @@ export async function placeFigure({ im, printed = {}, start, near = false, marke
 
   // ---- which frame, roughly
   onProgress({ step: "finding the map on the page", share: 0.15 });
-  let ch = null;
+  const fast = await newFast(); // the heavy arithmetic, with a memory of its own (js/figurefast.js)
   if (cands.length > 1) {
     let best = -1;
     ev.frames_tried = [];
     for (const r of cands) {
-      const c = channels(im, r), { found } = roughSearch(c, g.lines, m0, reach, range(-5, 5, 1).map((i) => Math.exp(i * 0.03)), range(-4, 4, 1).map(rad), { width: 260, most: 1500 });
+      const { found } = roughSearch(channels(fast, im, r), g.lines, m0, reach, range(-5, 5, 1).map((i) => Math.exp(i * 0.03)), range(-4, 4, 1).map(rad), { width: 260, most: 1500 });
       const v = found.length > 1 ? found[0].v / Math.max(found[1].v, 1e-6) : 0;
       ev.frames_tried.push([v, r]);
-      if (v > best) { best = v; fr = r; ch = c; }
+      if (v > best) { best = v; fr = r; }
     }
   }
   lap("choose the frame");
 
   // ---- the search
-  ch ||= channels(im, fr);
-  const n = Math.round(TOL / 0.02);
+  const ch = channels(fast, im, fr), n = Math.round(TOL / 0.02);
   const { found } = roughSearch(ch, g.lines, m0, reach, range(-n, n, 1).map((i) => Math.exp(i * 0.02)), range(-4, 4, 0.5).map(rad), { onStep: (s) => onProgress({ step: "matching the figure to the ground", share: 0.25 + 0.55 * s }) });
   lap("rough search");
   if (!found.length) return no("nothing on the figure matches the ground here");
   ev.coarse = found.map((f) => f.v);
   onProgress({ step: "refining", share: 0.82 });
   // the three best places, each refined; then the best against the next best at the same sharpness
-  let fine = found.slice(0, 3).map((f) => refine(ch, g.lines, f.fit)).sort((a, b) => b.value - a.value);
+  let fine = refine(ch, g.lines, found.slice(0, 3)).sort((a, b) => b.value - a.value);
   const { fit } = fine[0], w = fr[2] - fr[0];
   fine = [fine[0], ...fine.slice(1).filter((r) => Math.hypot(r.fit[2] - fit[2], r.fit[3] - fit[3]) > 0.05 * w * fit[0])]; // two that end in one place are one
   Object.assign(ev, { fine: fine.map((r) => r.value), points: fine[0].points, scale_vs_start: fit[0] / m0, rotation_deg: (fit[1] * 180) / Math.PI });
@@ -98,6 +98,7 @@ export async function placeFigure({ im, printed = {}, start, near = false, marke
   lap("refit on halves");
   ev.halves = eachHalf(ch, g.lines, fit);
   lap("each half of the map");
+  ev.memory_mb = Math.round(fast.c.memory.buffer.byteLength / 1e6); // the most the matching held at once (its own memory never shrinks)
   took.all = Date.now() - t0;
   onProgress({ step: "placed", share: 1 });
   return out;

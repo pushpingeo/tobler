@@ -12,13 +12,17 @@ Releases are in `docs/releasing.md`.
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 54; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 55; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
   will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
   button.
+- **Placing a map figure's C** (`scripts/wasm/figuresearch.c`): after a change, `sh scripts/wasm/build.sh` (clang and wasm-ld, LLVM 18; both are in a chat's
+  workspace) and commit the source, `js/figuresearch.wasm` and `built.sha256` together; `test/figurefast.test.mjs` fails if they don't match. Then score it
+  on the real figures (`tobler-skills` `eval/figures/README.md`). `browser-figure-time` places a made-up figure at a phone's size, with real OpenStreetMap
+  lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
 - **Played-through conversations** (23 Dec): `scripts/journey.mjs` lets a separate agent use the live preview as a person
   would, seeing only screenshots, while what the page believes goes to a hidden log. Real model and data, about a cent
   or two each on Haiku. Not a check. The brief and how to read the result: `claude/reviewers.md`, "The simulated user".

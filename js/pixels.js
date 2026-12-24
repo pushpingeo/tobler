@@ -1,5 +1,5 @@
 // Picture arithmetic for placing a map figure (V1, 24 Dec 2026; claude/figure-fit-js-design-2026-12-24.md): blurs,
-// resizing, turning, Lab colour, edges, connected parts and the Fourier transform. Arrays in, arrays out: no DOM, no
+// resizing, turning, Lab colour, edges and connected parts. Arrays in, arrays out: no DOM, no
 // network, nothing about maps. Written to give what OpenCV gives (the Python trial the fit was measured with), to a
 // rounding; where it's a port of OpenCV's method, it says so.
 //
@@ -60,30 +60,6 @@ export function boxMean(src, w, h, k) {
     for (let x = 0; x < w; x++) { out[o + x] = s[x] / k; s[x] += tmp[a + x] - tmp[b + x]; }
   }
   return out;
-}
-
-export function meanStd(a) {
-  let s = 0, q = 0;
-  for (let i = 0; i < a.length; i++) s += a[i];
-  const m = s / a.length;
-  for (let i = 0; i < a.length; i++) { const v = a[i] - m; q += v * v; }
-  return [m, Math.sqrt(q / a.length)];
-}
-
-// The value a share p of the way up the sorted array, between neighbours as numpy does. Quickselect on a copy.
-export function percentile(src, p) {
-  const a = Float32Array.from(src), at = p * (a.length - 1), k = Math.floor(at);
-  let lo = 0, hi = a.length - 1;
-  while (lo < hi) {
-    const v = a[(lo + hi) >> 1];
-    let i = lo, j = hi;
-    while (i <= j) { while (a[i] < v) i++; while (a[j] > v) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
-    if (k <= j) hi = j; else if (k >= i) lo = i; else break;
-  }
-  if (at === k || k + 1 >= a.length) return a[k];
-  let next = Infinity;
-  for (let i = k + 1; i < a.length; i++) if (a[i] < next) next = a[i];
-  return a[k] + (at - k) * (next - a[k]);
 }
 
 // ---- resizing and turning ----
@@ -154,9 +130,8 @@ export function grey({ w, h, d }) {
   return g;
 }
 // CIE Lab (D65) of a window of the picture, as OpenCV's 8-bit Lab: L × 255/100, a + 128, b + 128, whole numbers.
-let LIN = null;
+export const LINEAR = Float64Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); // a byte of a colour, as light
 export function lab({ w, d }, [x0, y0, x1, y1]) {
-  LIN ||= Float64Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const W = x1 - x0, H = y1 - y0, out = [0, 1, 2].map(() => new Float32Array(W * H));
   const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
   let last = -1, L = 0, A = 0, B = 0; // a map's neighbouring pixels are mostly the same colour
@@ -164,7 +139,7 @@ export function lab({ w, d }, [x0, y0, x1, y1]) {
     const key = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
     if (key !== last) {
       last = key;
-      const r = LIN[d[p]], g = LIN[d[p + 1]], b = LIN[d[p + 2]];
+      const r = LINEAR[d[p]], g = LINEAR[d[p + 1]], b = LINEAR[d[p + 2]];
       const X = f((0.412453 * r + 0.35758 * g + 0.180423 * b) / 0.950456), yy = 0.212671 * r + 0.71516 * g + 0.072169 * b, Y = f(yy), Z = f((0.019334 * r + 0.119193 * g + 0.950227 * b) / 1.088754);
       L = clampByte((yy > 0.008856 ? 116 * Y - 16 : 903.3 * yy) * 2.55); A = clampByte(500 * (X - Y) + 128); B = clampByte(200 * (Y - Z) + 128);
     }
@@ -309,60 +284,4 @@ export function drawLine(R, N, x0, y0, x1, y1) {
       R[p] += (1 - R[p]) * c;
     }
   }
-}
-
-// ---- the Fourier transform, for sliding one picture over another ----
-// Sizes 2^k and 3 × 2^k. Stockham's method (no reordering), on several columns side by side so memory is read in order.
-export function fftSize(n) { let a = 1; while (a < n) a *= 2; const b = (a / 4) * 3; return b >= n ? b : a; }
-export function fftPlan(n) {
-  const stages = [];
-  let m = n;
-  while (m % 4 === 0) { stages.push(4); m /= 4; }
-  while (m % 2 === 0) { stages.push(2); m /= 2; }
-  while (m % 3 === 0) { stages.push(3); m /= 3; }
-  if (m !== 1) throw new Error(`no transform of size ${n}`);
-  const co = new Float64Array(n), si = new Float64Array(n);
-  for (let i = 0; i < n; i++) { co[i] = Math.cos((2 * Math.PI * i) / n); si[i] = -Math.sin((2 * Math.PI * i) / n); }
-  return { n, stages, co, si };
-}
-// Transforms `lanes` sequences at once: element j of sequence c is at re[j * lanes + c]. a and b are swapped as it goes;
-// returns whichever pair holds the answer. The inverse is the forward transform with re and im exchanged.
-export function fft({ n, stages, co, si }, lanes, ar, ai, br, bi) {
-  let len = n, st = 1; // len: length still to split; st: transforms already interleaved
-  for (const r of stages) {
-    const m = len / r, step = n / len, q = st * lanes;
-    for (let p = 0; p < m; p++) {
-      const w1r = co[p * step], w1i = si[p * step], s0 = p * q, o0 = p * r * q;
-      if (r === 4) {
-        const w2r = co[2 * p * step], w2i = si[2 * p * step], w3r = co[3 * p * step], w3i = si[3 * p * step];
-        const s1 = s0 + m * q, s2 = s1 + m * q, s3 = s2 + m * q, o1 = o0 + q, o2 = o1 + q, o3 = o2 + q;
-        for (let k = 0; k < q; k++) {
-          const x0 = ar[s0 + k], y0 = ai[s0 + k], x1 = ar[s1 + k], y1 = ai[s1 + k], x2 = ar[s2 + k], y2 = ai[s2 + k], x3 = ar[s3 + k], y3 = ai[s3 + k];
-          const tr = x0 + x2, ti = y0 + y2, ur = x0 - x2, ui = y0 - y2, vr = x1 + x3, vi = y1 + y3, wr = y1 - y3, wi = x3 - x1;
-          br[o0 + k] = tr + vr; bi[o0 + k] = ti + vi;
-          let a = ur + wr, b = ui + wi; br[o1 + k] = a * w1r - b * w1i; bi[o1 + k] = a * w1i + b * w1r;
-          a = tr - vr; b = ti - vi; br[o2 + k] = a * w2r - b * w2i; bi[o2 + k] = a * w2i + b * w2r;
-          a = ur - wr; b = ui - wi; br[o3 + k] = a * w3r - b * w3i; bi[o3 + k] = a * w3i + b * w3r;
-        }
-      } else if (r === 2) {
-        const s1 = s0 + m * q, o1 = o0 + q;
-        for (let k = 0; k < q; k++) {
-          const x0 = ar[s0 + k], y0 = ai[s0 + k], x1 = ar[s1 + k], y1 = ai[s1 + k], a = x0 - x1, b = y0 - y1;
-          br[o0 + k] = x0 + x1; bi[o0 + k] = y0 + y1; br[o1 + k] = a * w1r - b * w1i; bi[o1 + k] = a * w1i + b * w1r;
-        }
-      } else {
-        const w2r = co[2 * p * step], w2i = si[2 * p * step], s1 = s0 + m * q, s2 = s1 + m * q, o1 = o0 + q, o2 = o1 + q, S = Math.sqrt(3) / 2;
-        for (let k = 0; k < q; k++) {
-          const x0 = ar[s0 + k], y0 = ai[s0 + k], x1 = ar[s1 + k], y1 = ai[s1 + k], x2 = ar[s2 + k], y2 = ai[s2 + k];
-          const tr = x1 + x2, ti = y1 + y2, cr = x0 - tr / 2, ci = y0 - ti / 2, dr = S * (y1 - y2), di = S * (x2 - x1);
-          br[o0 + k] = x0 + tr; bi[o0 + k] = y0 + ti;
-          let a = cr + dr, b = ci + di; br[o1 + k] = a * w1r - b * w1i; bi[o1 + k] = a * w1i + b * w1r;
-          a = cr - dr; b = ci - di; br[o2 + k] = a * w2r - b * w2i; bi[o2 + k] = a * w2i + b * w2r;
-        }
-      }
-    }
-    [ar, ai, br, bi] = [br, bi, ar, ai];
-    len = m; st *= r;
-  }
-  return [ar, ai];
 }

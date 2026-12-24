@@ -15,8 +15,9 @@ here.*
 - **Placing a map figure (V1; not wired to the page yet):** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
   worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order), `js/figureread.js`
   (tilt, frame, scale bar, printed grid), `js/figurematch.js` (the search and the refits), `js/figureground.js` (OpenStreetMap's lines, from
-  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed), `js/pixels.js` (picture arithmetic). Tests:
-  `test/figurefit.test.mjs`. Real figures are private: `tobler-skills` `eval/figures/runner/run.py --fit=js` or `--fit=chrome`
+  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed), `js/pixels.js` (picture arithmetic),
+  `js/figurefast.js` with `js/figuresearch.wasm` (the heavy part, our own C: `scripts/wasm/`; how to build it: `docs/running.md`). Tests:
+  `test/figurefit.test.mjs`, `test/figurefast.test.mjs`. `figure-time.html` (`js/figuretimepage.js`) times a made-up figure on a phone. Real figures are private: `tobler-skills` `eval/figures/runner/run.py --fit=js` or `--fit=chrome`
   (`scripts/figure-chrome.mjs`).
 - **The map sheets as georeferenced PDFs, in the data pack (22 Dec):** `js/sheetpdf.js` (the numbers, the PDF, the sheet as a
   picture), on `ownGeographic` in `js/presentation.js` (a grid position on the grid's own datum). One PDF a

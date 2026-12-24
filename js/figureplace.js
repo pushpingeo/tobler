@@ -28,19 +28,16 @@ export async function drawPage(doc, number = 1) {
   canvas.width = Math.floor(viewport.width); canvas.height = Math.floor(viewport.height);
   g.fillStyle = "#fff"; g.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: g, viewport, intent: "display" }).promise;
-  const lost = await undrawn(page);
+  const lost = undrawn(page);
   if (lost) return { why: `${lost === 1 ? "a picture on this page is" : `${lost} pictures on this page are`} in a format Tobler can't read yet, so the figure wasn't matched` };
   const { data } = g.getImageData(0, 0, canvas.width, canvas.height), im = { w: canvas.width, h: canvas.height, d: data };
   canvas.width = canvas.height = 0; // a phone keeps a canvas's memory until it's told not to
+  page.cleanup(); // and pdf.js the page's own pictures, whole, however big they were
   return { im, dpi: scale * 72 };
 }
-async function undrawn(page) {
-  const { OPS } = await import("./vendor/pdf.js"), { fnArray, argsArray } = await page.getOperatorList(), ids = new Set();
-  fnArray.forEach((f, i) => { if (f === OPS.paintImageXObject) ids.add(argsArray[i][0]); });
-  // each picture arrives when it's decoded, and arrives empty when it can't be; one that never comes isn't counted
-  const got = await Promise.all([...ids].map((id) => Promise.race([new Promise((ok) => (String(id).startsWith("g_") ? page.commonObjs : page.objs).get(id, (o) => ok(!!o))), new Promise((ok) => setTimeout(ok, 5000, true))])));
-  return got.filter((ok) => !ok).length;
-}
+// How many of the page's pictures arrived empty, which is how pdf.js says it couldn't decode one. Read from what it already
+// holds after drawing: asking for the page's drawing list again doubled the memory of a big sheet of line work.
+const undrawn = (page) => [page.objs, page.commonObjs].flatMap((o) => [...o]).filter(([, data]) => data === null).length;
 // A dropped or pasted picture. Its own dots per inch aren't trusted (a screenshot's are the screen's).
 export async function drawPicture(blob) {
   const b = await createImageBitmap(blob), canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently: true });

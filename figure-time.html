@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler: how long does placing a map take here?</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #17212b; margin: 0; background: #f4f4f2; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .5rem; }
+  button { font: inherit; padding: .7rem 1rem; min-height: 44px; border: 1px solid #17212b; border-radius: 8px; background: #17212b; color: #fff; width: 100%; margin: .35rem 0; }
+  button.plain { background: #fff; color: #17212b; }
+  button:disabled { opacity: .45; }
+  progress { width: 100%; height: .8rem; }
+  canvas { box-sizing: border-box; width: 100%; height: auto; display: block; border: 1px solid #c9ccc8; background: #fff; margin: 1rem 0 .25rem; }
+  pre { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 1px solid #c9ccc8; border-radius: 8px; padding: .75rem; }
+  .small { font-size: .85rem; color: #4d5a64; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<h1>How long does placing a map take here?</h1>
+<p>This draws a made-up map figure from real roads and streams near Linlithgow, then finds where it belongs, the way Tobler will with yours. Everything runs on this device and nothing is sent anywhere.</p>
+<p class="small">Keep this page open and the screen on until it finishes. It downloads a few megabytes of map lines.</p>
+<button id="wide">Time a wind farm map (1:25,000)</button>
+<button id="plan" class="plain">Time a site plan (1:2,500), the slower kind</button>
+<p id="state" role="status" aria-live="polite"></p>
+<progress id="bar" max="1" value="0" hidden></progress>
+<pre id="out" hidden></pre>
+<button id="copy" class="plain" hidden>Copy the result</button>
+<canvas id="shown" width="800" height="566" hidden></canvas>
+<p id="credit" class="small" hidden>The made-up figure. Lines © OpenStreetMap contributors, ODbL.</p>
+</main>
+<script type="module" src="js/figuretimepage.js"></script>
+</body>
+</html>

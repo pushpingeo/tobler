@@ -11,7 +11,9 @@ let im = null, record = null;
 onmessage = async ({ data: m }) => {
   try {
     if (m.type === "place") {
-      record = await placeFigure({ ...m, onPicture: (p) => { im = p; }, onProgress: (p) => postMessage({ type: "progress", ...p }) });
+      const job = { ...m, onPicture: (p) => { im = p; }, onProgress: (p) => postMessage({ type: "progress", ...p }) }, placing = placeFigure(job);
+      m.im = job.im = null; // it has the picture now, and a straightened copy may take its place: don't hold both
+      record = await placing;
       postMessage({ type: "placed", record });
     } else if (m.type === "grid") postMessage({ type: "grid", grid: record?.fit ? gridLines(im, record.frame, m.sim, m.step) : null });
   } catch (e) { postMessage({ type: "error", message: String(e?.message || e) }); }

@@ -3,7 +3,7 @@
 // (eval/figures), never here.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { blur, boxMean, fft, fftPlan, fftSize, lab, shrink } from "../js/pixels.js";
+import { blur, boxMean, lab, shrink } from "../js/pixels.js";
 import { nelderMead, numpyRandom, toPlane } from "../js/figurematch.js";
 import { gridLines, toGrid } from "../js/figureread.js";
 import { decide, LIMITS, passMark, positionFrom, RULE_VERSION } from "../js/figurerule.js";
@@ -23,19 +23,6 @@ await test("blur, box average and Lab give what OpenCV gives", () => {
   for (const [i, y] of [0, 4, 8].entries()) F.gauss13[i].forEach((v, x) => near(b[y * 12 + x], v, 0.002, `blur ${x},${y}`));
   for (const [i, y] of [0, 8].entries()) F.box5[i].forEach((v, x) => near(m[y * 12 + x], v, 0.002, `box ${x},${y}`));
   for (const [rgb, want] of F.lab) lab({ w: 1, d: [...rgb, 255] }, [0, 0, 1, 1]).forEach((c, i) => near(c[0], want[i], 1, `Lab of ${rgb}`));
-});
-
-await test("the Fourier transform agrees with the sum it stands for, at every kind of size, and several at once", () => {
-  assert.deepEqual([700, 1024, 1025, 1500, 2600].map(fftSize), [768, 1024, 1536, 1536, 3072]);
-  for (const n of [8, 12, 16, 48, 96]) {
-    const re = Float32Array.from({ length: n * 3 }, (_, i) => Math.sin(i * 1.7)), im = Float32Array.from({ length: n * 3 }, (_, i) => Math.cos(i * i));
-    const [a, b] = fft(fftPlan(n), 3, re.slice(), im.slice(), new Float32Array(n * 3), new Float32Array(n * 3));
-    for (let c = 0; c < 3; c++) for (let k = 0; k < n; k++) {
-      let x = 0, y = 0;
-      for (let j = 0; j < n; j++) { const t = (-2 * Math.PI * j * k) / n, p = re[j * 3 + c], q = im[j * 3 + c]; x += p * Math.cos(t) - q * Math.sin(t); y += p * Math.sin(t) + q * Math.cos(t); }
-      near(a[k * 3 + c], x, 1e-4); near(b[k * 3 + c], y, 1e-4);
-    }
-  }
 });
 
 await test("random halves are numpy's, and the downhill simplex is SciPy's, so the trial's limits carry over", () => {
