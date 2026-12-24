@@ -15,6 +15,10 @@ on:
         description: "For osm-reads: two places whose big files nobody has read lately (the live door, then this checkout's own)"
         required: false
         default: 'arizona massachusetts'
+      osm_base:
+        description: "For osm-reads: a deployed address to read through instead (https://beta.asktobler.com); the second cold place is used"
+        required: false
+        default: ''
 jobs:
   webkit:
     strategy:
@@ -45,11 +49,18 @@ jobs:
               # Real reads of the OpenStreetMap copy with the cache on and no routes (F137, F138): repeat reads over six British
               # places, then one cold big file through the live door and one through this checkout's door.
               read -r cold_old cold_new <<< "${{ inputs.osm_cold }}"
+              if [ -n "${{ inputs.osm_base }}" ]; then  # a deployed address: its own page and door
+                { node scripts/live-osm-reads.mjs --webkit --base=${{ inputs.osm_base }} --places=$cold_new; a=$?
+                  node scripts/live-osm-reads.mjs --webkit --base=${{ inputs.osm_base }} --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind="minor road"; b=$?
+                  node scripts/live-osm-reads.mjs --webkit --base=${{ inputs.osm_base }} --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind=building; d=$?
+                  exit $((a + b + d)); } 2>&1 | tee logs/$c.log
+              else
               { node scripts/live-osm-reads.mjs --webkit --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind="minor road"; a=$?
                 node scripts/live-osm-reads.mjs --webkit --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind=building; b=$?
                 node scripts/live-osm-reads.mjs --webkit --door=old --allow-whole --places=$cold_old; d=$?
                 node scripts/live-osm-reads.mjs --webkit --places=$cold_new; e=$?
                 exit $((a + b + d + e)); } 2>&1 | tee logs/$c.log
+              fi
             elif [ "$c" = "voice-speed" ]; then
               perl -e 'alarm shift; exec @ARGV' 1500 node --import ./scripts/as-webkit.mjs scripts/browser-$c.mjs 2>&1 | tee logs/$c.log
             else
