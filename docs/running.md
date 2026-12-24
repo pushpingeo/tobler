@@ -23,7 +23,7 @@ Releases are in `docs/releasing.md`.
   when it serves a page itself. It serves the repo on 127.0.0.1 with the real door (`web/worker.js`), or takes `--base=https://beta.asktobler.com`; WebKit
   through `browser-webkit.yml` with `checks=osm-reads`. Run it after any change to `js/osmsnapshot.js`, `js/wholerange.js`, the FlatGeobuf bundle or the
   door, and on the preview after the deploy: Cloudflare's keeping only happens on asktobler.com's own addresses, never on workers.dev. A big file is cold once
-  per Cloudflare location, so name places not read lately. Not in the nightly.
+  per Cloudflare location, so name places not read lately. The nightly runs it against the preview on six British places (`osm-reads-live`; Rob's yes, 24 Dec).
 - **Placing a map figure's C** (`scripts/wasm/figuresearch.c`): after a change, `sh scripts/wasm/build.sh` (clang and wasm-ld, LLVM 18; both are in a chat's
   workspace) and commit the source, `js/figuresearch.wasm` and `built.sha256` together; `test/figurefast.test.mjs` fails if they don't match. Then score it
   on the real figures (`tobler-skills` `eval/figures/README.md`). `browser-figure-time` places a made-up figure at a phone's size, with real OpenStreetMap

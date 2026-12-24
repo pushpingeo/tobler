@@ -45,6 +45,7 @@ jobs:
           CHECKS="${{ inputs.checks }}"
           [ -n "$CHECKS" ] || CHECKS=$(ls scripts/browser-*.mjs | sed 's#scripts/browser-##; s#\.mjs$##' | grep -vx web)
           for c in $CHECKS; do
+            [ "$c" = "osm-reads-live" ] && continue  # not a browser-*.mjs check: it runs below, with no routes
             echo "::group::browser-$c"
             start=$(date +%s)
             if [ "$c" = "voice-speed" ]; then
@@ -56,6 +57,18 @@ jobs:
             echo "::endgroup::"
             echo "$c $code $(( $(date +%s) - start ))" >> logs/exit.txt
           done
+          # Real reads of the OpenStreetMap copy on the preview, Chrome's cache on and no routes (F137, F138; Rob's yes, 24 Dec):
+          # the only check that can see a part of a file arriving short, or a whole file sent for a part. About 20 MB.
+          if [ -z "${{ inputs.checks }}" ] || echo " ${{ inputs.checks }} " | grep -q " osm-reads-live "; then
+            echo "::group::osm-reads-live"
+            start=$(date +%s)
+            { node scripts/live-osm-reads.mjs --base=https://beta.asktobler.com --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind="minor road"; a=$?
+              node scripts/live-osm-reads.mjs --base=https://beta.asktobler.com --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind=building; b=$?
+              exit $((a + b)); } 2>&1 | tee logs/osm-reads-live.log
+            code=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            echo "osm-reads-live $code $(( $(date +%s) - start ))" >> logs/exit.txt
+          fi
           {
             echo "## Browser checks (Chromium), $(git rev-parse --short HEAD)"
             while read c code secs; do

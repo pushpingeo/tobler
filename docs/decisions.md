@@ -20,7 +20,8 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   one of them the first read at a new place. After: 0 of 48, with the same feature counts wherever main had an answer. WebKit (macOS and Linux runners): 0 of 48.
 - **Seen on cold files:** main's page through the live door took 46.6 s and 703 MB for a 0.4 km box in Wisconsin; the branch's reader through the same live door
   4.0 s (Ohio; WebKit 3.4 and 4.5 s, Arizona), the whole file refused each time. The branch's door, asked range-first with Cloudflare's real answer behind it: 1.0 s (Pennsylvania).
-- **`scripts/live-osm-reads.mjs`** is the check: a real browser, its cache on, no routes. Not in the nightly.
+- **`scripts/live-osm-reads.mjs`** is the check: a real browser, its cache on, no routes. In the nightly against the preview, six British places (Rob's yes by card, 24 Dec).
+- **Merged on Rob's yes by card, 24 Dec.** Gate `osm-reads-uk-2026-12-24`: 65 of 65 must facts with a check, no regressions.
 - **Not tested until it's on the preview:** the door on Cloudflare itself. Keeping happens only on asktobler.com's own addresses (workers.dev answers DYNAMIC), so a
   version's preview address can't show it; here the door ran in Node with the live door standing for Cloudflare.
 - **Approximation:** none in a measure. The door's memory of big files is per isolate, so a new one may waste one cancelled ask.
