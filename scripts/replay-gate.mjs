@@ -59,7 +59,9 @@ const UA = { "User-Agent": "tobler-replay-gate/1.0 (+https://github.com/pushping
 // The checkout's release, written into every run record (H6, 14 Dec).
 const RELEASE = releaseFromGit();
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
-const model = CONFIG.model;
+// --model=<id>: the judge-model comparison (claude/ablation-2026-12.md). Evaluation only: the product's one setting is
+// js/config.js (invariant 8), and a gate run with this flag is never a baseline for a release.
+const model = typeof arg("model") === "string" ? arg("model") : CONFIG.model;
 let spend = { input: 0, output: 0 };
 // Each model call's time and size, per site (9 Dec: the judgement's speed trial). Saved beside the run; scores ignore it.
 let modelCalls = [];

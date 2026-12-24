@@ -6,8 +6,11 @@
 // as right: its README.md). Development is for working on; held-back is run to confirm, and prints totals only.
 //   ANTHROPIC_API_KEY=… node scripts/followups.mjs --label=fu-dev [--set=dev|held] [--repeats=5] [--cases=d1,d2]
 //   --script: no model; every turn answers "ok" (checks the cases and the plumbing)
+//   --variants=base,b2,b2.s3 [--together=2]: the prompt ablation (scripts/prompt-rules.mjs). Each variant is the whole run
+//   again with one rule taken out of the conversation prompt, saved as runs/<label>-<variant>/.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import * as turf from "@turf/turf";
 import * as M from "../js/measure.js";
 import * as R from "../js/reference.js";
@@ -17,6 +20,7 @@ import { finishTurn } from "../js/runreply.js";
 import { industryNote } from "../js/industry.js";
 import { loadCore, createCore, conversationSkillNames } from "../js/core.js";
 import { withManifest, anthropicBody, PRIVATE_DIR } from "./private-skills.mjs";
+import { without } from "./prompt-rules.mjs";
 
 const MODEL = "claude-haiku-5-5";
 const PRICE = { in: 0.1, out: 0.5, read: 0.01, write: 0.125 }; // USD a million tokens, as trigger-check.mjs
@@ -101,7 +105,7 @@ function fakes(host) {
 
 async function main() {
   const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (process.argv.includes(`--${k}`) ? "yes" : d); };
-  const SET = arg("set", "dev"), LABEL = arg("label", `fu-${SET}`), REPEATS = +arg("repeats", "5"), SCRIPT = arg("script", "") === "yes", ONLY = arg("cases", "");
+  const SET = arg("set", "dev"), BASE_LABEL = arg("label", `fu-${SET}`), REPEATS = +arg("repeats", "5"), SCRIPT = arg("script", "") === "yes", ONLY = arg("cases", "");
   const DIR = resolve(arg("dir", join(PRIVATE_DIR, "eval/followups")));
   const cases = JSON.parse(readFileSync(join(DIR, `${SET}.json`), "utf8")).filter((c) => !ONLY || ONLY.split(",").includes(c.id));
   // The code that settles the current site after a turn. Not there before F130 is built: the page then stays where the
@@ -110,11 +114,15 @@ async function main() {
   const ref = R.createReference(async (n) => JSON.parse(readFileSync(`data/ref/${n}.json`, "utf8")));
   const core = await loadCore(await withManifest(async (p, k) => (k === "text" ? readFileSync(p, "utf8") : JSON.parse(readFileSync(p, "utf8")))));
   const skills = conversationSkillNames(core.profile, Object.keys(core.skills)).map((n) => core.skills[n]);
-  const spend = { in: 0, out: 0, read: 0, write: 0, calls: 0 };
+  const VARIANTS = arg("variants", "") ? arg("variants", "").split(",") : [null], TOGETHER = +arg("together", "2");
 
-  async function callClaude({ prompt, messages, tools, maxTokens }) {
+  async function callClaude({ prompt, messages, tools, maxTokens }, variant, spend) {
+    const built = await anthropicBody({ prompt, messages, tools, maxTokens }, { model: MODEL });
+    if (variant) built.system = built.system.map((b) => ({ ...b, text: without(b.text, variant) }));
+    // What was sent, kept beside the results: a repeat runner is checked for what the model got, not only what it said.
+    spend.system = { chars: built.system.reduce((n, b) => n + b.text.length, 0), sha: createHash("sha256").update(built.system.map((b) => b.text).join("")).digest("hex").slice(0, 12) };
     if (SCRIPT) return { stop_reason: "end_turn", content: [{ type: "text", text: "ok" }], usage: {} };
-    const body = JSON.stringify(await anthropicBody({ prompt, messages, tools, maxTokens }, { model: MODEL }));
+    const body = JSON.stringify(built);
     for (let i = 0; ; i++) {
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" }, body });
       if (r.ok) { const j = await r.json(), u = j.usage || {}; spend.calls++; spend.in += u.input_tokens || 0; spend.out += u.output_tokens || 0; spend.read += u.cache_read_input_tokens || 0; spend.write += u.cache_creation_input_tokens || 0; return j; }
@@ -123,7 +131,7 @@ async function main() {
     }
   }
 
-  async function play(c, rep) {
+  async function play(c, rep, callClaude) {
     const list = [], said = [], recent = [], rows = [];
     let loaded = [], focus = null, byHand = false;
     const added = new Set(c.sites.filter((s) => !s.later).map((s) => s.id));
@@ -183,11 +191,15 @@ async function main() {
     return rows;
   }
 
+  async function runOne(variant) {
+  const LABEL = variant ? `${BASE_LABEL}-${variant}` : BASE_LABEL;
+  const spend = { in: 0, out: 0, read: 0, write: 0, calls: 0 };
+  const call = (a) => callClaude(a, variant, spend);
   const jobs = [];
   for (const c of cases) for (let r = 1; r <= REPEATS; r++) jobs.push([c, r]);
   const rows = []; let next = 0;
   const t0 = Date.now();
-  await Promise.all(Array.from({ length: 4 }, async () => { while (next < jobs.length) { const [c, r] = jobs[next++]; rows.push(...await play(c, r)); } }));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (next < jobs.length) { const [c, r] = jobs[next++]; rows.push(...await play(c, r, call)); } }));
   const cost = (spend.in * PRICE.in + spend.out * PRICE.out + spend.read * PRICE.read + spend.write * PRICE.write) / 1e6;
   const n = (f) => rows.filter(f).length, of = (a, b) => `${a} of ${b}${b ? ` (${Math.round((100 * a) / b)}%)` : ""}`;
   const graded = rows.filter((r) => r.got), one = graded.filter((r) => typeof r.want === "string" && !["ask", "none"].includes(r.want)), several = graded.filter((r) => Array.isArray(r.want)), unclear = graded.filter((r) => r.want === "ask");
@@ -218,9 +230,13 @@ async function main() {
   const out = join(DIR, "runs", LABEL);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "report.md"), L.join("\n") + "\n");
-  writeFileSync(join(out, "results.json"), JSON.stringify({ label: LABEL, set: SET, repeats: REPEATS, cost_usd: +cost.toFixed(4), spend, rows }, null, 1));
-  console.log(L.slice(0, 18).join("\n"));
+  writeFileSync(join(out, "results.json"), JSON.stringify({ label: LABEL, set: SET, repeats: REPEATS, ...(variant ? { variant } : {}), cost_usd: +cost.toFixed(4), ms: Date.now() - t0, spend, rows }, null, 1));
+  console.log(variant ? L.slice(0, 3).concat(L.slice(6, 8)).join("\n") : L.slice(0, 18).join("\n"));
   if (rows.length && n((r) => r.error) > rows.length / 10) { console.log(rows.find((r) => r.error).error); process.exitCode = 1; }
+  }
+  // Variants a few at a time; each saves its own folder as it finishes, so a stopped run keeps what it had.
+  let at = 0;
+  await Promise.all(Array.from({ length: Math.min(TOGETHER, VARIANTS.length) }, async () => { while (at < VARIANTS.length) await runOne(VARIANTS[at++]); }));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });
