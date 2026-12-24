@@ -50,17 +50,19 @@ export function gradeTurn({ want, sites, worked, text }) {
   const about = Array.isArray(want.about) ? want.about : [want.about];
   const said = areasSaid(text);
   const sized = sites.filter((s) => said.some((a) => Math.abs(a - s.km2) / s.km2 < 0.03)).map((s) => s.id);
-  const byName = sites.filter((s) => named(text, s.name)).map((s) => s.id);
-  const asks = /\?/.test(text) && byName.length > 1;
+  // Asking which: one question that itself names two or more. A second site mentioned in passing isn't asking.
+  const asks = (String(text).match(/[^.!?\n]*\?/g) || []).some((q) => sites.filter((s) => named(q, s.name)).length > 1);
+  // With no tool and no size, a reply is on the site it names first.
+  const byName = sites.filter((s) => named(text, s.name)).sort((a, b) => text.toLowerCase().indexOf(a.name.toLowerCase()) - text.toLowerCase().indexOf(b.name.toLowerCase())).map((s) => s.id);
   if (want.about === "ask") return { got: asks && !worked.length ? "right" : worked.length || sized.length === 1 ? "wrong" : "none", on: worked };
   if (want.about === "none") return { got: "right", on: worked };
   // What the answer is on: the tools' sites and any site whose size is given; failing both, the sites it names.
   let on = [...new Set([...worked, ...(want.size ? sized : [])])];
-  if (!on.length) on = byName;
+  if (asks && !on.length) return { got: "asked", on };
+  if (!on.length) on = about.length > 1 ? byName : byName.slice(0, 1);
   if (!on.length) return { got: /\?/.test(text) ? "asked" : "none", on };
   const has = about.every((id) => on.includes(id)), extra = on.some((id) => !about.includes(id));
   if (has && !extra) return { got: "right", on };
-  if (asks && !worked.length) return { got: "asked", on };
   return { got: has ? "both" : "wrong", on };
 }
 

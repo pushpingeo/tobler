@@ -21,6 +21,7 @@ test("a question about one site", () => {
   assert.equal(g({ about: "n" }, "South field is 60 m up, lower than North field.", ["s"]), "wrong", "the tools decide, not a name in passing");
   assert.equal(g({ about: "n" }, "Do you mean North field or South field?"), "asked");
   assert.equal(g({ about: "n" }, "Which one?"), "asked");
+  assert.equal(g({ about: "n" }, "The map is on North field, bigger than South field. Shall I screen it?"), "right", "another site in passing, and a question about something else");
   assert.equal(g({ about: "n" }, "OK."), "none");
 });
 test("a question about several, and one that's truly unclear", () => {
