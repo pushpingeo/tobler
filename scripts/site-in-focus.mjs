@@ -12,6 +12,12 @@ export async function siteInFocus(page) {
       workingSet: all.find((p) => String(p.id) === String(set[0]))?.name ?? null,
       analyst: [...summary.matchAll(/^- (.+?) \[in focus\]/gm)].map((m) => m[1]).join(" + ") || null,
     };
+    // Which site a chip would act on, and, while an analysis is open beside the map, whose it is (24 Dec).
+    if (ws.currentSite) says.chips = ws.currentSite();
+    if (ws.shownRun?.() && !document.getElementById("tabs")?.hidden && document.body.classList.contains("has-tabs")) {
+      const on = [...ws.runs.entries()].find(([k]) => k === ws.shownRun())?.[1];
+      says.tabs = all.find((p) => p.id === on?.record.tobler_run.place_id)?.name ?? null;
+    }
     const names = new Set(Object.values(says));
     return { says, sites: all.map((p) => p.name), agree: names.size === 1, site: names.size === 1 ? [...names][0] : null };
   });

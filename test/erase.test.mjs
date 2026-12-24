@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { putPlace, putRun, newPlaceId, getPlace, handlePlaces } from "../web/accounts/places.mjs";
-import { deletePlace, erasePlace, sweepDeleted, spender, goneKey, GRACE_DAYS } from "../web/accounts/erase.mjs";
+import { deletePlace, restorePlace, erasePlace, sweepDeleted, spender, goneKey, GRACE_DAYS } from "../web/accounts/erase.mjs";
 import { startDeletion, runDeletion } from "../web/accounts/deleteaccount.mjs";
 import { sha256hex, COOKIE } from "../web/accounts/auth.mjs";
 import { encodeRun } from "../js/share.js";
@@ -87,6 +87,25 @@ await test("soft (the analyst's): hidden at once, objects kept until the grace p
   assert.equal((await sweepDeleted({ ...f.deps, now: T0 + (GRACE_DAYS - 1) * DAY })).erased, 0, "not before 7 days");
   assert.equal((await sweepDeleted({ ...f.deps, now: T0 + GRACE_DAYS * DAY + 1 })).erased, 1);
   assert.deepEqual(under(f.places, id), []);
+});
+
+await test("Undo: a soft delete comes back whole inside its 7 days, for its owner only; never after an erase (F132)", async () => {
+  const f = fixture(), rob = `user:${ROB}`;
+  const id = await seed(f);
+  assert.deepEqual(await restorePlace(f.deps, rob, id), { ok: true, restored: false }, "not deleted: nothing to do");
+  await deletePlace(f.deps, rob, id);
+  assert.equal((await restorePlace(f.deps, `user:${ANA}`, id)).status, 404, "someone else's");
+  assert.deepEqual(await restorePlace({ ...f.deps, now: T0 + 6 * DAY }, rob, id), { ok: true, restored: true });
+  const got = await getPlace(f.S, rob, id);
+  assert.equal(got.version, 1); assert.equal(got.name, "Linlithgow North");
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS c FROM share_links WHERE place_id = ?").get(id).c, 2, "its links still work");
+  assert.equal((await sweepDeleted({ ...f.deps, now: T0 + 30 * DAY })).erased, 0, "the daily run leaves it alone");
+  assert.ok((await putPlace(f.S, rob, id, { version: 1, body: place(id) })).ok, "and it saves again");
+  await deletePlace(f.deps, rob, id);
+  assert.equal((await restorePlace({ ...f.deps, now: T0 + GRACE_DAYS * DAY }, rob, id)).status, 410, "its days are up, erased yet or not");
+  const gone = await seed(f);
+  await deletePlace({ ...f.deps, budget: 1 }, rob, gone, { erase: true });
+  assert.equal((await restorePlace(f.deps, rob, gone)).status, 410, "a confirmed Delete, even one cut short");
 });
 
 await test("a stop at every point is finished by the daily run, links included", async () => {

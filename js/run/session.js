@@ -34,10 +34,10 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
   // A screen named by the model or the person: one resolver for get_run, bring_in_layers and replaces (js/runkey.js).
   const siteName = (id) => host.places?.().find((p) => p.id === id)?.name || "that site";
   const placeIdOf = (site) => (site == null || site === "" ? null : (host.findPlace?.(site)?.id ?? `?${site}`));
-  const resolve = (name, { site = null, placeId = null, write = false } = {}) => {
+  const resolve = (name, { site = null, placeId = null, write = false, focus = host.focusedPlaceId?.() ?? null } = {}) => {
     const pid = placeId ?? placeIdOf(site);
     if (typeof pid === "string" && pid.startsWith("?")) return { error: `No site called "${site}" is open.`, candidates: [] };
-    return resolveRun(runs.values(), name, { site: pid, focus: host.focusedPlaceId?.() ?? null, write, siteName });
+    return resolveRun(runs.values(), name, { site: pid, focus, write, siteName });
   };
   let n = 0;
   // The screen config (js/screenconfig.js) and the two older shapes code still reads from it.
@@ -295,8 +295,8 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
     forgetRun(placeId, id) { for (const [k, r] of [...runs]) if (r.tobler_run.place_id === placeId && r.tobler_run.id === id) runs.delete(k); },
     // No fallback to the newest screen of any site (architect, 19 Dec): with two sites open it would answer about the
     // wrong one without saying so. Without a name: the site's latest, the focused site's, or a question.
-    getRun(id, { site = null, placeId = null } = {}) {
-      const found = resolve(id, { site, placeId });
+    getRun(id, { site = null, placeId = null, focus } = {}) {
+      const found = resolve(id, { site, placeId, focus });
       if (found.error) throw new Error(found.error);
       const rec = found.record;
       const r = rec.tobler_run;

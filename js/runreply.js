@@ -173,6 +173,9 @@ export function planLines(o) {
   };
 }
 
+// Removing a site the person drew, loaded or accepted is asked about by name first (F132, 24 Dec), in code.
+export const removeQuestion = (o) => `Remove **${o.place}** (${size(o) || "a point"}, ${o.made})${o.analyses ? ` and its ${o.analyses === 1 ? "analysis" : `${o.analyses} analyses`}` : ""}?`;
+
 // cards: the page shows the plan as a card, so the reply only points to it.
 export function heldReply(o, { cards = false } = {}) {
   if (o.held === "plan") {
@@ -181,6 +184,7 @@ export function heldReply(o, { cards = false } = {}) {
       : `The plan for **${o.place}** is on the card above. Run it from there, or tell me what to change.`;
     return [`**${p.title}.**`, ...p.lines.map(([k, v]) => `${k}: ${v}`), p.asks ? "Tell me what's planned, or say yes for a general screen." : "Say yes and I'll run it, or tell me what to change."].join("\n\n");
   }
+  if (o.held === "remove") return removeQuestion(o);
   if (o.held === "skills") return `**${o.place}** is ready. Which analysis would you like? The options are under this message.`;
   if (o.held === "which_part") {
     const w = (WHICH_PART[o.kind] || WHICH_PART.region)(o);
@@ -215,6 +219,8 @@ export function finishTurn(screening, { cards = false } = {}) {
       // The plan's card is the question (2 Dec): the page prints nothing under it; the text is for the log and memory.
       if (out.held) { const t = heldReply(out, { cards }); return cards && out.held === "plan" && t ? { text: t, shown: "" } : t; }
     }
+    // A removal waiting for its yes: the question ends the turn, on its card in the page.
+    if (name === "remove_place" && out.held) { const t = heldReply(out, { cards }); return cards ? { text: t, shown: "" } : t; }
     // Layers brought in after a run (or the offer declined): what came back, written in code.
     if (name === "bring_in_layers") return bringInReply(out);
     // The map moved (9 Dec): code says where it is and what next, and the turn ends. Left to the analyst, every such

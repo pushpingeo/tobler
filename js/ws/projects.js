@@ -227,6 +227,14 @@ export async function openFromBrowser(id) {
   const rs = (hit.record.runs || []).filter((r) => r?.tobler_run?.place_id === hit.snap.id);
   return applyRestore(await dropArchived({ places: [hit.snap], runs: rs, counts: hit.record.counts }), { homes: new Map([[hit.id, hit.record.id]]), adding: true });
 }
+/** Undo a removal (F132): the site as it was kept when it went, with its id. Signed in, the account is asked to take it back
+ *  before it's next saved (accountsync.js syncOnce). */
+export function putBack(snap) {
+  if (!applyRestore({ places: [snap], runs: [] }, { adding: true, undo: true })) return false;
+  W.undone.add(String(snap.id));
+  changed("places");
+  return true;
+}
 /** Open a site from the account onto the page (its newest screen full, the rest slim). */
 export async function openFromAccount(id) {
   let got;
@@ -344,7 +352,7 @@ function startFresh() {
 // adding (the working set's Open): one site joins the page as it is, without the "picked up" note or moving the view
 // for anything else. homes (signed out): which browser project each site and screen belongs to. order: the working
 // set's ids, most recent first. Returns whether anything came onto the page.
-function applyRestore(saved, { where = "saved in this browser", homes = null, order = null, adding = false } = {}) {
+function applyRestore(saved, { where = "saved in this browser", homes = null, order = null, adding = false, undo = false } = {}) {
   project.restoring = true;
   if (!adding) project.created_at = saved.created_at;
   const notShown = [];
@@ -389,6 +397,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
       focusPlace(p, { scroll: false });
       if (newest) showRunOnMap(newest.record); else fitTo(p.feature, { maxZoom: 14 });
       const n = mine.length;
+      if (undo) { note(`Put ${p.name} back.`); return true; }
       note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its analysis" : `its ${n} analyses`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier analyses open from the list on the Report tab." : ""}`);
       return true;
     }

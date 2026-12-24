@@ -56,7 +56,7 @@ export function resultFor(name, out) {
   return toolResultText(out);
 }
 
-export const READ_ONLY = new Set(["load_skill", "find_place", "find_features_near", "get_place", "find_data", "get_data", "get_elevation", "get_run"]);
+export const READ_ONLY = new Set(["load_skill", "find_place", "find_features_near", "get_place", "work_on_site", "find_data", "get_data", "get_elevation", "get_run"]);
 
 // The line under a turn that failed (Tidy, 16 Dec). "Nothing was changed" is said only when it's true: no tool that can
 // change the project (anything outside READ_ONLY) was started, whether it finished, failed or was the direct run.
@@ -145,6 +145,7 @@ export function activityFor(name, input = {}) {
     case "find_data": return `Searching the catalogue for “${input.text}”`;
     case "get_data": return `Fetching ${input.theme ? `${input.theme} ` : ""}data for ${input.place}`;
     case "get_elevation": return `Reading the elevation over ${input.place}`;
+    case "work_on_site": return `Going to ${input.place}`;
     case "remove_place": return `Removing ${input.place}`;
     case "use_file_features": return "Making the site from your file";
     case "set_file_transformation": return "Converting your file's coordinates";

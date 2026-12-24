@@ -186,7 +186,11 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape.gone .actions, .shape.gone .adjust { display: none; }
 /* A deleted shape's card folds to one line: its name, then "Deleted." or the analyst's reason (Rob, 14 Dec, R18). */
 .shape.gone { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; }
-.shape.gone > :not(header):not(.summary) { display: none; }
+.shape.gone > :not(header):not(.summary):not(.undo) { display: none; }
+/* Removed in words: the folded line keeps an Undo, at full strength (24 Dec). */
+.shape.gone:has(.undo) { opacity: 1; }
+.shape.gone .undo { flex: none; align-self: center; }
+.remove-card .plan-acts { margin-top: 8px; }
 .shape.gone header { margin: 0; flex: none; max-width: 55%; }
 .shape.gone header .icon-btn, .shape.gone header .fold-btn { display: none; }
 .shape.gone h2 { font-size: 14px; font-weight: 600; min-width: 0; }

@@ -22,7 +22,7 @@
 // deps: { db, bucket, now } — db: { all(sql, ...p) → rows, run(sql, ...p) → { changes } } (auth.mjs fromD1, or
 // node:sqlite in tests); bucket: R2's binding shape (get → { text(), json() } | null, put, delete). Pure otherwise.
 import { can, placesFor } from "./can.mjs";
-import { deletePlace, deletedForOwner, isTombstone } from "./erase.mjs";
+import { deletePlace, restorePlace, deletedForOwner, isTombstone } from "./erase.mjs";
 import { holdsSecured } from "../../js/storedruns.js";
 import { slimRun } from "../../js/share.js";
 
@@ -376,6 +376,7 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 //   GET  /places/<id>                  410 { deleted: true } to its owner once deleted (a browser copy can then go)
 //   DELETE /places/<id>[?erase=now]    deleted (erase.mjs): ?erase=now erases at once (a confirmed Delete); without
 //                                      it, soft: hidden at once, erased by the daily run after 7 days (the analyst's)
+//   POST /places/<id>/restore          Undo of a soft delete inside its 7 days (erase.mjs) → { restored } · 410 once erased
 //   POST /places/<id>/runs             a full run record (JSON) → { hash }
 //   GET  /places/<id>/runs/<hash>      the record
 // Signed out, every route answers 401 and the page sends nothing (invariant 7). Writes must be same-origin (auth.mjs).
@@ -429,6 +430,10 @@ export async function handlePlaces(request, { db, bucket, runs = null, now = Dat
   if (parts.length === 2 && m === "DELETE") {
     const erase = new URL(request.url).searchParams.get("erase") === "now";
     const { ok, status, ...rest } = await deletePlace({ db, places: bucket, runs, now }, user.subject, id, { erase });
+    return reply(rest, ok ? 200 : status);
+  }
+  if (parts.length === 3 && sub === "restore" && m === "POST") {
+    const { ok, status, ...rest } = await restorePlace({ db, now }, user.subject, id);
     return reply(rest, ok ? 200 : status);
   }
   if (parts.length === 3 && sub === "runs" && m === "POST") {

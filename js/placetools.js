@@ -180,8 +180,13 @@ export function placeToolDefs(skills) {
       },
     },
     {
+      name: "work_on_site",
+      description: "Go to one of the open sites: it becomes the current site (in focus) on the page. Call it when the person turns to another site and no other tool you're calling works on that site alone, e.g. \"how big is the north one?\" or \"back to the first\". Returns the site's details, so nothing else is needed for its size or where it is. Not for a question about several sites at once.",
+      input_schema: { type: "object", properties: { place: { type: "string", description: "Place name, as in the project summary" } }, required: ["place"] },
+    },
+    {
       name: "remove_place",
-      description: "Remove a place from the map and the project. Only when the person asks to remove or delete it, or to clear a proposal of your own that's no longer wanted (to rebuild one, use make_place with replaces instead). Places the person drew or accepted are removed only when the person asks in their latest message.",
+      description: "Remove a place from the map and the project. Only when the person asks to remove or delete it, or to clear a proposal of your own that's no longer wanted (to rebuild one, use make_place with replaces instead). For a place the person drew, loaded or accepted, Tobler asks them to confirm it by name before anything goes: call this as soon as they ask, and again when they've said yes.",
       input_schema: { type: "object", properties: { place: { type: "string", description: "Place name" }, reason: { type: "string", description: "One short line: why it's being removed" } }, required: ["place", "reason"] },
     },
     {
@@ -363,6 +368,14 @@ export function createPlaceTools(host) {
   // person said "Not quite" (status "revising"): a rejected proposal isn't the person's (Shell House, Perth, 24 Nov:
   // the rejected outline stayed beside its replacement, because both replace and remove refused it).
   const analystsOwn = (p) => p.origin?.method === "words" && ["proposed", "revising"].includes(p.status);
+  // Removals asked for in words and waiting for a yes (F132, 24 Dec): place key → the turn that asked. The person's
+  // next message answers it; after that it has lapsed, and asking again asks again. Kept apart from the held runs
+  // below, which hold one entry a place: a removal must not wipe a plan that's waiting on the same site.
+  const removing = new Map();
+  const removalYes = new Set(); // the card's own yes, as approved is a plan's
+  const SAYS_NO = /^\s*(no\b|nope|don'?t|do not|keep|leave|wait|stop|cancel|hang on)/i;
+  // The site the analyst said it's on this turn (work_on_site), for a tool called after it with no site named.
+  let workingOn = null;
   // Places built from coordinates the person typed: exactly what they gave, so the plan before a run doesn't present
   // them as something found (Rob, 24 Nov: "screen a warehouse location in Livingston" found Livingston and screened it
   // at once; since 1 Dec every place waits for its plan, and a found one says where it came from).
@@ -448,7 +461,9 @@ export function createPlaceTools(host) {
   // What's asked and waiting, for the project summary: the person's yes runs it. A held plan says it's on screen and
   // already told (9 Dec: every later reply ended "the screen is still waiting for your go-ahead"). Facts, not a rule.
   const pendingLines = () => [...pending.values()].filter((x) => host.findPlace(x.place))
-    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "plan" ? `go-ahead on the plan shown on its card (the site, what's planned, what will be checked and how far)${x.ask ? "; what's planned wasn't said, and the card has the picks" : ""}; the card and its button stay on screen, and the person was told about it when it was held` : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`);
+    .map((x) => `- ${x.place}: ${queued(x.tool, x.input)} is waiting for the person's ${x.held === "which_part" ? "answer on which part of it is the site" : x.held === "plan" ? `go-ahead on the plan shown on its card (the site, what's planned, what will be checked and how far)${x.ask ? "; what's planned wasn't said, and the card has the picks" : ""}; the card and its button stay on screen, and the person was told about it when it was held` : "yes that the place is right"} (${x.tool} ${JSON.stringify(x.input)})`)
+    .concat(host.places().filter((p) => removing.has(pkey(p)) && removing.get(pkey(p)) >= turn - 1)
+      .map((p) => `- ${p.name}: the person was asked whether to remove it. If their message says yes, call remove_place for it again; if not, it stays`));
 
   const resolve = (ref) => {
     if (!ref) throw new Error("No anchor given.");
@@ -932,8 +947,19 @@ export function createPlaceTools(host) {
       if (!host.removePlace) return { not_available: "Places can't be removed here." };
       const own = analystsOwn(p);
       const asked = /\b(remove|delete|get rid of|bin|clear|drop|take away|lose)\b/i.test(host.lastPersonText?.() || "");
-      if (!own && !asked) throw new Error(`"${p.name}" was drawn or accepted by the person; remove it only when they ask in their latest message.`);
-      host.removePlace(p.name, { by: "analyst", reason });
+      if (!own) {
+        const k = pkey(p);
+        const yes = removalYes.delete(k) || (removing.get(k) === turn - 1 && !SAYS_NO.test(host.lastPersonText?.() || ""));
+        if (!yes) {
+          if (!asked) throw new Error(`"${p.name}" was drawn or accepted by the person; remove it only when they ask in their latest message.`);
+          removing.set(k, turn);
+          const d = await R.describe(host.ref, p.feature);
+          const analyses = [...(host.screening?.runs?.values?.() || [])].filter((r) => p.id != null && r.tobler_run.place_id === p.id).length;
+          return { held: "remove", place: p.name, made: HOW_MADE[p.origin?.method] || HOW_MADE.drawn, ...(d.area_km2 != null ? { area_km2: d.area_km2 } : {}), ...(d.length_km != null ? { length_km: d.length_km } : {}), ...(analyses ? { analyses } : {}) };
+        }
+        removing.delete(k);
+      }
+      host.removePlace(p.name, { by: "analyst", reason, undo: true });
       return { removed: p.name, places_left: host.places().map((x) => x.name) };
     },
 
@@ -1293,7 +1319,14 @@ export function createPlaceTools(host) {
   };
   run.get_run = async ({ run: id, site = null }) => {
     if (!host.screening) return { not_available: "Screening isn't connected here." };
-    return host.screening.getRun(id, { site });
+    return host.screening.getRun(id, { site, ...(workingOn != null ? { focus: workingOn } : {}) });
+  };
+  // Going to a site (F130, 24 Dec). The page moves once, at the end of the turn, from what the turn did
+  // (js/currentsite.js); here it only answers with the site's details.
+  run.work_on_site = async ({ place }) => {
+    const out = await run.get_place({ place });
+    workingOn = host.findPlace(place)?.id ?? null;
+    return out;
   };
 
   return {
@@ -1301,7 +1334,7 @@ export function createPlaceTools(host) {
     // A candidate made outside a search (a type-ahead pick, 13 Dec), kept like find_place's: returns its id.
     keepCandidate: (c) => keep(c),
     datasets: data.datasets,
-    newTurn: () => { turn++; seen = { found: [], made: false, shown: false }; },
+    newTurn: () => { turn++; workingOn = null; seen = { found: [], made: false, shown: false }; },
     // The end of a turn (13 Dec, the panel review's rule 1: "when the panel asks about a place, the map is already
     // showing what's needed to answer"). If this turn searched, made no place and didn't move the map, and the search
     // found a town or area the person named, the map goes there, through show_area and its own rule on not taking a
@@ -1317,6 +1350,9 @@ export function createPlaceTools(host) {
     },
     // The card's own yes to a held plan (its button, or a pick): the next call for that run goes straight through.
     approvePending: (ref) => { const p = typeof ref === "string" ? host.findPlace(ref) : ref; const h = p && pending.get(pkey(p)); if (h?.held === "plan") approved.add(planKey(h.tool, p, h.input)); },
+    // The card's own yes to a removal: the next remove_place for that site goes straight through.
+    approveRemoval: (p) => { if (p) removalYes.add(pkey(p)); },
+    dropRemoval: (p) => { if (p) removing.delete(pkey(p)); },
     pendingLines,
     // The held run for a place, for the card's buttons: { tool, input, held } or null.
     pendingFor: (p) => (p ? pending.get(pkey(p)) || null : null),
@@ -1375,6 +1411,16 @@ export async function analystSummary(ref, { places = [], focus = null, view = nu
   return [await projectSummary(ref, places, focus, view, runs, file), kept, waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", ...notes].filter(Boolean).join("\n");
 }
 
+// Which way a site lies from the current one, worked out here so "the north one" needs no geometry from the analyst
+// (invariant 3). Eight points, centre to centre, with no distance (that's for measure, edge to edge). Nothing when
+// their boxes meet: for sites that overlap or sit inside each other a direction between centres says little.
+function liesFrom(p, current) {
+  const [a, b] = [turf.bbox(p.feature), turf.bbox(current.feature)];
+  if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) return "";
+  const at = (f) => (f.geometry.type === "Point" ? f.geometry.coordinates : turf.centroid(f).geometry.coordinates);
+  return `; lies ${G.compass(M.bearing(at(current.feature), at(p.feature)))} of the site in focus`;
+}
+
 // One line per place for the conversation agent's project summary. Coordinates stay out.
 // runs: one line per screening run (js/outofdate.js runLines), so the analyst knows which are out of date.
 export async function projectSummary(ref, places, focus, view = null, runs = [], file = null) {
@@ -1384,12 +1430,13 @@ export async function projectSummary(ref, places, focus, view = null, runs = [],
   if (file) runPart.push(`A file is loaded and waiting for the person to pick the site from it (card shown; or use use_file_features if they say which in words): ${JSON.stringify(fileSummary(file))}`);
   if (!places.length) return ["No places yet.", ...runPart, viewLine].filter(Boolean).join("\n");
   const lines = [];
+  const current = places.find((p) => p.name === focus);
   for (const p of places) {
     const d = await R.describe(ref, p.feature);
     const how = p.origin?.method === "words" ? `from words "${p.origin.words}" (anchor: ${p.origin.anchor?.name || p.origin.anchor?.place}, ${p.origin.confidence} confidence)` : p.origin?.method === "file" ? fileOriginText(p.origin) : p.origin?.method === "service" ? serviceOriginText(p.origin) : "drawn on the map";
     const role = placeRole(p.origin, p.feature.geometry).role === "search_area" ? "; a search area (the site's outline wasn't found)" : "";
     const edits = p.edits?.length ? `; edited: ${p.edits.slice(-3).map((e) => e.change).join("; ")}` : "";
-    lines.push(`- ${p.name}${p.name === focus ? " [in focus]" : ""} (${p.status}): ${R.summaryLine(d, U.forModel(), { withParts: true })}; scale ${p.scale || d.scale}${p.scaleFrom && p.scaleFrom !== "size" ? ` (from ${p.scaleFrom === "you" ? "the person" : p.scaleFrom})` : ""}; ${how}${role}${edits}`);
+    lines.push(`- ${p.name}${p.name === focus ? " [in focus]" : ""} (${p.status}): ${R.summaryLine(d, U.forModel(), { withParts: true })}; scale ${p.scale || d.scale}${p.scaleFrom && p.scaleFrom !== "size" ? ` (from ${p.scaleFrom === "you" ? "the person" : p.scaleFrom})` : ""}; ${how}${role}${current && p !== current ? liesFrom(p, current) : ""}${edits}`);
   }
   lines.push(...runPart);
   if (viewLine) lines.push(viewLine);

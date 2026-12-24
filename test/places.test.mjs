@@ -310,6 +310,16 @@ await test("project summary has no coordinates", async () => {
   assert.doesNotMatch(s, /56\.9|2\.379/);
 });
 
+await test("the summary says which way each other site lies from the current one; not when they overlap (F130)", async () => {
+  const sq = (x, y, d = 0.01) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
+  const at = (name, f) => ({ name, status: "drawn", feature: f, origin: { method: "drawn" }, edits: [] });
+  const s = await projectSummary(ref, [at("A", sq(-3.4, 55.9)), at("B", sq(-3.4, 56.0)), at("C", sq(-3.3, 55.9)), at("D", sq(-3.41, 55.89, 0.05))], "A");
+  const line = (n) => s.split("\n").find((l) => l.startsWith(`- ${n} `));
+  assert.match(line("B"), /lies north of the site in focus/); assert.match(line("C"), /lies east of the site in focus/);
+  assert.doesNotMatch(line("A"), /lies/); assert.doesNotMatch(line("D"), /lies/, "A is inside D");
+  assert.doesNotMatch(await projectSummary(ref, [at("A", sq(-3.4, 55.9)), at("B", sq(-3.4, 56.0))], null), /lies/, "no current site");
+});
+
 await test("messages alternate and start with the user", () => {
   const m = buildMessages({ recent: [{ role: "assistant", text: "hi" }, { role: "user", text: "(I accepted Area 1.)" }, { role: "user", text: "make it bigger" }, { role: "assistant", text: "done" }], summary: "- Area 1", userText: "rotate it" });
   assert.deepEqual(m.map((x) => x.role), ["user", "assistant", "user"]);
@@ -715,7 +725,22 @@ await test("distance checks must quote the person; a rebuild replaces its propos
   await assert.rejects(() => t.exec("make_place", { anchor: "C1", shape: "point", words: "x", match: "name_and_type", reason: "x", replaces: "Ben Nevis" }), /isn't a proposal of yours/);
   await assert.rejects(() => t.exec("remove_place", { place: "Ben Nevis", reason: "tidy" }), /remove it only when they ask/);
   host.said.push("Can you remove Ben Nevis?");
-  const rm = await t.exec("remove_place", { place: "Ben Nevis", reason: "the person asked" });
+  const ask = () => t.exec("remove_place", { place: "Ben Nevis", reason: "the person asked" });
+  // Asked about by name first (F132, 24 Dec): nothing goes until the person's next message answers.
+  assert.equal((await ask()).held, "remove");
+  assert.equal((await ask()).held, "remove", "calling it twice in one turn isn't a yes");
+  assert.equal(host.list.length, 1);
+  assert.match(t.pendingLines().join(), /asked whether to remove it/);
+  t.newTurn(); host.said.push("no, keep it");
+  await assert.rejects(ask, /remove it only when they ask/, "a no");
+  t.newTurn(); host.said.push("delete it then"); assert.equal((await ask()).held, "remove");
+  t.newTurn(); host.said.push("how high is it?");
+  t.newTurn(); host.said.push("yes");
+  assert.doesNotMatch(t.pendingLines().join(), /asked whether/, "the question lapses after the next message");
+  await assert.rejects(ask, /remove it only when they ask/, "a yes to something else");
+  t.newTurn(); host.said.push("remove Ben Nevis"); assert.equal((await ask()).held, "remove");
+  t.newTurn(); host.said.push("yes please");
+  const rm = await ask();
   assert.equal(rm.removed, "Ben Nevis");
   assert.deepEqual(rm.places_left, []);
   // Without a record of the person's words (older hosts), checks are measured as before.

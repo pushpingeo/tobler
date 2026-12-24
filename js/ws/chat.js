@@ -6,7 +6,8 @@ import * as R from "../reference.js";
 import { placeToolDefs, analystSummary } from "../placetools.js";
 import { keptLine } from "./workingset.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor, failedTurnLine } from "../converse.js";
-import { finishTurn, planLines, placeCardShown } from "../runreply.js";
+import { finishTurn, planLines, placeCardShown, removeQuestion } from "../runreply.js";
+import { siteAfterTurn } from "../currentsite.js";
 import { lower as lowerLabel, licenceLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
 import { callClaude, LimitReached, STILL_WORKS } from "../claude.js";
@@ -24,8 +25,8 @@ import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap } from "./map.js";
-import { placeByName, placeNamed, drawReady, openTray } from "./places.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, inView } from "./map.js";
+import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
@@ -214,6 +215,7 @@ export async function send(text, forModel = text, direct = null) {
   sessionLog.push(turnLog);
   // Each place's outline as the turn starts, so the places it made or changed can be told apart afterwards.
   const before = new Map([...places.values()].map((p) => [p.id, geometryPrint(p.feature?.geometry)]));
+  const touches = W.touches; // whether the person chooses a site by hand while this turn runs (followTurn)
   try {
     const waiting = tools.pendingLines();
     // Only the open sites (the working set, 19 Dec), then one line naming up to ten kept but not open (js/workingset.js).
@@ -243,6 +245,7 @@ export async function send(text, forModel = text, direct = null) {
       const card = placeCardShown(res.text, turnLog.events, (name) => { const p = placeNamed(name); return !!p?.card && p.status === "proposed"; });
       if (card != null && card !== res.text) { res.shown = card; turnLog.shown_by = "code"; }
     }
+    followTurn(turnLog, touches);
     // The map is on the place the reply asks about before the reply shows (13 Dec; js/placetools.js settleView).
     if (!direct) { const v = await tools.settleView().catch(() => null); if (v?.map_moved) turnLog.events.push({ settle_view: v.showing }); }
     // Turn usage counts every model call the turn made: the conversation's rounds and, when it ran a screen, the
@@ -285,6 +288,25 @@ export async function send(text, forModel = text, direct = null) {
   }
 }
 
+// The page goes to the site the turn was about (F130, 24 Dec; the rule: js/currentsite.js), once, as the turn ends, the
+// way a click on its card would. Not when the person chose a site by hand meanwhile: the last touch wins. Not after a
+// failed turn. Its newest analysis comes with it, as when a site is opened, unless the turn drew something of its own
+// that this would wipe; the map moves only when the site isn't in view.
+const DRAWS = new Set(["find_features_near", "get_data", "measure", "show_on_map", "bring_in_layers"]);
+function followTurn(turnLog, touches) {
+  if (W.touches !== touches) return;
+  const siteOfRun = (run, site) => host.screening?.resolve(run, { site: site || null, write: true })?.record?.tobler_run.place_id ?? null;
+  const p = places.get(siteAfterTurn(turnLog.events, { find: placeNamed, siteOfRun }));
+  const was = currentSite();
+  if (!p || p === was) return;
+  focusPlace(p, { scroll: false, by: "code" });
+  turnLog.events.push({ current_site: p.name, was: was?.name ?? null });
+  if (turnLog.events.some((e) => DRAWS.has(e.tool) && !e.error)) return;
+  const newest = [...runs.values()].filter((e) => !e.held && e.record.tobler_run.place_id === p.id).at(-1);
+  if (!newest || W.shownRun === runKey(newest.record)) return;
+  showRunOnMap(newest.record, { by: "code", fit: !inView(p.feature) });
+}
+
 // A turn's tokens: the conversation's usage plus the screen's rounds, if any (returned as .screen for the parts).
 export function turnUsage(conv = {}, events = []) {
   const screen = events.filter((e) => e.screen_model_round != null).reduce((a, e) => ({ input_tokens: a.input_tokens + (e.tokens_in || 0), output_tokens: a.output_tokens + (e.tokens_out || 0) }), { input_tokens: 0, output_tokens: 0 });
@@ -299,6 +321,8 @@ function toolEvent(ev, turnLog, steps) {
   if (ev.output?.held) { const p = placeNamed(ev.output.place); if (p?.card) paintStatus(p); }
   // The plan before a run: its card, with the go button and, when what's planned wasn't said, the picks.
   if (ev.output?.held === "plan") showPlanCard(ev.output);
+  if (ev.output?.held === "remove") showRemoveCard(ev.output);
+  if (ev.output?.removed) document.querySelectorAll(".remove-card:not(.done)").forEach((c) => { if (!places.has(c.dataset.place)) c.remove(); });
   // The run went ahead some other way (the person typed their yes, or changed what's planned in words): the plan
   // card for that place is answered, so it folds.
   if ((ev.name === "screen_site" || ev.name === "run_study") && ev.output?.run) {
@@ -316,7 +340,7 @@ async function runDirect({ name, input }, turnLog, steps) {
   const f = finishTurn(host.screening, { cards: true })(name, input, out);
   // A type-ahead pick (13 Dec): the place card asks whether it's right; the reply says where it came from.
   const picked = name === "make_place" && out?.place ? `Here's ${out.place}, from OpenStreetMap.` : null;
-  const text = (typeof f === "string" ? f : f?.text) || picked || "Done.";
+  const text = (typeof f === "string" ? f : f?.text) || picked || (out?.removed ? `Removed ${out.removed}.` : "Done.");
   return { text, ...(f?.shown != null ? { shown: f.shown } : {}), usage: { input_tokens: 0, output_tokens: 0 }, stopReason: "finished_in_code" };
 }
 
@@ -365,7 +389,8 @@ export function traceLine(ev) {
     case "offer_skills": return o.not_available || `Offered the skills for ${o.place}`;
     case "get_run": return `Read the screen ${o.run || ""}`;
     case "bring_in_layers": return o.not_available || (o.declined ? `Left out the layers offered for ${o.run}` : `Brought in for ${o.run}: ${(o.added || []).map((a) => `${a.dataset} (${a.not_checked ? "not checked" : `${a.count} ${a.scope}`})`).join("; ")}`);
-    case "remove_place": return `Removed ${o.removed}`;
+    case "remove_place": return o.held ? `Asked before removing ${o.place}` : `Removed ${o.removed}`;
+    case "work_on_site": return `Went to ${o.place}`;
     case "ask_asset_type": return `Asked what's planned at ${o.place}`;
     case "get_elevation": return o.not_checked ? `Elevation: not checked (${String(o.not_checked).slice(0, 80)})` : o.water_depth_m?.typical != null ? `Water depth about ${o.water_depth_m.typical} m (${o.dataset})` : `Elevation about ${o.elevation_m?.typical} m (${o.dataset})`;
     case "sea_values": return [...(o.lines || []), ...(o.not_found || [])].join(" ") || "Read water depth and vessel traffic: nothing returned";
@@ -374,13 +399,10 @@ export function traceLine(ev) {
 }
 
 // The skill chips (the profile's skills_offered), shown only while there's a place. "Screen for environmental
-// constraints" (the profile's wording) fills the input with the place in focus (or the latest place), ready to send
+// constraints" (the profile's wording) fills the input with the current site, ready to send
 // or add to. A skill that isn't built yet is a quieter "soon" chip: a tap says what it will do, with no model call
 // (Rob, 24 Nov: show the potential, never pretend to run). A chip that doesn't suit the place's role is hidden.
 // Finding is typing; drawing is the Draw button.
-export function focusedOrLatest() {
-  return (W.focusName && placeNamed(W.focusName)) || [...places.values()].at(-1) || null;
-}
 // The developable area's words for a place's screened asset type, when it has one of its own.
 const BUDGET_WORDS = { solar: "a solar farm", "wind-onshore": "onshore wind" };
 const assetLabelOf = (t) => BUDGET_WORDS[t] || null;
@@ -388,7 +410,7 @@ const assetLabelOf = (t) => BUDGET_WORDS[t] || null;
 // the chip wrote it (low fault 21, 22 Dec). Words the person has changed are theirs.
 let filled = null; // { words: (place) → text, text }
 function fillFor(words) {
-  const p = focusedOrLatest();
+  const p = currentSite();
   if (!p) return;
   filled = { words, text: words(p) };
   say.value = filled.text; grow(); say.focus();
@@ -398,7 +420,7 @@ export function paintChips() {
   if (W.lineAbout && !places.has(W.lineAbout)) activity(""); // the line about a site no longer open (H34)
   const row = document.querySelector(".chips");
   row.hidden = !places.size;
-  const p = focusedOrLatest();
+  const p = currentSite();
   if (filled && say.value !== filled.text) filled = null;
   else if (filled && p && filled.words(p) !== filled.text) { filled.text = filled.words(p); say.value = filled.text; grow(); }
   const role = p ? placeRole(p.origin || {}, p.feature.geometry).role : null;
@@ -414,7 +436,7 @@ export function paintChips() {
     // A ready study fills the input for the place in focus, like the screen chip: ready to send or add to.
     b.addEventListener("click", () => {
       if (soon) { skillSoon(s); return; }
-      const q = focusedOrLatest();
+      const q = currentSite();
       if (!q || W.busy) return;
       // The developable area depends on what's planned: say it when the place already knows (from a screen).
       fillFor((x) => `Run the ${s.label.toLowerCase()} for ${x.name}${s.kind === "budget" && assetLabelOf(x.assetType) ? ` for ${assetLabelOf(x.assetType)}` : ""}`);
@@ -593,6 +615,30 @@ export function showPlanCard(o) {
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+// Before a site the person drew, loaded or accepted is removed in words: its name, and a yes or a no (F132, 24 Dec).
+// Answered in words instead, the next message settles it (js/placetools.js remove_place) and the card goes.
+function showRemoveCard(o) {
+  const p = placeNamed(o.place);
+  if (!p) return;
+  document.querySelectorAll(".remove-card").forEach((c) => { if (c.dataset.place === String(p.id)) c.remove(); });
+  const card = el("div", null, "msg analyst remove-card");
+  card.dataset.place = String(p.id);
+  card.append(renderText(removeQuestion(o)));
+  const row = el("div", null, "plan-acts");
+  const btn = (label, cls, op, fn) => { const b = el("button", label, cls); b.type = "button"; b.dataset.op = op; b.addEventListener("click", () => { if (!W.busy && places.has(p.id)) fn(); }); row.append(b); };
+  btn(`Remove ${p.name}`, "chip danger", "remove-yes", () => {
+    tools.approveRemoval(p);
+    card.remove();
+    const t = `Yes, remove ${p.name}.`;
+    send(t, t, { name: "remove_place", input: { place: p.name, reason: "you asked" } });
+  });
+  btn("Keep it", "chip", "remove-no", () => { tools.dropRemoval(p); card.remove(); remember("user", `(I kept ${p.name}.)`); });
+  card.append(row);
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply); else $("conversation").append(card);
+  showCard(card);
+  expandSheet();
+}
+
 // A card folds to its header and one line, and opens again (Rob, 1 Dec: the conversation gets busy). The whole
 // header is the control, with the chevron at its right as the sign (2 Dec: the small arrow alone wasn't found).
 // Older cards fold on their own when a run lands (js/ws/runcard.js showRun); the person can open any of them.
@@ -702,7 +748,7 @@ export function initChat() {
   // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
   // has been screened, it fills the input as before.
   document.querySelector(".chip[data-screen]").addEventListener("click", async () => {
-    const p = focusedOrLatest();
+    const p = currentSite();
     if (!p || W.busy) return;
     // Not screened yet: what the person already said is planned counts (30 Nov, Almondvale: "a housing development of
     // 110 flats" in the first message, then the chip asked again, without housing). The screen reads the words itself.

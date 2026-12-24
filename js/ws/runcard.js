@@ -104,7 +104,7 @@ export function paintTree() {
 export function onMapSites() {
   const all = treeModel();
   const live = all.filter((s) => !s.orphan);
-  const focus = live.find((s) => s.name === W.focusName) || live[0];
+  const focus = live.find((s) => s.name === W.focusName);
   // A deleted site whose analyses are still on the page stays listed (id null), so they can still be shown.
   return all.map((s) => ({ id: s.id, name: s.name, size: s.size, proposed: s.proposed, focus: s === focus, count: s.runs.length,
     newest: s.runs[0] ? { ...runLine(s.runs[0]), key: s.runs[0].key ?? s.runs[0].id, shown: !!s.runs[0].shown } : null }));

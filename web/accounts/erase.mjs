@@ -9,7 +9,7 @@
 //               older page never erases by accident.
 // Either way the D1 row becomes a tombstone at once (`deleted_at`): can() refuses it, so the place leaves every list,
 // MCP's desk and every read, and no write (the page, a stale tab, MCP) can bring it back (putPlace refuses an id with
-// a row). The owner gets 410 for it (`GET /places/<id>`), so a browser copy of it can be dropped.
+// a row). One thing can, and only a soft one inside its 7 days: its owner's Undo (`restorePlace`, 24 Dec). The owner gets 410 for it (`GET /places/<id>`), so a browser copy of it can be dropped.
 //
 // Erasing, in this order, so a stop anywhere leaves something the daily run finds (`erased_at` is set last):
 //   1. share links noted with this place (share_links.place_id): each stored run in tobler-runs goes, unless another
@@ -89,6 +89,23 @@ export async function deletePlace(deps, subject, id, { erase = false } = {}) {
   if (!erase) return { ok: true, erased: false };
   const out = await erasePlace(deps, id, spender(deps.budget ?? BUDGET)).catch((e) => (e.budget ? { erased: false } : Promise.reject(e)));
   return { ok: true, erased: !!out.erased };
+}
+
+/**
+ * Undo a soft delete (Rob, 23 Dec: a removal asked for in words has Undo). Only the owner's, and only while nothing has been
+ * erased and its days aren't up; a confirmed Delete is due the moment it's made, so it never passes. One UPDATE
+ * with every condition in it, so it can't cross the daily run. A place that isn't deleted is already as asked.
+ */
+export async function restorePlace({ db, now = Date.now() }, subject, id) {
+  const none = { ok: false, status: 404, error: "No such place in this account." };
+  if (!PLACE_ID.test(String(id || ""))) return none;
+  const [row] = await db.all(`SELECT p.deleted_at FROM places p JOIN tuples t ON t.object = 'place:' || p.id
+      WHERE p.id = ? AND t.subject = ? AND t.relation = 'owner'`, String(id), subject);
+  if (!row) return none;
+  if (!row.deleted_at) return { ok: true, restored: false };
+  const { changes } = await db.run("UPDATE places SET deleted_at = NULL, erase_after = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL AND erased_at IS NULL AND erase_after > ?",
+    iso(now), String(id), iso(now));
+  return changes ? { ok: true, restored: true } : { ok: false, status: 410, error: "This site was deleted.", deleted: true };
 }
 
 /**

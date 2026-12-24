@@ -278,7 +278,7 @@
         "docs/words.md": "4934b0492cf2",
         "js/ws/librarydrawer.js#onMapView": "c6c83167343f"
       },
-      "reviewed": "2026-12-22"
+      "reviewed": "2026-12-24"
     },
     "account.html": {
       "sources": {
@@ -289,11 +289,11 @@
         "js/ws/accountdelete.js#forgetAccountInBrowser": "4944d0ff38e4",
         "web/accounts/places.mjs#keptSecured": "ea25927a124f",
         "mcp/accountdesk.mjs#DESK_PLACES": "79c9481f8c6a",
-        "web/accounts/erase.mjs#deletePlace": "216a44c419c9",
+        "web/accounts/erase.mjs#deletePlace": "d1500c663353",
         "docs/words.md": "4934b0492cf2",
         "web/accounts/auth.mjs#CODE_TRIES": "180b4fa6a4cb"
       },
-      "reviewed": "2026-12-20"
+      "reviewed": "2026-12-24"
     }
   },
   "repo": {

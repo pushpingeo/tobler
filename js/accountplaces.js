@@ -38,6 +38,8 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
     // A confirmed Delete erases now; without `erase` the server waits 7 days (the analyst's removals; web/accounts/erase.mjs).
     remove: (id, { erase = false } = {}) => go(`/places/${encodeURIComponent(id)}${erase ? "?erase=now" : ""}`, { method: "DELETE" }),
+    // Take back a site removed in words, before its 7 days are up (web/accounts/erase.mjs restorePlace).
+    restore: (id) => go(`/places/${encodeURIComponent(id)}/restore`, { method: "POST" }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),
     getRun: (id, hash) => go(`/places/${encodeURIComponent(id)}/runs/${encodeURIComponent(hash)}`),
   };

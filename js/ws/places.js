@@ -4,8 +4,10 @@ import * as turf from "../vendor/turf.js";
 import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
+import { siteAfterRemoval } from "../currentsite.js";
 import { W, $, C, store, applyColourCss, places, counts, runs, setFocus, changed } from "./state.js";
 import { deleteSiteWords } from "../library.js";
+import { placeSnapshot } from "../projectstore.js";
 import { signedIn } from "./account.js";
 import { endFind } from "./find.js";
 import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
@@ -14,7 +16,7 @@ import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
 import { activity, remember } from "./chat.js";
 import * as M from "../measure.js";
-import { roomFor, saveSoon } from "./projects.js";
+import { roomFor, saveSoon, putBack } from "./projects.js";
 import { askConfirm } from "./confirm.js";
 
 const kindOf = (geom) => (geom.type === "Point" ? "Point" : /LineString/.test(geom.type) ? "Line" : "Area");
@@ -31,6 +33,14 @@ export const placeByName = (name) => {
 };
 /** The same, for the page's own lookups (focus, cards, the tabs): an ambiguous name is no place, never an error. */
 export const placeNamed = (name) => { try { return placeByName(name); } catch { return undefined; } };
+/** The current site's place, or null when none is open. The one reader of W.focusName for "which site?": no caller falls
+ *  back to another site, or the parts of the page would each name their own (F130, 24 Dec). */
+export const currentSite = () => (W.focusName ? placeNamed(W.focusName) || null : null);
+// A site has gone from the page: the one used most recently before it is current now, or none.
+function moveOn() {
+  const next = places.get(siteAfterRemoval(W.openIds, places.keys()));
+  if (next) focusPlace(next, { scroll: false, by: "code" }); else setFocus(null, { by: "code" });
+}
 // Names stay unique: a second "Jackdaw 3 km²" becomes "Jackdaw 3 km² (2)".
 function uniqueName(name, self = null) {
   let out = name, k = 2;
@@ -45,7 +55,7 @@ export function renameTo(p, to, by) {
   const was = p.name;
   p.former = [...new Set([...(p.former || []), was])];
   p.name = uniqueName(clean, p);
-  if (W.focusName === was) setFocus(p.name);
+  if (W.focusName === was) setFocus(p.name, { by: "code" });
   p.card.querySelector("h2 .name").textContent = p.name;
   logEdit(p, `renamed from ${was} to ${p.name}${by ? ` (${by})` : ""}`);
   scheduleRefresh();
@@ -106,7 +116,7 @@ export const withExtras = (p, geometry) => (p?.extraParts?.length && geometry.ty
 
 // Scale is worked out (the analyst asks only when it's genuinely unclear): from the request if it says, else the shape's size; a point has no size,
 // so a drawn point takes its scale from the zoom level when it was dropped. The person can change it on the card.
-export function newPlace(id, feature, { status = "drawn", origin = { method: "drawn", at: new Date().toISOString() }, scale = null, extraParts = [], name = null, given = null } = {}) {
+export function newPlace(id, feature, { status = "drawn", origin = { method: "drawn", at: new Date().toISOString() }, scale = null, extraParts = [], name = null, given = null, by = "person" } = {}) {
   const kind = kindOf(feature.geometry);
   const alias = `${kind} ${++counts[kind]}`;
   const p = { id, kind, name: name ? uniqueName(name) : alias, alias, feature, status, origin, edits: [], scaleFrom: "size", extraParts, ...(given && given !== name ? { given } : {}) };
@@ -117,7 +127,7 @@ export function newPlace(id, feature, { status = "drawn", origin = { method: "dr
   p.card = makeCard(p);
   // A new site: the chips show, and the last site's screen leaves the tabs (js/tabrules.js runForTabs). One repaint
   // at the end of the task (ws/state.js).
-  setFocus(p.name);
+  setFocus(p.name, { by });
   changed("places");
   refreshCard(p);
   scheduleRefresh();
@@ -207,10 +217,10 @@ export function endAdjust() {
 }
 // The place being talked about: its card lights up and the Screen chip names it.
 // scroll: false when a screen's card was chosen (its place follows it without the chat jumping to the place's card).
-export function focusPlace(p, { scroll = true } = {}) {
+export function focusPlace(p, { scroll = true, by = "person" } = {}) {
   // The chips, the tabs and the site header follow by themselves (ws/state.js: one repaint at the end of this task).
   // A place already in focus still asks for it, as this always repainted the chips.
-  if (!setFocus(p.name)) changed("focus");
+  if (!setFocus(p.name, { by })) changed("focus");
   places.forEach((q) => q.card.classList.toggle("active", q === p));
   if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -222,7 +232,7 @@ export function openTray(open) {
   if (open) endFind(); // one way of setting the site at a time
   if (open && $("tools").hidden) {
     const v = viewCentre();
-    const target = W.lastArea || (W.focusName && placeNamed(W.focusName)?.feature);
+    const target = W.lastArea || currentSite()?.feature;
     if (v && v.zoom < 9 && target) fitTo(target, { maxZoom: 14 });
   }
   $("tools").hidden = !open;
@@ -272,6 +282,23 @@ export function onSelect(id) {
   document.querySelector('.tools [data-action="delete"]').disabled = !W.selectedId;
 }
 
+// A removal asked for in words can be undone, from the line its card folds to, until the page is reloaded (F132, 24
+// Dec). The site comes back as a save would keep it, with its id, so its analyses are its own again. The card's Delete and
+// the library's aren't undone: they're asked by name and erase at once (Rob, 20 Dec).
+function offerUndo(p) {
+  const snap = placeSnapshot(p), card = p.card;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip undo"; b.dataset.op = "undo"; b.textContent = "Undo";
+  b.setAttribute("aria-label", `Undo: put ${p.name} back`);
+  b.addEventListener("click", () => {
+    if (W.busy || places.has(snap.id)) return;
+    if (!putBack(snap)) return;
+    card.remove();
+    remember("user", `(I put ${snap.name} back.)`);
+  });
+  card.append(b);
+}
+
 export function onDeleted(id, by = null) {
   const p = places.get(id);
   if (!p) return;
@@ -281,7 +308,10 @@ export function onDeleted(id, by = null) {
   p.card.classList.remove("active");
   p.card.querySelector(".summary").textContent = by ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
   p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
+  if (by?.undo) offerUndo(p);
+  const was = currentSite() === p;
   places.delete(id);
+  if (was) moveOn();
   changed("places");
   if (by) logEdit(p, `removed by Tobler: ${by.reason || "no reason given"}`);
   remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
@@ -301,8 +331,9 @@ export function takeOffPlace(id) {
   if (W.selectedId === id) onSelect(null);
   park(p); // out of the drawing tool, if it was in it
   p.card?.remove();
+  const was = currentSite() === p;
   places.delete(id);
-  if (W.focusName === p.name) setFocus(null);
+  if (was) moveOn();
   if (W.measureId === id) W.measureId = null;
   changed("places");
   scheduleRefresh();

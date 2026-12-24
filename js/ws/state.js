@@ -16,6 +16,7 @@ export const W = {
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)
   lineAbout: null, // the id of the site the line above the ask box describes, if it's one (chat.js activityAbout)
+  touches: 0, // how many times the person has chosen a site by hand; counted only by setFocus below (state)
   focusName: null, // the place the conversation is about; written only by setFocus below (state)
   measureId: null, // the place whose size shows on the map at rest: last drawn or clicked there (map)
   adjustingId: null, // the place whose drag handles are out (Adjust) (places)
@@ -35,6 +36,7 @@ export const W = {
   lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)
   openIds: null, // the working set: ids of the sites open on the page, most recently used first; null until the load has decided (workingset)
   erase: new Set(), // of those, deleted by a confirmed Delete (card, toolbar, drawer): erased now, not after 7 days (20 Dec) (places)
+  undone: new Set(), // ids of sites put back after a removal, until the account has taken them back (places)
   deleted: new Set(), // ids of sites deleted on this page: the only way a save takes a site out of a project or the account (architect, 19 Dec) (places)
   projects: null, // signed in, the account's projects (GET /projects: { id, name, created_at, archived_at? }), read on load and by the drawer; null until read
   library: [], // signed in, the account's places as GET /places lists them ({ id, name, updated_at, archived_at?, tags, brief }), newest first (workingset)
@@ -90,9 +92,12 @@ export function repaint() {
   }
   if (failed) throw failed;
 }
-/** The place the conversation is about, by name (null for none). True when it moved. */
-export function setFocus(name) {
+/** The current site, by name (null for none). True when it moved. by: "person" for something they did by hand (a
+ *  drawing, a click, opening a site), which nothing the running turn did may undo (js/ws/chat.js followTurn); "code"
+ *  for the rest: a rename, a turn's own site, the next site after one goes. */
+export function setFocus(name, { by = "person" } = {}) {
   const next = name ?? null;
+  if (by === "person") W.touches++;
   if (W.focusName === next) return false;
   W.focusName = next;
   changed("focus");

@@ -9,6 +9,7 @@ import { createPlaceTools, placeToolDefs, projectSummary } from "../js/placetool
 import { conversationPrompt, buildMessages, runTurn } from "../js/converse.js";
 import { withManifest, anthropicBody } from "./private-skills.mjs";
 import { finishTurn } from "../js/runreply.js";
+import { siteAfterTurn } from "../js/currentsite.js";
 import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
 import { industryNote } from "../js/industry.js";
@@ -130,6 +131,9 @@ for (const conv of convs) {
   });
   const tools = createPlaceTools(host);
   const recent = [];
+  // The current site, as the page settles it (js/currentsite.js): the last one made, or the one a turn was about.
+  let current = null;
+  const siteNow = () => (list.find((p) => p.id === current) || list.at(-1))?.name;
   let loaded = [];
   console.log(`\n==================== ${conv}`);
   for (const text of conv.split(" >> ")) {
@@ -138,10 +142,11 @@ for (const conv of convs) {
     console.log(`\n> ${text}`);
     tools.newTurn();
     said.push(text);
+    const events = [];
     try {
       const res = await runTurn({
         prompt: conversationPrompt({ skills: convSkills, loaded, industry: profile.id }),
-        messages: buildMessages({ recent, summary: [await projectSummary(ref, list, list.at(-1)?.name, null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by, siteName: list.find((q) => q.id === record.tobler_run.place_id)?.name || null }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run, list.find((q) => q.id === x.tobler_run.place_id)?.name || null)).filter(Boolean).map((l) => `- ${l}`))), ...(tools.pendingLines().length ? [["Asked for and waiting:", ...tools.pendingLines()].join("\n")] : []), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
+        messages: buildMessages({ recent, summary: [await projectSummary(ref, list, siteNow(), null, runLines([...host.screening.runs.values()].map((record) => ({ record, change: siteChange(record, list.find((q) => q.id === record.tobler_run.place_id) || null), replacedBy: record.tobler_run.replaced_by, siteName: list.find((q) => q.id === record.tobler_run.place_id)?.name || null }))).concat([...host.screening.runs.values()].filter((x) => !x.tobler_run.replaced_by).map((x) => offerSummary(x.tobler_run, list.find((q) => q.id === x.tobler_run.place_id)?.name || null)).filter(Boolean).map((l) => `- ${l}`))), ...(tools.pendingLines().length ? [["Asked for and waiting:", ...tools.pendingLines()].join("\n")] : []), industryNote(profile, industries)].join("\n"), userText: coordinateNote(text) ? `${text}\n\n${coordinateNote(text)}` : text }),
         tools: placeToolDefs(convSkills),
         maxRounds: 14,
         finish: finishTurn(host.screening),
@@ -151,6 +156,7 @@ for (const conv of convs) {
           if (ev.type === "round") { timing.model += ev.ms; timing.rounds++; console.log(`   [model round ${ev.round + 1}: ${(ev.ms / 1000).toFixed(1)} s, ${ev.input_tokens} in / ${ev.output_tokens} out, ${ev.tools} tool calls]`); return; }
           if (ev.type !== "tool") return;
           timing.tools.push([ev.name, ev.ms]);
+          events.push({ tool: ev.name, input: ev.input, output: ev.output, error: ev.error });
           if (ev.name === "load_skill") { const k = core.skills[ev.input?.name]; if (k && !loaded.includes(k)) loaded = [...loaded, k]; }
           const o = ev.output || {};
           const brief = ev.error ? `ERROR ${ev.error}`
@@ -166,6 +172,7 @@ for (const conv of convs) {
         },
       });
       recent.push({ role: "user", text }, { role: "assistant", text: res.text });
+      current = siteAfterTurn(events, { find: (n) => host.findPlace(n) }) ?? current;
       const total = (Date.now() - t0) / 1000;
       console.log(`\n${res.text}\n   (${total.toFixed(0)} s: model ${(timing.model / 1000).toFixed(0)} s over ${timing.rounds} rounds; tools ${(total - timing.model / 1000).toFixed(0)} s wall; slowest tools ${timing.tools.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`).join(", ")})`);
     } catch (e) { console.log(`TURN FAILED: ${e.message}`); }

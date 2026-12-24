@@ -176,6 +176,14 @@ async function syncOnce() {
     if (!byPlace.has(id)) byPlace.set(id, []);
     byPlace.get(id).push(rec);
   }
+  // Sites put back after a removal (F132): the account takes them back first, or it would refuse them as deleted. What it
+  // then holds is read again, so the save that follows starts from its version and its analyses.
+  for (const id of [...W.undone]) {
+    const { status, body } = await api.restore(id);
+    if (status >= 500) throw new Error(body?.error || `HTTP ${status}`);
+    if (status === 200 && !T.has(id)) { const got = await api.get(id); if (got.status === 200) T.loaded(id, got.body.version, got.body.body); }
+    W.undone.delete(id); // 404: the account never held it, and it's saved as a new one
+  }
   for (const p of places.values()) {
     if (securedPlace(p) && declined.has(p.id)) { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
     if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); failed.add(p.id); continue; }

@@ -53,7 +53,8 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      nameless tombstone (so no stale tab or MCP write brings it back; 410 to its owner, and a browser's moved copy is
      then dropped), every R2 object under `p/<id>/`, and the share links noted with it (`share_links.place_id`; a
      `gone/` marker makes the link say it was deleted). The analyst's removals, a rebuilt place's replacement and any
-     caller that doesn't say are soft: hidden at once, erased by tobler-web's daily run after 7 days. Signed out, the
+     caller that doesn't say are soft: hidden at once, erased by tobler-web's daily run after 7 days. A removal asked for in words has an
+     Undo on the page, and `restorePlace` (`POST /places/<id>/restore`) is the one way back: the owner's, inside the 7 days. Signed out, the
      site and its screens leave the browser record. Long links, links made signed out and session logs can't be called
      back; the confirm says so.
    - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its

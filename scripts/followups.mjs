@@ -133,7 +133,7 @@ async function main() {
       addPlace: ({ feature, origin, name }) => { const p = add({ id: `new${list.length + 1}`, name: name || `Area ${list.length + 1}`, at: turf.centroid(feature).geometry.coordinates, ha: 1 }, "proposed"); p.feature = feature; p.origin = origin; return p; },
       updatePlace(name, feature, words) { const p = find(name); p.feature = feature; p.edits.push({ change: words }); },
       renamePlace(name, to) { const p = find(name); if (p) p.name = to; },
-      removePlace(name) { const i = list.indexOf(find(name)); if (i < 0) return; const [p] = list.splice(i, 1); if (focus === p.id) focus = settle?.afterRemoval ? settle.afterRemoval(list, touched) : null; },
+      removePlace(name) { const i = list.indexOf(find(name)); if (i < 0) return; const [p] = list.splice(i, 1); if (focus === p.id) focus = settle ? settle.siteAfterRemoval([...touched].reverse(), list.map((x) => x.id)) : null; },
       offerChoices() {}, askAssetType: async (name) => ({ place: name }),
       personSaid: () => said.join("\n"), personMessages: () => [...said], lastPersonText: () => said.at(-1) || "",
     };
@@ -159,7 +159,7 @@ async function main() {
           onEvent: (ev) => { if (ev.type !== "tool") return; events.push({ tool: ev.name, input: ev.input, output: ev.output, ...(ev.error ? { error: ev.error } : {}) }); if (ev.name === "load_skill") { const k = core.skills[ev.input?.name]; if (k && !loaded.includes(k)) loaded = [...loaded, k]; } },
         });
         text = res.text;
-        if (settle?.siteAfterTurn) { const next = settle.siteAfterTurn(events, { find, places: list, current: focus }); if (next != null) focus = next; }
+        if (settle) { const next = settle.siteAfterTurn(events, { find }); if (next != null) focus = next; }
         touch(focus);
         recent.push({ role: "user", text: t.say }, { role: "assistant", text });
       } catch (e) { error = e.message; }

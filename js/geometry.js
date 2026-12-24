@@ -115,7 +115,7 @@ export function vertexCount(f) {
 }
 
 const fmt = (v) => (v >= 100 ? Math.round(v).toString() : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.?0+$/, "");
-function compass(b) {
+export function compass(b) {
   const pts = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
   return pts[Math.round((((b % 360) + 360) % 360) / 45) % 8];
 }

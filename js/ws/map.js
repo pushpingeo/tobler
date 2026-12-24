@@ -19,7 +19,7 @@ import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
 import { W, $, C, store, ref, places, runs, setShownRun, changed } from "./state.js";
-import { withExtras, drawStyles, setMode, focusPlace, onFinish, onSelect, onDeleted } from "./places.js";
+import { withExtras, drawStyles, setMode, focusPlace, currentSite, onFinish, onSelect, onDeleted } from "./places.js";
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
 import { toggleFileFeature } from "./sitefile.js";
@@ -367,7 +367,7 @@ function start() {
   W.draw.on("select", onSelect);
   W.draw.on("deselect", () => onSelect(null));
   setMode("select");
-  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), pickOut, showHighlight, changed,
+  window.__ws = { map, startView: () => startView, draw: W.draw, places, ref, host, runs, currentSite: () => currentSite()?.name ?? null, shownRun: () => W.shownRun, interim: () => W.interim, building: () => !!build, project: () => project, clickPlace: (id) => onSelect(id), pickOut, showHighlight, changed,
     fns: { readView, fitAroundSite, siteFloorZoom, fitPadding, showRun, chooseRun },
     summary: () => summaryNow(), // what the analyst reads about the project this turn (js/ws/chat.js), for the checks
     // A screen by its number, for checks and the console (the first held with that number; js/runkey.js keys by site too).
@@ -987,7 +987,7 @@ export function chooseRun(record, opts = {}) {
 }
 // keepFocus: put on the map without moving the site in focus (a run landing, a project restored, a layer brought in):
 // only a person choosing a screen moves it.
-export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false } = {}) {
+export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false, by = "person" } = {}) {
   const r = record.tobler_run;
   const key = runKey(record);
   if (W.shownRun !== key) pickOut(null);
@@ -1012,7 +1012,7 @@ export function showRunOnMap(record, { fit = true, instant = false, staged = fal
   // A screen on the map is about its site: choosing its card (or opening its report) puts that site in focus, so the
   // tabs show it (Rob, 18 Dec ~16:13; js/tabrules.js runForTabs). Without scrolling the chat to the site's card.
   const placeOf = r.place_id != null ? places.get(r.place_id) : null;
-  if (placeOf && !keepFocus && W.focusName !== placeOf.name) focusPlace(placeOf, { scroll: false });
+  if (placeOf && !keepFocus && W.focusName !== placeOf.name) focusPlace(placeOf, { scroll: false, by });
   // The tabs and the site header are repainted once, after this (ws/state.js). Asked for even when the same run is
   // put back on the map (its record or its reach may have changed), as this always painted them.
   changed("run");
@@ -1119,16 +1119,18 @@ export function autoUnits(p, d, { force = false } = {}) {
   }
 }
 
-export function zoomTo(p) {
+export function zoomTo(p, { by = "person" } = {}) {
   // A point is shown close enough to check it (13 Dec, the panel review: at 11 a palace was a dot in a county): a
   // building, site or address at 15, a town or wider area at 12. Never zoomed out.
   const wide = /\b(city|town|village|hamlet|suburb|county|district|borough|region|province|state|administrative|municipality)\b/i.test(p.origin?.anchor?.type || "");
   const zoom = Math.max(map.getZoom(), wide ? 12 : 15);
   if (p.kind === "Point") moveMap().flyTo({ center: p.feature.geometry.coordinates, zoom, offset: panelOffset() });
   else moveMap().fitBounds(turf.bbox(p.feature), { padding: fitPadding(), maxZoom: 15 });
-  if (places.has(p.id)) focusPlace(p);
+  if (places.has(p.id)) focusPlace(p, { by });
   return viewAfterMove(p.feature, p.kind === "Point" ? { minZoom: zoom } : {});
 }
+/** Whether any of a shape is in the map's view now. */
+export const inView = (feature) => turf.booleanIntersects(feature, turf.bboxPolygon(viewBounds()));
 // ---- what the rest of the page may ask of the map, in Tobler's own terms ----------------------------------------
 // The map engine (MapLibre) and the drawing library (Terra Draw) are reached only from this file and the drawing
 // functions in ws/places.js, so the engine can be changed later without touching cards, runs or the conversation

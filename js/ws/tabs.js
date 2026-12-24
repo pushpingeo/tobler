@@ -21,7 +21,7 @@
 import { runKey, siblingKey } from "../runkey.js";
 import { analysisName, analysisRef } from "../runname.js";
 import { W, $, runs, places, onRepaint } from "./state.js";
-import { placeNamed } from "./places.js";
+import { placeNamed, currentSite } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
 import { outOfDateText } from "../outofdate.js";
@@ -52,11 +52,10 @@ async function pageUrl(entry, { embed = false, page = "report" } = {}) {
 
 // The site in focus (the one the chat is about: a new site, or the card last chosen) and the run on the map. A re-run
 // still being judged (W.interim) is passed in so its site's last screen stays in the tabs meanwhile.
-const focusPlace = () => (W.focusName ? placeNamed(W.focusName) : null);
 function entryNow() {
   const entries = [...runs.values()];
   if (W.interim?.record && !runs.has(runKey(W.interim.record))) entries.push(W.interim);
-  return runForTabs(entries, W.shownRun, focusPlace()?.id ?? null);
+  return runForTabs(entries, W.shownRun, currentSite()?.id ?? null);
 }
 
 // Which tabs are drawn, which is chosen, and what the open view shows. Called whenever the run on the map, a run's
@@ -80,7 +79,7 @@ export function paintTabs() {
   if (T.current !== "map" && !has[T.current]) {
     const was = TABS.find((t) => t.id === T.current)?.label;
     choose("map");
-    const site = focusPlace();
+    const site = currentSite();
     note(`${was} closed: ${entry ? "this analysis has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
     return;
   }

@@ -12,7 +12,7 @@ import { loadCore, loadProfile, createCore, conversationSkillNames } from "../co
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places, changed } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
-import { placeByName, placeNamed, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
+import { placeByName, placeNamed, currentSite, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
 import { progressEvent, stopProgress } from "./progress.js";
@@ -94,7 +94,7 @@ export function initHost() {
     places: () => [...places.values()],
     findPlace: placeByName,
     // The site in focus, for a screen named without its site (js/runkey.js resolveRun; reads only, never a write).
-    focusedPlaceId: () => (W.focusName ? placeNamed(W.focusName)?.id ?? null : null),
+    focusedPlaceId: () => currentSite()?.id ?? null,
     skillText: (name) => skillMethod(skills[name]),
     onCandidates: showCandidates,
     // A place search's sources as they answer (13 Dec): candidates drop onto the map and the activity line counts them.
@@ -138,11 +138,11 @@ export function initHost() {
       const { main, extra } = splitParts(feature.geometry);
       const bad = addShape(id, main, mode);
       if (bad) throw new Error(`The shape couldn't be drawn: ${bad.reason}`);
-      const p = newPlace(id, feature, { status, origin, scale, extraParts: extra, name, given });
+      const p = newPlace(id, feature, { status, origin, scale, extraParts: extra, name, given, by: "code" });
       if (extra.length) logEdit(p, `Published in ${extra.length + 1} parts; the map's edit handles move the largest part only.`);
       // A place made from a search: the other candidates leave the map.
       if (origin?.method === "words") clearCandidateFindings();
-      zoomTo(p);
+      zoomTo(p, { by: "code" });
       return p;
     },
     updatePlace(name, feature, words) {
