@@ -110,18 +110,28 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   await page.waitForTimeout(900);
   await on("South field", "two sites, the last one made");
 
+  // Rule 4's half: the map goes to the current site when it's out of sight, and stays put when it isn't.
+  const mapAt = () => page.evaluate(() => { const m = window.__ws.map, c = m.getCenter(); return { lat: +c.lat.toFixed(4), z: +m.getZoom().toFixed(2) }; });
+  const seen = (name) => page.evaluate((n) => { const m = window.__ws.map, p = [...window.__ws.places.values()].find((q) => q.name === n), r = p.feature.geometry.coordinates[0], at = m.project([(r[0][0] + r[2][0]) / 2, (r[0][1] + r[2][1]) / 2]), b = m.getCanvas().getBoundingClientRect(); return document.elementFromPoint(b.left + at.x, b.top + at.y) === m.getCanvas(); }, name);
+
   // Rule 2: asking about one site in words goes to it, whichever way it was answered.
   await turn("back to the first one", calls(use("show_area", { area: "North field" })));
   await on("North field", "rule 2, the map sent to a site");
   check(/North field \[in focus\]/.test((await page.evaluate(() => window.__ws.summary()))), `${label}: rule 3: the next "it" is told to the analyst as North field`);
   await turn("how big is the south one?", calls(use("work_on_site", { place: "South field" })), says("It's about 70 ha."));
+  await page.waitForTimeout(1500);
   await on("South field", "rule 2, answered with nothing else to look up");
+  check(await seen("South field"), `${label}: rule 4: the map went to South field, 6 km off, and it can be seen beside the panel (${JSON.stringify(await mapAt())})`);
   await turn("what size is the north one, exactly?", calls(use("measure", { from: "North field" })), says("69 ha."));
+  await page.waitForTimeout(1500);
   await on("North field", "rule 2, a tool that works on one site");
+  check(await seen("North field"), `${label}: rule 4: the map went back to North field`);
+  const still = await mapAt();
   await turn("which is bigger?", calls(use("measure", { from: "North field" }), use("measure", { from: "South field" })), says("Much the same."));
   await on("North field", "rule 2, a question about both changes nothing");
   await turn("how far apart are they?", calls(use("measure", { from: "South field", to: "North field" })), says("6 km."));
   await on("North field", "rule 2, a distance between them changes nothing");
+  check(JSON.stringify(await mapAt()) === JSON.stringify(still), `${label}: rule 4: the map stays put while the site doesn't change`);
   await turn("what does greenfield mean?", says("Land that hasn't been built on."));
   await on("North field", "a question about no site changes nothing");
   await turn("and the south one?", calls(use("get_place", { place: "South field" })), { fail: true });

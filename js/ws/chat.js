@@ -25,7 +25,7 @@ import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo } from "./map.js";
 import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
@@ -292,7 +292,7 @@ export async function send(text, forModel = text, direct = null) {
 // The page goes to the site the turn was about (F130, 24 Dec; the rule: js/currentsite.js), once, as the turn ends, the
 // way a click on its card would. Not when the person chose a site by hand meanwhile: the last touch wins. Not after a
 // failed turn. Its newest analysis comes with it, as when a site is opened, unless the turn drew something of its own
-// that this would wipe; the map moves only when the site isn't in view.
+// that this would wipe.
 const DRAWS = new Set(["find_features_near", "get_data", "measure", "show_on_map", "bring_in_layers"]);
 function followTurn(turnLog, touches) {
   if (W.touches !== touches) return;
@@ -302,10 +302,14 @@ function followTurn(turnLog, touches) {
   if (!p || p === was) return;
   focusPlace(p, { scroll: false, by: "code" });
   turnLog.events.push({ current_site: p.name, was: was?.name ?? null });
+  // The map goes to it when it's out of sight (rule 4; three of four testers, 24 Dec: the header said one site and the map
+  // showed another). Left alone when the turn sent the map itself.
+  const away = !shapeInView(p.feature) && !turnLog.events.some((e) => e.tool === "show_area" && e.output?.map_moved);
+  if (away) fitTo(p.feature, { maxZoom: 14 });
   if (turnLog.events.some((e) => DRAWS.has(e.tool) && !e.error)) return;
   const newest = [...runs.values()].filter((e) => !e.held && e.record.tobler_run.place_id === p.id).at(-1);
   if (!newest || W.shownRun === runKey(newest.record)) return;
-  showRunOnMap(newest.record, { by: "code", fit: !shapeInView(p.feature) });
+  showRunOnMap(newest.record, { by: "code", fit: away });
 }
 
 // A turn's tokens: the conversation's usage plus the screen's rounds, if any (returned as .screen for the parts).

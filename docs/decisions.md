@@ -21,6 +21,8 @@ Design, with the architect's review and what changed: the project's `claude/curr
   the reply until a reload. Signed in, `restorePlace` (`web/accounts/erase.mjs`) lifts a soft delete inside its 7 days. The card's bin and the library's Delete are as they
   were: asked by name, erased at once, no Undo (Rob, 20 Dec).
 - **Not tried:** the architect's thought that a wider `get_place` could do `work_on_site`'s job. The named tool reads plainly in a log, returns `get_place`'s answer, and the figures left little to gain.
+- **The map goes to the site too, when it's out of sight** (the same day; half of rule 4, brought forward by Rob's card): three of the four testers who replayed the
+  journeys had the header on one site and the map on the other. "Out of sight" is the site's middle off the map or behind the panel.
 - **Every page is now bundled in `npm test`** (`test/pagebundles.test.mjs`): a name declared twice stopped the workspace starting while 159 of 159 tests passed.
 - **Approximation:** a direction is between centres, to eight points. It can't change a measured answer; it can decide which site "the north one" is when two lie nearly side by side.
 

@@ -1129,8 +1129,12 @@ export function zoomTo(p, { by = "person" } = {}) {
   if (places.has(p.id)) focusPlace(p, { by });
   return viewAfterMove(p.feature, p.kind === "Point" ? { minZoom: zoom } : {});
 }
-/** Whether any of a shape is in the map's view now. */
-export const shapeInView = (feature) => turf.booleanIntersects(feature, turf.bboxPolygon(viewBounds()));
+/** Whether a site can be seen now: its middle is on the part of the map the panel (or a phone's sheet) doesn't cover. */
+export function shapeInView(feature) {
+  const [w, s, e, n] = turf.bbox(feature), { x, y } = map.project([(w + e) / 2, (s + n) / 2]);
+  const pad = fitPadding(), box = map.getContainer().getBoundingClientRect();
+  return x >= pad.left && x <= box.width - pad.right && y >= pad.top && y <= box.height - pad.bottom;
+}
 // ---- what the rest of the page may ask of the map, in Tobler's own terms ----------------------------------------
 // The map engine (MapLibre) and the drawing library (Terra Draw) are reached only from this file and the drawing
 // functions in ws/places.js, so the engine can be changed later without touching cards, runs or the conversation
