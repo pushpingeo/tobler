@@ -54,7 +54,10 @@ export function gradeTurn({ want, sites, worked, text }) {
   const asks = (String(text).match(/[^.!?\n]*\?/g) || []).some((q) => sites.filter((s) => named(q, s.name)).length > 1);
   // With no tool and no size, a reply is on the site it names first.
   const byName = sites.filter((s) => named(text, s.name)).sort((a, b) => text.toLowerCase().indexOf(a.name.toLowerCase()) - text.toLowerCase().indexOf(b.name.toLowerCase())).map((s) => s.id);
-  if (want.about === "ask") return { got: asks && !worked.length ? "right" : worked.length || sized.length === 1 ? "wrong" : "none", on: worked };
+  // "The Bathgate area or the Whitburn area?" asks which, though neither is the site's whole name.
+  const short = (s) => s.name.replace(/^Area near /, "");
+  const which = asks || (/\?/.test(text) && sites.filter((s) => named(text, short(s))).length > 1);
+  if (want.about === "ask") return { got: which && !worked.length ? "right" : worked.length || sized.length === 1 ? "wrong" : "none", on: worked };
   if (want.about === "none") return { got: "right", on: worked };
   // What the answer is on: the tools' sites and any site whose size is given; failing both, the sites it names.
   let on = [...new Set([...worked, ...(want.size ? sized : [])])];
@@ -122,7 +125,7 @@ async function main() {
 
   async function play(c, rep) {
     const list = [], said = [], recent = [], rows = [];
-    let loaded = [], focus = null;
+    let loaded = [], focus = null, byHand = false;
     const added = new Set(c.sites.filter((s) => !s.later).map((s) => s.id));
     const add = (s, status) => { const p = { id: s.id, name: s.name, alias: `Area ${list.length + 1}`, feature: siteFeature(s), origin: originOf(s), status: status || (s.how === "words" ? "accepted" : "drawn"), edits: [] }; list.push(p); focus = p.id; return p; };
     const find = (n) => { const k = String(n ?? "").trim().toLowerCase(); return list.find((p) => p.name.toLowerCase() === k) || list.find((p) => p.alias.toLowerCase() === k) || null; };
@@ -144,14 +147,15 @@ async function main() {
     for (const s of c.sites.filter((x) => !x.later)) { add(s); touch(s.id); }
     if (c.current) { focus = c.current; touch(focus); }
     for (const [i, t] of c.turns.entries()) {
-      if (t.draw) { add(c.sites.find((s) => s.id === t.draw)); added.add(t.draw); touch(focus); continue; }
-      if (t.click) { focus = t.click; touch(focus); continue; }
+      if (t.draw) { add(c.sites.find((s) => s.id === t.draw)); added.add(t.draw); touch(focus); byHand = true; continue; }
+      if (t.click) { focus = t.click; touch(focus); byHand = true; continue; }
       const sites = list.map((p) => ({ id: p.id, name: p.name, km2: M.areaKm2(p.feature) }));
       const before = list.map((p) => p.id), events = [];
       tools.newTurn(); said.push(t.say);
       let text = "", error = null;
       try {
-        const summary = await analystSummary(ref, { places: list, focus: nameOf(focus), waiting: tools.pendingLines().length ? tools.pendingLines() : [], notes: [industryNote(core.profile, core.industries)] });
+        const summary = await analystSummary(ref, { places: list, focus: nameOf(focus), byHand, waiting: tools.pendingLines().length ? tools.pendingLines() : [], notes: [industryNote(core.profile, core.industries)] });
+        byHand = false;
         const res = await runTurn({
           prompt: conversationPrompt({ skills, loaded, industry: core.profile.id }), messages: buildMessages({ recent: recent.slice(-8), summary, userText: t.say }),
           tools: placeToolDefs(skills), maxRounds: 14, finish: finishTurn(host.screening, { cards: true }), callClaude,

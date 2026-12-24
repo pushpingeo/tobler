@@ -25,7 +25,7 @@ import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, inView } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView } from "./map.js";
 import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
@@ -154,7 +154,7 @@ export const sessionLog = [];
 // What the analyst reads about the project this turn: only the open sites (the working set, 19 Dec), then one line naming
 // up to ten kept but not open (js/workingset.js). Also window.__ws.summary, for the browser checks.
 export function summaryNow(waiting = tools.pendingLines()) {
-  return analystSummary(ref, { places: host.places(), focus: W.focusName, view: viewBounds(), runs: runSummaryLines(), file: host.loadedFile(), kept: keptLine(), waiting, notes: [U.unitsNote(), industryNote(W.profile, W.industries)] });
+  return analystSummary(ref, { places: host.places(), focus: W.focusName, byHand: W.touches !== W.told, view: viewBounds(), runs: runSummaryLines(), file: host.loadedFile(), kept: keptLine(), waiting, notes: [U.unitsNote(), industryNote(W.profile, W.industries)] });
 }
 // Each finished turn also goes, trimmed, to Tobler's Worker while "Share my sessions" is on (on unless turned off
 // in settings; the welcome card says so). Read weekly to see what people ask and where the analyst goes wrong.
@@ -220,6 +220,7 @@ export async function send(text, forModel = text, direct = null) {
     const waiting = tools.pendingLines();
     // Only the open sites (the working set, 19 Dec), then one line naming up to ten kept but not open (js/workingset.js).
     const summary = await summaryNow(waiting);
+    W.told = touches;
     const skillList = conversationSkills();
     W.runLog = turnLog; W.runSteps = steps;
     const res = direct ? await runDirect(direct, turnLog, steps) : await runTurn({
@@ -304,7 +305,7 @@ function followTurn(turnLog, touches) {
   if (turnLog.events.some((e) => DRAWS.has(e.tool) && !e.error)) return;
   const newest = [...runs.values()].filter((e) => !e.held && e.record.tobler_run.place_id === p.id).at(-1);
   if (!newest || W.shownRun === runKey(newest.record)) return;
-  showRunOnMap(newest.record, { by: "code", fit: !inView(p.feature) });
+  showRunOnMap(newest.record, { by: "code", fit: !shapeInView(p.feature) });
 }
 
 // A turn's tokens: the conversation's usage plus the screen's rounds, if any (returned as .screen for the parts).

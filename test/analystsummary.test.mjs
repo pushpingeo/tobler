@@ -23,6 +23,13 @@ const square = (lon, lat, km) => {
 const place = (id, name, i) => ({ id, name, status: "accepted", feature: square(-3.6 + i * 0.03, 55.97, 0.6), origin: { method: "drawn" }, scale: "site" });
 const run = (placeId, id, siteName, flags = 2, now = siteName) => ({ record: { tobler_run: { id, place_id: placeId, site: { name: siteName, asset_label: "solar farm" }, flags: Array.from({ length: flags }, () => ({})) } }, siteName: now });
 
+await test("a site chosen by hand since the last message is said, once there's another to mix it up with (F130)", async () => {
+  const two = [place("a", "Alpha", 0), place("b", "Beta", 1)];
+  assert.match(await analystSummary(ref, { places: two, focus: "Beta", byHand: true }), /the person went to Beta on the page/);
+  assert.doesNotMatch(await analystSummary(ref, { places: two, focus: "Beta" }), /went to/);
+  assert.doesNotMatch(await analystSummary(ref, { places: two.slice(0, 1), focus: "Alpha", byHand: true }), /went to/);
+});
+
 // 50 kept, newest first: k0 and k1 are the open ones; every seventh is archived; four projects.
 const library = Array.from({ length: 50 }, (_, i) => ({
   id: `k${i}`, name: `Kept site ${i}`, project: `t_${i % 4}`, ...(i % 7 === 3 ? { archived_at: "2026-12-18T00:00:00Z" } : {}),

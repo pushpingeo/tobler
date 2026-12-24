@@ -1130,7 +1130,7 @@ export function zoomTo(p, { by = "person" } = {}) {
   return viewAfterMove(p.feature, p.kind === "Point" ? { minZoom: zoom } : {});
 }
 /** Whether any of a shape is in the map's view now. */
-export const inView = (feature) => turf.booleanIntersects(feature, turf.bboxPolygon(viewBounds()));
+export const shapeInView = (feature) => turf.booleanIntersects(feature, turf.bboxPolygon(viewBounds()));
 // ---- what the rest of the page may ask of the map, in Tobler's own terms ----------------------------------------
 // The map engine (MapLibre) and the drawing library (Terra Draw) are reached only from this file and the drawing
 // functions in ws/places.js, so the engine can be changed later without touching cards, runs or the conversation

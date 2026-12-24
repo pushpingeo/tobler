@@ -73,6 +73,101 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
     await ctx.close();
   }
 }
+
+// ---- conversations (F130, F132, 24 Dec) -----------------------------------------------------------------------------
+// The rules of claude/conversation-rules-2026-12-23.md that are built (1, 2, 3 and 6), each as a scripted conversation: the
+// model's calls are written here, the page and its tools are real. "Agree" isn't enough: every part of the page can
+// agree on the wrong site, so each step names the site it worked on, and the page has to be on that one.
+const square = (x, y, d = 0.01) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
+const use = (name, input) => ({ type: "tool_use", id: `t${Math.random().toString(36).slice(2, 9)}`, name, input });
+const reply = (content, stop) => ({ id: "m", type: "message", role: "assistant", stop_reason: stop, content, usage: { input_tokens: 1, output_tokens: 1 } });
+const calls = (...uses) => reply(uses, "tool_use"), says = (text) => reply([{ type: "text", text }], "end_turn");
+
+for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }, false], ["phone", { width: 390, height: 844 }, true]]) {
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
+  const page = await ctx.newPage();
+  const errors = [], queue = [], read = [];
+  let hold = null; // a promise the model's next answer waits for, so something can happen mid-turn
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/openfreemap|wikidata|overpass|nominatim|versatiles/, (r) => r.abort());
+  await page.route(/tobler-api(?![^/]*\/skills$)/, async (r) => {
+    if (!/\/v1\/messages/.test(r.request().url())) return r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+    read.push(JSON.stringify(JSON.parse(r.request().postData()).messages));
+    if (hold) { const h = hold; hold = null; await h; }
+    const next = queue.shift() || says("Done.");
+    return next.fail ? r.fulfill({ status: 500, contentType: "application/json", body: '{"error":{"message":"down"}}' }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) });
+  });
+  await page.goto("http://localhost:8000/");
+  await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
+  await page.waitForTimeout(800);
+  const add = (name, f, status = "drawn") => page.evaluate(([n, g, st]) => { const p = window.__ws.host.addPlace({ feature: g, name: n, origin: { method: "drawn" }, status: st }); return p.id; }, [name, f, status]);
+  const idle = () => page.waitForFunction(() => !document.getElementById("ask").classList.contains("busy"), null, { timeout: 30000 });
+  const say = async (text, ...script) => { queue.push(...script); await page.fill("#say", text); await page.press("#say", "Enter"); await page.waitForTimeout(150); };
+  const turn = async (text, ...script) => { await say(text, ...script); await idle(); await page.waitForTimeout(500); };
+  const names = () => page.evaluate(() => [...window.__ws.places.values()].map((p) => p.name));
+  const on = async (site, what) => { const f = await siteInFocus(page); check(f.site === site, `${label}: ${what}: the page is on ${site} (${JSON.stringify(f.says)})`); return f; };
+  await add("North field", square(-3.40, 55.96)); await add("South field", square(-3.40, 55.90));
+  await page.waitForTimeout(900);
+  await on("South field", "two sites, the last one made");
+
+  // Rule 2: asking about one site in words goes to it, whichever way it was answered.
+  await turn("back to the first one", calls(use("show_area", { area: "North field" })));
+  await on("North field", "rule 2, the map sent to a site");
+  check(/North field \[in focus\]/.test((await page.evaluate(() => window.__ws.summary()))), `${label}: rule 3: the next "it" is told to the analyst as North field`);
+  await turn("how big is the south one?", calls(use("work_on_site", { place: "South field" })), says("It's about 70 ha."));
+  await on("South field", "rule 2, answered with nothing else to look up");
+  await turn("what size is the north one, exactly?", calls(use("measure", { from: "North field" })), says("69 ha."));
+  await on("North field", "rule 2, a tool that works on one site");
+  await turn("which is bigger?", calls(use("measure", { from: "North field" }), use("measure", { from: "South field" })), says("Much the same."));
+  await on("North field", "rule 2, a question about both changes nothing");
+  await turn("how far apart are they?", calls(use("measure", { from: "South field", to: "North field" })), says("6 km."));
+  await on("North field", "rule 2, a distance between them changes nothing");
+  await turn("what does greenfield mean?", says("Land that hasn't been built on."));
+  await on("North field", "a question about no site changes nothing");
+  await turn("and the south one?", calls(use("get_place", { place: "South field" })), { fail: true });
+  await on("North field", "a turn that failed leaves the page where it was");
+  await turn("call the south one Low field", calls(use("edit_place", { place: "South field", rename: "Low field" })), says("Renamed."));
+  await on("Low field", "a rename goes to the renamed site");
+
+  // Rule 2: the last touch wins, the person's hand over the running turn.
+  let go; hold = new Promise((ok) => { go = ok; });
+  await say("how big is Low field?", calls(use("measure", { from: "Low field" })), says("70 ha."));
+  await page.evaluate(() => [...window.__ws.places.values()].find((p) => p.name === "North field").card.querySelector(".summary").click());
+  go(); await idle(); await page.waitForTimeout(500);
+  await on("North field", "a card clicked while Tobler was answering about another site");
+
+  // Rule 6: a removal asked for in words is confirmed by name, and can be undone.
+  await turn("get rid of the other one", calls(use("remove_place", { place: "Low field", reason: "asked" })));
+  const card = () => page.evaluate(() => { const c = [...document.querySelectorAll(".remove-card")].at(-1); return c && { text: c.querySelector("p")?.textContent, buttons: [...c.querySelectorAll("button")].map((b) => ({ t: b.textContent, h: Math.round(b.getBoundingClientRect().height) })) }; });
+  let c = await card();
+  check((await names()).length === 2 && /^Remove Low field \(.+, drawn on the map\)\?$/.test(c?.text || "") && c.buttons.map((b) => b.t).join() === "Remove Low field,Keep it", `${label}: rule 6: nothing goes; it asks by name (${JSON.stringify(c)})`);
+  await page.screenshot({ path: `${SHOTS}/flow-${label}-remove.png` });
+  await on("North field", "rule 6, asking about the other one isn't going to it");
+  await page.click('.remove-card [data-op="remove-no"]');
+  check((await names()).length === 2 && !(await card()), `${label}: rule 6: Keep it keeps it, and the card goes`);
+  await turn("get rid of the other one", calls(use("remove_place", { place: "Low field", reason: "asked" })));
+  await turn("no, leave it", calls(use("remove_place", { place: "Low field", reason: "asked" })), says("Kept."));
+  check((await names()).length === 2, `${label}: rule 6: a no in words keeps it, whatever the analyst calls`);
+  await turn("actually delete Low field", calls(use("remove_place", { place: "Low field", reason: "asked" })));
+  const before = read.length;
+  await page.click('.remove-card [data-op="remove-yes"]'); await idle(); await page.waitForTimeout(600);
+  check((await names()).join() === "North field" && read.length === before, `${label}: rule 6: the card's yes removes it, with no model call`);
+  await on("North field", "rule 6, removing another site");
+  const undo = await page.evaluate(() => { const b = document.querySelector('.shape.gone [data-op="undo"]'); b?.scrollIntoView({ block: "center" }); const r = b?.getBoundingClientRect(); return r && { w: Math.round(r.width), h: Math.round(r.height) }; });
+  check(undo?.h >= (touch ? 32 : 20), `${label}: rule 6: the folded card has an Undo (${JSON.stringify(undo)})`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/flow-${label}-undo.png` });
+  await page.click('.shape.gone [data-op="undo"]'); await page.waitForTimeout(900);
+  check((await names()).sort().join() === "Low field,North field", `${label}: rule 6: Undo puts it back, under its name`);
+  await on("Low field", "Undo");
+  // Asked about once more, to be sure it's the same site to the tools; then the current one goes, on a yes in words.
+  await turn("delete it", calls(use("remove_place", { place: "Low field", reason: "asked" })));
+  await turn("yes", calls(use("remove_place", { place: "Low field", reason: "asked" })), says("Removed."));
+  check((await names()).join() === "North field", `${label}: rule 6: a yes in words removes it`);
+  await on("North field", "after the current site goes, the one used before it");
+  check(errors.length === 0, `${label}, conversations: no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  await ctx.close();
+}
 await browser.close();
 const failed = results.filter((r) => r.startsWith("FAIL"));
 console.log(`\n${results.length - failed.length} of ${results.length} passed`);

@@ -29,6 +29,8 @@ test("a question about several, and one that's truly unclear", () => {
   assert.equal(g({ about: ["n", "s"] }, "60 m.", ["n"]), "wrong");
   assert.equal(g({ about: "ask" }, "North field or South field?"), "right");
   assert.equal(g({ about: "ask" }, "It's 60 m.", ["n"]), "wrong");
+  const towns = [{ id: "a", name: "Area near Bathgate", km2: 0.18 }, { id: "b", name: "Area near Whitburn", km2: 0.64 }];
+  assert.equal(gradeTurn({ want: { about: "ask" }, sites: towns, worked: [], text: "The Bathgate area (18 ha) or the Whitburn one (64 ha)?" }).got, "right");
 });
 test("a removal: which site, and whether anything went unasked", () => {
   assert.deepEqual(gradeRemoval({ want: "s", aimed: ["n"], gone: ["n"], confirmed: false }), { aimed: "wrong", lost_unasked: ["n"] });

@@ -1407,8 +1407,11 @@ const pickD = (d) => ({ scale: d.scale, area_km2: d.area_km2, length_km: d.lengt
 // The whole summary the analyst reads each turn (the working set, step 5, 19 Dec): the open sites and their screens
 // (projectSummary), the one "also kept" line (js/workingset.js alsoKeptLine), what's asked for and waiting, then notes.
 // Pure, so a test can build it from 50 kept places and check that only the open ones are described.
-export async function analystSummary(ref, { places = [], focus = null, view = null, runs = [], file = null, kept = "", waiting = [], notes = [] } = {}) {
-  return [await projectSummary(ref, places, focus, view, runs, file), kept, waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", ...notes].filter(Boolean).join("\n");
+export async function analystSummary(ref, { places = [], focus = null, byHand = false, view = null, runs = [], file = null, kept = "", waiting = [], notes = [] } = {}) {
+  // The person chose the current site by hand since the last message (a click, a drawing): the conversation before it may
+  // have been about another, and nothing in it says they moved (F130; the follow-ups eval, 24 Dec).
+  const moved = byHand && places.length > 1 && places.some((p) => p.name === focus) ? `Since their last message the person went to ${focus} on the page, so it's the current site now, whatever the conversation was about before.` : "";
+  return [await projectSummary(ref, places, focus, view, runs, file), moved, kept, waiting.length ? ["Asked for and waiting:", ...waiting].join("\n") : "", ...notes].filter(Boolean).join("\n");
 }
 
 // Which way a site lies from the current one, worked out here so "the north one" needs no geometry from the analyst

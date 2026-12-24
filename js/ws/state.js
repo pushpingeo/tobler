@@ -16,6 +16,7 @@ export const W = {
   draw: undefined, // the drawing tools, once the map has started; only ws/map.js and ws/places.js call them (places)
   selectedId: null, // the place selected on the map, if any (places)
   lineAbout: null, // the id of the site the line above the ask box describes, if it's one (chat.js activityAbout)
+  told: 0, // touches as the last message went, so the analyst is told of a site chosen by hand since (chat)
   touches: 0, // how many times the person has chosen a site by hand; counted only by setFocus below (state)
   focusName: null, // the place the conversation is about; written only by setFocus below (state)
   measureId: null, // the place whose size shows on the map at rest: last drawn or clicked there (map)
