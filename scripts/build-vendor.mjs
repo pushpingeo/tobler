@@ -30,6 +30,7 @@ await mcpView();
 mkdirSync("fonts", { recursive: true });
 for (const name of ["turf", "draw", "osmtogeojson", "fileread", "flatgeobuf", "geodesic"]) {
   await build({ entryPoints: [`scripts/vendor/${name}.mjs`], bundle: true, format: "esm", minify: true,
+    ...(name === "flatgeobuf" ? { inject: ["scripts/vendor/flatgeobuf-fetch.mjs"] } : {}),
     outfile: `js/vendor/${name}.js`, legalComments: "eof", logLevel: "warning" });
 }
 // The data pack (step 2e): fflate's zip and sql.js's browser build; the SQLite engine's .wasm is copied beside it.

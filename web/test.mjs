@@ -95,6 +95,41 @@ for (const p of ["/hosted/files/nl-nnn-national/index.json", "/hosted/files/nl-n
 r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb"), async () => new Response("x", { headers: { "cf-cache-status": "HIT" } }));
 assert.equal(r.headers.get("cf-cache-status"), "HIT");
 
+// A part-file request is never answered with the whole file (F138, 24 Dec). Cloudflare, asked to keep a file, drops the
+// Range from its first request; for a file too big to keep the first asker then got all of it.
+{
+  const big = "/hosted/osm/2026-12-15/us/new-york/buildings.fgb", asks = [];
+  let dropped = 0;
+  const whole = () => { const b = new ReadableStream({ cancel() { dropped++; } }); return new Response(b, { status: 200, headers: { "content-length": "1429000000" } }); };
+  const cloudflare = async (url, init) => { asks.push(init); return init.cf ? whole() : new Response("part", { status: 206, headers: { "content-range": "bytes 0-3/1429000000", "content-length": "4" } }); };
+  r = await hosted(req(big, { headers: { range: "bytes=0-3" } }), cloudflare);
+  assert.equal(r.status, 206, "the first ask of a file too big to keep still gets its part");
+  assert.equal(await r.text(), "part");
+  assert.equal(asks.length, 2); assert.ok(asks[0].cf && !asks[1].cf, "asked again without keeping"); assert.equal(asks[1].headers.get("range"), "bytes=0-3");
+  assert.equal(dropped, 1, "the whole file's body is cancelled, not read");
+  asks.length = 0;
+  r = await hosted(req(big, { headers: { range: "bytes=4-7" } }), cloudflare);
+  assert.equal(asks.length, 1); assert.equal(asks[0].cf, undefined, "a file seen to be too big isn't asked to be kept again");
+  // Its length alone teaches it too (the reader's HEAD comes first), so the first part-file ask goes straight through.
+  const big2 = "/hosted/osm/2026-12-15/us/texas/buildings.fgb"; asks.length = 0;
+  await hosted(req(big2, { method: "HEAD" }), async (url, init) => { asks.push(init); return new Response(null, { headers: { "content-length": "2048000000" } }); });
+  await hosted(req(big2, { headers: { range: "bytes=0-3" } }), cloudflare);
+  assert.ok(asks[0].cf && !asks[1].cf && asks.length === 2, "after a HEAD said how big it is, one ask, not kept");
+  // A file Cloudflare can hold is kept as before, and a whole-file ask still gets the whole file.
+  asks.length = 0; await hosted(req("/hosted/osm/2026-12-15/us/vermont/buildings.fgb", { headers: { range: "bytes=0-3" } }), cloudflare);
+  assert.equal(asks.length, 2, "(the stand-in sends the whole file whenever asked to keep)");
+  r = await hosted(req("/hosted/osm/2026-11-29/scotland/landuse.fgb"), async () => new Response("all of it"));
+  assert.equal(r.status, 200); assert.equal(await r.text(), "all of it");
+  // If the bucket itself sends the whole file for a part, that's an error, never the file.
+  dropped = 0; r = await hosted(req("/hosted/osm/2026-12-15/us/ohio/buildings.fgb", { headers: { range: "bytes=0-3" } }), async () => whole());
+  assert.equal(r.status, 502); assert.equal(dropped, 2); assert.match(await r.text(), /whole file for a part/);
+  r = await hosted(req("/hosted/osm/uk.json", { headers: { range: "bytes=0-3" } }), async () => whole());
+  assert.equal(r.status, 502, "a file that's never kept: the same");
+  // If-Range is the one case where a whole file is the right answer to a Range (the file changed): passed on.
+  r = await hosted(req("/hosted/osm/uk.json", { headers: { range: "bytes=0-3", "if-range": '"abc"' } }), async () => new Response("new file"));
+  assert.equal(r.status, 200);
+}
+
 for (const bad of ["/hosted/", "/hosted/other/x.json", "/hosted/osm/../secret", "/hosted/osm/%2e%2e/x", "/hosted/osm/a b"]) {
   seen = null;
   r = await hosted(req(bad), fake);

@@ -11,6 +11,10 @@ on:
         description: 'Space-separated check names (browser-<name>.mjs)'
         required: false
         default: 'measure voice-speed voice video draw ux sheet'
+      osm_cold:
+        description: 'For osm-reads: two places whose big files nobody has read lately (the live door, then this checkout\'s)'
+        required: false
+        default: 'arizona massachusetts'
 jobs:
   webkit:
     strategy:
@@ -37,7 +41,16 @@ jobs:
           for c in ${{ inputs.checks }}; do
             echo "::group::browser-$c"
             # browser-voice-speed serves the repo itself (a real origin for the service worker), so no route-local.
-            if [ "$c" = "voice-speed" ]; then
+            if [ "$c" = "osm-reads" ]; then
+              # Real reads of the OpenStreetMap copy with the cache on and no routes (F137, F138): repeat reads over six British
+              # places, then one cold big file through the live door and one through this checkout's door.
+              read -r cold_old cold_new <<< "${{ inputs.osm_cold }}"
+              { node scripts/browser-osm-reads.mjs --webkit --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind="minor road"; a=$?
+                node scripts/browser-osm-reads.mjs --webkit --places=linlithgow,stirling,leeds,bristol,norwich,inverness --kind=building; b=$?
+                node scripts/browser-osm-reads.mjs --webkit --door=old --allow-whole --places=$cold_old; d=$?
+                node scripts/browser-osm-reads.mjs --webkit --places=$cold_new; e=$?
+                exit $((a + b + d + e)); } 2>&1 | tee logs/$c.log
+            elif [ "$c" = "voice-speed" ]; then
               perl -e 'alarm shift; exec @ARGV' 1500 node --import ./scripts/as-webkit.mjs scripts/browser-$c.mjs 2>&1 | tee logs/$c.log
             else
               perl -e 'alarm shift; exec @ARGV' 1500 node --import ./scripts/as-webkit.mjs --import ./scripts/route-local.mjs scripts/browser-$c.mjs 2>&1 | tee logs/$c.log

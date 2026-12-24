@@ -7,9 +7,7 @@ import { toPlane } from "./figurematch.js";
 import { startFigure, settle } from "./figureplace.js";
 import { lonLatOf, overFrame, turned } from "./figurefit.js";
 import { pinnedOsm } from "./pins.js";
-import { wholeRanges } from "./wholerange.js";
 
-globalThis.fetch = wholeRanges(globalThis.fetch.bind(globalThis)); // two goes on one page read the same ground
 
 const $ = (id) => document.getElementById(id), KEY = "tobler-figure-time";
 const DPI = 200, W = 3307, H = 2339, FRAME = [90, 90, 2700, 2250], MID = [1395, 1170]; // an A3 sheet, its map and its title block

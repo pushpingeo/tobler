@@ -46,6 +46,10 @@ const PASS_OUT = ["content-type", "content-length", "content-range", "accept-ran
 // on this plan: Scotland's buildings) pass through uncached, as before.
 export const IMMUTABLE = /^(osm\/\d{4}-\d{2}-\d{2}\/|osm\/[a-z]+\/\d{4}-\d{2}-\d{2}\.json$|files\/[^/]+\/\d{4}-\d{2}-\d{2}\/|voice\/[^/]+-v\d[^/]*\/)/;
 const KEEP_S = 30 * 24 * 3600;
+// Cloudflare's largest cacheable file on this plan, and the paths this isolate has seen to be over it (a few dozen files
+// at most; a new isolate learns again from the first answer's length).
+const MAX_KEPT = 512 * 1024 * 1024, TOO_BIG = new Set();
+const noteTooBig = (path) => { if (TOO_BIG.size < 500) TOO_BIG.add(path); };
 
 export async function hosted(request, fetchFn = fetch, env = {}) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
@@ -55,10 +59,22 @@ export async function hosted(request, fetchFn = fetch, env = {}) {
   if (path.startsWith("voice/")) return ownVoice(request, path, env);
   const headers = new Headers();
   for (const k of PASS_IN) { const v = request.headers.get(k); if (v) headers.set(k, v); }
+  // A part-file request is never answered with the whole file (F138, 24 Dec). Asked to keep a file, Cloudflare drops the
+  // Range from its first request so it can keep all of it; over 512 MB it can't, and that first asker got the whole file
+  // (1.4 GB for the first 13 KB of New York's buildings). So: a path seen to be too big isn't asked to be kept again, and
+  // a 200 to a part-file request is dropped unread and asked again straight from the bucket, which honours the Range.
+  const keep = IMMUTABLE.test(path) && !url.search && !TOO_BIG.has(path), part = request.method === "GET" && headers.has("range");
+  const ask = (kept) => fetchFn(UPSTREAM + path + url.search, { method: request.method, headers, ...(kept ? { cf: { cacheEverything: true, cacheTtl: KEEP_S } } : {}) });
   let res;
   try {
-    res = await fetchFn(UPSTREAM + path + url.search, { method: request.method, headers,
-      ...(IMMUTABLE.test(path) && !url.search ? { cf: { cacheEverything: true, cacheTtl: KEEP_S } } : {}) });
+    res = await ask(keep);
+    if (Number(res.headers.get("content-length")) > MAX_KEPT || (keep && part && res.status === 200)) noteTooBig(path);
+    if (part && res.status === 200 && !headers.has("if-range")) {
+      await res.body?.cancel().catch(() => {});
+      res = keep ? await ask(false) : null;
+      if (res?.status === 200) { await res.body?.cancel().catch(() => {}); res = null; }
+      if (!res) return new Response("The hosted copy sent the whole file for a part of it", { status: 502 });
+    }
   } catch {
     return new Response("The hosted copy didn't answer", { status: 502 });
   }
