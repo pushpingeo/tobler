@@ -45,6 +45,8 @@ Releases are in `docs/releasing.md`.
   chat may read: `tobler-skills` `eval/desk-study/README.md`.
   To tell chance from cause: `--repeat=20` (with `--effort=default,high` to compare efforts) reads each development site once and
   reviews it 20 times; five sites take 5 to 7 minutes and about $0.25. Three ordinary runs can't show steadiness.
+- **Follow-ups:** does an answer go to the right site when several are open? `followups.yml` in `tobler-skills` (`-f 'inputs[args]=--label=<x> --set=dev --repeats=5'`,
+  `inputs[tobler_ref]`, `inputs[skills_ref]`), about 14 cents and 4 minutes. After any change to the conversation's prompt, tools or focus. `--set=held` only to confirm.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).

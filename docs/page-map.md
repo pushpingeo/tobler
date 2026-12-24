@@ -50,6 +50,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
     as before.
   - **Mind the microtask.** Code that reads the chips, the tabs or the header straight after changing something
     reads them as they were; the repaint is a microtask later. Nothing on a pointer move calls `changed`.
+  - **The current site** (24 Dec). `currentSite()` in `ws/places.js` is the one reader; nothing falls back to another site. After a turn it's
+    settled by `js/currentsite.js` and moved by `followTurn` (`ws/chat.js`). `setFocus(name, { by })`: `by: "person"` (the default) is a choice made by
+    hand, which a turn running at the time won't undo; code that moves it for a reason of its own passes `by: "code"`.
   - `setFocus` is the site in focus and nothing else. Which findings are picked out on the map is `pickOut` in
     `ws/map.js` (it was a second `setFocus` until 22 Dec).
   - Checked by `test/workspace.test.mjs` (the assignments; one repaint per tick in the fixed order; registration in

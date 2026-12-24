@@ -297,6 +297,8 @@ function offerUndo(p) {
     remember("user", `(I put ${snap.name} back.)`);
   });
   card.append(b);
+  // Beside the reply that says it went, not up where the site was first made: an Undo nobody sees is no Undo.
+  if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply); else $("conversation").append(card);
 }
 
 export function onDeleted(id, by = null) {

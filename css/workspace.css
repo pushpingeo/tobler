@@ -190,7 +190,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 /* Removed in words: the folded line keeps an Undo, at full strength (24 Dec). */
 .shape.gone:has(.undo) { opacity: 1; }
 .shape.gone .undo { flex: none; align-self: center; }
-.remove-card .plan-acts { margin-top: 8px; }
+.remove-card .plan-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .shape.gone header { margin: 0; flex: none; max-width: 55%; }
 .shape.gone header .icon-btn, .shape.gone header .fold-btn { display: none; }
 .shape.gone h2 { font-size: 14px; font-weight: 600; min-width: 0; }
@@ -864,7 +864,7 @@ button > .ic { margin-right: 6px; }
 .run header:hover .fold-btn, .shape header:hover .fold-btn, .fold-btn:focus-visible { background: var(--paper); color: var(--ink); }
 .shape header .fold-btn { margin-left: auto; }
 .fold-line { display: none; }
-.msg.folded > :not(header):not(.fold-line):not(.summary) { display: none !important; }
+.msg.folded > :not(header):not(.fold-line):not(.summary):not(.undo) { display: none !important; }
 .msg.folded > .fold-line:not([hidden]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
 .shape.folded > .summary { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
 .msg.folded { padding-bottom: 10px; }

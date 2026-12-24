@@ -306,6 +306,23 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(kept2.runs.length >= 1 && runKeys.length >= 1 && JSON.parse(objects.get(runKeys[0])).tobler_run?.place_id === kept2.id,
     `${label}: signed in, the screen is kept as a full record and the place lists it (${kept2.runs.length} run, ${runKeys.length} object)`);
   check(JSON.stringify(await idb()) === idbBefore, `${label}: signed in, the browser project isn't saved (never both live)`);
+  // Removed in words, then undone (F132, 24 Dec): the account hides it at once, and takes it back whole, analyses and
+  // all, though a deleted site refuses every other write.
+  const row2 = () => sql.prepare("SELECT deleted_at, erased_at, version FROM places WHERE id = ?").get(kept2.id);
+  await page.evaluate(() => window.__ws.host.removePlace("Area 2", { by: "analyst", reason: "you asked", undo: true }));
+  await page.waitForTimeout(2500);
+  const hidden = row2();
+  await panel();
+  await page.click('.shape.gone [data-op="undo"]');
+  await page.waitForTimeout(2500);
+  const undone = row2(), body2 = bodyOf(accountPlaces(uid).find((r) => r.id === kept2.id) || rows.find((r) => r.name === "Area 2"));
+  check(hidden.deleted_at && !hidden.erased_at && !undone.deleted_at && body2.runs.length === kept2.runs.length && (await page.evaluate(() => [...window.__ws.places.values()].some((p) => p.name === "Area 2"))),
+    `${label}: signed in, a site removed in words is hidden, and Undo brings it back to the account with its ${kept2.runs.length} analysis (deleted ${!!hidden.deleted_at} → ${!!undone.deleted_at})`);
+  // Undo pressed before the removal has been sent: nothing to take back, and it's still there.
+  await page.evaluate(() => { window.__ws.host.removePlace("Area 2", { by: "analyst", reason: "you asked", undo: true }); document.querySelector('.shape.gone [data-op="undo"]').click(); });
+  await page.waitForTimeout(3500);
+  const said2 = await page.evaluate(() => [...document.querySelectorAll(".msg")].map((m) => m.textContent).filter((t) => /couldn't be saved|changed somewhere else/.test(t)));
+  check(!row2().deleted_at && !said2.length, `${label}: signed in, an Undo straight away leaves it kept, with no complaint (${said2.join("; ") || "none"})`);
   // A site from a secured service: asked first; kept after the yes, without the service's address.
   await page.evaluate((f) => window.__ws.host.addPlace({ feature: f, name: "Org site", status: "accepted",
     origin: { method: "service", features: [{ label: "Site 7" }], service: { url: "https://services.arcgis.com/SECRETORG/arcgis/rest/services/S/FeatureServer/0", host: "services.arcgis.com", layer: "Sites", secured: true, licence: "your own or your organisation's data" } } }), SITE);

@@ -9,6 +9,9 @@ here.*
   `worker/wrangler.toml`). Help: /help/mcp, /help/flags, /help/checks, /help/method, /help/geodesy.
 - **Releases:** see `docs/releasing.md`. Every run says which version made it (`js/release.js`); the page picks its
   API by host (`js/config.js` `apiFor`). Nightly: `release-watch.yml`, `browser-nightly.yml`.
+- **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes), `currentSite` and `offerUndo` in
+  `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
+  `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
 - **The map sheets as georeferenced PDFs, in the data pack (22 Dec):** `js/sheetpdf.js` (the numbers, the PDF, the sheet as a
   picture), on `ownGeographic` in `js/presentation.js` (a grid position on the grid's own datum). One PDF a
   sheet, named by its map, made by `js/mapfiles.js` when the pack is (`savePack` in `js/runbar.js`; not on a phone).

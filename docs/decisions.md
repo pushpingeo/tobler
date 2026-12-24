@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 24 Dec 2026: one current site, settled in code, and removing in words is confirmed (F130, F132; Rob's ten rules, by card)
+
+Design, with the architect's review and what changed: the project's `claude/current-site-design-2026-12-24.md`.
+- **The measure first** (`scripts/followups.mjs`; the conversations are in `tobler-skills` `eval/followups/`): follow-ups with the right site known, on
+  the real model, outside data faked, marked by code. On the right site and only it: development 60% before, 96% after; held back 67%
+  to 96%. The page on the right site: 53% to 98%; 47% to 94%. No site is lost without a yes. The held-back set was run once on the new version, totals only.
+- **Which site is current after a turn** is `js/currentsite.js`: what the analyst says it went to (`work_on_site`), else a site made in the turn, else
+  the one site its tools worked on. Two, or none: no change. Not the model's words, and not the person's read in code. The page
+  moves once, as the turn ends (`followTurn`, `ws/chat.js`), unless the person chose a site by hand meanwhile (`setFocus` counts those: `by`).
+- **The analyst is told three facts it lacked:** what `[in focus]` means (the prompt); which way each other site lies from the current one, by code,
+  left out when their boxes meet; and that the person has just chosen a site by hand.
+- **`currentSite()`** (`ws/places.js`) is the one answer to "which site?" for the header, chips, tabs and tools. The fallbacks (the newest, the first
+  in the list) are gone: after a removal or a close, the most recently used site left is current.
+- **Removing in words** a site that's drawn, loaded or accepted is asked by name first, held in code apart from held runs. The next message settles it. Undo sits beside
+  the reply until a reload. Signed in, `restorePlace` (`web/accounts/erase.mjs`) lifts a soft delete inside its 7 days. The card's bin and the library's Delete are as they
+  were: asked by name, erased at once, no Undo (Rob, 20 Dec).
+- **Not tried:** the architect's thought that a wider `get_place` could do `work_on_site`'s job. The named tool reads plainly in a log, returns `get_place`'s answer, and the figures left little to gain.
+- **Every page is now bundled in `npm test`** (`test/pagebundles.test.mjs`): a name declared twice stopped the workspace starting while 159 of 159 tests passed.
+- **Approximation:** a direction is between centres, to eight points. It can't change a measured answer; it can decide which site "the north one" is when two lie nearly side by side.
+
 ## 23 Dec 2026 (~19:20): what the old maps weren't read for, and which sheets exist (F127, V7; Rob, four choices by card)
 
 - **What the service said and Tobler dropped** (F127): the kinds nobody looked for on each edition, and how many squares of the area were

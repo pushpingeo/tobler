@@ -153,8 +153,8 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   await page.click('.remove-card [data-op="remove-yes"]'); await idle(); await page.waitForTimeout(600);
   check((await names()).join() === "North field" && read.length === before, `${label}: rule 6: the card's yes removes it, with no model call`);
   await on("North field", "rule 6, removing another site");
-  const undo = await page.evaluate(() => { const b = document.querySelector('.shape.gone [data-op="undo"]'); b?.scrollIntoView({ block: "center" }); const r = b?.getBoundingClientRect(); return r && { w: Math.round(r.width), h: Math.round(r.height) }; });
-  check(undo?.h >= (touch ? 32 : 20), `${label}: rule 6: the folded card has an Undo (${JSON.stringify(undo)})`);
+  const undo = await page.evaluate(() => { const b = document.querySelector('.shape.gone [data-op="undo"]'); const r = b?.getBoundingClientRect(), c = document.getElementById("conversation").getBoundingClientRect(); return r && { h: Math.round(r.height), inView: r.top >= c.top && r.bottom <= c.bottom }; });
+  check(undo?.h >= (touch ? 32 : 20) && undo.inView, `${label}: rule 6: an Undo is in view beside the reply, without scrolling (${JSON.stringify(undo)})`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/flow-${label}-undo.png` });
   await page.click('.shape.gone [data-op="undo"]'); await page.waitForTimeout(900);
