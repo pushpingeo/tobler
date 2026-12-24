@@ -74,7 +74,7 @@ check(state.names.includes("Ben Nevis SAC"), "an accepted place stays when the p
 // A deleted shape's card folds to one line (Rob, 14 Dec, R18): its name and why, nothing else.
 const gone = await page.evaluate(() => { const c = document.querySelector(".shape.gone"); const r = c?.getBoundingClientRect();
   return c && { h: Math.round(r.height), shown: [...c.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.tagName.toLowerCase()), title: c.title }; });
-check(gone && gone.h <= 44 && gone.shown.join() === "header,p" && /Ben Nevis: Removed by Tobler/.test(gone.title), `a deleted shape's card is one line (${JSON.stringify(gone)})`);
+check(gone && gone.h <= 44 && gone.shown.join() === "header,p,button" && /Ben Nevis: Removed by Tobler/.test(gone.title), `a removed shape's card is one line, with its Undo (${JSON.stringify(gone)})`);
 if (process.env.SHOTS) {
   await page.evaluate(() => document.querySelector(".shape.gone").scrollIntoView({ block: "center" }));
   await page.screenshot({ path: `${process.env.SHOTS}/choice-gone-desktop.png` });
@@ -86,10 +86,15 @@ if (process.env.SHOTS) {
 }
 const toolResults = JSON.stringify(sent.at(-1)?.messages?.at(-1)?.content || "");
 check(/remove it only when they ask/.test(toolResults), "the analyst is told why the accepted place stayed");
-queue.push(msg([use("t3", "remove_place", { place: "Ben Nevis SAC", reason: "the person asked" })], "tool_use"), msg([{ type: "text", text: "Removed." }]));
+// Asked by name first, then gone on a yes (F132, 24 Dec; the rest of the rule: browser-flow).
+queue.push(msg([use("t3", "remove_place", { place: "Ben Nevis SAC", reason: "the person asked" })], "tool_use"));
 await turn("Please remove Ben Nevis SAC.");
+state = await page.evaluate(() => ({ names: window.__ws.host.places().map((p) => p.name), asks: document.querySelector(".remove-card p")?.textContent || "" }));
+check(state.names.includes("Ben Nevis SAC") && /^Remove Ben Nevis SAC \(/.test(state.asks), `an accepted place is asked about by name before it goes (${JSON.stringify(state)})`);
+queue.push(msg([use("t3a", "remove_place", { place: "Ben Nevis SAC", reason: "the person asked" })], "tool_use"), msg([{ type: "text", text: "Removed." }]));
+await turn("Yes.");
 state = await page.evaluate(() => window.__ws.host.places().map((p) => p.name));
-check(!state.includes("Ben Nevis SAC"), `an accepted place goes when the person asks (${JSON.stringify(state)})`);
+check(!state.includes("Ben Nevis SAC"), `and goes on a yes (${JSON.stringify(state)})`);
 
 // A failed turn says "Nothing was changed" only when nothing was (Tidy, 16 Dec): a lookup then a failure is nothing;
 // a place removed then a failure isn't, and what ran stays readable under "How I worked this out".
@@ -99,8 +104,10 @@ await turn("What's here?");
 let failed = await lastReply();
 check(failed.error && /Nothing was changed by this request/.test(failed.text), `a failure with nothing run says nothing was changed (${JSON.stringify(failed)})`);
 await page.evaluate((a) => window.__ws.host.addPlace({ feature: a, origin: { method: "drawn" }, name: "Spare" }), box(-4.8, 56.8));
-queue.push(msg([use("t3b", "remove_place", { place: "Spare", reason: "the person asked" })], "tool_use"), { fail: true });
-await turn("Remove Spare and tell me what's left.");
+queue.push(msg([use("t3b", "remove_place", { place: "Spare", reason: "the person asked" })], "tool_use"));
+await turn("Remove Spare.");
+queue.push(msg([use("t3c", "remove_place", { place: "Spare", reason: "the person asked" })], "tool_use"), { fail: true });
+await turn("Yes, and tell me what's left.");
 failed = await lastReply();
 const spareGone = await page.evaluate(() => !window.__ws.host.places().some((p) => p.name === "Spare"));
 check(spareGone && failed.error && !/Nothing was changed/.test(failed.text) && /may have been done/.test(failed.text) && failed.trace, `a failure after a removal doesn't say nothing changed, and shows the steps (${JSON.stringify(failed)})`);
