@@ -19,6 +19,9 @@ Design and results: the project's `claude/figure-fit-js-design-2026-12-24.md`. S
   and the browser's own leftovers are most of it, and from 1.7 to 1.3 GB on an A1 sheet of line work: `undrawn` no longer has pdf.js build the page's drawing list twice.
 - **`figure-time.html`** times a made-up figure, drawn from OpenStreetMap near Linlithgow, on whatever device opens it. Linked from nowhere, sends nothing.
 - **Approximation:** the blurs are now single precision (they were double inside, single outside). Up to 3 mm on the ground; it changed no verdict.
+- **Chrome can hand back part of what was asked for** (found on the live timing page; F137): for our files over 512 MB (minor roads, buildings), a request that starts
+  where a cached one did but runs longer comes back cut short, under a header that says it's whole. `js/wholerange.js` counts the bytes and asks again past the
+  cache. Only the figure's worker and its timing page use it. The checks read those files the same way without it: a change to every check's reader waits for Rob.
 - **It needs WebAssembly's vector instructions** (Safari 16.4, March 2023, or later). There's no slower way round for an older browser: it would stop with an error.
 
 ## 24 Dec 2026: placing a map figure, in the browser (V1, step 3; Rob's two choices by card)

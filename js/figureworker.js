@@ -6,6 +6,9 @@
 //               { type: "grid", sim, step }  after a fit: look for the printed grid's lines where sim says they are
 // Messages out: { type: "progress", step, share }  { type: "placed", record }  { type: "grid", grid }  { type: "error", message }
 import { gridLines, placeFigure } from "./figurefit.js";
+import { wholeRanges } from "./wholerange.js";
+
+globalThis.fetch = wholeRanges(globalThis.fetch.bind(globalThis)); // this worker's own reads only
 
 let im = null, record = null;
 onmessage = async ({ data: m }) => {
