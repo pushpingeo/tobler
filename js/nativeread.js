@@ -45,13 +45,14 @@ export function projectionFor(code, grids) {
   const def = definitionOf(+code, grids);
   return def ? { def: def.projection, name: `${def.name} (EPSG:${def.code})` } : null;
 }
-// From an EPSG code the grid table (catalogue/grids.json) or WGS 84 / UTM defines: { code, name, base, unproject }.
+// From an EPSG code the grid table (catalogue/grids.json) or WGS 84 / UTM defines: { code, name, base, unproject, project }.
+// project is the same projection the other way, from longitude and latitude on that datum: never from WGS 84.
 // null for any other code (phase B falls back to the publisher's WGS 84 for those, and says so).
 export function definitionFromCode(proj4, code, grids) {
   const def = definitionOf(code, grids);
   if (!def) return null;
   const p = proj4(ellipsoidalOf(def.projection), def.projection);
-  return { code: def.code, name: def.name, base: def.base, unproject: (c) => p.inverse([c[0], c[1]]) };
+  return { code: def.code, name: def.name, base: def.base, unproject: (c) => p.inverse([c[0], c[1]]), project: (c) => p.forward([c[0], c[1]]) };
 }
 
 // ---- fetched layers (phase B, 12 Dec 2026) ------------------------------------------------------------------------

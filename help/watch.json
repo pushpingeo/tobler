@@ -35,7 +35,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "8ebf741ef20a",
+        "test/invariants.test.mjs": "c550f126071d",
         "js/run/trace.js#traceResult": "119abacff939",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -52,7 +52,7 @@
         "catalogue/readers.json#fallback": "30a0924a3360",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-24"
     },
     "countries.html": {
       "sources": {
@@ -304,9 +304,9 @@
         "js/ws/": "ff2fca966555",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "test/invariants.test.mjs": "8ebf741ef20a"
+        "test/invariants.test.mjs": "c550f126071d"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2026-12-24"
     },
     "docs/page-map.md": {
       "sources": {

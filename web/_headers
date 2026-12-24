@@ -46,6 +46,11 @@
 /js/voiceworker.js
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
+# The figure's worker (V1, 24 Dec), started from the workspace, which is isolated: a page like that runs a worker only if
+# the worker's own file opts in.
+/js/figureworker.js
+  Cross-Origin-Embedder-Policy: credentialless
+  Cross-Origin-Resource-Policy: same-origin
 /js/vendor/:ort/ort-wasm-simd-threaded.mjs
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin

@@ -406,5 +406,17 @@ await test("osmAnswers says just before it asks Overpass, so a run can show it's
   assert.deepEqual(said, ["overpass", "50"]);
 });
 
+await test("placing a figure: a box over the outline's edge takes what the copy holds, and says so; a place outside it doesn't (24 Dec, Riverside)", async () => {
+  forgetManifests();
+  const over = [-5, 52, 0, 55], inside = [-3.0995, 53.302];
+  assert.equal(await osmSnapshot({ base, markets: ["uk"] })(["railway"], () => over), null, "a check still doesn't");
+  const got = await osmSnapshot({ base, markets: ["uk"], around: inside })(["railway"], () => over);
+  assert.deepEqual([got.kinds, got.past_outline], [["railway"], ["railway"]]);
+  assert.ok(got.elements.length, "the railway the copy holds");
+  const whole = await osmSnapshot({ base, markets: ["uk"], around: inside })(["railway"], () => [-3.0995, 53.302, -3.096, 53.305]);
+  assert.deepEqual(whole.past_outline, []);
+  assert.equal(await osmSnapshot({ base, markets: ["uk"], around: [40, 10] })(["railway"], () => over), null, "started outside the copy");
+});
+
 server.close();
 console.log(`${passed} osmsnapshot tests passed`);

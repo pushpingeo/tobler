@@ -4,6 +4,30 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 24 Dec 2026: placing a map figure, in the browser (V1, step 3; Rob's two choices by card)
+
+Design: the project's `claude/figure-fit-js-design-2026-12-24.md`; what the fit does and why: `claude/figure-to-boundary-design-2026-12-21.md`. Not wired to the page.
+- **A port, not a new method.** The Python it was worked out in stays the reference, in `tobler-skills`; the same runner scores both. Plain JavaScript,
+  no new library. The random halves are numpy's own and the downhill simplex SciPy's, so the refusal rule (version 1, fixed) means here what it meant there.
+- **Rob's choices:** the picture is at most 3,400 pixels along its long side on every device (an A1 sheet at 200 an inch is 31 million, too many for a
+  phone); both the Python's pixels and the browser's own drawing are scored, and the browser's counts.
+- **Everything heavy is in one worker,** reading OpenStreetMap included. The worker file sends its own COEP header (`web/_headers`): the workspace is isolated.
+- **The plane is `js/measure.js` `plane()`,** equal-area, where the Python used a transverse Mercator: centimetres apart over a figure. A printed grid goes to
+  WGS 84 through `js/nativeread.js` `toWgs84`. `definitionFromCode` now gives the projection forwards too (`project`), on the grid's own datum.
+- **`osmSnapshot` has an `around` option, for this alone:** take what the copy holds where the box runs past its outline. Without it Riverside, by Lake
+  Ontario, couldn't be matched, nor any site on a coast. A check never passes it: there, ground the copy lacks has to read "not checked". A kind whose
+  file the copy lacks (minor roads in Victoria) is left out and named in the record. Fewer lines weaken a match; the refusal rule judges how much.
+- **pdf.js's own decoders for JPEG 2000 and JBIG2 pictures are in** (`js/vendor/pdf-wasm/`, with their licences; Rob's yes by card), fetched only when a page
+  holds one. A picture that still can't be drawn is refused as that, not as "nothing matches": pdf.js leaves one out without an error.
+- **`js/figureground.js` is on the invariants test's list of who may read `capped`** (Rob's yes by card): a sample can't place a figure, so it's refused.
+- **Scored, 24 Dec** (15 figures with something to match, one without): the js/ and the Python give the same accept or refuse on all 16 and on all 105 must-refuse
+  cases. On the same pixels 13 of 15 are within half a metre of the Python; the other two (1.4 and 4.2 m) took a different frame. On the browser's own
+  drawing, all 15 are within 5 m of it, and 10 of the 11 with a known position are inside the pass mark, as in Python. 36 to 223 s a figure in desktop
+  Chrome, too slow to ship; how to speed it up is Rob's next choice.
+- **Approximations:** tilt looks only at lines within 7° of level or upright (same tilt as the Python on 32 pictures, to 0.1°); where two edges of a frame tie,
+  the first is taken (numpy's order was arbitrary, and changed the frame on two figures). Either can move a position by a few metres, inside the pass mark. On a
+  nearly blank page (six lines) the method drifts by 1 to 2% in scale, in both versions; no real figure tried is like that.
+
 ## 24 Dec 2026: one current site, settled in code, and removing in words is confirmed (F130, F132; Rob's ten rules, by card)
 
 Design, with the architect's review and what changed: the project's `claude/current-site-design-2026-12-24.md`.

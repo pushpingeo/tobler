@@ -164,7 +164,10 @@ export function freeTimeLimit(timeoutMs) {
 // each file's ETag and size; a market without a pin reads its current manifest, as before),
 // fetchFn (for the manifest; the file reads use the page's fetch), timeoutMs, maxPerGroup (features read per group
 // before the answer is marked capped; the place search asks for fewer than the checks).
-export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.osmSnapshotMarkets || [], fetchFn = globalThis.fetch, timeoutMs = 20000, maxPerGroup = MAX_PER_GROUP, pins = null } = {}) {
+// around ([lon, lat], for placing a figure only, js/figureground.js, 24 Dec): take what the copy holds even where the box
+// reaches past its outline (a coast, a border), as long as this place is inside it; the answer then names those kinds in
+// past_outline. Never for a check: there, ground the copy lacks has to read "not checked".
+export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.osmSnapshotMarkets || [], fetchFn = globalThis.fetch, timeoutMs = 20000, maxPerGroup = MAX_PER_GROUP, pins = null, around = null } = {}) {
   return async (kinds, boxOf) => {
     if (!base || !markets.length || !kinds.length) return null;
     // Which kinds the copy can answer: each kind's own box inside the copy's outline (Heswall, 26 Nov: a mine's 15 km
@@ -179,7 +182,8 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
         // One more try after a dropped connection (the manifest is one small file).
         const j = await get().catch((e) => (retryable(e) ? get() : Promise.reject(e)));
         if (pin && j.release !== pin.release) throw new Error(`the pinned manifest names release ${j.release}, not ${pin.release}`);
-        const ok = kinds.filter((k) => j.kind_groups?.[k] && covers(j.outline, boxOf(k)) && hasFiles(j, j.kind_groups[k], boxOf(k)));
+        const here = around && covers(j.outline, [around[0], around[1], around[0], around[1]]);
+        const ok = kinds.filter((k) => j.kind_groups?.[k] && (here || covers(j.outline, boxOf(k))) && hasFiles(j, j.kind_groups[k], boxOf(k)));
         if (ok.length > served.length) { m = j; mUrl = url; mPin = pin; served = ok; }
         if (served.length === kinds.length) break;
       } catch (e) { lastErr = e; }
@@ -242,6 +246,6 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
     // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
     // kind as a sample (the query, 8 Dec; Fable's review).
-    return { elements, via: "copy", release: m.release, ...(mPin ? { pinned: { release: mPin.release, manifest_sha256: mPin.manifest_sha256 } } : {}), data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served };
+    return { elements, via: "copy", release: m.release, ...(mPin ? { pinned: { release: mPin.release, manifest_sha256: mPin.manifest_sha256 } } : {}), data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served, ...(around ? { past_outline: served.filter((k) => !covers(m.outline, boxOf(k))) } : {}) };
   };
 }

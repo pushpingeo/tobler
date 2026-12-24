@@ -19,8 +19,12 @@ function pdfVendor() {
   copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.min.mjs", "js/vendor/pdf.js");
   copyFileSync("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs", "js/vendor/pdf.worker.js");
   copyFileSync("node_modules/pdf-lib/dist/pdf-lib.esm.min.js", "js/vendor/pdf-lib.js");
+  // pdf.js's own decoders for JPEG 2000 (OpenJPEG, BSD 2-clause) and JBIG2 (PDFium, BSD 3-clause or Apache 2.0) pictures (Rob's yes,
+  // 24 Dec), with their licences. pdf.js fetches one only when a page holds such a picture (js/figureplace.js openPdf).
+  mkdirSync("js/vendor/pdf-wasm", { recursive: true });
+  for (const f of ["openjpeg.wasm", "jbig2.wasm", "LICENSE_OPENJPEG", "LICENSE_PDFJS_OPENJPEG", "LICENSE_JBIG2", "LICENSE_PDFJS_JBIG2"]) copyFileSync(`node_modules/pdfjs-dist/wasm/${f}`, `js/vendor/pdf-wasm/${f}`);
 }
-if (ONLY === "pdf") { pdfVendor(); console.log("js/vendor/pdf.js, pdf.worker.js and pdf-lib.js written"); process.exit(0); }
+if (ONLY === "pdf") { pdfVendor(); console.log("js/vendor/pdf.js, pdf.worker.js and pdf-lib.js and pdf-wasm/ written"); process.exit(0); }
 pdfVendor();
 await mcpView();
 mkdirSync("fonts", { recursive: true });
