@@ -4,6 +4,27 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 24 Dec 2026 (late): a part of a file is the part, for every read of the OpenStreetMap copy (F137, F138)
+
+- **The door never answers a part-file request with the whole file** (`hosted`, `web/worker.js`). Asked to keep a file, Cloudflare drops the Range from its first
+  request; over 512 MB it can't keep it, and the first asker got all of it. The door now drops such an answer unread and asks the bucket again without keeping, and a
+  path seen to be too big (by that, or by any answer's length) isn't asked to be kept again in that isolate. If the bucket itself sends the whole file: 502.
+  **The alternative was a list of big files** in the door: it would go stale at each release, and the answer itself says the same thing.
+- **The reader does the same from its side** (`js/wholerange.js`): a 200 to a request that named a Range is cancelled, never read, and asked for once more; twice is
+  an error. So an old door, or any other one in the way, can't make a phone download a gigabyte.
+- **Every read of the copy goes through it** (F137): the FlatGeobuf bundle is built with `wholeRanges` as its `fetch` (`scripts/vendor/flatgeobuf-fetch.mjs`, injected by
+  `scripts/build-vendor.mjs`). It was the figure's worker only, by replacing that worker's global `fetch`; that's gone. The bundle rebuilt byte for byte before the change.
+  **The alternative was a `fetch` option on the reader:** the library has none, and a hook that's set from outside is state.
+- **Can change an answer:** a read that failed in Chrome now succeeds, so a check that fell back to Overpass, or read "not checked", reads the copy.
+- **Seen before the fix, Chrome, six British places, four reads each of minor roads and of buildings:** 10 of 48 failed ("Offset is outside the bounds of the DataView"),
+  one of them the first read at a new place. After: 0 of 48, with the same feature counts wherever main had an answer. WebKit (macOS and Linux runners): 0 of 48.
+- **Seen on cold files:** main's page through the live door took 46.6 s and 703 MB for a 0.4 km box in Wisconsin; the branch's reader through the same live door
+  4.0 s (Ohio; WebKit 3.4 and 4.5 s, Arizona), the whole file refused each time. The branch's door, asked range-first with Cloudflare's real answer behind it: 1.0 s (Pennsylvania).
+- **`scripts/live-osm-reads.mjs`** is the check: a real browser, its cache on, no routes. Not in the nightly.
+- **Not tested until it's on the preview:** the door on Cloudflare itself. Keeping happens only on asktobler.com's own addresses (workers.dev answers DYNAMIC), so a
+  version's preview address can't show it; here the door ran in Node with the live door standing for Cloudflare.
+- **Approximation:** none in a measure. The door's memory of big files is per isolate, so a new one may waste one cancelled ask.
+
 ## 24 Dec 2026 (evening): placing a figure made fast (V1, step 4)
 
 Design and results: the project's `claude/figure-fit-js-design-2026-12-24.md`. Still not wired to the page.
