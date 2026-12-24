@@ -206,7 +206,7 @@ async function main() {
       if (!t.say) return;
       const rs = rows.filter((r) => r.case === c.id && r.turn === i && !r.error), other = {};
       for (const r of rs) { const k = r.got && r.got !== "right" ? `${r.got} [${r.on.join("+")}]` : r.aimed && r.aimed !== "right" ? `aimed ${r.aimed}` : null; if (k) other[k] = (other[k] || 0) + 1; }
-      L.push(`| ${c.id}.${i} | ${t.say} | ${[t.about ?? (t.remove ? `remove ${t.remove}` : "")].flat().join(" + ")} | ${rs.filter((r) => (r.got || r.aimed) === "right").length}/${rs.length} | ${t.current !== undefined ? `${rs.filter((r) => r.page_right).length}/${rs.length}` : ""} | ${Object.entries(other).map(([k, v]) => `${v} ${k}`).join("; ")} |`);
+      L.push(`| ${c.id}.${i} | ${t.say} | ${[t.about ?? (t.remove ? `remove ${t.remove}` : t.gone ? `${t.gone} gone` : t.keeps ? "all kept" : "")].flat().join(" + ")} | ${rs.filter((r) => (r.got || r.aimed || ((r.gone_right ?? r.kept) ? "right" : "")) === "right").length}/${rs.length} | ${t.current !== undefined ? `${rs.filter((r) => r.page_right).length}/${rs.length}` : ""} | ${Object.entries(other).map(([k, v]) => `${v} ${k}`).join("; ")} |`);
     });
   }
   const out = join(DIR, "runs", LABEL);
