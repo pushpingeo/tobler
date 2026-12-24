@@ -4,7 +4,7 @@
 // the same box again, then two larger ones, so a later read starts where an earlier one did and runs past it. It lists
 // every answer the door gave, and fails on a read that failed or a whole file sent for a part.
 //
-//   node scripts/browser-osm-reads.mjs --places=ohio,michigan [--kind=building] [--webkit] [--chrome=/usr/bin/google-chrome]
+//   node scripts/live-osm-reads.mjs --places=ohio,michigan [--kind=building] [--webkit] [--chrome=/usr/bin/google-chrome]
 //     --base=https://beta.asktobler.com   a deployed address: its own page and its own door
 //     (no --base)                         serves this repo itself on 127.0.0.1, with /hosted answered by web/worker.js's
 //                                         door. Cloudflare's keeping can't run here, so an ask the door wants kept goes to
@@ -114,5 +114,5 @@ for (const name of places) {
   }
 }
 await ctx.close(); own?.server.close();
-console.log(bad ? `FAIL browser-osm-reads: ${bad} read(s)` : `PASS browser-osm-reads: ${places.length} place(s), 4 reads each`);
+console.log(bad ? `FAIL live-osm-reads: ${bad} read(s)` : `PASS live-osm-reads: ${places.length} place(s), 4 reads each`);
 process.exit(bad ? 1 : 0);
