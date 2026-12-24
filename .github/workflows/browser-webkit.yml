@@ -12,7 +12,7 @@ on:
         required: false
         default: 'measure voice-speed voice video draw ux sheet'
       osm_cold:
-        description: 'For osm-reads: two places whose big files nobody has read lately (the live door, then this checkout\'s)'
+        description: "For osm-reads: two places whose big files nobody has read lately (the live door, then this checkout's own)"
         required: false
         default: 'arizona massachusetts'
 jobs:
