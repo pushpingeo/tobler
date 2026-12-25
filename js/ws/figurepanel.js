@@ -4,7 +4,7 @@
 // The figure stays in this page and its worker, and is let go when the panel closes. js/figuresite.js does the joining up.
 import * as U from "../units.js";
 import { CONFIG } from "../config.js";
-import { suggestPlaces } from "../gazetteer.js";
+import { searchNominatim, suggestPlaces } from "../gazetteer.js";
 import { parseCoordinates } from "../coords.js";
 import { pinnedOsm } from "../pins.js";
 import { drawPage, drawPicture, openPdf, startFigure } from "../figureplace.js";
@@ -40,7 +40,7 @@ function build() {
         <label for="fig-place">1. A place near it</label>
         <input id="fig-place" type="text" autocomplete="off" spellcheck="false" placeholder="A village or farm, or coordinates">
         <div class="fig-found" role="listbox" aria-label="Places" hidden></div>
-        <p class="quiet fig-place-said">Within a mile or so if you can. What you type goes to OpenStreetMap's place search (Photon).</p>
+        <p class="quiet fig-place-said">Within a mile or so if you can. What you type goes to OpenStreetMap's place search (Photon, or Nominatim if that's down).</p>
         <fieldset><legend>2. Its scale: either will do</legend>
           <div class="fig-pair"><label for="fig-scale">Printed scale</label><span class="fig-ratio">1:<input id="fig-scale" type="text" inputmode="numeric" autocomplete="off" placeholder="10,000"></span></div>
           <div class="fig-pair fig-paper"><label for="fig-sheet">Paper size</label><select id="fig-sheet"></select></div>
@@ -73,7 +73,7 @@ function build() {
   q("#fig-bar").addEventListener("change", () => { clearTimeout(wait); barTyped(); });
   let asking = null;
   q("#fig-place").addEventListener("input", () => { S.start = null; clearTimeout(asking); asking = setTimeout(findPlace, 280); paint(); });
-  q("#fig-place").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const b = q(".fig-found button"); if (b) b.click(); else findPlace({ first: true }); });
+  q("#fig-place").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const b = q(".fig-found button"); if (b) b.click(); else { clearTimeout(asking); findPlace({ first: true }); } });
   q(".fig-view").addEventListener("click", clicked);
 }
 
@@ -155,20 +155,25 @@ async function clicked(e) {
 }
 
 // ---- where it is, and how big
+const placeSaid = (t) => { q(".fig-place-said").textContent = t || "Within a mile or so if you can. What you type goes to OpenStreetMap's place search (Photon, or Nominatim if that's down)."; };
 async function findPlace({ first = false } = {}) {
   const text = q("#fig-place").value.trim(), box = q(".fig-found"), mine = S, n = (mine.asked = (mine.asked || 0) + 1);
   const c = parseCoordinates(text);
-  if (c) { box.hidden = true; mine.start = [c.lon, c.lat]; paint(); return; }
+  if (c) { box.hidden = true; mine.start = [c.lon, c.lat]; placeSaid(""); paint(); return; }
   if (text.length < 2) { box.hidden = true; return; }
-  let got = [];
-  const v = viewCentre();
-  try { got = await suggestPlaces(text, { near: v?.lonlat, zoom: v?.zoom, fetchFn: host.fetchFn, limit: PHONE() ? 3 : 5 }); } catch { if (S === mine && n === mine.asked) q(".fig-place-said").textContent = "The place search didn't answer. Try again, or type coordinates (55.97, -3.60) or a grid reference."; }
+  let got = [], down = false;
+  const v = viewCentre(), limit = PHONE() ? 3 : 5;
+  try { got = await suggestPlaces(text, { near: v?.lonlat, zoom: v?.zoom, fetchFn: host.fetchFn, limit }); }
+  catch { // Photon is one public server. OpenStreetMap's own search (Nominatim) forbids search-as-you-type, so it's asked only on Enter
+    down = true;
+    if (first) try { got = (await searchNominatim(text, { fetchFn: host.fetchFn, limit, headers: host.headers })).map((c) => ({ name: c.name, where: c.place || c.extra?.place || "", kind: "", lonlat: c.lonlat })); down = false; } catch { /* both down: said below */ }
+  }
   if (S !== mine || n !== mine.asked) return;
   const pick = (s) => { mine.start = s.lonlat; q("#fig-place").value = [s.name, s.where].filter(Boolean).join(", "); box.hidden = true; paint(); };
-  if (first && got.length) { pick(got[0]); return; }
+  if (first && got.length === 1) { pick(got[0]); return; }
   box.replaceChildren(...got.map((s) => { const b = el("button"); b.type = "button"; b.setAttribute("role", "option"); b.append(el("b", s.name), el("span", [s.kind, s.where].filter(Boolean).join(" · "))); b.addEventListener("click", () => pick(s)); return b; }));
   box.hidden = !got.length;
-  if (!got.length && text.length > 3) q(".fig-place-said").textContent = "Nothing found by that name. Try a nearby village, or coordinates.";
+  placeSaid(down ? !first ? "The place search isn't answering. Press Enter to try another one, or type coordinates (55.97, -3.60) or a grid reference." : "The place search didn't answer. Try again in a moment, or type coordinates (55.97, -3.60) or a grid reference." : !got.length && text.length > 3 ? "Nothing found by that name. Try a nearby village, or coordinates." : "");
 }
 function changedScale() { S.record = S.ground = null; if (S.bar_m && !S.bar && !S.ends.length && !S.looking) S.mode = byScale() ? "line" : "bar"; paint(); }
 function barTyped() {
