@@ -1,4 +1,5 @@
 // Site boundaries from the person's own files (js/fileimport.js). Fixtures: test/fixtures/import (make.py builds them).
+import { siteAccuracy } from "../js/relation.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
@@ -381,6 +382,20 @@ await test("a GeoJSON or service layer in a national grid Tobler's short table l
   const mga = await readFiles([gj(7854, [280787.4305, 6132089.9206])], { grids });
   assert.deepEqual([mga.layers[0].crs.transformation.code, mga.layers[0].crs.transformation.rule], [8450, "practice"]);
   assert.ok(M.distanceKm(mga.features[0].geometry.coordinates, [138.6, -34.93]) * 1e5 < 1, "within 1 cm of PROJ");
+});
+
+await test("F153: a site carries the accuracy its file states, the plan's and the conversion's together, and \"on the site\" is held to it", () => {
+  const sq = (x) => ({ type: "Polygon", coordinates: [[[x, 55], [x + 0.01, 55], [x + 0.01, 55.01], [x, 55.01], [x, 55]]] });
+  const feat = (fid, layer, x) => ({ fid, label: fid, kind: "polygon", layer, geometry: sq(x) });
+  const at = (layers, features) => placesFromFile({ name: "plan.pdf", layers, features }, { fids: "all" })[0].origin;
+  const plan = { name: "A", crs: { name: "BNG", accuracy_m: 1 }, document: { page: 1, accuracy_m: 12, derived: "traced" } };
+  const o = at([plan], [feat("F1", "A", -3)]);
+  assert.equal(o.crs.accuracy_m, 12.1);
+  assert.deepEqual(siteAccuracy(o), { m: 12.1, basis: "the plan the site was read from" });
+  assert.equal(at([{ name: "A", crs: { name: "ED50", accuracy_m: 5 } }], [feat("F1", "A", -3)]).crs.accuracy_m, 5, "a conversion's own figure, no plan");
+  assert.equal(at([{ name: "A", crs: { name: "BNG", accuracy_m: 1 } }, { ...plan, name: "B" }], [feat("F1", "A", -3), feat("F2", "B", -2.9)]).crs.accuracy_m, 12.1, "joined: the worst layer's");
+  const none = at([{ name: "A", crs: { name: "WGS 84" } }], [feat("F1", "A", -3)]);
+  assert.ok(!("accuracy_m" in none.crs)); assert.equal(siteAccuracy(none).m, 2, "nothing stated: the default, as before");
 });
 
 console.log(`${passed} fileimport tests passed`);

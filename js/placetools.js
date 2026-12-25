@@ -692,7 +692,7 @@ export function createPlaceTools(host) {
         try { host.onSearchProgress?.({ query: names[0], source, answered: answered.slice(), candidates: arrived.slice() }); } catch { /* display only */ }
         return v;
       };
-      const nominatim = (q) => searchNominatim(q, { near: nearAt, country, fetchFn: host.fetchFn, headers: host.headers }).then(progress("OpenStreetMap"));
+      const nominatim = (q) => searchNominatim(q, { near: nearAt, view: host.view?.() || null, country, fetchFn: host.fetchFn, headers: host.headers }).then(progress("OpenStreetMap"));
       const perName = (q, i) => Promise.allSettled([
         searchAnchors(host.anchors, q, { near: nearAt, fetchFn: host.fetchFn }).then(progress("national layers")),
         i === 0 ? nominatim(q) : Promise.resolve([]),

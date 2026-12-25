@@ -67,7 +67,7 @@ export function siteAccuracy(origin = {}) {
   // An outline fetched from the atlas (phase B): how its positions were reached, as for any fetched layer.
   const og = origin?.outline_detail?.geodesy;
   if (origin?.crs?.accuracy_m == null && og) return og.accuracy_m > 0 ? accuracyOf(og.accuracy_m, `the outline's positions (${og.status})`) : accuracyOf(null, "the outline's positions");
-  return accuracyOf(origin?.crs?.accuracy_m ?? null, "the site's transformation");
+  return accuracyOf(origin?.crs?.accuracy_m ?? null, origin?.document?.accuracy_m > 0 ? "the plan the site was read from" : "the site's transformation");
 }
 // The band either side of the site's edge: { within_m, basis }.
 export function combinedAccuracy(site = accuracyOf(null), layer = layerAccuracy()) {
