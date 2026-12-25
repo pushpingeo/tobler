@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (~18:35): five fixes that can change an answer (F134, F153 to F156; Rob's yes by card)
+
+Gate `easy-answers-uk-2026-12-25`: 65 of 65 with a check, no regressions. It ran before the licence fix, which only touches the map sheet's words.
+
+- **F153: a site from a file is held to the accuracy the file states** (`statedAccuracy` in `js/fileimport.js`): the plan's and the conversion's together, the
+  worst layer's where a site joins several. Before, none reached `js/relation.js`, so every file site was taken as good to 2 m. More features near the edge of such a
+  site will read "along the boundary". Not counted: how far simplifying a very detailed outline moves its edge (the site's steps say it).
+- **F134: the map's view is a hint in a name search** (Nominatim's `viewbox`, not `bounded`), where nobody named a place to look near or a country, and the view is
+  under 75 degrees wide. Tried live on fourteen searches. Through MCP there's no view, so nothing changes.
+- **F154: the corrector changes a number where it was read,** and puts right every wrong count in a sentence, not only the first. The same text as the old code on
+  all 5,554 stored passages.
+- **F155: the map sheet reads licences by `isOGL` and `classifyLicence`.** Five of 74 kept licences read differently; none loses its credit.
+- **F156: the analyst reads each kind's nearest in the card's own figures and units.**
+
 ## 25 Dec 2026 (~17:30): two cold reviews (bugs in the newest code; duplicated and dead code), and what changed
 
 - **Two Fable reviewers, no project history, read-only.** Every fault they claimed was run or read again before it was touched. Six bugs claimed, six real;
