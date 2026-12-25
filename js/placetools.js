@@ -307,7 +307,7 @@ export function placeToolDefs(skills) {
     },
     {
       name: "bring_in_layers",
-      description: "After a screen or study, Tobler may offer atlas layers for what wasn't checked (the project summary lists them with ids L1, L2… under the run). When the person says yes to some or all of them, bring them in: each is fetched for the run's site, held to the run's distances, and put on the map with its source. An empty list means the person said no. Only for layers on offer, and only when the person has answered the offer; Tobler writes the reply.",
+      description: "After a screen or study, Tobler may offer atlas layers for what wasn't checked (the project summary lists them with ids L1, L2… under the run). When the person says yes to some or all of them, bring them in: each is fetched for the run's site, held to the run's distances, and put on the map with its source. An empty list means the person said no. Only for layers on offer, and only when the person has answered the offer; never fetch an offered layer with get_data instead. Tobler writes the reply.",
       input_schema: { type: "object", properties: { run: { type: "string", description: "The run the layers were offered for, e.g. R1" }, site: { type: "string", description: "The site the run is of (its name), when more than one open site has that run" }, layers: { type: "array", items: { type: "string" }, description: "Offer ids (L1, L2…), or [\"all\"]; [] to decline" } }, required: ["run", "layers"] },
     },
     {
