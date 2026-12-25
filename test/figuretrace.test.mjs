@@ -160,8 +160,8 @@ await test("a screenshot with no printed scale is judged at the strictest readin
   near(dpiOf({ size: [3307, 2339], sheet: "A3" }), 200, 0.1); assert.equal(dpiOf({ size: [3307, 2339], dpi: 150 }), 150);
 });
 await test("the details to copy hold no coordinates and no picture; the trial shows on the preview only", () => {
-  const t = detailLines({ kind: "picture", size: [W, H], printed: { scale: 10000 }, trace, record: record(), ground: { ok: true, claimed_m: 9 }, ms: 1000, agent: "x" }).join("\n");
-  assert.match(t, /accepted, good to about 9 m/); assert.doesNotMatch(t, /55\.97|-3\.6\b/);
+  const t = detailLines({ kind: "picture", size: [W, H], click: [120.46, 88], printed: { scale: 10000 }, trace, record: record(), ground: { ok: true, claimed_m: 9 }, ms: 1000, agent: "x" }).join("\n");
+  assert.match(t, /accepted, good to about 9 m/); assert.match(t, /clicked at pixel 120\.5, 88$/m); assert.doesNotMatch(t, /55\.97|-3\.6\b/);
   assert.equal(FIGURES, "preview"); assert.deepEqual(["asktobler.com", "www.asktobler.com", "beta.asktobler.com", "localhost"].map((h) => figureTrial(h)), [false, false, true, true]);
   assert.ok(simpler([[[[0, 0], [5, 0.1], [10, 0], [10, 10], [0, 0]]]], 0.25)[0][0].length === 4);
   assert.ok(thin(fillRings(new Uint8Array(400), 20, 20, [[[2, 8], [17, 8], [17, 12], [2, 12]]]), 20, 20).reduce((a, b) => a + b) < 20);

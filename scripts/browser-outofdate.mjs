@@ -130,10 +130,17 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await open();
   check(/Screening runs:.*R1 of Area 1: .*OUT OF DATE: moved 0\.6 km east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
   // The report made now says so.
+  // And that a newer Tobler made it than the page it's opened in (H6): the run says v99, the report's page says v4.
+  await page.evaluate(() => { window.__ws.runById("R1").record.tobler_run.release = "v99"; });
+  await page.addInitScript(() => { if (/report\.html/.test(location.pathname)) document.addEventListener("readystatechange", () => { if (document.readyState === "interactive") document.head.insertAdjacentHTML("beforeend", '<meta name="tobler-release" content="v4">'); }); });
   const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const note = await rp.evaluate(() => document.querySelector(".outdated-note")?.textContent || "");
   check(/^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
+  const newer = await rp.evaluate(() => { const n = document.querySelector(".newer-note"), b = n?.getBoundingClientRect(); return { text: n?.textContent || "", seen: !!b && b.width > 100 && b.height > 10, foot: document.querySelector("footer .made")?.textContent || "" }; });
+  check(newer.seen && /^Made with Tobler v99, which is newer than this page \(Tobler v4\)/.test(newer.text), `${label}: the report says a newer Tobler made it (${newer.text.slice(0, 70)})`);
+  check(/from Constraints screening · R1, /.test(newer.foot), `${label}: the report's foot names the analysis by its kind, then its number (${newer.foot.slice(-60)})`);
+  await rp.locator(".newer-note").first().screenshot({ path: `/tmp/outofdate-${label}-newer.png` }).catch(() => {});
   await closeReport(page);
 
   // Re-run from the card: R2 beside R1, with the same settings.

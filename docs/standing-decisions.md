@@ -2,7 +2,7 @@
 
 *Moved out of `CLAUDE.md` on 21 Dec 2026 (the docs diet, H24), text unchanged unless marked. `CLAUDE.md` keeps the rule; this file keeps how it's built and run. When the build changes, change it here.*
 
-The dated history and reasons are in `docs/decisions.md` (before 14 Dec: `docs/decisions-archive.md`); these shape daily work.
+The dated history and reasons are in `docs/decisions.md` (before 18 Dec: `docs/decisions-archive.md`); these shape daily work.
 
 - **Checks** report found, none found or not checked. A source that doesn't cover a place never answers for it. UK
   nations and councils are matched on ONS outlines (a source's `in`, touched by the site grown by the check's reach;

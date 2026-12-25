@@ -70,10 +70,10 @@ export function figurePlace({ file, page = null, name = null, record, trace, gro
 }
 
 // What happened, as lines to copy: for telling Tobler what a figure did. No picture and no coordinates.
-export function detailLines({ kind, size, dpi, turn, printed, trace, record, ground, ms, agent }) {
+export function detailLines({ kind, size, dpi, turn, click, printed, trace, record, ground, ms, agent }) {
   const n = (v, d = 2) => (typeof v === "number" ? +v.toFixed(d) : v), j = (o) => JSON.stringify(o, (_, v) => (typeof v === "number" ? n(v, 3) : v));
   const e = record?.evidence;
-  return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}`, `given: ${j(printed)}`,
+  return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}${click ? `, clicked at pixel ${click.map((v) => n(v, 1)).join(", ")}` : ""}`, `given: ${j(printed)}`,
     trace ? `line: ${trace.outcome}${trace.why ? ` (${trace.why})` : ""}, by ${trace.route || "neither route"}, ${n((trace.took_ms || 0) / 1000, 1)} s; ${j({ ...trace.evidence, said: trace.said })}` : "line: not clicked",
     record ? `placing: ${record.refused ? `refused (${record.refused})` : ground?.ok ? `accepted, good to about ${ground.claimed_m} m` : `refused (${(ground?.why || []).join("; ")})`}${ms ? `, ${n(ms / 1000, 1)} s` : ""}` : "placing: not tried",
     ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);

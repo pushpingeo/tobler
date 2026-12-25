@@ -30,7 +30,8 @@ import { isDeskStudy } from "./deskreport.js";
 import { drawDeskReport } from "./deskreportview.js";
 import { oldMapPictures } from "./config.js";
 import { withOutlines, OPEN_SIDE } from "./collect.js";
-import { releaseWords, checkedRelease, LOCAL } from "./release.js";
+import { releaseWords, checkedRelease, newerThanPage, pageRelease, LOCAL } from "./release.js";
+import { analysisName, analysisRef } from "./runname.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
 // world 9-bf9aefb1 (draft: layers)". Older runs have none.
@@ -229,12 +230,12 @@ function tabTitle() {
 function render(record) {
   const r = record.tobler_run;
   const s = r.site;
-  const kindLabel = r.study?.label || "Constraints screening";
+  const kindLabel = analysisName(r);
   document.title = `${kindLabel}: ${s.name} · Tobler`;
   const title = el("h1", kindLabel);
   title.append(el("span", s.name, "site-name"));
   const head = [el("p", "Tobler", "kicker"), title,
-    el("p", [r.study ? null : cap(s.asset_label) + (s.asset_assumed ? " (assumed)" : ""), s.setting, r.study ? when(r.finished_at) : `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta")];
+    el("p", [r.study ? null : cap(s.asset_label) + (s.asset_assumed ? " (assumed)" : ""), s.setting, r.study ? when(r.finished_at) : `screened ${when(r.finished_at)}`, `analysis ${r.id}`].filter(Boolean).join(" · "), "meta")];
 
   // 1. Decision and summary.
   const dec = decisionText(r);
@@ -249,6 +250,9 @@ function render(record) {
   // NL, AU and the US are experimental (H1): the same line as the run card and MCP, from js/countryconfig.js.
   const expLine = experimentalLine(r.config);
   const expNote = expLine ? el("p", expLine, "experimental-note") : null;
+  // Opened in a page older than the Tobler that made it (H6): the run card says the same.
+  const newer = newerThanPage(r.release, pageRelease());
+  const newerNote = newer ? el("p", newer, "newer-note") : null;
   // Out of date (js/outofdate.js): the site was edited after this run, or a later run replaced it. Said first.
   const od = r.out_of_date;
   const oldNote = od ? el("p", U.localise(od.replaced_by
@@ -396,9 +400,9 @@ function render(record) {
   src.append(el("p", BASEMAP_LINE, "made"));
 
   const foot = el("footer");
-  foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with ${releaseWords(r.release) || "Tobler"} (asktobler.com) from run ${r.id}, ${when(r.finished_at)}.`, "made"));
+  foot.append(el("p", r.disclaimer || DISCLAIMER, "disclaimer"), el("p", `Made with ${releaseWords(r.release) || "Tobler"} (asktobler.com) from ${analysisRef(r)}, ${when(r.finished_at)}.`, "made"));
 
-  const lead = [...head, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
+  const lead = [...head, ...(oldNote ? [oldNote] : []), ...(newerNote ? [newerNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
   const evid = record.features.filter((f) => f.properties.role === "evidence");
   // The desk study in the reports' new shape (V3, V7; Rob, 25 Dec: it replaces the one before). The one before still opens
@@ -407,7 +411,7 @@ function render(record) {
     printFoot(r, s, kindLabel);
     safariMargins();
     siteFig.fig.remove();
-    const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(), fetchFn: (u, o) => fetch(u, o),
+    const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(newerNote ? [newerNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(), fetchFn: (u, o) => fetch(u, o),
       site: siteSec, method: meth, sources: sourcesOnceSection(record), foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
       projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
     pending.push((async () => {
@@ -464,7 +468,7 @@ function render(record) {
   const rhText = el("div");
   const area = String(s.summary || "").split(",")[0].trim();
   rhText.append(el("p", kindLabel, "kicker"), el("h1", s.name || "Site"),
-    el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `run ${r.id}`].filter(Boolean).join(" · "), "meta"));
+    el("p", [r.study ? null : cap(s.asset_label || "") + (s.asset_assumed ? " (assumed)" : ""), /\d/.test(area) ? area : null, s.setting, `screened ${when(r.finished_at)}`, `analysis ${r.id}`].filter(Boolean).join(" · "), "meta"));
   const brand = brandMark();
   // Tobler's name, and on paper a small QR code to asktobler.com (Rob, 29 Nov: "nice and tidy, as small as practically
   // possible"). A fixed file (img/qr-asktobler.svg, made once with the qrcode package, checked to decode), no library.
@@ -484,7 +488,7 @@ function render(record) {
   // Said plainly (Rob, 29 Nov): which parts are measured and which are written by the AI.
   if (said) said.append(el("p", "This summary, and the words describing each finding, are written by Tobler's AI review from Tobler's measurements. What was found, where and how far away is measured by Tobler from the published data, and the maps and tables show those measurements as they are. If the two ever disagree, go by the measured figures.", "made ai-note"));
   const pageOneSec = el("section", null, "page-one");
-  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote.cloneNode(true)] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
+  pageOneSec.append(rh, ...(oldNote ? [oldNote] : []), ...(newerNote ? [newerNote.cloneNode(true)] : []), ...(expNote ? [expNote.cloneNode(true)] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : []), p1Map.fig, ...(said ? [said] : []));
   const listsSec = el("section", null, "page-one p1-lists");
   // A heading for the lists now they follow the summary (Rob, 4 Dec): what's on the site, around it by distance, and
   // what wasn't checked.

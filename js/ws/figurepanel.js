@@ -255,7 +255,7 @@ async function place() {
 // The log keeps what happened, never the figure (invariant 7): the outcome, the reasons and the time.
 function log(outcome) { sessionLog.push({ at: new Date().toISOString(), user: "[placed a map figure]", events: [{ figure: { outcome, why: S.ground?.why, kind: S.isPdf ? "pdf" : "picture", route: S.trace?.route, claimed_m: S.ground?.claimed_m ?? null, seconds: Math.round(S.ms / 1000) } }], reply: `[${outcome}]` }); }
 async function copy(e) {
-  const b = e.currentTarget, text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, printed: { scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null }, trace: S.trace, record: S.record, ground: S.ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
+  const b = e.currentTarget, text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, click: S.click, printed: { scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null }, trace: S.trace, record: S.record, ground: S.ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
   try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Couldn't copy"; }
   setTimeout(() => { b.textContent = was; }, 1500);
 }
