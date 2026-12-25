@@ -111,7 +111,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 45000 }).catch(() => {});
     const rep = await rp.evaluate(() => ({ h1: `${document.querySelector(".kicker")?.textContent}|${document.querySelector("h1")?.textContent}`, error: window.__report?.error || "", body: document.body.textContent }));
     check(!rep.error && rep.h1 === "Contamination desk study|Area 1", `report opens with the study's title (${rep.error || rep.h1})`);
-    check(/Source: Landfill: Station Road tip/.test(rep.body) && /What a full desk study would add/.test(rep.body), "the report shows the linkage and what a full desk study would add");
+    check(/The possible linkage/.test(rep.body) && /Station Road tip/.test(rep.body) && /Pathway: groundwater/.test(rep.body) && /What a full desk study would add/.test(rep.body), "the report shows the linkage and what a full desk study would add");
     await page.screenshot({ path: "/tmp/study-report.png" });
   }
   check(errors.length === 0, `${label}: no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);

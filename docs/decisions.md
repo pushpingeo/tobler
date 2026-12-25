@@ -20,6 +20,8 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
   `inPicture`; 53 unused imports. A lint of all 223 files found no undefined name.
 - **Not taken:** "a reply with any question in it never moves the page". It would stop "Dale Lane is 72 ha. Shall I screen it?". The case it was for ("I can't tell
   whether you mean North Field") appears in none of 6,010 stored replies.
+- **`browser-study` had failed since midday** (not from this work: it fails on the code before it too). It looked for the old contamination report's
+  words; the new report holds the same linkage, and the check now reads it there.
 - **Left for a design, because they change words people read:** about ten places write a distance their own way (0.457 km is "457 m" in some and "460 m" in others), and the
   map sheet reads licences by its own rules (it prints the UK licence statement for Canada's, and doesn't notice a non-commercial one).
 
