@@ -356,7 +356,7 @@ await test("the page's parts start in a fixed order (invariant 16)", () => {
   // 22 of the page's 26 files import each other in one cycle, so nothing else holds it. Changing it is a decision:
   // change this list with it, and say why in docs/decisions.md.
   const ORDER = ["initSettings", "initRunCards", "initReference", "initMap", "initProjects", "initWorkingSet", "initKey", "initPlaces", "initHost",
-    "initSiteFile", "initServicePanel", "initChat", "initTypeahead", "initFind", "initSheet", "initGuide", "initVoicePrefetch",
+    "initSiteFile", "initServicePanel", "initFigures", "initChat", "initTypeahead", "initFind", "initSheet", "initGuide", "initVoicePrefetch",
     "initAccount", "initAccountDelete", "initTabs", "initLibrary"];
   const src = wsSrc("workspace.js");
   const called = [...src.matchAll(/^(init[A-Z]\w*)\(\);/gm)].map((m) => m[1]);

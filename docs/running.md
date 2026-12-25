@@ -12,7 +12,7 @@ Releases are in `docs/releasing.md`.
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 55; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 56; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
@@ -28,6 +28,10 @@ Releases are in `docs/releasing.md`.
   workspace) and commit the source, `js/figuresearch.wasm` and `built.sha256` together; `test/figurefast.test.mjs` fails if they don't match. Then score it
   on the real figures (`tobler-skills` `eval/figures/README.md`). `browser-figure-time` places a made-up figure at a phone's size, with real OpenStreetMap
   lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
+- **A site from a figure, through the panel** (`scripts/browser-figure.mjs`): a made-up figure from real OpenStreetMap lines, as a PDF, a screenshot on its side
+  and one whose scale bar has to be clicked, desktop and phone, with the refusals; needs the network. `--base=https://beta.asktobler.com/` runs it on the preview.
+  After any change to `js/figuretrace.js`, `js/figurevectors.js` or what they use, score the real figures too, `wobble.py` above all (`tobler-skills`
+  `eval/figures/README.md`). OpenCV's side of the unit test: `scripts/figure-trace-fixtures.py`.
 - **Played-through conversations** (23 Dec): `scripts/journey.mjs` lets a separate agent use the live preview as a person
   would, seeing only screenshots, while what the page believes goes to a hidden log. Real model and data, about a cent
   or two each on Haiku. Not a check. The brief and how to read the result: `claude/reviewers.md`, "The simulated user".

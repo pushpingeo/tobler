@@ -25,7 +25,8 @@ export function fitted(im) { const zoom = Math.min(1, MAX_SIDE / Math.max(im.w, 
 
 // placeFigure({ im, printed, start, near, market, pins, …}) → a record, with `fit` or `refused` (words).
 //   im       { w, h, d: RGBA }, no bigger than MAX_SIDE
-//   printed  only what the figure says: { scale, sheet, bar_m, dpi }. dpi is the picture's own, known for a PDF page
+//   printed  only what the figure says: { scale, sheet, bar_m, dpi }. dpi is the picture's own, known for a PDF page. m_per_px: a
+//            pixel's size from the bar's two ends, clicked by the person, used only where code finds no bar
 //   start    [lon, lat]; near: true when it's the printed map centre (good to metres), not a place's name (a kilometre or two)
 //   kinds, frame, m0, upright: for tests and scoring; the page leaves them out
 //   onPicture: handed the straightened picture, for the printed grid's lines afterwards
@@ -49,9 +50,9 @@ export async function placeFigure({ im, printed = {}, start, near = false, marke
   let dpi = printed.dpi;
   if (!dpi && SHEET_MM[printed.sheet] && Math.abs(W / H / Math.SQRT2 - 1) < 0.06) { dpi = W / (SHEET_MM[printed.sheet] / 25.4); ev.dpi_from = "taking the picture as the whole sheet"; }
   const ratio = printed.scale && dpi ? (printed.scale * INCH) / dpi : null;
-  m0 ??= bar ? bar.m_per_px : ratio;
+  m0 ??= bar ? bar.m_per_px : printed.m_per_px || ratio;
   if (!m0) return no("no scale could be read off the figure");
-  Object.assign(ev, { scale_from: bar ? "bar" : "ratio", m0, bar: bar?.box ?? null, m_bar: bar?.m_per_px ?? null, m_ratio: ratio });
+  Object.assign(ev, { scale_from: bar ? "bar" : printed.m_per_px ? "the bar's ends, clicked" : "ratio", m0, bar: bar?.box ?? null, m_bar: bar?.m_per_px ?? null, m_ratio: ratio });
 
   // ---- the ground: as much as the biggest frame could cover from anywhere the start might be out by
   let fr = cands.reduce((a, b) => (size(b) > size(a) ? b : a));

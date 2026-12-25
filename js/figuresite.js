@@ -1,0 +1,82 @@
+// From a figure and a click to a site (V1, 25 Dec 2026): the outline read off the page (js/figuretrace.js) taken to the ground by
+// the figure's fit (js/figurefit.js), the refusal rule asked (js/figurerule.js), and the outline made a place the way a site
+// file's is (js/fileimport.js). A wrong outline handed over is the one thing that must not happen, so every doubt here refuses,
+// in words. Only the outline is kept, with how it was made; never the figure (invariant 7). No DOM, no model.
+import { lonLatOf, turned } from "./figurefit.js";
+import { fittedScale, settle } from "./figureplace.js";
+import { decide, passMark } from "./figurerule.js";
+import { PAGE_DPI } from "./figureread.js";
+import { areaOf, simpler, walk } from "./planeshapes.js";
+import { placesFromFile } from "./fileimport.js";
+import { areaKm2, distanceKm } from "./measure.js";
+import { TRACE_VERSION } from "./figuretrace.js";
+import { RULE_VERSION } from "./figurerule.js";
+
+export const SHEETS_MM = { A4: 297, A3: 420, A2: 594, A1: 841, A0: 1189 }; // the long side
+const INCH_MM = 25.4, SCREEN_DPI = 96;
+export const ON_THE_MATCHED_MAP = 0.5; // share of the outline that must lie on the part of the page that was matched: most of it. A line on another map has next to none
+
+// Dots per inch: of the paper size said, else the page's own (a PDF), else unknown (a screenshot).
+export const dpiOf = ({ size: [w, h], dpi = null, sheet = null }) => (SHEETS_MM[sheet] ? Math.max(w, h) / (SHEETS_MM[sheet] / INCH_MM) : dpi);
+// Is there enough to say how big a pixel is? barPx: the bar's length on the page, found or clicked.
+export const pixelSize = ({ scale = null, dpi = null, bar_m = null, barPx = null }) => (bar_m && barPx ? bar_m / barPx : scale && dpi ? (scale * INCH_MM) / 1000 / dpi : null);
+
+// The refusal rule needs the figure's scale, for its pass mark. Where nothing says it (a screenshot with a scale bar), a
+// pixel is taken as a screen's when deciding, which asks for the most, and as a printed page's when saying how good the
+// position is, which claims the least.
+export function verdict(record, settled, { dpi, scale }) {
+  const known = fittedScale(record, { dpi, scale });
+  if (known) return { ...settled, scale: known };
+  const at = (d) => (record.fit[0] * d * 1000) / INCH_MM, v = decide({ ...record.evidence, spread_m: settled.spread_m }, at(SCREEN_DPI));
+  return { ...settled, ...v, scale: null, claimed_m: settled.spread_m == null ? null : passMark(at(PAGE_DPI)) + 2 * settled.spread_m };
+}
+
+// siteOnGround({ record, trace, dpi, scale }) → { ok, why: [words], geometry, claimed_m, area_km2, m_per_px, … }.
+export async function siteOnGround({ record, trace, dpi = null, scale = null }) {
+  if (trace.outcome !== "site") return { ok: false, why: [trace.why] };
+  if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"] };
+  const shape = simpler(trace.polygon, 0.25), pts = turned(record, walk(trace.polygon, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
+  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: some, scale: s0 }), { dpi, scale }), why = [...v.why];
+  const [x0, y0, x1, y1] = record.frame, on = pts.filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1).length / pts.length;
+  if (on < ON_THE_MATCHED_MAP) why.push("the line you clicked isn't on the map that was matched: the page may hold more than one");
+  const coordinates = shape.map((p) => p.map((r) => lonLatOf(record, turned(record, r)))), geometry = coordinates.length === 1 ? { type: "Polygon", coordinates: coordinates[0] } : { type: "MultiPolygon", coordinates };
+  const cut = shape.flatMap((p) => p.slice(1)).map((r) => ({ type: "Polygon", coordinates: [lonLatOf(record, turned(record, r))] }));
+  return { ok: !why.length, why, geometry, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), scale: v.scale, spread_m: v.spread_m, evidence: v.evidence, on_matched_map: on, area_km2: areaKm2(geometry), cut_out_km2: cut.reduce((s, g) => s + areaKm2(g), 0), m_per_px: record.fit[0], from_start_km: distanceKm(record.start, coordinates[0][0][0]) };
+}
+
+// What the person must be told of how the line was read, in plain words. said: the tracer's. ground: siteOnGround's, when placed.
+export function saidOf({ said, polygon }, ground = null) {
+  if (!said) return [];
+  const out = [], len = (px) => (ground ? `${Math.round(px * ground.m_per_px).toLocaleString("en-GB")} m` : null), share = (px) => { const n = (100 * px) / Math.max(1, polygon.flat().reduce((s, r) => s + walkLength(r), 0)); return n < 1 ? "under 1%" : `${Math.round(n)}%`; };
+  if (said.pieces > 1) out.push(`${said.pieces} separate pieces drawn with the same line`);
+  if (said.cut_out) out.push(`${said.cut_out} area${said.cut_out > 1 ? "s" : ""} inside it cut out`);
+  if (said.joined_hidden_px + said.joined_seen_px > 0) out.push(`${share(said.joined_hidden_px + said.joined_seen_px)} of the line${ground ? ` (${len(said.joined_hidden_px + said.joined_seen_px)})` : ""} was hidden under other drawing and joined across`);
+  if (said.same_line_left_out) out.push(`${said.same_line_left_out} other shape${said.same_line_left_out > 1 ? "s" : ""} in the same line left out`);
+  return out;
+}
+const walkLength = (r) => { let s = 0; for (let i = 1; i < r.length; i++) s += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return s; };
+
+// The outline as a place: { feature, origin, name }, through the site file's own maker, so holes, corners and roles are dealt
+// with (and said) in one place. The record of how it was made goes with it; the figure doesn't.
+export function figurePlace({ file, page = null, name = null, record, trace, ground }) {
+  const label = name || String(file || "Map figure").replace(/\.[a-z0-9]+$/i, ""), how = `placed by matching the figure to OpenStreetMap's roads and water, good to about ${ground.claimed_m} m (WGS 84)`;
+  const [built] = placesFromFile({ name: file || "a pasted picture", features: [{ fid: "F1", label, kind: "polygon", geometry: ground.geometry, layer: "Outline read from the figure" }],
+    layers: [{ name: "Outline read from the figure", crs: { name: "WGS 84", how }, document: { file, page, accuracy_m: ground.claimed_m, derived: "traced from the figure, not an official boundary" } }] }, { fids: "all", combine: "parts", name: label });
+  const e = record.evidence, osm = e.osm || {};
+  Object.assign(built.origin.crs, { accuracy_m: ground.claimed_m }); // js/relation.js: what counts as on the site is held to it
+  built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
+    accuracy_m: ground.claimed_m, scale: ground.scale && Math.round(ground.scale), rotation_deg: e.rotation_deg };
+  built.origin.role_why = `the outline read from ${file ? `the figure ${file}` : "the picture you pasted"}`;
+  return built;
+}
+
+// What happened, as lines to copy: for telling Tobler what a figure did. No picture and no coordinates.
+export function detailLines({ kind, size, dpi, turn, printed, trace, record, ground, ms, agent }) {
+  const n = (v, d = 2) => (typeof v === "number" ? +v.toFixed(d) : v), j = (o) => JSON.stringify(o, (_, v) => (typeof v === "number" ? n(v, 3) : v));
+  const e = record?.evidence;
+  return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}`, `given: ${j(printed)}`,
+    trace ? `line: ${trace.outcome}${trace.why ? ` (${trace.why})` : ""}, by ${trace.route || "neither route"}, ${n((trace.took_ms || 0) / 1000, 1)} s; ${j({ ...trace.evidence, said: trace.said })}` : "line: not clicked",
+    record ? `placing: ${record.refused ? `refused (${record.refused})` : ground?.ok ? `accepted, good to about ${ground.claimed_m} m` : `refused (${(ground?.why || []).join("; ")})`}${ms ? `, ${n(ms / 1000, 1)} s` : ""}` : "placing: not tried",
+    ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);
+}
+export const pageArea = (trace) => areaOf(trace.polygon || []);

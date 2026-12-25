@@ -35,6 +35,10 @@ export const API = "https://tobler-api.robdunfey.workers.dev";
 // isn't settled. If it says no, "off" here is all it takes: the report links to the maps instead. Nothing else decides.
 export const OLD_MAP_PICTURES = "on";
 export const oldMapPictures = (host = globalThis.location?.hostname || "", setting = OLD_MAP_PICTURES) => setting === "on" || (setting === "preview" && (isBetaHost(host) || host === "localhost" || host === "127.0.0.1"));
+// Placing a map figure from a PDF or a screenshot (V1, 25 Dec 2026): a trial, "off", "preview" or "on". Rob: on the preview only,
+// until v5's release says otherwise. The page's entry (js/ws/figureentry.js) is the one place that asks.
+export const FIGURES = "preview";
+export const figureTrial = (host = globalThis.location?.hostname || "", setting = FIGURES) => setting === "on" || (setting === "preview" && (isBetaHost(host) || host === "localhost" || host === "127.0.0.1"));
 export const BETA_API = "https://tobler-api-beta.robdunfey.workers.dev";
 export function apiFor(loc = globalThis.location) {
   return loc && isBetaHost(loc.hostname) ? BETA_API : API;

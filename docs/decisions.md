@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (afternoon): a site from a map figure, a trial on the preview (V1, v5 step 1)
+
+- **What it is:** drop, paste or pick a PDF, PNG or JPG; type a place near it and the printed scale or the scale bar's length (click the bar's two ends if code
+  can't find it); turn the page if it's on its side; click the site's line; see the outline on the map with how good it is; keep it as a site or be told why
+  not. No model. `FIGURES` in `js/config.js` is "preview", so asktobler.com shows none of it even once v5's code is there.
+- **The tracer is in `js/`,** the PDF's own lines and the picture both, with the Python's outcomes on every scored reading. The colours had to be OpenCV's
+  whole-number Lab: the fit's own `lab()`, one out in one pixel in eight, changed how two compressed copies were refused.
+- **Three faults found in the tracer itself, Python and js alike, by clicking where the scorer doesn't.** Fixed in the Python first, then here. (1) Great North
+  Road, two pixels off: ground between a cable strip and a field's edge taken in. Now more than 25 line widths of the line dividing two areas both called
+  site is refused. (2) A click on the ring round a cut-out handed over the cut-outs. Now one piece of the same line going a third of the way round is refused,
+  unless it's the map's own frame. (3) A click half a pixel off a thin line read nothing: the page tries once more from the line's own middle, within 4
+  pixels, never from another line beside it. **Cost:** parcels drawn side by side with the line between them are refused.
+- **My calls, for the look of it or safety:** a screenshot with a bar and no printed scale is judged as if at 96 dots an inch (the strictest) and its accuracy
+  claimed as if at 200 (the loosest); most of the outline must lie on the part of the page that was matched; a picture's colours are read as
+  the file has them, not through its colour profile (Mac screenshots carry one).
+- **A cut-out is filled when the site is kept,** as for any site file (F68), and said before and after. **Not in this version:** taking a piece away, filling a
+  cut-out by choice, a printed grid setting the position, a line drawn along the map's edge.
+- **The site is held to its accuracy:** `origin.crs.accuracy_m` is set, so "on the site" allows for it (`js/relation.js`). A GeoPDF's site still doesn't set it.
+- **Vendored:** `planarMitre` added to the Turf bundle's own entry (the same JSTS already in it); the bundle rebuilt byte for byte before the change.
+
 ## 25 Dec 2026 (~12:00): the new contamination report is the report, with the old map pictures on (V7, V3)
 
 - **Rob, by card and in the chat:** the new shape replaces the one before; the old map pictures go on asktobler.com with v5, and the National Library of

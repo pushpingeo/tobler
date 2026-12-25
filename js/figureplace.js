@@ -1,6 +1,6 @@
 // The page's side of placing a figure (V1, 24 Dec 2026): draws a PDF page to a picture, runs js/figureworker.js, takes a
 // printed grid or map centre to WGS 84 through Tobler's one way for geodesy, and settles the answer with the refusal rule.
-// Not wired to the page yet: the card, the reading of what's printed and the outline are later steps.
+// The page's trial of it is js/ws/figurepanel.js, with js/figuresite.js between.
 import { distanceKm } from "./measure.js";
 import { definitionFromCode, toWgs84 } from "./nativeread.js";
 import { gridSolve, MAX_SIDE, PAGE_DPI, toGrid } from "./figureread.js";
@@ -20,10 +20,11 @@ export async function openPdf(bytes) {
 }
 // A PDF page as RGBA at PAGE_DPI, or less where the sheet is big: { im, dpi }, or { why } where a picture on the page couldn't
 // be drawn. pdf.js leaves such a picture out without an error (as it did JPEG 2000, before its decoder was added), and a
-// map without its base would read "nothing matches", which isn't what happened. doc: pdf.js's document.
-export async function drawPage(doc, number = 1) {
-  const page = await doc.getPage(number), { width: pw, height: ph } = page.getViewport({ scale: 1 });
-  const scale = Math.min(PAGE_DPI / 72, MAX_SIDE / Math.max(pw, ph)), viewport = page.getViewport({ scale });
+// map without its base would read "nothing matches", which isn't what happened. doc: pdf.js's document. turn: quarter turns
+// clockwise, for a page on its side. lines: also hand back the page's own drawn lines, for js/figurevectors.js.
+export async function drawPage(doc, number = 1, { turn = 0, lines = false } = {}) {
+  const page = await doc.getPage(number), rotation = (page.rotate + turn * 90) % 360, { width: pw, height: ph } = page.getViewport({ scale: 1, rotation });
+  const scale = Math.min(PAGE_DPI / 72, MAX_SIDE / Math.max(pw, ph)), viewport = page.getViewport({ scale, rotation });
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently: true });
   canvas.width = Math.floor(viewport.width); canvas.height = Math.floor(viewport.height);
   g.fillStyle = "#fff"; g.fillRect(0, 0, canvas.width, canvas.height);
@@ -33,23 +34,35 @@ export async function drawPage(doc, number = 1) {
   const { data } = g.getImageData(0, 0, canvas.width, canvas.height), im = { w: canvas.width, h: canvas.height, d: data };
   canvas.width = canvas.height = 0; // a phone keeps a canvas's memory until it's told not to
   page.cleanup(); // and pdf.js the page's own pictures, whole, however big they were
-  return { im, dpi: scale * 72 };
+  let strokes = null;
+  if (lines) { // asked for after the drawing has been let go: both at once doubled a big sheet's memory
+    const { OPS } = await import("./vendor/pdf.js"), { strokesOf } = await import("./figurevectors.js");
+    try { strokes = strokesOf(await page.getOperatorList(), OPS, viewport.transform); } catch { /* the picture is read instead */ }
+    page.cleanup();
+  }
+  return { im, dpi: scale * 72, strokes };
 }
 // How many of the page's pictures arrived empty, which is how pdf.js says it couldn't decode one. Read from what it already
 // holds after drawing: asking for the page's drawing list again doubled the memory of a big sheet of line work.
 const undrawn = (page) => [page.objs, page.commonObjs].flatMap((o) => [...o]).filter(([, data]) => data === null).length;
 // A dropped or pasted picture. Its own dots per inch aren't trusted (a screenshot's are the screen's).
-export async function drawPicture(blob) {
-  const b = await createImageBitmap(blob), canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently: true });
-  canvas.width = b.width; canvas.height = b.height;
-  g.fillStyle = "#fff"; g.fillRect(0, 0, b.width, b.height); g.drawImage(b, 0, 0);
-  const { data } = g.getImageData(0, 0, b.width, b.height), im = fitted({ w: b.width, h: b.height, d: data }).im;
+export async function drawPicture(blob, { turn = 0 } = {}) {
+  // the file's own numbers, not the screen's: a Mac's screenshot carries its display's colour profile, and turning it to the
+  // page's colours shifts a line's colour from what the tracer's limits were set on (25 Dec)
+  const b = await createImageBitmap(blob, { colorSpaceConversion: "none" }), canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently: true });
+  const [W, H] = turn % 2 ? [b.height, b.width] : [b.width, b.height];
+  canvas.width = W; canvas.height = H;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H / 2); g.rotate((turn * Math.PI) / 2); g.drawImage(b, -b.width / 2, -b.height / 2);
+  const { data } = g.getImageData(0, 0, W, H), im = fitted({ w: W, h: H, d: data }).im;
   canvas.width = canvas.height = 0; b.close();
   return { im };
 }
 
 // ---- the worker
-// startFigure() → { place(job, onProgress) → record, grid(sim, step) → lines or null, stop() }. One figure a worker.
+// startFigure() → { place(job, onProgress) → record, grid(sim, step) → lines or null, load(im, strokes), bar(metres), trace(click),
+// stop() }. One figure a worker. After load, the picture is the worker's: bar finds the scale bar on it, trace reads the line
+// under a click, and place needs no picture of its own.
 export function startFigure() {
   const w = new Worker(worker(), { type: "module" });
   const ask = (m, give, type, onProgress) => new Promise((ok, no) => {
@@ -58,7 +71,10 @@ export function startFigure() {
     w.postMessage(m, give);
   });
   return {
-    place: async (job, onProgress) => (await ask({ type: "place", ...job }, [job.im.d.buffer], "placed", onProgress)).record,
+    place: async (job, onProgress) => (await ask({ type: "place", ...job }, job.im ? [job.im.d.buffer] : [], "placed", onProgress)).record,
+    load: async (im, strokes) => { await ask({ type: "load", im, strokes }, [im.d.buffer], "loaded"); },
+    bar: async (metres) => (await ask({ type: "bar", metres }, [], "bar")).bar,
+    trace: async (click, reach = 0) => (await ask({ type: "trace", click, reach }, [], "traced")).trace,
     grid: async (sim, step) => (await ask({ type: "grid", sim, step }, [], "grid")).grid,
     stop: () => w.terminate(),
   };

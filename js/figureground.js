@@ -30,9 +30,10 @@ export function metresAbout(start) {
 }
 
 // readGround({ start: [lon, lat], half_m, kinds, market, pins }) → { lines: [{ kind, edge, xy }], counts, missing, past, source } or
-// { why: words }. half_m: how far out from the start to read. read: js/osmsnapshot.js's reader (tests pass their own).
+// { why: words }. half_m: how far out from the start to read. market: one, or several to try in turn (the page doesn't say which
+// country a figure is of). read: js/osmsnapshot.js's reader (tests pass their own).
 export async function readGround({ start, half_m, kinds, market, pins, read = null }) {
-  const ask = read || osmSnapshot({ markets: [market], pins, timeoutMs: WAIT_MS, maxPerGroup: MOST, around: start });
+  const ask = read || osmSnapshot({ markets: [market].flat(), pins, timeoutMs: WAIT_MS, maxPerGroup: MOST, around: start });
   const box = boxKm([start[0], start[1], start[0], start[1]], half_m / 1000), { fwd } = metresAbout(start), lines = [], counts = {}, missing = [], past = [];
   let source = null;
   for (const kind of kinds) {
@@ -43,7 +44,7 @@ export async function readGround({ start, half_m, kinds, market, pins, read = nu
     past.push(...(got?.past_outline || []));
     if (!got) { counts[kind] = null; continue; }
     if (got.capped) return { why: `there's too much ${kind} here to read it all, so the figure wasn't matched` };
-    source ||= { name: "OpenStreetMap, Tobler's copy", market, release: got.release, data_as_of: got.data_as_of, licence: LICENCE, pinned: got.pinned || null };
+    source ||= { name: "OpenStreetMap, Tobler's copy", market: got.market || market, release: got.release, data_as_of: got.data_as_of, licence: LICENCE, pinned: got.pinned || null };
     const before = lines.length;
     // the reader hands features over in network order; by id, the same ground always gives the same fit
     for (const f of got.elements.map((e) => [`${e.type}/${e.id}`, e]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1])) {

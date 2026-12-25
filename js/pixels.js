@@ -148,6 +148,31 @@ export function lab({ w, d }, [x0, y0, x1, y1]) {
   return out;
 }
 
+// The same colours by OpenCV's own whole-number method, exact to it (lab() above is one out in about one pixel in eight), as
+// three planes of bytes for the whole picture: for reading a line's colour (js/figuretrace.js), where a limit of one either
+// way can change what's read. lab() stays as it is: the figure's fit and its refusal rule were scored with it.
+let tables = null;
+export function labBytes({ w, h, d }) {
+  const half = (v) => { const f = Math.floor(v); return v - f > 0.5 || (v - f === 0.5 && f % 2) ? f + 1 : f; };
+  tables ||= {
+    light: Int32Array.from(LINEAR, (v) => half(2040 * v)),
+    root: Int32Array.from({ length: 3072 }, (_, i) => { const x = i / 2040; return half(32768 * (x < 0.008856 ? x * 7.787 + 16 / 116 : Math.cbrt(x))); }),
+    mix: [[0.412453 / 0.950456, 0.35758 / 0.950456, 0.180423 / 0.950456], [0.212671, 0.71516, 0.072169], [0.019334 / 1.088754, 0.119193 / 1.088754, 0.950227 / 1.088754]].map((r) => r.map((v) => half(4096 * v))),
+  };
+  const { light, root, mix: [X, Y, Z] } = tables, n = w * h, out = [0, 1, 2].map(() => new Uint8Array(n)), byte = (v) => (v < 0 ? 0 : v > 255 ? 255 : v), to = (m, r, g, b) => root[(m[0] * r + m[1] * g + m[2] * b + 2048) >> 12];
+  let last = -1, L = 0, A = 0, B = 0;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const key = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+    if (key !== last) {
+      last = key;
+      const r = light[d[p]], g = light[d[p + 1]], b = light[d[p + 2]], x = to(X, r, g, b), y = to(Y, r, g, b), z = to(Z, r, g, b);
+      L = byte(Math.floor((296 * y - 1336934 + 16384) / 32768)); A = byte(Math.floor((500 * (x - y) + 4194304 + 16384) / 32768)); B = byte(Math.floor((200 * (y - z) + 4194304 + 16384) / 32768));
+    }
+    out[0][i] = L; out[1][i] = A; out[2][i] = B;
+  }
+  return out;
+}
+
 // ---- yes/no pictures (Uint8Array of 0 and 1) ----
 // Along each row: spread (dilate) or wear away (erode) by a run of k pixels; the window is OpenCV's, so an even k shifts
 // by one, as there. Off the picture counts as nothing for a spread and as filled for a wear.

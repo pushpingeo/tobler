@@ -173,7 +173,7 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     // Which kinds the copy can answer: each kind's own box inside the copy's outline (Heswall, 26 Nov: a mine's 15 km
     // aerodrome box reached out into Liverpool Bay, past the outline, so the whole run went to Overpass, which was
     // down, and ten checks came back not checked). The kinds the copy can't answer go to Overpass on their own.
-    let lastErr = null, m = null, mUrl = null, mPin = null, served = [];
+    let lastErr = null, m = null, mMarket = null, mUrl = null, mPin = null, served = [];
     for (const market of markets) {
       const pin = pins?.[market] || null;
       const url = new URL(pin ? `${market}/${pin.release}.json` : `${market}.json`, base).href;
@@ -184,7 +184,7 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
         if (pin && j.release !== pin.release) throw new Error(`the pinned manifest names release ${j.release}, not ${pin.release}`);
         const here = around && covers(j.outline, [around[0], around[1], around[0], around[1]]);
         const ok = kinds.filter((k) => j.kind_groups?.[k] && (here || covers(j.outline, boxOf(k))) && hasFiles(j, j.kind_groups[k], boxOf(k)));
-        if (ok.length > served.length) { m = j; mUrl = url; mPin = pin; served = ok; }
+        if (ok.length > served.length) { m = j; mMarket = market; mUrl = url; mPin = pin; served = ok; }
         if (served.length === kinds.length) break;
       } catch (e) { lastErr = e; }
     }
@@ -246,6 +246,6 @@ export function osmSnapshot({ base = CONFIG.osmSnapshotBase, markets = CONFIG.os
     const dates = [...used].map((r) => r.data_as_of).filter(Boolean).sort();
     // capped_kinds: the kinds whose group stopped at its limit, so one dense group (buildings) doesn't mark every
     // kind as a sample (the query, 8 Dec; Fable's review).
-    return { elements, via: "copy", release: m.release, ...(mPin ? { pinned: { release: mPin.release, manifest_sha256: mPin.manifest_sha256 } } : {}), data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served, ...(around ? { past_outline: served.filter((k) => !covers(m.outline, boxOf(k))) } : {}) };
+    return { elements, via: "copy", market: mMarket, release: m.release, ...(mPin ? { pinned: { release: mPin.release, manifest_sha256: mPin.manifest_sha256 } } : {}), data_as_of: dates[0] || null, capped, ...(retried ? { retried } : {}), capped_kinds: served.filter((k) => cappedGroups.has(m.kind_groups[k])), kinds: served, ...(around ? { past_outline: served.filter((k) => !covers(m.outline, boxOf(k))) } : {}) };
   };
 }

@@ -1,0 +1,169 @@
+// Reading a site's line off a figure (V1, 25 Dec 2026): the picture arithmetic against OpenCV, pixel for pixel; made-up pages
+// whose answer is known because they're drawn here (tracer_selftest.py's, in tobler-skills eval/figures/runner); a made-up PDF;
+// and the clicks that must end with no site. Real figures are private and scored there, against the Python.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { labBytes } from "../js/pixels.js";
+import { close, disc, drawLine, fillRings, gapDistance, open, outlines, parts, spread, thin, wear } from "../js/strokes.js";
+import { areaOf, evenOdd, network, simpler } from "../js/planeshapes.js";
+import { fromPicture, LIMITS, middleOfLine, traceOutline } from "../js/figuretrace.js";
+import { fromVectors, strokesOf } from "../js/figurevectors.js";
+import { detailLines, dpiOf, figurePlace, pixelSize, saidOf, siteOnGround, verdict } from "../js/figuresite.js";
+import { figureTrial, FIGURES } from "../js/config.js";
+import { siteAccuracy } from "../js/relation.js";
+import { fileOriginText } from "../js/fileimport.js";
+import { areaKm2 } from "../js/measure.js";
+
+let passed = 0;
+const test = async (name, fn) => { await fn(); passed++; console.log(`ok ${name}`); };
+const near = (a, b, tol, what = "") => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} is not ${b} ± ${tol}`);
+
+await test("opening, spreading, distance, parts and outlines are OpenCV's, pixel for pixel; so are the colours", () => {
+  const F = JSON.parse(readFileSync(new URL("fixtures/figure-strokes.json", import.meta.url))), { w, h } = F, un = (r) => Uint8Array.from(r.join(""), Number), same = (a, b, what) => assert.deepEqual(Buffer.from(a), Buffer.from(un(b)), what);
+  for (const p of F.pictures) {
+    const m = un(p.m);
+    for (const [k, v] of Object.entries(p.spread)) same(spread(m, w, h, disc(+k)), v, `spread ${k}`);
+    for (const [k, v] of Object.entries(p.wear)) same(wear(m, w, h, disc(+k)), v, `wear ${k}`);
+    same(open(m, w, h, disc(4)), p.open4, "open"); same(close(m, w, h, disc(3)), p.close3, "close");
+    p.distance.flat().forEach((v, i) => near(gapDistance.last?.[i] ?? (gapDistance.last = gapDistance(m, w, h))[i], v, 0.002, "distance")); delete gapDistance.last;
+    const order = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+    assert.deepEqual(parts(m, w, h).box.slice(1).sort(order), p.parts);
+    const key = (hole, pts) => JSON.stringify([hole, pts]);
+    assert.deepEqual(outlines(m, w, h).map((c) => key(c.hole, c.pts)).sort(), p.outlines.map((c) => key(...c)).sort());
+  }
+  const d = Uint8ClampedArray.from(F.lab.flatMap(([c]) => [...c, 255])), P = labBytes({ w: F.lab.length, h: 1, d });
+  assert.ok(F.lab.filter(([, v], i) => v.some((x, c) => x !== P[c][i])).length <= 1, "colours differ from OpenCV's");
+});
+
+await test("crossing lines make the right areas: rings, parcels side by side, loose ends, a ring in a ring", () => {
+  const sq = (a, b) => [[a, a], [b, a], [b, b], [a, b], [a, a]], n = network([sq(0, 10), sq(5, 15), sq(20, 40), sq(25, 30), [[40, 30], [50, 30]]]);
+  assert.deepEqual(n.faces.map((f) => areaOf([f.poly])).sort((a, b) => a - b), [25, 25, 75, 75, 375]);
+  assert.equal(n.edges.filter((e) => !e.bounds).length, 1);
+  near(areaOf(evenOdd(network([sq(0, 30), sq(5, 25), sq(10, 20)]).faces.map((f) => f.poly))), 900 - 400 + 100, 1e-6);
+  near(areaOf(evenOdd([[sq(0, 10)], [[[10, 0], [20, 0], [20, 10], [10, 10], [10, 0]]]])), 200, 1e-6);
+});
+
+// ---- made-up pages
+const RED = [225, 30, 40], BLUE = [20, 90, 220], BLACK = [40, 40, 40], W = 1000, H = 720, LW = 5;
+const SITE = [[150, 150], [550, 130], [650, 350], [500, 550], [210, 500], [125, 320]], HOLE = [[300, 300], [380, 280], [400, 360], [320, 380]], CLICK = [350, 140];
+const shoelace = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+function page() { const d = new Uint8ClampedArray(W * H * 4).fill(255); let s = 1; for (let i = 0; i < W * H; i++) { s = (s * 16807) % 2147483647; const v = 230 + (s % 10); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; } const im = { w: W, h: H, d }; line(im, [[30, 30], [960, 30], [960, 690], [30, 690]], [60, 60, 60], 2); return im; }
+const paint = (im, m, c) => { for (let i = 0; i < m.length; i++) if (m[i]) for (let k = 0; k < 3; k++) im.d[i * 4 + k] = c[k]; return im; };
+function line(im, pts, c, t = LW, shut = true) { const m = new Uint8Array(W * H); pts.forEach((p, i) => { const q = pts[i + 1] || (shut && pts[0]); if (q) drawLine(m, W, H, ...p, ...q, t); }); return paint(im, m, c); }
+const fill = (im, pts, c) => paint(im, fillRings(new Uint8Array(W * H), W, H, [pts]), c), box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const site = () => line(line(page(), SITE, RED), HOLE, RED), is = (r, area, what) => { assert.equal(r.outcome, "site", `${what}: ${r.why}`); near(areaOf(r.polygon) / area, 1, 0.01, what); return r; };
+
+await test("a site with a ring inside it: cut out, and the legend's sample and a hairline ignored", () => {
+  const im = line(line(site(), box(800, 600, 40, 22), RED), [[250, 100], [260, 200]], BLACK, 1, false), r = is(fromPicture(im, CLICK), shoelace(SITE) - shoelace(HOLE), "site less its hole");
+  assert.deepEqual([r.said.pieces, r.said.cut_out], [1, 1]);
+  assert.deepEqual(r.polygon.length, 1);
+});
+await test("a symbol over the line is joined across, and said", () => {
+  const m = new Uint8Array(W * H); drawLine(m, W, H, 600, 240, 600, 240, 34);
+  const r = is(fromPicture(paint(site(), m, [0, 160, 0]), CLICK), shoelace(SITE) - shoelace(HOLE), "joined"); assert.ok(r.said.joined_hidden_px > 20);
+  assert.match(saidOf(r).join("; "), /hidden under other drawing and joined across/);
+});
+await test("two boundaries that cross: the click chooses, never the code", () => {
+  const other = [[100, 250], [450, 75], [750, 250], [450, 625]], im = line(line(page(), SITE, RED), other, BLUE);
+  is(fromPicture(im, CLICK), shoelace(SITE), "red"); is(fromPicture(im, [275, 163]), shoelace(other), "blue");
+});
+await test("a second parcel in the same line is included, and said", () => assert.equal(is(fromPicture(line(line(page(), SITE, RED), [[750, 200], [875, 235], [850, 380], [740, 325]], RED), CLICK), shoelace(SITE) + shoelace([[750, 200], [875, 235], [850, 380], [740, 325]]), "two").said.pieces, 2));
+await test("a boundary that runs in and round a loch leaves the loch out", () => {
+  const loch = [[350, 280], [430, 260], [450, 320], [380, 350]];
+  is(fromPicture(line(line(line(page(), SITE, RED), loch, RED), [[134, 270], [350, 280]], RED, LW, false), CLICK), shoelace(SITE) - shoelace(loch), "loch");
+});
+
+await test("no site is offered: a side missing, a line off the page, a filled shape, the legend's sample, bare paper, a dividing line", () => {
+  const no = (r, why, what) => { assert.notEqual(r.outcome, "site", what); assert.equal(r.polygon, null, what); assert.match(r.why, why, what); };
+  no(fromPicture(fill(site(), box(540, 150, 130, 190), [235, 235, 235]), CLICK), /runs off|doesn't close|too much of the line is hidden/, "a side missing");
+  no(fromPicture(line(page(), [[150, 0], [150, 350], [450, 450], [999, 440]], RED, LW, false), [150, 200]), /runs off the map/, "off the page");
+  no(fromPicture(fill(page(), box(300, 300, 120, 120), RED), [350, 350]), /filled shape|no line/, "filled");
+  no(fromPicture(line(site(), box(800, 600, 40, 22), RED), [820, 600]), /legend/, "legend");
+  no(fromPicture(site(), [700, 600]), /./, "bare paper");
+  no(fromPicture(site(), [-5, 20]), /off the page/, "off");
+  no(fromPicture(site(), [340, 290]), /inside another ring/, "the ring round a cut-out");
+  no(fromPicture(fill(site(), box(540, 150, 130, 190), [235, 235, 235]), [340, 290]), /inside another ring/, "the same with the outer line broken");
+  is(fromPicture(line(site(), box(30, 30, 930, 660), RED), CLICK), shoelace(SITE) - shoelace(HOLE), "a site whose map's frame is drawn in the same line");
+  // line between two areas that would both be called site: a side may have been read wrong (Great North Road, 25 Dec)
+  no(fromPicture(line(line(page(), box(200, 200, 400, 250), RED), [[400, 200], [400, 450]], RED, LW, false), [300, 200]), /which side is the site/, "divided");
+});
+
+await test("a click that just misses is read from the line's own middle, and never from another line beside it", () => {
+  const im = line(line(page(), SITE, RED, 3), [[140, 145], [560, 124]], BLACK, 3, false), missed = [350, 144];
+  const at = middleOfLine(im, missed, 4);
+  assert.ok(at && im.d[(at[1] * W + at[0]) * 4] > 180 && im.d[(at[1] * W + at[0]) * 4 + 1] < 90, `moved to ${at}, not the red line`);
+  assert.equal(middleOfLine(page(), [500, 600], 4), null);
+  const plain = line(page(), SITE, RED, 3), first = fromPicture(plain, [350, 144]);
+  assert.notEqual(first.outcome, "site");
+  const r = traceOutline(plain, [350, 144], { reach: 4 }); is(r, shoelace(SITE), "second try"); assert.ok(r.moved_px > 0);
+});
+
+await test("the limits are the Python's, as scored on 25 Dec 2026", () => {
+  // Set and scored in tobler-skills eval/figures/runner/tracer.py. One changes there first, is scored, and is then brought here.
+  assert.deepEqual({ ...LIMITS }, { colour: 30, thin: 0.55, thick: 1.9, stroke: 8, dash_gap: 8, dash_deg: 25, hidden_gap: 45, facing_deg: 65, facing_sum: 90, seen_gap: 150, seen_support: 0.6, jog_gap: 15, t_join: 8, dangle: 12, dangle_share: 0.2,
+    hidden_share: 0.05, seen_share: 0.35, steady_area_pct: 1, steady_edge: 1, wide: 3, band: 3.5, band_long: 3, touch: 0.15, divides: 25, round: 0.33, frame_page: 0.6, ends: 1500 });
+});
+
+// ---- a PDF's own lines
+async function pdf(draw) {
+  const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } = await import("../js/vendor/pdf-lib.js"), doc = await PDFDocument.create(), p = doc.addPage([500, 360]), red = rgb(225 / 255, 30 / 255, 40 / 255), y = (v) => 360 - v;
+  const ring = (pts, o = {}) => p.drawSvgPath(`M${pts.map(([a, b]) => `${a / 2} ${b / 2}`).join("L")}${o.open ? "" : "Z"}`, { x: 0, y: 360, borderColor: o.colour || red, borderWidth: o.width || 2.5, ...(o.dash ? { borderDashArray: o.dash } : {}) });
+  draw({ ring, clipTo: (x0, y0, x1, y1) => p.pushOperators(pushGraphicsState(), rectangle(x0 / 2, y(y1 / 2), (x1 - x0) / 2, (y1 - y0) / 2), clip(), endPath()), unclip: () => p.pushOperators(popGraphicsState()), rgb });
+  const pdfjs = await import("../js/vendor/pdf.js");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("../js/vendor/pdf.worker.js", import.meta.url).href;
+  const task = pdfjs.getDocument({ data: await doc.save(), isEvalSupported: false, verbosity: 0 });
+  const got = await (await task.promise).getPage(1), S = strokesOf(await got.getOperatorList(), pdfjs.OPS, got.getViewport({ scale: 2 }).transform);
+  await task.destroy(); return S;
+}
+await test("a PDF's own line is the outline, to a hundredth of a pixel, with its ring cut out", async () => {
+  const S = await pdf(({ ring }) => { ring(SITE); ring(HOLE); ring([[100, 250], [450, 75], [750, 250]], { colour: { type: "RGB", red: 0, green: 0, blue: 1 } }); }), r = fromVectors(S, CLICK, site());
+  assert.equal(r.route, "vectors"); is(r, shoelace(SITE) - shoelace(HOLE), "vectors"); near(areaOf(r.polygon), shoelace(SITE) - shoelace(HOLE), 60);
+  near(r.polygon[0][0][0][0] % 1, 0.5, 0.26, "half a pixel off the page's own numbers");
+  const inner = fromVectors(S, [340, 290], site()); assert.deepEqual([inner.outcome, inner.polygon], ["refused", null]); assert.match(inner.why, /inside another ring/);
+  assert.equal(fromVectors(S, [700, 650], site()), null, "no line there: the picture is read");
+  assert.equal(fromVectors(S, CLICK, page()), null, "a line nobody can see isn't used");
+});
+await test("a PDF's dashed line, a line cut by the map's edge and one that doesn't close give no site", async () => {
+  assert.match(fromVectors(await pdf(({ ring }) => ring(SITE, { dash: [6, 4] })), CLICK, site()).why, /dashed/);
+  const cut = fromVectors(await pdf(({ ring, clipTo, unclip }) => { clipTo(0, 0, 500, 720); ring(SITE); unclip(); }), CLICK, site());
+  assert.deepEqual([cut.outcome, cut.why, cut.polygon], ["open", "the line runs off the map", null]);
+  assert.equal(fromVectors(await pdf(({ ring }) => ring(SITE, { open: true })), CLICK, site()).why, "the line doesn't close");
+});
+
+// ---- to the ground, and to a place
+const START = [-3.6, 55.97], fit = [2, 0, 0, 0], good = { coarse: [3, 1], fine: [3, 1], halves: { a: [1], b: [1] }, osm: { name: "OpenStreetMap, Tobler's copy", release: "2026-12-09", market: "uk", licence: "ODbL 1.0" }, scale_from: "ratio" };
+const record = (o = {}) => ({ version: "t", start: START, turn: [[1, 0, 0], [0, 1, 0]], size: [W, H], evidence: good, fit, frame: [30, 30, 960, 690], centre: [495, 360], refits: [[2, 0, 1, 0], [2, 0, -1, 0]], took_ms: {}, ...o });
+const trace = { outcome: "site", route: "picture", polygon: [[[...SITE, SITE[0]], [...HOLE, HOLE[0]]]], said: { pieces: 1, cut_out: 1, joined_hidden_px: 0, joined_seen_px: 0, same_line_left_out: 0 } };
+await test("the outline reaches the ground with its true size, and becomes a site that says how it was made", async () => {
+  const g = await siteOnGround({ record: record(), trace, scale: 10000 });
+  assert.ok(g.ok, g.why.join()); near(g.area_km2 * 1e6 / ((shoelace(SITE) - shoelace(HOLE)) * 4), 1, 0.002); near(g.claimed_m, 5 + 2 * g.spread_m, 1);
+  const p = figurePlace({ file: "Figure 1.pdf", page: 3, record: record(), trace, ground: g }), o = p.origin;
+  assert.equal(p.name, "Figure 1"); assert.equal(o.method, "file"); near(areaKm2(p.feature.geometry), shoelace(SITE) * 4 / 1e6, 0.002);
+  assert.match(o.steps.join(), /hole filled/); assert.match(fileOriginText(o), /page 3's map, good to about \d+ m, traced from the figure, not an official boundary/);
+  assert.equal(siteAccuracy(o).m, g.claimed_m, "on-the-site tests are held to how good the position is");
+  assert.equal(o.figure.matched_to.licence, "ODbL 1.0");
+  assert.ok(JSON.stringify(o).length < 3000, "only words and figures are kept: never the picture");
+  assert.match(fileOriginText(figurePlace({ file: null, record: record(), trace, ground: g }).origin), /a pasted picture.*the map in it/);
+});
+await test("no site where the match is weak, the page wasn't matched, or the line is on another map", async () => {
+  const why = async (r, t = trace) => { const g = await siteOnGround({ record: r, trace: t, scale: 10000 }); assert.equal(g.ok, false); return g.why.join("; "); };
+  assert.match(await why(record({ evidence: { ...good, fine: [1.1, 1] } })), /another place fits nearly as well/);
+  assert.match(await why({ refused: "nothing on the figure matches the ground here", evidence: {} }), /nothing on the figure matches/);
+  assert.match(await why(record({ frame: [700, 30, 960, 690] })), /isn't on the map that was matched/);
+  assert.match(await why(record(), { outcome: "open", why: "the line runs off the map" }), /runs off the map/);
+});
+await test("a screenshot with no printed scale is judged at the strictest reading and claims the loosest", () => {
+  const settled = { accept: false, why: ["x"], spread_m: 14 }, v = verdict(record({ fit: [2, 0, 0, 0] }), settled, {}), loose = verdict(record({ fit: [2, 0, 0, 0] }), settled, { scale: 15748 });
+  assert.equal(v.accept, true); near(v.claimed_m, 7.87 + 28, 0.1); assert.ok(v.claimed_m >= 5 + 28);
+  assert.equal(verdict(record(), { accept: false, why: [], spread_m: 16 }, {}).accept, false, "16 m is over three times the 5 m mark"); assert.equal(loose.scale, 15748);
+  near(pixelSize({ scale: 10000, dpi: 200 }), 1.27, 1e-9); near(pixelSize({ bar_m: 500, barPx: 250, scale: 1, dpi: 1 }), 2, 1e-9); assert.equal(pixelSize({ scale: 10000 }), null);
+  near(dpiOf({ size: [3307, 2339], sheet: "A3" }), 200, 0.1); assert.equal(dpiOf({ size: [3307, 2339], dpi: 150 }), 150);
+});
+await test("the details to copy hold no coordinates and no picture; the trial shows on the preview only", () => {
+  const t = detailLines({ kind: "picture", size: [W, H], printed: { scale: 10000 }, trace, record: record(), ground: { ok: true, claimed_m: 9 }, ms: 1000, agent: "x" }).join("\n");
+  assert.match(t, /accepted, good to about 9 m/); assert.doesNotMatch(t, /55\.97|-3\.6\b/);
+  assert.equal(FIGURES, "preview"); assert.deepEqual(["asktobler.com", "www.asktobler.com", "beta.asktobler.com", "localhost"].map((h) => figureTrial(h)), [false, false, true, true]);
+  assert.ok(simpler([[[[0, 0], [5, 0.1], [10, 0], [10, 10], [0, 0]]]], 0.25)[0][0].length === 4);
+  assert.ok(thin(fillRings(new Uint8Array(400), 20, 20, [[[2, 8], [17, 8], [17, 12], [2, 12]]]), 20, 20).reduce((a, b) => a + b) < 20);
+});
+console.log(`${passed} tests passed`);

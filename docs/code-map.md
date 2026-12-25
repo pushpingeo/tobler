@@ -12,7 +12,12 @@ here.*
 - **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes; `siteAfterReply`, 25 Dec, for a turn that called no tool, reading figures with `areasIn` in `js/units.js`), `currentSite` and `offerUndo` in
   `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
   `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
-- **Placing a map figure (V1; not wired to the page yet):** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
+- **A site from a map figure (V1; a trial on the preview only, 25 Dec; `figureTrial` in `js/config.js`):** the ways in `js/ws/figureentry.js`, the panel
+  `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (outline to the ground, the refusals, the site and what it says of
+  itself). The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
+  arithmetic, OpenCV's to the pixel), `js/planeshapes.js` (plane geometry on the page). Held to the Python in `tobler-skills` `eval/figures/runner/tracer.py`:
+  a rule changes there first. Tests: `test/figuretrace.test.mjs`, `scripts/browser-figure.mjs` (worked by `scripts/figure-panel.mjs`).
+- **Placing a map figure (V1), under it:** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
   worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order), `js/figureread.js`
   (tilt, frame, scale bar, printed grid), `js/figurematch.js` (the search and the refits), `js/figureground.js` (OpenStreetMap's lines, from
   the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed), `js/pixels.js` (picture arithmetic),

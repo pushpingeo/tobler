@@ -14,6 +14,7 @@ import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet, setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 import { offerReading } from "./docreader.js";
+import { offerFigure, takeFigure } from "./figureentry.js";
 import { roomFor } from "./projects.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
@@ -28,6 +29,7 @@ const kindWord = (k, n) => `${k}${n === 1 ? "" : "s"}`;
 const fileSize = (f) => (f.size.area_ha != null ? U.area(f.size.area_ha / 100) : f.size.length_km != null ? U.dist(f.size.length_km) : f.size.points > 1 ? `${f.size.points} points` : "a point");
 
 export async function openSiteFile(files) {
+  if (takeFigure(files)) return; // a picture: the figure panel's (a trial, on the preview)
   openTray(false);
   closeSiteFile("replaced");
   activity("Reading your file…", true);
@@ -40,6 +42,7 @@ export async function openSiteFile(files) {
   if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {
     // A document with no map in it (a scoping report): the reading is the offer.
     for (const d of file.documents) offerReading(d, { noMap: true });
+    offerFigure(files.length === 1 ? files[0] : null);
     return;
   }
   if (!file.features.length) {
@@ -48,6 +51,7 @@ export async function openSiteFile(files) {
     if (problems.length) { const ul = el("ul"); problems.forEach((t) => ul.append(el("li", t))); m.append(ul); }
     $("conversation").append(m); expandSheet(); m.scrollIntoView({ block: "end", behavior: "smooth" });
     for (const d of file.documents || []) offerReading(d); // a document: its text can still be read, with a yes
+    offerFigure(files.length === 1 ? files[0] : null);
     return;
   }
   showFileCard(file, problems);

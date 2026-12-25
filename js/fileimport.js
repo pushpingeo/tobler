@@ -515,6 +515,6 @@ function countVertices(g) { return coordsOf(g).length; }
 export function fileOriginText(o) {
   if (o?.method !== "file") return null;
   const which = o.features?.length === 1 ? `"${o.features[0].label}"` : `${o.features?.length} features`;
-  const doc = o.document ? `, page ${o.document.page}'s map, good to about ${o.document.accuracy_m} m, ${o.document.derived}` : "";
+  const doc = o.document ? `, ${o.document.page ? `page ${o.document.page}'s map` : "the map in it"}, good to about ${o.document.accuracy_m} m, ${o.document.derived}` : "";
   return `from your file ${o.file} (${which}${o.buffer_m ? `, ${o.buffer_m} m wide` : ""}${doc}); ${o.crs?.how || "coordinates as given"}`;
 }

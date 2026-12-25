@@ -11,3 +11,10 @@ export function planarBuffer(geometry, distance, steps = 8) {
   const { BufferOp, GeoJSONReader, GeoJSONWriter } = jsts;
   return new GeoJSONWriter().write(BufferOp.bufferOp(new GeoJSONReader().read(geometry), distance, steps));
 }
+// The same with sharp corners, never carried further out than `limit` times the distance (25 Dec 2026): js/planeshapes.js, for
+// outlines traced off a figure's page.
+export function planarMitre(geometry, distance, limit) {
+  const { BufferOp, GeoJSONReader, GeoJSONWriter } = jsts, op = new BufferOp(new GeoJSONReader().read(geometry));
+  op._bufParams.setJoinStyle(2); op._bufParams.setMitreLimit(limit);
+  return new GeoJSONWriter().write(op.getResultGeometry(distance));
+}
