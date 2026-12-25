@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026: the screening skill, trimmed (4.9-draft); the conversation prompt left alone
+
+- **Merged (Rob's yes by card):** screening skill 4.9-draft, the 24 Dec ablation's trim: rules that were dead in a sealed run, already code, or said
+  two and three times are out or said once (22.0 KB to 18.2 KB). Nothing about offshore, Indigenous Peoples, restricted registers or any one market
+  was touched: not being exercised by the gate isn't evidence. Gated in all four markets, one run each, no regressions; the country gates report only.
+  It saves no tokens that a run can see. The reason to do it is one home for each rule.
+- **Not merged:** folding the conversation prompt's "never work it out in your head" bullet into the measure bullet. Its one held-back follow-ups run
+  was worse than main's prompt the same morning on every line that moved. One run, so perhaps chance; but the fold saves 139 characters and nothing
+  measurable, so there was nothing to set against it. Two changes travelled on one branch and no single eval reads both: they got a verdict each.
+- **Help pages:** `constraints-screen.html` and `flags.html` read against the trim; nothing it changed is described on either. `flags.html` now names
+  twelve required checks: the Dutch nature network was missing from its list (it is required in the Dutch configuration, and was on the other page).
+- **Not tested:** a second run of any gate; the skill offshore, through MCP or in a desk study; nl-5.
+
 ## 25 Dec 2026: the page follows a reply that names one site, when no tool was called (F130 step 2)
 
 - **The rule** (`siteAfterReply`, `js/currentsite.js`): a turn that called no tool at all, whose reply names exactly one open site (by any name it
