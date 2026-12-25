@@ -16,6 +16,13 @@ Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.m
 - **Help pages:** `constraints-screen.html` and `flags.html` read against the trim; nothing it changed is described on either. `flags.html` now names
   twelve required checks: the Dutch nature network was missing from its list (it is required in the Dutch configuration, and was on the other page).
 - **Not tested:** a second run of any gate; the skill offshore, through MCP or in a desk study; nl-5.
+- **After the merge:** a UK gate on main as merged (65 of 65 must facts with a check, no regressions) is the new baseline, and one real screen ran on the
+  preview with the preview's API serving 4.9-draft.
+- **Three conversation bullets tried as cuts, none merged (Rob's choice by card, then "leave the prompt alone").** Each is already said by its tool's
+  description (searches in one step; offered layers; `show_guide`). `show_guide`'s bullet out alone changes nothing; out with the other two, "what can I
+  do here?" got no guide card 10 times in 10, so that cut was withdrawn. With the other two out every eval held, but the model loaded the place-finding
+  skill first far more often and a run cost about 15% more: the shorter prompt was the dearer one. Leave-one-out can't see rules that cover for each
+  other; run the set you mean to ship. Branches `rules/three-cuts` stay, unmerged; the rules eval's held-back set is unspent.
 
 ## 25 Dec 2026: the page follows a reply that names one site, when no tool was called (F130 step 2)
 
