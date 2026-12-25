@@ -187,10 +187,14 @@ function nominatimSlot() {
   return slot;
 }
 
-export async function searchNominatim(term, { near = null, country = null, fetchFn = fetch, limit = 6, headers = {} } = {}) {
+const VIEW_HINT_DEG = 75;
+export async function searchNominatim(term, { near = null, view = null, country = null, fetchFn = fetch, limit = 6, headers = {} } = {}) {
   const q = new URLSearchParams({ q: term, format: "jsonv2", limit: String(limit), polygon_geojson: "1", polygon_threshold: "0.0005", addressdetails: "1" });
   if (country) q.set("countrycodes", country.toLowerCase());
   if (near) q.set("viewbox", [near[0] - 1, near[1] + 1, near[0] + 1, near[1] - 1].join(","));
+  // Nowhere named to look near: the map's view is a hint, never a limit (F134: "Newton" with the map on the UK found only
+  // American places). A view wider than a continent says nothing about where they mean.
+  else if (view && !country && view[2] - view[0] <= VIEW_HINT_DEG && view[2] > view[0] && view[0] >= -180 && view[2] <= 180) q.set("viewbox", view.map((v) => round(v, 1)).join(","));
   const j = await remembered(`nominatim:${q}`, async () => {
     await nominatimSlot();
     const r = await timed(fetchFn, `${NOMINATIM}?${q}`, { headers }, PLACE_CALL_MS, "Nominatim");

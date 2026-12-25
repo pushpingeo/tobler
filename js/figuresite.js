@@ -63,7 +63,6 @@ export function figurePlace({ file, page = null, name = null, record, trace, gro
   const [built] = placesFromFile({ name: file || "a pasted picture", features: [{ fid: "F1", label, kind: "polygon", geometry: ground.geometry, layer: "Outline read from the figure" }],
     layers: [{ name: "Outline read from the figure", crs: { name: "WGS 84", how }, document: { file, page, accuracy_m: ground.claimed_m, derived: "traced from the figure, not an official boundary" } }] }, { fids: "all", combine: "parts", name: label });
   const e = record.evidence, osm = e.osm || {};
-  Object.assign(built.origin.crs, { accuracy_m: ground.claimed_m }); // js/relation.js: what counts as on the site is held to it
   built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
     accuracy_m: ground.claimed_m, scale: ground.scale && Math.round(ground.scale), rotation_deg: e.rotation_deg };
   built.origin.role_why = `the outline read from ${file ? `the figure ${file}` : "the picture you pasted"}`;

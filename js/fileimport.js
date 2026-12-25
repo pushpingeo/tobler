@@ -11,7 +11,7 @@ import { createEpsgTools } from "./epsgtools.js";
 let fileGeodesyDefault = null;
 const defaultGeodesy = () => (fileGeodesyDefault ||= createEpsgTools({ epsg: null, transformationChoice: () => "choose" }, () => null).fileGeodesy);
 import { readKml } from "./kml.js";
-import { boundsOf } from "./arrays.js";
+import { boundsOf, maxOf } from "./arrays.js";
 import * as M from "./measure.js";
 import { projectionOnly, projectionFor, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
 import { readPdf } from "./pdfread.js";
@@ -493,10 +493,10 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
     shape = G.roundCoords(shape);
     const allPolygons = feats.every((f) => f.kind === "polygon");
     const layers = [...new Set(feats.map((f) => f.layer))];
-    const crs = crsOf(feats[0]);
+    const crs = crsOf(feats[0]), accuracy_m = statedAccuracy(feats.map((f) => file.layers.find((l) => l.name === f.layer)));
     const origin = {
       method: "file", file: file.name, layer: layers.join(", "), features: feats.map((f) => ({ fid: f.fid, label: f.label })),
-      crs: { name: crs?.name, how: crs?.how, ...(crs?.epsg ? { epsg: crs.epsg } : {}), ...(crs?.guessed ? { guessed: true } : {}), ...(crs?.transformation ? { transformation: crs.transformation } : {}), ...(crs?.fallback ? { fallback: crs.fallback } : {}), ...(crs?.warning ? { warning: crs.warning } : {}), ...(crs?.chosen_by ? { chosen_by: crs.chosen_by } : {}) },
+      crs: { name: crs?.name, how: crs?.how, ...(crs?.epsg ? { epsg: crs.epsg } : {}), ...(crs?.guessed ? { guessed: true } : {}), ...(crs?.transformation ? { transformation: crs.transformation } : {}), ...(crs?.fallback ? { fallback: crs.fallback } : {}), ...(crs?.warning ? { warning: crs.warning } : {}), ...(crs?.chosen_by ? { chosen_by: crs.chosen_by } : {}), ...(accuracy_m ? { accuracy_m } : {}) },
       ...(buffer_m && !allPolygons ? { buffer_m } : {}), steps,
       ...(file.layers.find((l) => l.name === feats[0].layer)?.document ? { document: file.layers.find((l) => l.name === feats[0].layer).document } : {}),
       role: allPolygons ? "footprint" : "area",
@@ -507,6 +507,12 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
   };
   if (combine === "separate") return pick.map((f) => build([f], pick.length === 1 ? name : null));
   return [build(pick, name)];
+}
+// How well a site's outline is placed, from what its layers state (js/relation.js holds "on the site" to it): each layer's
+// conversion and the plan it was read from, taken together; the worst layer's where a site joins several. Null: none stated.
+function statedAccuracy(layers) {
+  const m = maxOf(layers.map((l) => Math.hypot(l?.crs?.accuracy_m || 0, l?.document?.accuracy_m || 0)));
+  return m > 0 ? Math.ceil(m * 10 - 1e-9) / 10 : null;
 }
 function safeValid(f) { try { return turf.booleanValid(f); } catch { return true; } }
 function countVertices(g) { return coordsOf(g).length; }

@@ -1132,4 +1132,22 @@ await test("13 Dec: a type-ahead pick is built from OpenStreetMap by its id", as
   assert.equal(host.list[0].origin.method, "words");
 });
 
+await test("F134: with nowhere named to look near, the map's view is Nominatim's hint, never a limit; a country, a near or a very wide view leaves it out", async () => {
+  const ask = async (query, view, more = {}) => {
+    const host = memoryHost(), asked = [];
+    host.view = () => view;
+    host.fetchFn = async (url) => { const u = new URL(String(url)); if (/nominatim/.test(u.host) && u.pathname === "/search") asked.push(u.searchParams); return { ok: true, status: 200, json: async () => [], text: async () => "[]" }; };
+    await createPlaceTools(host).exec("find_place", { query, ...more });
+    return asked[0];
+  };
+  const uk = [-12.34, 49.5, 6, 59.87];
+  const q = await ask("Newton F134a", uk);
+  assert.equal(q.get("viewbox"), "-12.3,49.5,6,59.9");
+  assert.equal(q.get("bounded"), null, "a hint, not a limit");
+  assert.equal((await ask("Newton F134b", uk, { country: "US" })).get("viewbox"), null);
+  assert.equal((await ask("Newton F134c", [-170, -60, 170, 75])).get("viewbox"), null, "the whole world says nothing");
+  assert.equal((await ask("Newton F134d", [150, -40, 200, 0])).get("viewbox"), null, "across the antimeridian");
+  assert.equal((await ask("Newton F134e", null)).get("viewbox"), null, "MCP has no view");
+});
+
 console.log(`${passed} place tests passed`);
