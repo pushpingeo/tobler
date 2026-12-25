@@ -28,15 +28,18 @@ export let fileGeodesy;
 const kindWord = (k, n) => `${k}${n === 1 ? "" : "s"}`;
 const fileSize = (f) => (f.size.area_ha != null ? U.area(f.size.area_ha / 100) : f.size.length_km != null ? U.dist(f.size.length_km) : f.size.points > 1 ? `${f.size.points} points` : "a point");
 
+let drops = 0; // the newest drop is the one that counts: a slower, earlier file is let go when it has been read
 export async function openSiteFile(files) {
   if (takeFigure(files)) return; // a picture: the figure panel's (a trial, on the preview)
   openTray(false);
   closeSiteFile("replaced");
+  const mine = ++drops;
   activity("Reading your file…", true);
   let file;
   const t0 = performance.now(), n0 = fileLookups;
   try { file = await readFiles(files, { geodesy: fileGeodesy, grids: host.grids || null }); file.lookup = { calls: fileLookups - n0, ms: Math.round(performance.now() - t0) }; }
-  catch (e) { activity(""); note(`That file couldn't be read: ${e.message}`); expandSheet(); return; }
+  catch (e) { if (mine !== drops) return; activity(""); note(`That file couldn't be read: ${e.message}`); expandSheet(); return; }
+  if (mine !== drops) return;
   activity("");
   const problems = [...file.skipped, ...file.notes];
   if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {

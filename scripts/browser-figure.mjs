@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { PDFDocument, rgb } from "../js/vendor/pdf-lib.js";
 import { distanceKm } from "../js/measure.js";
-import { launch, outline, run } from "./figure-panel.mjs";
+import { clickAt, launch, outline, run } from "./figure-panel.mjs";
 
 const webkit = process.argv.includes("--webkit"), base = process.argv.find((a) => a.startsWith("--base="))?.slice(7), only = ["phone", "desktop"].find((v) => process.argv.includes(v)), OUT = "/tmp/tobler-figure";
 mkdirSync(OUT, { recursive: true });
@@ -49,6 +49,29 @@ const share = ([x, y]) => [x / SIZE[0], y / SIZE[1]], CLICK = share([(620 + 1120
 // how far the kept corners are from where they belong, at worst
 const out_m = (geometry, truth) => Math.max(...truth.map((t) => Math.min(...geometry.coordinates.flat(geometry.type === "Polygon" ? 1 : 2).map((q) => distanceKm(t, q) * 1000))));
 
+// A person who doesn't wait: each step is taken while the last is still being worked out, and nothing may stick (25 Dec 2026).
+async function hurried(page, file) {
+  const said = (s, re, ms = 20000) => page.waitForFunction(([s, src]) => new RegExp(src).test(document.querySelector(`#figure ${s}`).textContent), [s, re.source], { timeout: ms }).then(() => true, () => false);
+  const bar = (v) => page.evaluate((v) => { const b = document.querySelector("#fig-bar"); b.value = v; b.dispatchEvent(new Event("change")); }, v); // no wait for the reply
+  await page.evaluate(() => document.querySelector('.tools [data-action="figure"]').click());
+  await page.setInputFiles('#figure input[type="file"]', file);
+  const open = () => said(".fig-hint", /line to go close/);
+  await open(); await clickAt(page, [0.5, 0.5]).catch(() => {}); // close in, so the next click picks
+  await page.click('#figure [data-op="turn"]'); await open();
+  for (let i = 0; i < 3; i++) await page.click('#figure [data-op="turn"]'); // three more at once: upright again
+  check(await open(), "desktop: turned three times without waiting, the page still opens");
+  await page.fill("#fig-place", "55.973, -3.611");
+  await bar("500 m"); await clickAt(page, CLICK);
+  check(await said(".fig-line-said", /Got it/) && await said(".fig-bar-said", /Found the bar/), "desktop: the line clicked while the bar is looked for: both are found");
+  check(await page.locator('#figure [data-op="place"]').isEnabled(), "desktop: and it can be placed");
+  await bar("400 m"); await bar(""); await page.fill("#fig-scale", "25000"); await page.selectOption("#fig-sheet", "A3");
+  check(!(await said(".fig-bar-said", /Looking/, 1500)) && await page.locator('#figure [data-op="place"]').isEnabled(), "desktop: the bar cleared while it's looked for: the printed scale will do");
+  await clickAt(page, CLICK); await page.click('#figure [data-op="turn"]'); await open();
+  await clickAt(page, [0.4, 0.5]); await clickAt(page, [0.4, 0.5]);
+  check(await said(".fig-line-said", /Got it|Couldn't read|No site/), "desktop: turned while the line is read: the next click is taken");
+  await page.click('#figure [data-op="close"]');
+}
+
 for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
   const { page, errors, sent, close } = await launch({ phone: label === "phone", webkit, ...(base ? { base } : {}) }), shot = `${OUT}/${label}`;
   try {
@@ -84,6 +107,7 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
       r = await run(page, { buffer: png("side.png", F.side), place: START, bar: "500 m", click: CLICK, turn: 1 }); check(/Found the bar/.test(r.bar), "desktop: the scale bar is found"); await keep(r, "a screenshot on its side, turned, by its scale bar");
       r = await run(page, { buffer: png("off.png", F.off), place: START, bar: "500 m", click: share([480, 490]) }); check(!r.placed && /runs off the map/.test(r.line) && /the site's line/.test(r.missing), `desktop: a line that runs off the map gives no site (${r.line})`); await page.click('#figure [data-op="close"]');
       r = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, shot: `${OUT}/refused` }); check(!r.placed && /can't be placed safely/.test(r.said), `desktop: the wrong place is refused, in words (${r.said})`); await page.click('#figure [data-op="close"]');
+      await hurried(page, png("hurry.png", F.full));
     } else {
       const y = 1106, ends = [share([1660, y]), share([1660 + F.bar_px, y])], r = await run(page, { buffer: png("nobar.png", F.nobar), place: START, bar: "500 m", ends, click: CLICK, shot }); check(/Couldn't find the bar/.test(r.bar), "phone: a bar that can't be found is asked for"); await keep(r, "a screenshot by two taps on its bar");
     }

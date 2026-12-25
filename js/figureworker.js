@@ -14,18 +14,19 @@ import { fromVectors } from "./figurevectors.js";
 
 let im = null, record = null, given = null, strokes = null; // given: as loaded, before any straightening
 onmessage = async ({ data: m }) => {
+  const answer = (a) => postMessage({ ...a, id: m.id }); // js/figureplace.js startFigure: an answer carries its question's number
   try {
     if (m.type === "place") {
       if (!m.im) m.im = given;
-      const job = { ...m, onPicture: (p) => { im = p; }, onProgress: (p) => postMessage({ type: "progress", ...p }) }, placing = placeFigure(job);
+      const job = { ...m, onPicture: (p) => { im = p; }, onProgress: (p) => answer({ type: "progress", ...p }) }, placing = placeFigure(job);
       m.im = job.im = null; // it has the picture now, and a straightened copy may take its place: don't hold both
       record = await placing;
-      postMessage({ type: "placed", record });
-    } else if (m.type === "load") { given = m.im; strokes = m.strokes || null; im = record = null; postMessage({ type: "loaded" }); }
-    else if (m.type === "bar") postMessage({ type: "bar", bar: scaleBar(given, m.metres) });
+      answer({ type: "placed", record });
+    } else if (m.type === "load") { given = m.im; strokes = m.strokes || null; im = record = null; answer({ type: "loaded" }); }
+    else if (m.type === "bar") answer({ type: "bar", bar: scaleBar(given, m.metres) });
     else if (m.type === "trace") {
       const t0 = Date.now(), trace = traceOutline(given, m.click, { vectors: strokes && fromVectors(strokes, m.click, given), reach: m.reach || 0 });
-      postMessage({ type: "traced", trace: { ...trace, took_ms: Date.now() - t0 } });
-    } else if (m.type === "grid") postMessage({ type: "grid", grid: record?.fit ? gridLines(im, record.frame, m.sim, m.step) : null });
-  } catch (e) { postMessage({ type: "error", message: String(e?.message || e) }); }
+      answer({ type: "traced", trace: { ...trace, took_ms: Date.now() - t0 } });
+    } else if (m.type === "grid") answer({ type: "grid", grid: record?.fit ? gridLines(im, record.frame, m.sim, m.step) : null });
+  } catch (e) { answer({ type: "error", message: String(e?.message || e) }); }
 };

@@ -14,7 +14,7 @@ import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClick
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
-import { activity, remember } from "./chat.js";
+import { activity, note, remember } from "./chat.js";
 import * as M from "../measure.js";
 import { roomFor, saveSoon, putBack } from "./projects.js";
 import { askConfirm } from "./confirm.js";
@@ -291,7 +291,8 @@ function offerUndo(p) {
   b.type = "button"; b.className = "chip undo"; b.dataset.op = "undo"; b.textContent = "Undo";
   b.setAttribute("aria-label", `Undo: put ${p.name} back`);
   b.addEventListener("click", () => {
-    if (W.busy || places.has(snap.id)) return;
+    if (places.has(snap.id)) return;
+    if (W.busy) { note("Tobler is still working; press Undo again in a moment."); return; }
     if (!putBack(snap)) return;
     card.remove();
     remember("user", `(I put ${snap.name} back.)`);

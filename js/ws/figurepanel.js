@@ -104,7 +104,7 @@ async function show({ page = S.page, turn = S.turn }) {
   const mine = S, seq = ++mine.seq;
   if (page < 1 || page > mine.pages) return;
   const moved = page !== mine.page;
-  Object.assign(mine, { page, turn, trace: null, click: null, bar: null, ends: [], record: null, ground: null, ready: false, mode: "line" });
+  Object.assign(mine, { page, turn, trace: null, click: null, bar: null, ends: [], record: null, ground: null, ready: false, mode: "line", reading: false, looking: false, placing: false });
   if (moved) mine.scale = mine.bar_m = null;
   q(".fig-start").hidden = true; q(".fig-body").hidden = false; problem(""); hint("Opening the page…"); paint();
   const d = mine.isPdf ? await drawPage(mine.pdf.doc, page, { turn, lines: true }) : await drawPicture(mine.blob, { turn });
@@ -114,7 +114,7 @@ async function show({ page = S.page, turn = S.turn }) {
   mine.size = [im.w, im.h]; mine.dpi = d.dpi || null;
   c.width = im.w; c.height = im.h; c.getContext("2d").putImageData(new ImageData(im.d, im.w, im.h), 0, 0);
   mine.worker?.stop(); mine.worker = startFigure();
-  await mine.worker.load(im, d.strokes || null);
+  try { await mine.worker.load(im, d.strokes || null); } catch (e) { if (S !== mine || mine.seq !== seq) return; throw e; } // stopped: another page, or closed
   if (S !== mine || mine.seq !== seq) return;
   mine.ready = true;
   if (moved) { q("#fig-scale").value = q("#fig-bar").value = ""; }
@@ -182,7 +182,7 @@ function barTyped() {
   if (m === S.bar_m) return;
   S.bar_m = m; S.record = S.ground = null;
   if (!m) { S.mode = "line"; S.bar = null; S.ends = []; }
-  if (m && S.ready && !S.bar?.clicked) findBar(); else paint();
+  if (m && S.ready && !S.bar?.clicked) findBar(); else { S.looking = false; paint(); }
 }
 const byScale = () => pixelSize({ scale: S.scale, dpi: S.size && dpiOf(S) });
 async function findBar() {
@@ -201,7 +201,9 @@ function paint() {
   if (!S || !dlg) return;
   const dpi = S.size && dpiOf(S), size = S.size && pixelSize({ scale: S.scale, dpi, bar_m: S.bar_m, barPx: S.bar?.px }), t = S.trace;
   q(".fig-pages").hidden = S.pages < 2; q(".fig-page").textContent = `Page ${S.page} of ${S.pages}`;
-  q('[data-op="prev"]').disabled = S.page <= 1; q('[data-op="next"]').disabled = S.page >= S.pages;
+  // While it's being placed nothing it's placed from can change; closing still stops it.
+  for (const b of dlg.querySelectorAll('.fig-form input, .fig-form select, [data-op="turn"]')) b.disabled = !!S.placing;
+  q('[data-op="prev"]').disabled = S.page <= 1 || !!S.placing; q('[data-op="next"]').disabled = S.page >= S.pages || !!S.placing;
   q(".fig-paper").hidden = !S.scale; q("#fig-sheet").options[0].textContent = S.isPdf ? "As this page" : "Not known";
   q(".fig-bar-said").textContent = S.looking ? "Looking for the bar…" : !S.bar_m ? (S.scale && !S.isPdf && !S.sheet ? "A picture's printed scale needs its paper size too (if it shows the whole sheet), or use the scale bar." : "") : S.bar ? `${S.bar.clicked ? "Measured from your two clicks" : "Found the bar: it's marked on the figure"}.` : S.mode === "line" ? "Couldn't find the bar, so the printed scale is used." : S.ends.length ? "Now click its other end." : "Couldn't find the bar. Click one end of it on the figure, then the other.";
   q('[data-op="bar"]').hidden = !S.bar_m || S.mode === "bar" || S.looking || S.placing;
@@ -232,7 +234,7 @@ function marks() {
 
 // ---- placing it
 async function place() {
-  const mine = S, t0 = performance.now(), wait = q(".fig-wait");
+  const mine = S, seq = mine.seq, t0 = performance.now(), wait = q(".fig-wait");
   if (W.busy) { problem("Tobler is still working on your last message; try again in a moment."); return; }
   const dpi = dpiOf(mine), m = pixelSize({ scale: mine.scale, dpi, bar_m: mine.bar_m, barPx: mine.bar?.px }), about = mine.scale || (m * 96 * 1000) / 25.4;
   mine.placing = true; problem(""); paint();
@@ -240,10 +242,10 @@ async function place() {
   try {
     const pins = pinnedOsm(host.pins ? host : { ...host, pins: await (await fetch(asset("catalogue/pins.json"))).json() });
     record = await mine.worker.place({ printed: { scale: mine.scale, dpi, bar_m: mine.bar && !mine.bar.clicked ? mine.bar_m : null, m_per_px: mine.bar ? mine.bar_m / mine.bar.px : null }, start: mine.start, near: false, market: CONFIG.osmSnapshotMarkets, pins, kinds: kindsFor(about) },
-      ({ step, share }) => { if (S !== mine) return; wait.querySelector("progress").value = share; wait.querySelector("p").textContent = `${step[0].toUpperCase()}${step.slice(1)}… Usually under a minute.`; });
+      ({ step, share }) => { if (S !== mine || mine.seq !== seq) return; wait.querySelector("progress").value = share; wait.querySelector("p").textContent = `${step[0].toUpperCase()}${step.slice(1)}… Usually under a minute.`; });
     ground = await siteOnGround({ record, trace: mine.trace, dpi, scale: mine.scale });
   } catch (e) { ground = { ok: false, why: [`something went wrong (${e.message})`] }; }
-  if (S !== mine) return;
+  if (S !== mine || mine.seq !== seq) return;
   Object.assign(mine, { placing: false, record, ground, ms: performance.now() - t0 });
   log(ground.ok ? "placed" : "refused");
   if (ground.ok) { paint(); showResult(); return; }

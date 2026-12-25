@@ -62,21 +62,29 @@ export async function drawPicture(blob, { turn = 0 } = {}) {
 // ---- the worker
 // startFigure() → { place(job, onProgress) → record, grid(sim, step) → lines or null, load(im, strokes), bar(metres), trace(click),
 // stop() }. One figure a worker. After load, the picture is the worker's: bar finds the scale bar on it, trace reads the line
-// under a click, and place needs no picture of its own.
+// under a click, and place needs no picture of its own. Each question has a number its answer carries, so two asked at once
+// both get theirs (place awaits OpenStreetMap, so answers needn't come in order); stop() fails whatever is still waiting.
 export function startFigure() {
   const w = new Worker(worker(), { type: "module" });
-  const ask = (m, give, type, onProgress) => new Promise((ok, no) => {
-    w.onmessage = ({ data }) => { if (data.type === "progress") onProgress?.(data); else if (data.type === type) ok(data); else if (data.type === "error") no(new Error(data.message)); };
-    w.onerror = (e) => no(new Error(e.message || "the figure's worker didn't start"));
-    w.postMessage(m, give);
-  });
+  const waiting = new Map(); // question number → { ok, no, onProgress }
+  let last = 0;
+  const failAll = (why) => { for (const { no } of waiting.values()) no(new Error(why)); waiting.clear(); };
+  w.onmessage = ({ data }) => {
+    const a = waiting.get(data.id);
+    if (!a) return;
+    if (data.type === "progress") { a.onProgress?.(data); return; }
+    waiting.delete(data.id);
+    if (data.type === "error") a.no(new Error(data.message)); else a.ok(data);
+  };
+  w.onerror = (e) => failAll(e.message || "the figure's worker didn't start");
+  const ask = (m, give, onProgress) => new Promise((ok, no) => { const id = ++last; waiting.set(id, { ok, no, onProgress }); w.postMessage({ ...m, id }, give); });
   return {
-    place: async (job, onProgress) => (await ask({ type: "place", ...job }, job.im ? [job.im.d.buffer] : [], "placed", onProgress)).record,
-    load: async (im, strokes) => { await ask({ type: "load", im, strokes }, [im.d.buffer], "loaded"); },
-    bar: async (metres) => (await ask({ type: "bar", metres }, [], "bar")).bar,
-    trace: async (click, reach = 0) => (await ask({ type: "trace", click, reach }, [], "traced")).trace,
-    grid: async (sim, step) => (await ask({ type: "grid", sim, step }, [], "grid")).grid,
-    stop: () => w.terminate(),
+    place: async (job, onProgress) => (await ask({ type: "place", ...job }, job.im ? [job.im.d.buffer] : [], onProgress)).record,
+    load: async (im, strokes) => { await ask({ type: "load", im, strokes }, [im.d.buffer]); },
+    bar: async (metres) => (await ask({ type: "bar", metres }, [])).bar,
+    trace: async (click, reach = 0) => (await ask({ type: "trace", click, reach }, [])).trace,
+    grid: async (sim, step) => (await ask({ type: "grid", sim, step }, [])).grid,
+    stop: () => { w.terminate(); failAll("stopped"); },
   };
 }
 

@@ -27,6 +27,7 @@ import { seaShort, seaMatters } from "../seavalues.js";
 import { whereText, searchHeadline, SEARCH_BAND } from "../siterole.js";
 import { elevationShort } from "../elevation.js";
 import { feedbackRow } from "../feedback.js";
+import { webLink } from "../weblink.js";
 import { shareCode } from "../share.js";
 import { copyRunLink } from "../copylink.js";
 import { runPageUrl } from "../runnav.js";
@@ -730,7 +731,7 @@ function paintBudget(entry) {
     // Where the buffer comes from (package D): a rule or guidance, with its words, or a first cut.
     if (row.buffer_m && row.distance && !row.changed) {
       const p = el("p", `Distance: ${distanceNote(row.distance)}`, "bdist");
-      if (row.distance.url) { p.append(" "); const a = el("a", "Source"); a.href = row.distance.url; a.target = "_blank"; a.rel = "noopener"; p.append(a); }
+      if (webLink(row.distance.url)) { p.append(" "); const a = el("a", "Source"); a.href = row.distance.url; a.target = "_blank"; a.rel = "noopener"; p.append(a); }
       body.append(p);
     }
     const src = (row.source || []).map((x) => `${x.dataset}${x.publisher && !String(x.dataset).includes(x.publisher) ? ` (${x.publisher})` : ""}${x.licence ? `, ${x.licence}` : ""}`);

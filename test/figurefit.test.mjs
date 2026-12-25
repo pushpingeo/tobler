@@ -9,7 +9,7 @@ import { gridLines, toGrid } from "../js/figureread.js";
 import { decide, LIMITS, passMark, positionFrom, RULE_VERSION } from "../js/figurerule.js";
 import { lonLatOf, movement, overFrame, placeFigure } from "../js/figurefit.js";
 import { kindsFor, metresAbout, readGround } from "../js/figureground.js";
-import { gridFromFit, gridToWgs84, settle } from "../js/figureplace.js";
+import { gridFromFit, gridToWgs84, settle, startFigure } from "../js/figureplace.js";
 import { createEpsgTools } from "../js/epsgtools.js";
 import { distanceKm } from "../js/measure.js";
 
@@ -129,4 +129,25 @@ await test("a big picture is shrunk by averaging, and a small one left alone", (
   assert.deepEqual([...shrink(im, 0.5).d].filter((_, i) => i % 4 === 0), [50, 150]);
   assert.equal(shrink(im, 1), im);
 });
+await test("a figure's worker answers each question asked of it, two at once and out of order, and stopping it leaves nothing waiting", async () => {
+  const was = globalThis.Worker;
+  // Answers a place slowly and the rest at once, as js/figureworker.js can (a place waits on OpenStreetMap).
+  globalThis.Worker = class {
+    postMessage(m) {
+      const say = (a, ms) => setTimeout(() => { if (!this.dead) this.onmessage({ data: { ...a, id: m.id } }); }, ms);
+      if (m.type === "place") { say({ type: "progress", share: 0.5 }, 5); say({ type: "placed", record: { ok: 1 } }, 40); }
+      else if (m.type === "bar") say(m.metres < 0 ? { type: "error", message: "no" } : { type: "bar", bar: m.metres }, 5);
+      else say({ type: "traced", trace: "line" }, 1);
+    }
+    terminate() { this.dead = true; }
+  };
+  try {
+    const w = startFigure(), heard = [];
+    const got = await Promise.all([w.place({}, (p) => heard.push(p.share)), w.bar(500), w.bar(250), w.trace([1, 1]), w.bar(-1).catch((e) => e.message)]);
+    assert.deepEqual(got, [{ ok: 1 }, 500, 250, "line", "no"]); assert.deepEqual(heard, [0.5]);
+    const left = w.place({}); w.stop();
+    await assert.rejects(left, /stopped/);
+  } finally { globalThis.Worker = was; }
+});
+
 console.log(`${passed} tests passed`);

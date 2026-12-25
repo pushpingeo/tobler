@@ -6,6 +6,7 @@ import { editionStyle, NLS_CREDIT, PICTURE_KM } from "./oldmaps.js";
 import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { withinReach } from "./reach.js";
+import { webLink } from "./weblink.js";
 import * as S from "./sheetindex.js";
 import { OLD_MAPS_CHECK } from "./oldmaps.js";
 
@@ -98,7 +99,7 @@ export function drawDeskReport(record, kit) {
       oldSec.append(p.f); shown.push({ e, p, note });
     } else {
       const d = el("div", null, "edition"); d.append(el("h3", title), el("p", `${note}${kit.oldMaps && !unread ? " Its picture isn't available here." : ""}`));
-      const seen = new Set(), ul = el("ul"); for (const f of e.found) if (f.tile && !seen.has(f.tile)) { seen.add(f.tile); const li = el("li"), a = el("a", f.name); a.href = f.tile; a.rel = "noopener"; a.target = "_blank"; li.append(a); ul.append(li); }
+      const seen = new Set(), ul = el("ul"); for (const f of e.found) if (webLink(f.tile) && !seen.has(f.tile)) { seen.add(f.tile); const li = el("li"), a = el("a", f.name); a.href = f.tile; a.rel = "noopener"; a.target = "_blank"; li.append(a); ul.append(li); }
       if (seen.size) d.append(ul); oldSec.append(d);
     }
   }
