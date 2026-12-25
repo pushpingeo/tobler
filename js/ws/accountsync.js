@@ -15,7 +15,8 @@
 import { placeApi, createTracker } from "../accountplaces.js";
 import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject, updateProject } from "../projectstore.js";
 import { toAsk, pending, summarise, moveProject, markOffered, cleanMoved, planProjects, ensureProject, withoutMovedCopy, LOCAL as MOVE_LOCAL } from "../browsermove.js";
-import { accountId } from "./account.js";
+import { accountId, accountEmail } from "./account.js";
+import { NotThisAccount, accountFetch, pageAccount } from "../accountfetch.js";
 import { newSitesProject } from "./library.js";
 import { mergeProject } from "../projectmerge.js";
 import { holdsSecured } from "../storedruns.js";
@@ -264,6 +265,8 @@ export async function flushAccount(id) {
   while (busy) await busy;
   return !syncFailed && !unsaved.has(id) && T.has(id) && !T.conflicted(id);
 }
+/** Did the last save reach the account? (js/ws/projects.js flushSave) */
+export const accountSaved = () => !syncFailed;
 /** A site put away, after its save: this page stops tracking it (belt and braces: syncOnce deletes only tombstones). */
 export function forgetPut(id) { T.forget(id); }
 /** Can this site be put away? A secured place kept only in this browser can't: nothing else keeps it while signed in. */
@@ -288,14 +291,60 @@ function handle(p, out) {
 let halted = false;
 export const haltSync = () => { halted = true; };
 
+// ---- another tab signed out, or in as someone else (F158, 25 Dec) ---------------------------------------------------
+// tobler-web refuses this page's requests (js/accountfetch.js), and the first refusal stops the save before it has used
+// up anything it would need again: an Undo, a deletion, a site's version (architect, 25 Dec). Nothing is written to the
+// browser's own store instead (invariant 7: never both live), so the work is on this page only, and the note says so.
+// Not latched: the next change tries again, and so does coming back to this tab.
+let awayCard = null; // the note saying so, brought into view: it can come while the person is reading further down
+let away = null; // why this page's account isn't the browser's now: "other-account" | "signed-out" | null
+function notThem(reason) {
+  if (away === reason) return;
+  away = reason;
+  const who = accountEmail() || "the account this page opened with";
+  awayCard?.remove();
+  awayCard = el("div", null, "msg analyst away-note");
+  awayCard.setAttribute("role", "alert");
+  awayCard.append(el("p", `${reason === "other-account" ? "This browser is now signed in to a different account" : "This browser has been signed out"}, so changes on this page aren't being saved. Keep this tab open: sign in as ${who} in another tab, then come back here and they'll be saved. Reloading or closing it loses them.`));
+  $("conversation").append(awayCard);
+  expandSheet();
+  awayCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function backAsThem() {
+  if (!away) return;
+  away = null;
+  awayCard?.remove();
+  awayCard = null;
+  note(`Signed in as ${accountEmail() || "you"} again.${unsaved.size ? "" : " The changes on this page are saved."}`);
+  if (W.openIds) keepWorkingSet(W.openIds);
+}
+// Coming back to the tab: who is the browser signed in as now? Asked at most every few seconds, signed in only.
+let lookedAt = 0;
+async function lookAgain() {
+  if (!pageAccount() || halted || document.visibilityState !== "visible" || Date.now() - lookedAt < 3000) return;
+  lookedAt = Date.now();
+  let now;
+  try { now = await (await accountFetch("/auth/me")).json(); } catch { return; } // no answer: the next save will say
+  if (!now?.available) return;
+  if (now.signed_in && now.id === pageAccount()) { if (away) syncAccount(); return; }
+  notThem(now.signed_in ? "other-account" : "signed-out");
+}
+/** Called once by js/workspace.js (invariant 16). */
+export function initAccountSync() {
+  window.addEventListener("focus", lookAgain);
+  document.addEventListener("visibilitychange", lookAgain);
+}
+
 /** Save what changed to the account. Calls made while a save runs are folded into one more save after it. */
 export function syncAccount() {
   if (halted) return Promise.resolve();
   if (busy) { again = true; return busy; }
   busy = (async () => {
-    try { syncFailed = false; await syncOnce(); }
+    try { syncFailed = false; await syncOnce(); backAsThem(); }
     catch (e) {
-      syncFailed = true; tellOnce("sync-failed", `Your account didn't answer, so the latest changes aren't saved yet (${e.message}). They'll be tried again with the next change.`); }
+      syncFailed = true;
+      if (e instanceof NotThisAccount) { notThem(e.reason); return; }
+      tellOnce("sync-failed", `Your account didn't answer, so the latest changes aren't saved yet (${e.message}). They'll be tried again with the next change.`); }
     finally {
       busy = null;
       if (again) { again = false; syncAccount(); }

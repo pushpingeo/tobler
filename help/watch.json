@@ -322,7 +322,7 @@
     },
     "docs/running.md": {
       "sources": {
-        "scripts/browser-*.mjs": "7f4895a2f60c",
+        "scripts/browser-*.mjs": "47c8641318fd",
         ".github/workflows/": "1ec28f22bbac",
         "package.json#scripts": "3a70a9b4d6d4"
       },

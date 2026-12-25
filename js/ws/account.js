@@ -3,18 +3,24 @@
 // release, github.io, a local check) the page asks nothing and works exactly as before. Signing in decides
 // whether the page keeps places in this browser or in the account (js/ws/accountsync.js, step 5, 18 Dec).
 // Session logs (js/sharelog.js) go to tobler-web's own /logs where accounts are open (logsUrl), so the server can put
-// the account's id on a signed-in entry from the session cookie; the page never names the account itself.
+// the account's id on a signed-in entry from the session cookie. The page names the account it loaded with on each
+// request, only so tobler-web can refuse when another tab has signed in as someone else (F158, js/accountfetch.js).
 import { isWebHost } from "../config.js";
+import { setPageAccount, pageAccount } from "../accountfetch.js";
 import { $ } from "./state.js";
 import { flushSave } from "./projects.js";
 import { openSettings } from "./sheet.js";
 
 let box, status, sentTo = null, sentAt = 0, me = { available: false, signed_in: false };
 let asked = null;
+let pageEmail = null; // the address of the account this page loaded with; `me` can change under it, this doesn't
 
 /** Who's signed in, asked once per page load: { available, signed_in, email? }. Not a web host: never asks. */
 export function accountState() {
-  if (!asked) asked = isWebHost(location.hostname) ? refresh().then(() => me) : Promise.resolve(me);
+  if (!asked) asked = isWebHost(location.hostname) ? refresh().then(() => {
+    if (me.available) { setPageAccount(me.signed_in ? me.id : null); pageEmail = me.signed_in ? me.email : null; }
+    return me;
+  }) : Promise.resolve(me);
   return asked;
 }
 /** Accounts exist on this host (tobler-web answered /auth/me), so there's somewhere to sign in. */
@@ -22,7 +28,9 @@ export const accountsHere = () => !!me.available;
 /** Signed in on this page (as last asked). */
 export const signedIn = () => !!(me.available && me.signed_in);
 /** The signed-in account's id (step 6 records per account which browser projects it was asked about), or null. */
-export const accountId = () => (signedIn() && me.id ? `user:${me.id}` : null);
+export const accountId = () => (signedIn() && pageAccount() ? `user:${pageAccount()}` : null);
+/** The email of the account this page loaded with (null signed out): whom to sign in as again (js/ws/accountsync.js). */
+export const accountEmail = () => pageEmail;
 
 /** Where session logs go: tobler-web's /logs where accounts are open here, else `fallback` (tobler-api's /logs). */
 export const logsUrl = (fallback) => (me.available ? "/logs" : fallback);

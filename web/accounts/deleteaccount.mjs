@@ -29,7 +29,7 @@
 // deps: { db: { all, run }, places: R2 tobler-places, runs: R2 tobler-runs, api: { forgetLogs } | null, now, budget }
 import { forgetAccountLogs } from "./logs.mjs";
 import { listAll, eraseUnder } from "./erase.mjs"; // one prefix eraser for a place and an account (20 Dec)
-import { sameOrigin, sessionUser, normalEmail, COOKIE } from "./auth.mjs";
+import { sameOrigin, accountRequest, normalEmail, COOKIE } from "./auth.mjs";
 
 const iso = (ms) => new Date(ms).toISOString();
 const USER_ID = /^u_[A-Za-z0-9_-]{4,64}$/;
@@ -178,7 +178,8 @@ const reply = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), {
 export async function handleAccount(request, { db, places, runs, api = null, now = Date.now(), budget = BUDGET }) {
   if (!db) return reply({ error: "Not found" }, 404);
   if (!sameOrigin(request)) return reply({ error: "Accounts are managed from Tobler's own pages." }, 403);
-  const user = await sessionUser(db, request, now);
+  const { user, refused } = await accountRequest(db, request, { now });
+  if (refused) return refused;
   if (!user) return reply({ error: "Sign in first." }, 401);
   const path = new URL(request.url).pathname;
   if (path === "/account/summary" && request.method === "GET") return reply(await deletionSummary(db, user.id));

@@ -7,11 +7,13 @@
 // to be useful"): WGS 84, every vertex, never simplified or rounded; each outline once per session until it changes.
 // A place from a secured service goes without its outline (secured-service data is never stored). Where to send
 // (url) is asked at send time: tobler-web's own /logs where accounts are open, so a signed-in entry carries the
-// account's id (added on the server from the session, never by the page); tobler-api's /logs elsewhere.
+// account's id (added on the server from the session; the page names its account only so another's session is refused,
+// js/accountfetch.js); tobler-api's /logs elsewhere.
 
 // An ArcGIS REST address may be private, so no shared log carries one, whichever path wrote the turn (4 Dec).
 import { redactService } from "./servicesite.js";
 import { boundsOf, longestArray } from "./arrays.js";
+import { accountHeaders } from "./accountfetch.js";
 
 const MAX_TEXT = 4000;      // the person's words and the analyst's reply
 const MAX_STRING = 600;     // any other string
@@ -127,7 +129,7 @@ export function createLogSharer({ url, enabled, session = newSessionId(), fetchF
     const body = JSON.stringify({ session, seq: seq++, page: globalThis.location?.pathname || "/", log: release ? { release, ...log } : log });
     const same = /^\//.test(to);
     // keepalive lets a send finish if the tab closes, but only for bodies under 64 KB.
-    return fetchFn(to, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: body.length < 60_000, ...(same ? { credentials: "same-origin" } : {}) })
+    return fetchFn(to, { method: "POST", headers: { "content-type": "application/json", ...(same ? accountHeaders() : {}) }, body, keepalive: body.length < 60_000, ...(same ? { credentials: "same-origin" } : {}) })
       .then((r) => r.ok).catch(() => false);
   };
   return {

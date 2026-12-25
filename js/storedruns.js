@@ -6,6 +6,7 @@
 import { SHARE_PREFIX, MAX_LINK, decodeRun } from "./share.js";
 import { textId } from "./hashes.js";
 import { isWebHost } from "./config.js";
+import { accountHeaders } from "./accountfetch.js";
 
 export const RUN_ID = /^[A-Za-z0-9_-]{22}$/; // 128 bits, base64url
 export const MAX_CODE = MAX_LINK; // the longest code a link may carry is the longest that's stored
@@ -52,7 +53,7 @@ export function shortLink(href, id) {
 
 // Store a code; resolves to its id. fetchFn and origin for tests.
 export async function storeCode(code, { fetchFn = fetch, origin = globalThis.location?.origin } = {}) {
-  const res = await fetchFn(`${origin}/runs`, { method: "POST", headers: { "content-type": "text/plain" }, body: code });
+  const res = await fetchFn(`${origin}/runs`, { method: "POST", headers: { "content-type": "text/plain", ...accountHeaders() }, body: code });
   let j = null; try { j = await res.json(); } catch { /* not JSON */ }
   if (!res.ok || !RUN_ID.test(j?.id || "")) throw new Error(j?.error || `the store answered ${res.status}`);
   return j.id;

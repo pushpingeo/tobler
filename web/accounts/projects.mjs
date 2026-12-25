@@ -155,7 +155,7 @@ export async function putWorkingSet({ db, now = Date.now() }, subject, places) {
 //   DELETE /projects/<id>      a project and its sites, live or archived → { places, erased }
 //   GET   /working-set         { places: [ids], updated_at? }
 //   PUT   /working-set         { places: [ids] }
-import { sameOrigin, sessionUser } from "./auth.mjs";
+import { sameOrigin, accountRequest } from "./auth.mjs";
 const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
 const answer = ({ ok, status, ...rest }) => reply(rest, ok ? 200 : status);
@@ -163,7 +163,8 @@ const answer = ({ ok, status, ...rest }) => reply(rest, ok ? 200 : status);
 export async function handleProjects(request, { db, bucket, runs = null, now = Date.now() }) {
   if (!db || !bucket) return reply({ error: "Not found" }, 404);
   if (!sameOrigin(request)) return reply({ error: "Projects are saved from Tobler's own pages." }, 403);
-  const user = await sessionUser(db, request, now);
+  const { user, refused } = await accountRequest(db, request, { now });
+  if (refused) return refused;
   if (!user) return reply({ error: "Sign in to keep projects." }, 401);
   const deps = { db, bucket, now };
   const parts = new URL(request.url).pathname.split("/").filter(Boolean);

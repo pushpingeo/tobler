@@ -9,6 +9,7 @@
 //   either goes, if the box is ticked (unticked by default), or becomes an ordinary browser project, "Kept from your
 //   deleted account", which opens signed out like any other.
 // - The page reloads signed out, with one line saying the account was deleted.
+import { accountHeaders } from "../accountfetch.js";
 import { $ } from "./state.js";
 import { accountId, accountState } from "./account.js";
 import { haltSync } from "./accountsync.js";
@@ -59,7 +60,7 @@ async function open() {
   dlg.showModal();
   // Counts, for the list. A failure leaves the plain words.
   try {
-    const r = await fetch("/account/summary", { credentials: "same-origin", cache: "no-store" });
+    const r = await fetch("/account/summary", { credentials: "same-origin", cache: "no-store", headers: accountHeaders() });
     if (r.ok) {
       const s = await r.json();
       if (Number.isFinite(s.places)) dlg.querySelector(".del-counts").textContent = `Your ${plural(s.places, "site")} and their analyses, saved in your account.`;
@@ -87,7 +88,7 @@ async function go() {
   say("Deleting…");
   let out = null, status = 0;
   try {
-    const r = await fetch("/account/delete", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+    const r = await fetch("/account/delete", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", ...accountHeaders() }, body: JSON.stringify({ email }) });
     status = r.status;
     out = await r.json().catch(() => null);
   } catch { /* below */ }

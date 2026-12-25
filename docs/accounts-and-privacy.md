@@ -25,6 +25,13 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      browser only after a signed-in load has read the account back and found the place and every one of its screens
      (`cleanMoved` in `js/browsermove.js`, the same SHA-256 the server names a record by); anything not moved or not
      confirmed stays, and `account-local` is never touched.
+   - **Which account a page is for** (F158, 25 Dec): the session is a cookie every tab shares, so the page names the account
+     it loaded with on each request (`js/accountfetch.js`, header `x-tobler-account`, "none" signed out) and tobler-web
+     refuses when the session is another's (`accountRequest` in `web/accounts/auth.mjs`, the one way a route asks who's
+     asking: 412 `other-account`, 401 `signed-out`). The name only refuses; the session alone grants. A page that loaded
+     signed out logs and shares as nobody, whoever has signed in since. A request with no name is served as before, for
+     pages open across the deploy; requiring it is a later step. Tests: `test/otheraccount.test.mjs`,
+     `scripts/browser-state.mjs` S4.
    - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from
      it (its geometry, how it was made, the file's name). GIS files (shapefiles, GeoJSON, KML, a GeoPDF's map) are read
      in the page; only EPSG codes and registry lookups go to the Worker. **Through MCP** (Rob, 5 Dec) the host passes
