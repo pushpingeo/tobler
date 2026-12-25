@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026: an eval for the conversation rules no eval exercised (evaluation only)
+
+- **`scripts/rules.mjs`**, with cases in `tobler-skills` `eval/rules/`: 14 of the conversation prompt's 28 bullets were never called for by the
+  follow-ups eval, so the December ablation could say nothing about them. Development and held-back sets, both written before any run; marked by code.
+  What it showed is in the claude.ai project (`claude/rules-eval-2026-12-25.md`). Rob's yes to merge by card, 25 Dec. No product code, prompt or skill changed.
+- **Marked by code, not a model,** so a figure can be traced to a tool call or a word in the reply. **The price:** two marker faults only reading real
+  replies found (a denial inside "not that…"; `find_place`'s `also` as several searches). Both corrected in the marker, with tests; the cases weren't touched.
+- **What's real and what's faked** is at the top of the script. Name searches run the real `find_place` over a canned OpenStreetMap answer, so places are
+  built and shown by the product's own code; the alternative, a faked `find_place`, would have needed faked candidates for every later tool.
+- **The ablation's scripts came with it** (`followups.mjs --variants`, `scripts/prompt-rules.mjs`, `replay-gate.mjs --model`), from `ablation/2026-12`.
+
 ## 24 Dec 2026 (late): a part of a file is the part, for every read of the OpenStreetMap copy (F137, F138)
 
 - **The door never answers a part-file request with the whole file** (`hosted`, `web/worker.js`). Asked to keep a file, Cloudflare drops the Range from its first

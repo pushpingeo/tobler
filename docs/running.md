@@ -56,6 +56,11 @@ Releases are in `docs/releasing.md`.
   reviews it 20 times; five sites take 5 to 7 minutes and about $0.25. Three ordinary runs can't show steadiness.
 - **Follow-ups:** does an answer go to the right site when several are open? `followups.yml` in `tobler-skills` (`-f 'inputs[args]=--label=<x> --set=dev --repeats=5'`,
   `inputs[tobler_ref]`, `inputs[skills_ref]`), about 14 cents and 4 minutes. After any change to the conversation's prompt, tools or focus. `--set=held` only to confirm.
+- **Rules:** does the model do what each conversation rule says, for the bullets follow-ups never calls for (typed coordinates, datums, a dropped
+  file, a failed service, a tool result carrying an instruction)? `scripts/rules.mjs`; cases and their format in `tobler-skills` `eval/rules/`; marked by
+  code. `rules.yml` there (`-f 'inputs[args]=--label=rules-<x> --set=dev --repeats=5'`; `--variants=base,b6` takes one rule out of the prompt, numbered by
+  `scripts/prompt-rules.mjs`, which follow-ups takes too). `--script=<file>` plays it with no model, to prove a case and the marker; `--rescore=<label>`
+  marks saved replies again. About 13 cents a run. Read replies by hand before quoting a figure from a new case.
 - **Live replays:** `try-requests.yml` with `-f 'inputs[requests]=<one conversation per line; " >> " between turns>'`.
   Every first run is held for its plan (1 Dec), so add `" >> Yes, go ahead"` or nothing runs. Read the log with
   `gh api repos/pushpingeo/tobler/actions/runs/<id>/logs` (a zip; unzip into a new empty folder).
