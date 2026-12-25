@@ -12,16 +12,16 @@
 // The click gives the line's colour, its width, and which line. Everything else is the line's own doing: it's followed from
 // the click over the whole page, breaks are joined only where two ends face each other, and only a closed area is a site.
 // Positions are the picture's pixels, a pixel's number being its middle. No DOM, no network, no model.
-import { labBytes } from "./pixels.js";
+import { enlarge, labBytes } from "./pixels.js";
 import { frames } from "./figureread.js";
 import { chainLength, close, crop, disc, drawLine, fillRings, gapDistance, halfEven, open, outlines, parts, ROUND, spread, square, thin } from "./strokes.js";
 import { areaOf, both, boundsOfShape, boxHolds, edgeLength, evenOdd, grow, holds, join, percentile, pointIn, roundPoints, solid, tightBox, toEdges, walk, along } from "./planeshapes.js";
 
-export const TRACE_VERSION = "1 (25 Dec 2026)";
+export const TRACE_VERSION = "2 (25 Dec 2026)";
 // In line widths, or shares. Each one's reason is beside its twin in tracer.py.
 export const LIMITS = Object.freeze({
   colour: 30, thin: 0.55, thick: 1.9, stroke: 8, dash_gap: 8, dash_deg: 25, hidden_gap: 45, facing_deg: 65, facing_sum: 90, seen_gap: 150, seen_support: 0.6, jog_gap: 15, t_join: 8,
-  dangle: 12, dangle_share: 0.2, hidden_share: 0.05, seen_share: 0.35, steady_area_pct: 1, steady_edge: 1, wide: 3, band: 3.5, band_long: 3, touch: 0.15, divides: 25, round: 0.33, frame_page: 0.6, ends: 1500,
+  dangle: 12, dangle_share: 0.2, hidden_share: 0.05, seen_share: 0.35, steady_area_pct: 1, steady_edge: 1, wide: 3, band: 3.5, band_long: 3, touch: 0.15, divides: 25, round: 0.33, frame_page: 0.6, ends: 1500, enlarge: 3, enlarged_side: 5200,
 });
 const L = LIMITS, deg = (v) => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / Math.PI, int = Math.trunc;
 const refused = (why, more = {}) => ({ outcome: "refused", polygon: null, why, ...more });
@@ -242,10 +242,11 @@ function readOnce(page, click, tol, frame) {
     for (let j = 0; j < ph; j++) for (let q = 0; q < pw; q++) if (bigs.label[(py + j) * W + px + q] === i) { one[(j + 1) * (pw + 2) + q + 1] = 1; if (nearS[(py + j) * W + px + q]) meets = true; }
     const wide = 2 * gapDistance(one, pw + 2, ph + 2).reduce((a, b) => Math.max(a, b), 0) - 1;
     if (!meets || wide > L.band * w || n / Math.max(wide, 1) < L.band_long * wide) continue;
-    const full = new Uint8Array(N);
-    for (let j = 0; j < ph; j++) for (let q = 0; q < pw; q++) if (one[(j + 1) * (pw + 2) + q + 1]) full[(py + j) * W + px + q] = 1;
-    const grown = spread(full, W, H, disc(k2 + 2));
-    for (let p = 0; p < N; p++) B[p] |= grown[p] & C[p];
+    // grown in a window of its own: a page of that colour has hundreds of these, and a page at a time took a minute
+    const pad = k2 + 4, wx = Math.max(0, px - pad), wy = Math.max(0, py - pad), ww = Math.min(W, px + pw + pad) - wx, wh = Math.min(H, py + ph + pad) - wy, full = new Uint8Array(ww * wh);
+    for (let j = 0; j < ph; j++) for (let q = 0; q < pw; q++) if (one[(j + 1) * (pw + 2) + q + 1]) full[(py + j - wy) * ww + px + q - wx] = 1;
+    const grown = spread(full, ww, wh, disc(k2 + 2));
+    for (let j = 0, p = 0; j < wh; j++) for (let q = 0; q < ww; q++, p++) B[(wy + j) * W + wx + q] |= grown[p] & C[(wy + j) * W + wx + q];
   }
   for (let p = 0; p < N; p++) S[p] |= B[p];
 
@@ -369,7 +370,25 @@ function agree(a, b, w) {
   const area = Math.abs(areaOf(a) / areaOf(b) - 1) * 100, most = 4 * w, far = (p, q) => percentile(toEdges(walk(p, 2), q, most), 95), edge = Math.max(far(a, b), far(b, a)) / w;
   return { ok: area <= L.steady_area_pct && edge <= L.steady_edge, area, edge };
 }
+// One reading; and where a thin line gives no site at the picture's own size, the same reading of the picture enlarged. Every
+// limit is in line widths, and a line a pixel or two wide has none to speak of: half its colour is the map's. Enlarged, it's read by
+// the same rules, not looser ones. Only a line thinner than L.enlarge is, so a refusal of a line seen well enough stands.
 export function fromPicture(im, click, { frame = null } = {}) {
+  let r = atSize(im, click, { frame });
+  const w = r.width || r.evidence?.line_width_px;
+  if (r.outcome === "site" || (w && w >= L.enlarge)) return r;
+  for (const s of [2, 3]) {
+    if (Math.max(im.w, im.h) * s > L.enlarged_side) break;
+    const o = atSize(enlarge(im, s), click.map((v) => (v + 0.5) * s - 0.5), { frame: frame && frame.map((v) => v * s) }), back = (g) => g && g.map((p) => p.map((q) => q.map(([x, y]) => [(x + 0.5) / s - 0.5, (y + 0.5) / s - 0.5])));
+    if (o.outcome !== "site" && !o.would?.length) continue;
+    const ev = o.evidence || {}, less = (k) => (ev[k] == null ? {} : { [k]: Math.round(ev[k] / s) }), said = o.said && { ...o.said, ...Object.fromEntries(["joined_hidden_px", "joined_seen_px", "merged_lines_px"].map((k) => [k, Math.round((o.said[k] || 0) / s)])), cut_out_px2: Math.round((o.said.cut_out_px2 || 0) / s / s) };
+    const at = { ...o, polygon: back(o.polygon), would: back(o.would), width: o.width / s, line: null, evidence: { ...ev, enlarged: s, line_width_px: o.width / s, ...less("line_px"), ...less("leads_nowhere_px"), ...less("outline_px") }, ...(said ? { said } : {}) };
+    if (o.outcome === "site") return at;
+    r = at; // still no site, but it has something in hand to be asked about
+  }
+  return r;
+}
+function atSize(im, click, { frame = null } = {}) {
   const page = { im, lab: labBytes(im), frames: null }, r = readOnce(page, click, L.colour, frame);
   r.route ||= "picture";
   if (r.outcome !== "site") return r;

@@ -1195,55 +1195,60 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   .library .lib-acts .chip, .library .lib-move { min-height: 40px; }
 }
 
-/* Placing a map figure (js/ws/figurepanel.js; a trial on the preview, 25 Dec): the figure beside what's asked of it; on a
-   phone, above it. The answer sits over the map where the file picker does (.filepick). */
-.dlg.figure { width: min(1240px, calc(100vw - 32px)); height: calc(100dvh - 32px); max-width: none; padding: 0 18px 14px; overflow: hidden; }
-.dlg.figure[open] { display: flex; flex-direction: column; }
-.dlg.figure [hidden] { display: none !important; }
+/* Placing a map figure (js/ws/figurepanel.js; a trial on the preview, 25 Dec): the panel a GeoPDF's layers are picked in
+   (.filepick), so every document comes in the same way: the figure, where it is, then its site on the map. */
+.filepick.figure { width: 360px; }
+.filepick.figure.big { width: min(1000px, calc(100vw - 32px)); }
+.figure [hidden] { display: none !important; }
 .figure .trial { margin-left: 6px; padding: 2px 8px; border: 1px solid var(--warn, #7a4b00); border-radius: 999px; color: var(--warn, #7a4b00); font-size: 12px; font-weight: 650; vertical-align: 2px; }
-.fig-start { margin: auto; max-width: 420px; text-align: center; }
-.fig-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; }
-.fig-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.fig-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 8px; }
+.figure p { margin: 4px 0 10px; }
+.figure .quiet { font-size: 12.5px; color: var(--ink-2); }
+.figure kbd { font: inherit; font-weight: 650; }
+.fig-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; }
 .fig-pages { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-variant-numeric: tabular-nums; }
-.fig-view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; cursor: crosshair; }
+.fig-view { height: 220px; overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; cursor: zoom-in; }
+.figure.big .fig-view { height: 62vh; }
 .fig-sheet { position: relative; margin: 0 auto; }
 .fig-sheet canvas, .fig-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fig-sheet svg { pointer-events: none; }
 .fig-sheet svg * { fill: none; vector-effect: non-scaling-stroke; }
-.fig-sheet .m-site { fill: rgba(0, 110, 200, .22); fill-rule: evenodd; stroke: #0050b4; stroke-width: 2; }
-.fig-sheet .m-line { stroke: #0050b4; stroke-width: 3; }
 .fig-sheet .m-bar { stroke: #0a7d4f; stroke-width: 3; }
 .fig-sheet .m-click { fill: #fff; fill-opacity: .6; stroke: #0050b4; stroke-width: 2; }
-.fig-hint { min-height: 20px; margin: 6px 0 0; font-weight: 600; }
-.dlg .fig-form { padding: 0 2px 4px; overflow: auto; min-height: 0; }
+.figure .fig-hint { min-height: 18px; margin: 4px 0 8px; font-size: 12.5px; color: var(--ink-2); }
 .fig-form > label, .fig-form legend, .fig-step { display: block; margin: 0 0 4px; padding: 0; font-weight: 650; }
-.fig-form input[type="text"], .fig-form select { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
-.fig-form p { margin: 4px 0 10px; }
-.fig-form .quiet { font-size: 12.5px; color: var(--ink-2); }
-.fig-form fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.fig-form input[type="text"], .fig-form select { width: 100%; min-height: 34px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+.fig-form > .chip { margin-top: 6px; }
+.fig-form fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
 .fig-pair { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
 .fig-ratio { display: flex; gap: 4px; align-items: center; }
-.fig-bar-said:empty, .fig-missing:empty { display: none; }
-.fig-line-said.warn, .figure .fig-problem { color: #9a3412; }
+.fig-bar-said:empty, .fig-missing:empty, .fig-place-said:empty { display: none; }
+.fig-ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.fig-ask .on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.figure .warn, .figure .fig-problem { color: #9a3412; }
 .fig-found { border: 1px solid var(--rule); border-radius: 8px; margin-top: 4px; overflow: hidden; }
 .fig-found button { display: block; width: 100%; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .fig-found button:last-child { border-bottom: 0; }
 .fig-found button:hover, .fig-found button:focus-visible { background: var(--paper); }
 .fig-found span { display: block; font-size: 12.5px; color: var(--ink-2); }
-.fig-form [data-op="place"] { width: 100%; min-height: 40px; font-size: 14px; }
-.fig-form [data-op="copy"] { margin-top: 8px; }
-.fig-form [data-op="place"]:disabled { opacity: .45; cursor: default; }
 .fig-wait progress { width: 100%; }
-.figure-result .fp-name { font-size: 16px; }
-.figure-result > .quiet { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
-.figure-offer .row { margin-top: 6px; }
+.fig-doubt .badge { background: #9a3412; }
+.fig-fade { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.fig-fade input { flex: 1; min-width: 0; }
+.figure > [data-op="copy"] { margin-top: 4px; }
+.taking-clicks canvas { cursor: crosshair !important; }
 @media (max-width: 720px) {
-  .dlg.figure { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0 12px 10px; border-radius: 0; }
-  .fig-body { display: block; overflow: auto; }
-  .fig-view { flex: none; height: 46dvh; }
-  .dlg .fig-form { padding-top: 10px; overflow: visible; }
-  .fig-tools .chip, .fig-form .chip, .fig-found button { min-height: 44px; }
+  .filepick.figure, .filepick.figure.big { width: auto; max-height: 62dvh; padding-bottom: 12px; }
+  .fig-view { height: 24dvh; }
+  .figure.big .fig-view { height: 40dvh; }
+  .figure .chip, .fig-found button, .fig-fade { min-height: 44px; }
   .fig-form input[type="text"], .fig-form select { min-height: 44px; font-size: 16px; }
-  .fig-hint { position: sticky; top: 0; background: var(--panel); padding: 4px 0; z-index: 1; }
+  .figure .pick { position: static; padding: 0; }
+  .figure .fp-rec .why { display: inline; }
+  /* On the map: the figure needs the room, so the panel keeps to what's being asked. */
+  .figure .fig-placed p { margin: 2px 0 6px; }
+  .figure.on-map { max-height: 50dvh; padding-top: 4px; font-size: 13px; }
+  .figure.on-map .fp-head { margin-bottom: -4px; }
+  .figure.on-map .fig-fade { margin: 0; }
+  .figure.on-map .pick button { padding: 6px 11px; font-size: 13px; }
+  .figure.on-map > .fp-name, .figure.on-map .fig-step, .figure.on-map .fig-placed > .quiet:last-child { display: none; }
 }

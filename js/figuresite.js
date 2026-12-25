@@ -1,14 +1,15 @@
 // From a figure and a click to a site (V1, 25 Dec 2026): the outline read off the page (js/figuretrace.js) taken to the ground by
 // the figure's fit (js/figurefit.js), the refusal rule asked (js/figurerule.js), and the outline made a place the way a site
-// file's is (js/fileimport.js). A wrong outline handed over is the one thing that must not happen, so every doubt here refuses,
-// in words. Only the outline is kept, with how it was made; never the figure (invariant 7). No DOM, no model.
-import { lonLatOf, turned } from "./figurefit.js";
+// file's is (js/fileimport.js). A wrong outline handed over as certain is the one thing that must not happen, so every doubt here is
+// said, in words, and the person decides (Rob, 25 Dec, by card). Only the outline is kept, with how it was made; never the figure (invariant 7). No DOM, no model.
+import { lonLatOf, overFrame, pixelsOf, turned } from "./figurefit.js";
 import { fittedScale, settle } from "./figureplace.js";
 import { decide, passMark } from "./figurerule.js";
 import { PAGE_DPI } from "./figureread.js";
 import { simpler, walk } from "./planeshapes.js";
 import { placesFromFile } from "./fileimport.js";
 import { areaKm2, distanceKm } from "./measure.js";
+import { M_PER } from "./units.js";
 import { TRACE_VERSION } from "./figuretrace.js";
 import { RULE_VERSION } from "./figurerule.js";
 
@@ -31,26 +32,71 @@ export function verdict(record, settled, { dpi, scale }) {
   return { ...settled, ...v, scale: null, claimed_m: settled.spread_m == null ? null : passMark(at(PAGE_DPI)) + 2 * settled.spread_m };
 }
 
+// Two readings of a pixel's size that can't both be right: { bar, printed, times } where the bar and the printed scale differ by more
+// than the search looks either side (js/figurefit.js TOL is wider; a screenshot of part of a sheet is out by a few in a hundred).
+export const SCALES_DIFFER = 0.08;
+export function scalesDiffer({ scale = null, dpi = null, bar_m = null, barPx = null }) {
+  const printed = pixelSize({ scale, dpi }), bar = pixelSize({ bar_m, barPx });
+  return printed && bar && Math.abs(bar / printed - 1) > SCALES_DIFFER ? { bar, printed, times: bar / printed } : null;
+}
+// A bar's length typed as a bare number: { m, unit, sure }. The printed scale settles the unit where there is one. Without it a small
+// number could be metres or kilometres, so it's asked (sure: false); 50 and over is metres.
+export function bareLength(n, { scale = null, dpi = null, barPx = null } = {}) {
+  const printed = pixelSize({ scale, dpi });
+  if (printed && barPx) { const fits = ["m", "km", "ft", "mi"].map((u) => [u, M_PER[u]]).map(([unit, k]) => ({ unit, m: n * k, off: Math.abs((n * k) / barPx / printed - 1) })).sort((a, b) => a.off - b.off)[0]; if (fits.off < 0.25) return { m: fits.m, unit: fits.unit, sure: true }; }
+  return { m: n, unit: "m", sure: n >= 50 };
+}
+
+// The figure put on the map before any line is read (Rob, 25 Dec: the map first): { ok, why, corners, claimed_m, … }. Judged over the whole of
+// the map that was matched. corners: the given picture's own, top left first and clockwise, for drawing it.
+export async function figureOnGround({ record, dpi = null, scale = null, size }) {
+  if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"], corners: null };
+  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: overFrame(record), scale: s0 }), { dpi, scale }), [w, h] = size;
+  return { ok: v.accept, why: v.why, corners: lonLatOf(record, turned(record, [[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]])), claimed_m: v.claimed_m && Math.ceil(v.claimed_m), spread_m: v.spread_m, evidence: v.evidence, m_per_px: record.fit[0] };
+}
+export const pixelAt = (record, lonlat) => pixelsOf(record, [lonlat])[0];
+
+// What a reading has to offer: { polygon, doubts: [words] }, or null. A site the reader is sure of has no doubts, unless a real length of the
+// clicked line isn't part of it (an access road drawn as one band: Mount Owen, 25 Dec). What a refusal had in hand is offered with its reason.
+export const LEFT_OUT = 0.03; // share of the clicked line outside the outline before it's said
+export function offerOf(trace) {
+  const polygon = trace?.polygon || trace?.would, doubts = [], left = trace?.evidence?.leads_nowhere_share || 0;
+  if (!polygon?.length) return null;
+  if (trace.outcome !== "site") doubts.push(trace.why);
+  if (left > LEFT_OUT) doubts.push(`${Math.round(100 * left)}% of the line you clicked isn't in this outline: it could be an access road, or a part that didn't close`);
+  return { polygon, doubts };
+}
+
 // siteOnGround({ record, trace, dpi, scale }) → { ok, why: [words], geometry, claimed_m, area_km2, m_per_px, … }.
 export async function siteOnGround({ record, trace, dpi = null, scale = null }) {
-  if (trace.outcome !== "site") return { ok: false, why: [trace.why] };
+  const offer = offerOf(trace);
+  if (!offer) return { ok: false, why: [trace.why] };
   if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"] };
-  const shape = simpler(trace.polygon, 0.25), pts = turned(record, walk(trace.polygon, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
-  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: some, scale: s0 }), { dpi, scale }), why = [...v.why];
+  const shape = simpler(offer.polygon, 0.25), pts = turned(record, walk(offer.polygon, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
+  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: some, scale: s0 }), { dpi, scale }), why = [...v.why, ...(trace.outcome === "site" ? [] : [trace.why])];
   const [x0, y0, x1, y1] = record.frame, on = pts.filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1).length / pts.length;
   if (on < ON_THE_MATCHED_MAP) why.push("the line you clicked isn't on the map that was matched: the page may hold more than one");
   const coordinates = shape.map((p) => p.map((r) => lonLatOf(record, turned(record, r)))), geometry = coordinates.length === 1 ? { type: "Polygon", coordinates: coordinates[0] } : { type: "MultiPolygon", coordinates };
   const cut = shape.flatMap((p) => p.slice(1)).map((r) => ({ type: "Polygon", coordinates: [lonLatOf(record, turned(record, r))] }));
-  return { ok: !why.length, why, geometry, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), scale: v.scale, spread_m: v.spread_m, evidence: v.evidence, on_matched_map: on, area_km2: areaKm2(geometry), cut_out_km2: cut.reduce((s, g) => s + areaKm2(g), 0), m_per_px: record.fit[0], from_start_km: distanceKm(record.start, coordinates[0][0][0]) };
+  return { ok: !why.length, why, doubts: offer.doubts, geometry, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), scale: v.scale, spread_m: v.spread_m, evidence: v.evidence, on_matched_map: on, area_km2: areaKm2(geometry), cut_out_km2: cut.reduce((s, g) => s + areaKm2(g), 0), m_per_px: record.fit[0], from_start_km: distanceKm(record.start, coordinates[0][0][0]) };
+}
+
+const accepting = (a) => (a?.placing?.length || a?.outline?.length ? { accepted_by_the_person: { ...(a.placing?.length ? { placing: a.placing } : {}), ...(a.outline?.length ? { outline: a.outline } : {}) } } : {});
+// Where a site drawn by hand over a placed figure came from: drawn, and no better than the figure under it.
+export function drawnOver({ file, page = null, record, ground, accepted = null, at = new Date().toISOString() }) {
+  const e = record.evidence, osm = e.osm || {}, m = ground.claimed_m;
+  return { method: "drawn", at, crs: { name: "WGS 84", how: `drawn by hand over ${file ? `the figure ${file}` : "a pasted picture"}${page ? `, page ${page}` : ""}, which was placed by matching it to OpenStreetMap's roads and water, good to about ${m} m`, accuracy_m: m },
+    figure: { trial: true, versions: { fit: record.version, rule: RULE_VERSION }, read_from: "drawn by hand over it", ...accepting(accepted), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of }, accuracy_m: m, rotation_deg: e.rotation_deg } };
 }
 
 // What the person must be told of how the line was read, in plain words. said: the tracer's. ground: siteOnGround's, when placed.
-export function saidOf({ said, polygon }, ground = null) {
-  if (!said) return [];
+export function saidOf({ said, polygon, would }, ground = null) {
+  polygon ||= would;
+  if (!said || !polygon) return [];
   const out = [], len = (px) => (ground ? `${Math.round(px * ground.m_per_px).toLocaleString("en-GB")} m` : null), share = (px) => { const n = (100 * px) / Math.max(1, polygon.flat().reduce((s, r) => s + walkLength(r), 0)); return n < 1 ? "under 1%" : `${Math.round(n)}%`; };
   if (said.pieces > 1) out.push(`${said.pieces} separate pieces drawn with the same line`);
   if (said.cut_out) out.push(`${said.cut_out} area${said.cut_out > 1 ? "s" : ""} inside it cut out`);
-  if (said.joined_hidden_px + said.joined_seen_px > 0) out.push(`${share(said.joined_hidden_px + said.joined_seen_px)} of the line${ground ? ` (${len(said.joined_hidden_px + said.joined_seen_px)})` : ""} was hidden under other drawing and joined across`);
+  if (!share(said.joined_hidden_px + said.joined_seen_px).startsWith("under")) out.push(`${share(said.joined_hidden_px + said.joined_seen_px)} of the line${ground ? ` (${len(said.joined_hidden_px + said.joined_seen_px)})` : ""} was hidden under other drawing and joined across`);
   if (said.same_line_left_out) out.push(`${said.same_line_left_out} other shape${said.same_line_left_out > 1 ? "s" : ""} in the same line left out`);
   return out;
 }
@@ -58,12 +104,13 @@ const walkLength = (r) => { let s = 0; for (let i = 1; i < r.length; i++) s += M
 
 // The outline as a place: { feature, origin, name }, through the site file's own maker, so holes, corners and roles are dealt
 // with (and said) in one place. The record of how it was made goes with it; the figure doesn't.
-export function figurePlace({ file, page = null, name = null, record, trace, ground }) {
+// accepted: what the person said yes to that code wasn't sure of ({ placing: [words], outline: [words] }), kept with the site.
+export function figurePlace({ file, page = null, name = null, record, trace, ground, accepted = null }) {
   const label = name || String(file || "Map figure").replace(/\.[a-z0-9]+$/i, ""), how = `placed by matching the figure to OpenStreetMap's roads and water, good to about ${ground.claimed_m} m (WGS 84)`;
   const [built] = placesFromFile({ name: file || "a pasted picture", features: [{ fid: "F1", label, kind: "polygon", geometry: ground.geometry, layer: "Outline read from the figure" }],
     layers: [{ name: "Outline read from the figure", crs: { name: "WGS 84", how }, document: { file, page, accuracy_m: ground.claimed_m, derived: "traced from the figure, not an official boundary" } }] }, { fids: "all", combine: "parts", name: label });
   const e = record.evidence, osm = e.osm || {};
-  built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
+  built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, ...accepting(accepted), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
     accuracy_m: ground.claimed_m, scale: ground.scale && Math.round(ground.scale), rotation_deg: e.rotation_deg };
   built.origin.role_why = `the outline read from ${file ? `the figure ${file}` : "the picture you pasted"}`;
   return built;

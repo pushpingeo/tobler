@@ -14,7 +14,7 @@ import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet, setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 import { offerReading } from "./docreader.js";
-import { offerFigure, takeFigure } from "./figureentry.js";
+import { closeFigure, offerFigure, takeFigure } from "./figureentry.js";
 import { roomFor } from "./projects.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
@@ -32,6 +32,7 @@ let drops = 0; // the newest drop is the one that counts: a slower, earlier file
 export async function openSiteFile(files) {
   if (takeFigure(files)) return; // a picture: the figure panel's (a trial, on the preview)
   openTray(false);
+  closeFigure();
   closeSiteFile("replaced");
   const mine = ++drops;
   activity("Reading your file…", true);
@@ -45,7 +46,7 @@ export async function openSiteFile(files) {
   if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {
     // A document with no map in it (a scoping report): the reading is the offer.
     for (const d of file.documents) offerReading(d, { noMap: true });
-    offerFigure(files.length === 1 ? files[0] : null);
+    offerFigure(files.length === 1 ? files[0] : null, file.documents?.[0]?.pages);
     return;
   }
   if (!file.features.length) {
@@ -54,7 +55,7 @@ export async function openSiteFile(files) {
     if (problems.length) { const ul = el("ul"); problems.forEach((t) => ul.append(el("li", t))); m.append(ul); }
     $("conversation").append(m); expandSheet(); m.scrollIntoView({ block: "end", behavior: "smooth" });
     for (const d of file.documents || []) offerReading(d); // a document: its text can still be read, with a yes
-    offerFigure(files.length === 1 ? files[0] : null);
+    offerFigure(files.length === 1 ? files[0] : null, file.documents?.[0]?.pages);
     return;
   }
   showFileCard(file, problems);
