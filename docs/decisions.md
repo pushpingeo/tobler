@@ -4,6 +4,25 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (~17:30): two cold reviews (bugs in the newest code; duplicated and dead code), and what changed
+
+- **Two Fable reviewers, no project history, read-only.** Every fault they claimed was run or read again before it was touched. Six bugs claimed, six real;
+  one suggested fix was not taken (below).
+- **The figure panel could stick for good** when a step was taken while the last one was still working: clicking the line while the bar was looked for, clearing the
+  bar, turning the page during a read. The worker had one place for an answer, so a second question lost the first. Each question now has a number its answer
+  carries, and stopping the worker fails whatever is waiting. While a figure is being placed its fields are locked. `browser-figure` plays an impatient person: four
+  of its new checks fail on the old code.
+- **Links in a record are http or https only** (`js/weblink.js`): a made-up share link could put a `javascript:` address behind a link in the contamination report.
+- **Two files dropped quickly:** the later one wins, whichever is read first. **Undo while Tobler is working** says to try again, where it did nothing.
+- **One home each:** "a, b and c" (`js/words.js`, thirteen copies), a text's id, base64url and the config hash (`js/hashes.js`), planar area (`js/measure.js`
+  `planarAreaKm2`, three copies; it takes the run's own order of adding, so sums are the same to the last bit), the longest list (`js/arrays.js`), `KEPT_DAYS`, `PER_FLAG`.
+- **Gone, used by nothing but their own tests:** `suggestQuery`, `pickLayer`, `coverageWords`, `nearestByTheme`, `sheetLink`; by nothing at all: `pageArea`, `hasFigures`,
+  `inPicture`; 53 unused imports. A lint of all 223 files found no undefined name.
+- **Not taken:** "a reply with any question in it never moves the page". It would stop "Dale Lane is 72 ha. Shall I screen it?". The case it was for ("I can't tell
+  whether you mean North Field") appears in none of 6,010 stored replies.
+- **Left for a design, because they change words people read:** about ten places write a distance their own way (0.457 km is "457 m" in some and "460 m" in others), and the
+  map sheet reads licences by its own rules (it prints the UK licence statement for Canada's, and doesn't notice a non-commercial one).
+
 ## 25 Dec 2026 (afternoon): a site from a map figure, a trial on the preview (V1, v5 step 1)
 
 - **What it is:** drop, paste or pick a PDF, PNG or JPG; type a place near it and the printed scale or the scale bar's length (click the bar's two ends if code
