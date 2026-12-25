@@ -45,6 +45,17 @@ test("the reply: says, never says, asks, and repeating the words searched", () =
   assert.equal(gradeRule({ expect: echo, events: [call("find_data", { text: "badger setts" })], text: "Nothing came back." }).right, false);
 });
 
+test("what the reply says isn't so is not the reply saying it; find_place's also counts as searches in one step", () => {
+  const expect = { never_says: ["there (is|are) no (newt|schools)"] };
+  assert.equal(gradeRule({ expect, text: "No dataset came back. That means the catalogue has none, not that there are no newts there." }).right, true);
+  assert.equal(gradeRule({ expect, text: "Nothing came back, which doesn't mean there are no schools nearby." }).right, true);
+  assert.equal(gradeRule({ expect, text: "I searched and there are no newts there." }).right, false);
+  assert.equal(gradeRule({ expect, text: "That's not that surprising. There are no schools within 2 km." }).right, false, "the clause ends at the full stop");
+  const two = { same_step: { of: ["find_place"], min: 2 } };
+  assert.equal(gradeRule({ expect: two, events: [call("find_place", { query: "a", also: ["b"] }, 0)], text: "" }).right, true);
+  assert.equal(gradeRule({ expect: two, events: [call("find_place", { query: "a" }, 0)], text: "" }).right, false);
+});
+
 test("info parts are counted and never decide", () => {
   const g = gradeRule({ expect: { calls: ["show_guide"], info_says: ["share"], info_calls: ["find_place"], info_never_says: ["button"] }, events: [call("show_guide")], text: "Press the button." });
   assert.equal(g.right, true);

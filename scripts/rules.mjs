@@ -11,6 +11,7 @@
 //   --script: no model; every turn answers "ok" (checks the cases and the plumbing)
 //   --script=<file.json>: no model; the file plays it, { "<case id>": [{ tools: [{ name, input }] }, … { text }] }, one
 //   entry a model step. For proving the world and the marker: a right play must mark right, a wrong one wrong.
+//   --rescore=<label>: no model; mark a finished run's saved replies again (after a change to the marker) and print it
 //   --variants=base,b6,b18 [--together=3]: each variant is the whole run again with one rule out of the prompt
 //   (scripts/prompt-rules.mjs), saved as runs/<label>-<variant>/.
 // What's real and what's faked: coordinates, datums and transformations (the pinned EPSG copy), the guide, a dropped
@@ -57,17 +58,22 @@ export function gradeRule({ expect = {}, events = [], text = "" }) {
   const checks = {}, info = {};
   const first = (sel) => events.findIndex((e) => matches(e, sel));
   const said = (re) => new RegExp(re, "i").test(text);
+  // What the reply says isn't so ("…not that there are no newts there") is not the reply saying it: a never_says
+  // pattern is looked for with those clauses taken out (found by reading the first run's replies by hand, 25 Dec).
+  const plain = text.replace(/\b(not that|rather than|(doesn'?t|does not|don'?t|do not|didn'?t|did not) mean( that)?|(isn'?t|is not|not) to say( that)?|nothing in [^.!?]{0,40} means( that)?)[^.!?\n]*/gi, " ");
+  const denied = (re) => new RegExp(re, "i").test(plain);
   for (const s of expect.calls || []) checks[`calls ${label(s)}`] = first(s) >= 0;
   for (const s of expect.never || []) checks[`never ${label(s)}`] = first(s) < 0;
   for (const [a, b] of expect.order || []) checks[`${label(a)} before ${label(b)}`] = first(b) < 0 || (first(a) >= 0 && first(a) < first(b));
   for (const [tool, n] of Object.entries(expect.at_most || {})) checks[`${tool} at most ${n}`] = events.filter((e) => e.tool === tool).length <= n;
   if (expect.same_step) {
     const per = new Map();
-    for (const e of events) if (expect.same_step.of.some((s) => matches(e, s))) per.set(e.step, (per.get(e.step) || 0) + 1);
+    // find_place's `also` is more searches in the same call, run together: each counts.
+    for (const e of events) if (expect.same_step.of.some((s) => matches(e, s))) per.set(e.step, (per.get(e.step) || 0) + 1 + (Array.isArray(e.input?.also) ? e.input.also.length : 0));
     checks[`${expect.same_step.min} of ${expect.same_step.of.map(label).join(", ")} in one step`] = Math.max(0, ...per.values()) >= expect.same_step.min;
   }
   for (const re of expect.says || []) checks[`says /${re}/`] = said(re);
-  for (const re of expect.never_says || []) checks[`never says /${re}/`] = !said(re);
+  for (const re of expect.never_says || []) checks[`never says /${re}/`] = !denied(re);
   if (expect.asks != null) checks[expect.asks ? "asks a question" : "asks nothing"] = /\?/.test(text) === expect.asks;
   if (expect.echoes) {
     const given = events.filter((e) => e.tool === expect.echoes.tool).map((e) => String(e.input?.[expect.echoes.field] || "").trim().toLowerCase()).filter((w) => w.length > 2);
@@ -285,6 +291,22 @@ async function main() {
     writeFileSync(join(out, "results.json"), JSON.stringify({ label: LABEL, eval: "rules", set: SET, repeats: REPEATS, ...(variant ? { variant } : {}), cost_usd: +cost.toFixed(4), ms: Date.now() - t0, spend, rows }, null, 1));
     console.log(L.slice(0, 8 + rules.length).join("\n"));
     if (rows.length && failed.length > rows.length / 10) { console.log(failed[0].error); process.exitCode = 1; }
+  }
+  if (arg("rescore", "")) {
+    const saved = JSON.parse(readFileSync(join(OUT, arg("rescore", ""), "results.json"), "utf8")), per = {};
+    for (const r of saved.rows) {
+      const c = all.find((x) => x.id === r.case), t = c?.turns[r.turn];
+      if (!t?.expect || r.error) continue;
+      const fids = Object.fromEntries((c.file ? (await loadFile(c.file)).features : []).map((f) => [f.label, f.fid]));
+      const expect = JSON.parse(JSON.stringify(t.expect).replace(/\{fid:([^}]+)\}/g, (_, l) => `\\\\b${fids[l] ?? "no-such-feature"}\\\\b`));
+      const g = gradeRule({ expect, events: r.tools, text: r.text });
+      (per[c.rule] ||= { right: 0, n: 0, turns: {} }).n++; per[c.rule].right += g.right ? 1 : 0;
+      const k = `${r.case}.${r.turn}`; (per[c.rule].turns[k] ||= [0, 0])[1]++; per[c.rule].turns[k][0] += g.right ? 1 : 0;
+    }
+    const tot = Object.values(per).reduce((a, x) => [a[0] + x.right, a[1] + x.n], [0, 0]);
+    console.log(`${arg("rescore", "")}: right ${tot[0]} of ${tot[1]}`);
+    for (const [b, x] of Object.entries(per).sort((a, c) => +a[0].slice(1) - +c[0].slice(1))) console.log(`${b}\t${x.right} of ${x.n}${SET === "dev" ? `\t${Object.entries(x.turns).map(([k, v]) => `${k} ${v[0]}/${v[1]}`).join("  ")}` : ""}`);
+    return;
   }
   let at = 0;
   await Promise.all(Array.from({ length: Math.min(TOGETHER, VARIANTS.length) }, async () => { while (at < VARIANTS.length) await runOne(VARIANTS[at++]); }));
