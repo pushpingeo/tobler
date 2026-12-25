@@ -155,20 +155,20 @@
         "js/statement.js#REASONS": "7d5491775208",
         "js/query.js#COMPLETENESS": "0fdc638e24f8",
         "js/relation.js#RELATIONS": "8fd4fb366e0b",
-        "private:skills/ntr-screening/SKILL.md#version": "4eddec2e78ea",
+        "private:skills/ntr-screening/SKILL.md#version": "1c3e565ae854",
         "js/measure.js#MEASURE": "f0850e282c7c",
         "js/measure.js#METHOD": "b66c3bcdd015",
         "js/relevance.js#headlineFor": "ae2431be4b42",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-22"
+      "reviewed": "2026-12-25"
     },
     "flags.html": {
       "sources": {
         "js/relevance.js#CLASSES": "abf85e4dca3c",
         "js/ntrrun.js#FLAG_LIMIT": "04b7421d0431",
         "js/run/trace.js#traceResult": "119abacff939",
-        "private:skills/ntr-screening/SKILL.md#version": "4eddec2e78ea",
+        "private:skills/ntr-screening/SKILL.md#version": "1c3e565ae854",
         "js/relation.js#combinedAccuracy": "b973db3dd8bf",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
         "js/relation.js#LAYER_DEFAULT_ACCURACY_M": "7bd2efdbdd49",
@@ -176,7 +176,7 @@
         "js/gaps.js#gapSummary": "e4dea5717c40",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-23"
+      "reviewed": "2026-12-25"
     },
     "checks.html": {
       "generated": "worked out in the page from catalogue/config/ by js/configview.js",
