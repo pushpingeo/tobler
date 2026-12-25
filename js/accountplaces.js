@@ -6,11 +6,13 @@
 // changed and always names the version it read (compare-and-set). A 409 means the account holds a newer version:
 // the tracker marks the place as conflicted and stops saving it; nothing merges.
 
+import { accountFetch } from "./accountfetch.js";
+
 const J = { "content-type": "application/json" };
 
 export function placeApi(fetchFn = (...a) => fetch(...a)) {
   const go = async (path, opts = {}) => {
-    const r = await fetchFn(path, { credentials: "same-origin", cache: "no-store", ...opts });
+    const r = await accountFetch(path, opts, fetchFn);
     const body = await r.json().catch(() => null);
     return { status: r.status, body };
   };
@@ -20,7 +22,7 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
      * `slim`, only the map's screens come full (the newest place with screens, and `full`); the rest are marked slim. */
     async *open({ slim = false, full = null, ids = null } = {}) {
       const q = `${slim ? "&slim=1" : ""}${full ? `&full=${encodeURIComponent(full)}` : ""}${Array.isArray(ids) ? `&ids=${ids.map(encodeURIComponent).join(",")}` : ""}`;
-      const r = await fetchFn(`/places?open=1${q}`, { credentials: "same-origin", cache: "no-store" });
+      const r = await accountFetch(`/places?open=1${q}`, {}, fetchFn);
       if (r.status !== 200) {
         const body = await r.json().catch(() => null);
         throw Object.assign(new Error(body?.error || `the account's places didn't load (HTTP ${r.status})`), { status: r.status });

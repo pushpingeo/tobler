@@ -9,6 +9,7 @@
 import { decodeRun } from "./share.js";
 import { loadProject, allProjects } from "./projectstore.js";
 import { linkedCode } from "./storedruns.js";
+import { setPageAccount } from "./accountfetch.js";
 
 // This page's run code: the link's # part, or the stored run its ?run= names (B5, 5 Dec). Read once per page.
 let codeOnce = null;
@@ -40,6 +41,7 @@ function fromWorkspace(linked) {
 export async function fromAccount(placeId, linked, fetchFn = (...a) => fetch(...a)) {
   const get = async (path) => { const r = await fetchFn(path, { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.json() : null; };
   const me = await get("/auth/me").catch(() => null);
+  if (me?.available) setPageAccount(me.signed_in ? me.id : null); // so a link made from this page is noted against the right account
   if (!me?.signed_in) return null;
   // Deleted by its owner (410, 20 Dec): said, so the page shows the link's own copy with a note, not as if it were kept.
   const pr = await fetchFn(`/places/${encodeURIComponent(placeId)}`, { credentials: "same-origin", cache: "no-store" }).catch(() => null);

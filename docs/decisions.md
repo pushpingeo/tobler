@@ -15,6 +15,22 @@ Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **Entries from 15 to 17 Dec moved to the archive** (43, unchanged; checked entry by entry).
 - **Not changed:** the tracer. Its rules wait for Rob's own figures.
 
+## 25 Dec 2026 (~19:45): kept work, and a page left open under another account (F158; branch `state/kept-work`)
+
+- **The fault:** the session is a cookie every tab shares, and the page never said whose sites it held. With Bea's page open and another tab signed in as Carl, a site
+  drawn on Bea's page was saved in Carl's account, and his list of open sites was replaced by hers. Reproduced through tobler-web's own sign-in, desktop and phone.
+- **The fix:** the page names the account it loaded with on every account request; `accountRequest` (`web/accounts/auth.mjs`) refuses when the session is another's.
+  How it's built: `docs/accounts-and-privacy.md`. The account in the path was the other way: harder to forget, but it breaks pages already open and every route.
+- **The architect (Fable, before the build) changed it:** 412, not 409, which three callers read as "changed elsewhere"; the refusal is thrown, so the save stops before
+  it uses up an Undo or a deletion; the account is fixed at load, since `/auth/me` is asked again later; a page that loaded signed out says so, so its session log and
+  its links aren't put against whoever signs in next. Not taken: tabs telling each other by BroadcastChannel (the page asks on coming back to the tab instead), and
+  reloading by itself when nothing is unsaved.
+- **The page keeps the work and tries again;** nothing goes into the browser's own store (invariant 7). The first version said so out of sight, up the conversation,
+  with every check green; the picture showed it. It's brought into view now, and the check looks for that.
+- **With it:** `flushSave` said "saved" signed in even when the account hadn't answered; it now says what happened.
+- **`browser-state` drives two pages at once.** Three steps fail on listed faults (F159 to F161) and print `KNOWN`; a fault that's fixed fails the check until it's taken off.
+- **Left:** a request with no name is still served, for pages open across the deploy. Requiring the name comes later. No model input, check or source changed: no gate.
+
 ## 25 Dec 2026 (~18:35): five fixes that can change an answer (F134, F153 to F156; Rob's yes by card)
 
 Gate `easy-answers-uk-2026-12-25`: 65 of 65 with a check, no regressions. It ran before the licence fix, which only touches the map sheet's words.

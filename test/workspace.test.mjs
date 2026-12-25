@@ -357,7 +357,7 @@ await test("the page's parts start in a fixed order (invariant 16)", () => {
   // change this list with it, and say why in docs/decisions.md.
   const ORDER = ["initSettings", "initRunCards", "initReference", "initMap", "initProjects", "initWorkingSet", "initKey", "initPlaces", "initHost",
     "initSiteFile", "initServicePanel", "initFigures", "initChat", "initTypeahead", "initFind", "initSheet", "initGuide", "initVoicePrefetch",
-    "initAccount", "initAccountDelete", "initTabs", "initLibrary"];
+    "initAccount", "initAccountDelete", "initAccountSync", "initTabs", "initLibrary"];
   const src = wsSrc("workspace.js");
   const called = [...src.matchAll(/^(init[A-Z]\w*)\(\);/gm)].map((m) => m[1]);
   assert.deepEqual(called, ORDER);

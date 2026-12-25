@@ -27,7 +27,7 @@
 // per visitor (Cloudflare's rate-limiting binding, never KV). It takes nothing else, so it can't be used as a file store.
 
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
-import { handleAuth, fromD1, sessionUser } from "./accounts/auth.mjs";
+import { handleAuth, fromD1, accountRequest } from "./accounts/auth.mjs";
 import { handleLogs } from "./accounts/logs.mjs";
 import { handlePlaces } from "./accounts/places.mjs";
 import { handleProjects } from "./accounts/projects.mjs";
@@ -138,6 +138,9 @@ export async function runs(request, env) {
     if (env.RUN_WRITES) { const { success } = await env.RUN_WRITES.limit({ key: who }); if (!success) return json({ error: "Too many links made in a minute. Wait a moment and try again." }, 429); }
     const size = Number(request.headers.get("content-length") || 0);
     if (size > MAX_CODE + 16) return json({ error: "This run is too big to store; its long link still works." }, 413);
+    // Whose link it is, before it's stored: refused when the browser has changed account under the page (F158).
+    const { user, refused } = await linkMaker(request, env);
+    if (refused) return refused;
     const code = (await request.text()).trim();
     let record;
     try { record = await checkCode(code); } catch (e) { return json({ error: `Not stored: ${e.message}.` }, 400); }
@@ -149,7 +152,7 @@ export async function runs(request, env) {
       return json({ error: "Not stored: the site this screen was made for has been deleted.", deleted: true }, 410);
     await env.RUNS.put(`web/${id}`, code, { httpMetadata: { contentType: "text/plain; charset=utf-8" }, customMetadata: { stored: new Date().toISOString() } });
     // Signed in, the link is noted against the account, so deleting the account removes it (accounts step 7).
-    await noteShareLink(request, env, `web/${id}`, placeId);
+    await noteShareLink(user, env, `web/${id}`, placeId);
     return json({ id, kept_days: 90 });
   }
   const id = url.pathname.slice("/runs/".length);
@@ -173,12 +176,16 @@ export async function runs(request, env) {
 // signed in. Signed out, nothing is noted (the link stays ownerless, as before). A failure here never stops the link.
 // The site it was made for is noted too (20 Dec), so deleting the site deletes the link; a link noted before then gets it
 // the next time it's shared (the upsert fills a missing place_id, never changes one).
-async function noteShareLink(request, env, object, placeId = null) {
-  if (!env.ACCOUNTS) return;
+async function linkMaker(request, env) {
+  if (!env.ACCOUNTS) return { user: null };
+  try { return await accountRequest(fromD1(env.ACCOUNTS), request, { anonymous: true }); }
+  catch (e) { console.log(`share link's maker not known: ${e.message}`); return { user: null }; }
+}
+async function noteShareLink(user, env, object, placeId = null) {
+  if (!user) return;
   try {
     const db = fromD1(env.ACCOUNTS);
-    const user = await sessionUser(db, request);
-    if (user) await db.run(`INSERT INTO share_links (object, user_id, made_at, place_id) VALUES (?, ?, ?, ?)
+    await db.run(`INSERT INTO share_links (object, user_id, made_at, place_id) VALUES (?, ?, ?, ?)
       ON CONFLICT (object, user_id) DO UPDATE SET place_id = COALESCE(share_links.place_id, excluded.place_id)`, object, user.id, new Date().toISOString(), placeId);
   } catch (e) { console.log(`share link not noted: ${e.message}`); }
 }

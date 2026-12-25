@@ -23,6 +23,8 @@
 //   mailer:  { send({ to, from, subject, text, html }) } (Cloudflare Email Service's binding has this shape)
 //   limiter: { limit({ key }) → { success } } or null (Cloudflare's rate-limiting binding)
 
+import { ACCOUNT_HEADER, NOBODY } from "../../js/accountfetch.js";
+
 export const COOKIE = "__Host-tobler_session";
 export const LINK_MINUTES = 15;
 export const SESSION_DAYS = 30;
@@ -86,6 +88,26 @@ export async function sessionUser(db, request, now = Date.now()) {
     `SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.hash = ? AND s.expires_at > ? AND u.deleted_at IS NULL`, await sha256hex(token), iso(now));
   return row ? { id: row.id, email: row.email, subject: `user:${row.id}` } : null;
+}
+
+/**
+ * Who a request about an account is from: { user } or { refused: Response }. The one way a route asks (F158, 25 Dec).
+ * The session alone says who it is. The page also names the account it loaded with (js/accountfetch.js), and that can
+ * only refuse: the cookie is shared by every tab, so another tab may have signed in as someone else since.
+ *   the name is the session's user, or no name (a page from before 25 Dec)  → { user } (null when signed out)
+ *   another account's session                                               → 412 "other-account"
+ *   a name, and no session                                                  → 401 "signed-out"
+ *   "none" (the page loaded signed out) with a session                      → 412; with `anonymous`, { user: null }: the
+ *                                                                             request is served as the signed-out page's
+ */
+export async function accountRequest(db, request, { now = Date.now(), anonymous = false } = {}) {
+  const user = await sessionUser(db, request, now);
+  const named = request.headers.get(ACCOUNT_HEADER);
+  if (!named || (user && named === user.id)) return { user };
+  if (named === NOBODY && (!user || anonymous)) return { user: null };
+  return { user: null, refused: user
+    ? json({ error: "This browser is now signed in to a different account, so nothing was changed.", reason: "other-account" }, 412)
+    : json({ error: "You're no longer signed in, so nothing was changed.", reason: "signed-out" }, 401) };
 }
 
 // The email: a plain, well-formed message from the address the link points to, with a text part that matches the HTML.

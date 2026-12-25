@@ -378,14 +378,15 @@ export async function copyDeskOnce({ db, bucket, now = Date.now() }, subject, ke
 //   POST /places/<id>/runs             a full run record (JSON) → { hash }
 //   GET  /places/<id>/runs/<hash>      the record
 // Signed out, every route answers 401 and the page sends nothing (invariant 7). Writes must be same-origin (auth.mjs).
-import { sameOrigin, sessionUser } from "./auth.mjs";
+import { sameOrigin, accountRequest } from "./auth.mjs";
 const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
 
 export async function handlePlaces(request, { db, bucket, runs = null, now = Date.now() }) {
   if (!db || !bucket) return reply({ error: "Not found" }, 404);
   if (!sameOrigin(request)) return reply({ error: "Places are saved from Tobler's own pages." }, 403);
-  const user = await sessionUser(db, request, now);
+  const { user, refused } = await accountRequest(db, request, { now });
+  if (refused) return refused;
   if (!user) return reply({ error: "Sign in to keep places." }, 401);
   const deps = { db, bucket, now };
   const parts = new URL(request.url).pathname.split("/").filter(Boolean); // ["places", id?, "runs"?, hash?]

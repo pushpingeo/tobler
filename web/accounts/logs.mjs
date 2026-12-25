@@ -1,7 +1,8 @@
 // Session logs through tobler-web (accounts step 4, 17 Dec; invariant 7 as Rob reworded it, ~22:28). Where accounts
 // are open, the page sends its logs here, same origin, with its session cookie; tobler-web works out who is signed in
 // and passes the account's id to tobler-api's Accounts entrypoint (worker/worker.js) over a service binding. The page
-// never names an account, and the entrypoint has no public address, so nobody can write a log as someone else.
+// names an account only to be refused when the session is another's (auth.mjs accountRequest), and the entrypoint has no
+// public address, so nobody can write a log as someone else.
 //
 //   POST /logs   { session, seq, page, log } → stored by tobler-api, with the account's id when signed in
 //
@@ -9,7 +10,7 @@
 // log_days, so forgetAccountLogs (account deletion, step 7) can delete the account's entries from each day's store.
 //
 // deps: { db (the adapter in auth.mjs, or null), api (the API binding: log(), forgetLogs()), now }
-import { sameOrigin, sessionUser } from "./auth.mjs";
+import { sameOrigin, accountRequest } from "./auth.mjs";
 
 export const LOGS_MAX_BYTES = 1_050_000; // tobler-api takes a place entry up to 1 MB
 const HEAD = { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
@@ -24,7 +25,9 @@ export async function handleLogs(request, { db, api, now = Date.now() }) {
   if (raw.length > LOGS_MAX_BYTES) return json({ message: "Log entry too large." }, 413);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ message: "Bad request" }, 400); }
-  const user = await sessionUser(db, request, now);
+  // A page that loaded signed out logs without an account, whoever has signed in since (invariant 7).
+  const { user, refused } = await accountRequest(db, request, { now, anonymous: true });
+  if (refused) return refused;
   let out;
   try {
     out = await api.log({ ip: request.headers.get("cf-connecting-ip") || "unknown", account: user?.id || null,

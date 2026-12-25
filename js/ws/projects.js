@@ -15,7 +15,7 @@ import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn, accountsHere } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount, accountSaved } from "./accountsync.js";
 import { startSet, savedHere } from "./workingset.js";
 import { runHash } from "../browsermove.js";
 
@@ -170,7 +170,7 @@ export function markProjectDeleted(id) { const s = deletedProjects(); s.add(Stri
 
 export async function flushSave() {
   clearTimeout(saveTimer);
-  if (signedIn() || project.account) { await flushAccount(null); return true; }
+  if (signedIn() || project.account) { await flushAccount(null); return accountSaved(); }
   await saveBrowser();
   while (saving) await saving;
   return lastSaveOk;
