@@ -63,6 +63,14 @@ test("the forms real reviews used are still put right", () => {
     ["**Nearby:** a local landscape designation, two scheduled monuments and a listed church within about 2 km, and past quarry workings.", "**Nearby:** a local landscape designation, 5 scheduled monuments and a listed church within about 2 km, and past quarry workings."],
   ]) assert.equal(now(t), to);
 });
+test("two counts in one sentence: only the wrong one changes, wherever its digits also turn up (25 Dec)", () => {
+  assert.equal(now("There are 28 scheduled monuments within 5 km, and 8 scheduled monuments within 2 km."), "There are 28 scheduled monuments within 5 km, and 5 scheduled monuments within 2 km.");
+  assert.equal(now("5 scheduled monuments lie within 2 km, and 5 scheduled monuments lie within 5 km."), "5 scheduled monuments lie within 2 km, and 28 scheduled monuments lie within 5 km.");
+  const both = correctSaid("There are 25 scheduled monuments within 5 km, and 8 scheduled monuments within 2 km.", checks);
+  assert.equal(both.text, "There are 28 scheduled monuments within 5 km, and 5 scheduled monuments within 2 km.", "both wrong: both put right");
+  assert.deepEqual(both.changes.map((c) => c.record), [28, 5]);
+  assert.equal(now("Flood zones cover the site. Flood zones cover the site."), "Flood zones cover a small part of the site. Flood zones cover a small part of the site.", "said twice");
+});
 test("the record's own numbers", () => {
   assert.equal(countWithin(checks[0], { km: 2 }), 5); assert.equal(countWithin(checks[0], { km: 3 }), null, "no band ends there"); assert.equal(countWithin(checks[0], { km: 10 }), null, "past its reach");
   assert.equal(countWithin(checks[2], { on: true }), 3); assert.equal(shareOnSite(checks[4]).toFixed(3), "0.017");

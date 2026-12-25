@@ -98,14 +98,15 @@ const sentencesOf = (text) => String(text || "").split(/(?<=[.;:!?])\s+|\n+/).fi
 
 export function claimsIn(text, checks = []) {
   const out = [];
-  for (const s of sentencesOf(text)) {
+  for (const [nth, s] of sentencesOf(text).entries()) {
+    const lead = s.length - s.trimStart().length;
     for (const [id, name] of Object.entries(NAMES)) {
       const c = checks.find((x) => x.id === id && x.state === "found");
       if (!c) continue;
       for (const m of s.matchAll(new RegExp(`(?<![\\w.,–-])${N}${BETWEEN}\\s+(?:${name})\\b`, "gi"))) {
         const after = s.slice(m.index + m[0].length), before = s.slice(0, m.index);
         const w = after.match(WITHIN), on = ONSITE.test(after), all = INRANGE.test(after);
-        const base = { kind: "count", check: id, label: c.label, sentence: s.trim(), said: m[0].trim(), at: m[1], n: num(m[1]) };
+        const base = { kind: "count", check: id, label: c.label, sentence: s.trim(), said: m[0].trim(), at: m[1], n: num(m[1]), nth, from: m.index + m[0].indexOf(m[1]) - lead };
         const part = /more|other|further|additional/i.test(m[2]) || /\b(?:about|around|roughly|over|at least|nearly|almost|some|up to|another|nearest|first)\s+$/i.test(before);
         const scope = w ? { km: toKm(+w[1], w[2]) } : on ? { on: true } : {};
         const k = countOf(c);
@@ -132,7 +133,7 @@ export function claimsIn(text, checks = []) {
     if (!about.length) continue;
     const shares = about.map(shareOnSite);
     const most = shares.some((v) => v == null) ? null : Math.max(...shares);
-    out.push({ kind: "cover", check: about.map((c) => c.id).join("+"), label: about.map((c) => c.label).join(", "), sentence: s.trim(), said: hit[0], record: most, verdict: most == null ? "unclear" : most >= HALF ? "agrees" : "wrong" });
+    out.push({ kind: "cover", check: about.map((c) => c.id).join("+"), label: about.map((c) => c.label).join(", "), sentence: s.trim(), nth, said: hit[0], record: most, verdict: most == null ? "unclear" : most >= HALF ? "agrees" : "wrong" });
   }
   return out;
 }
@@ -140,20 +141,30 @@ export function claimsIn(text, checks = []) {
 // The text with what's certainly wrong put right, from the record: a count takes the record's, and "covers the site"
 // becomes "covers part of the site". Nothing else in the sentence moves. → { text, changes: [{ said, now, check, record }] }.
 export function correctSaid(text, checks = []) {
-  const changes = [];
-  let t = String(text ?? "");
-  for (const c of claimsIn(t, checks)) {
-    if (c.verdict !== "wrong") continue;
-    const now = c.kind === "cover"
-      ? c.sentence.replace(OVER, (m, verb, site) => `${verb} ${partWords(c.record)} ${site}`) === c.sentence
-        ? c.sentence.replace(INSIDE, (m, who, rest) => `${capLike(who, `${partWords(c.record)} ${who[0].toLowerCase()}${who.slice(1)}`)}${rest}`)
-        : c.sentence.replace(OVER, (m, verb, site) => `${verb} ${partWords(c.record)} ${site}`)
-      : c.sentence.replace(c.said, c.said.replace(c.at, c.record.toLocaleString("en-GB")));
-    if (now === c.sentence || !t.includes(c.sentence)) continue;
-    t = t.replace(c.sentence, () => now);
-    changes.push({ said: c.sentence, now, check: c.check, record: c.record });
+  const changes = [], whole = String(text ?? ""), wrong = claimsIn(whole, checks).filter((c) => c.verdict === "wrong");
+  let out = "", rest = whole; // rest: what comes after the last sentence put right, so a sentence said twice is matched in turn
+  for (const nth of new Set(wrong.map((c) => c.nth))) {
+    const here = wrong.filter((c) => c.nth === nth), was = here[0].sentence, at = rest.indexOf(was);
+    if (at < 0) continue;
+    // Each number is changed where it was read, last first so the places before it hold: "5" inside "25 listed buildings", or
+    // the same number said twice, is never touched for another's sake (25 Dec 2026).
+    let now = was;
+    const done = [];
+    for (const c of here.filter((x) => x.kind === "count").sort((a, b) => b.from - a.from)) {
+      if (done.some((d) => d.from === c.from) || now.slice(c.from, c.from + c.at.length) !== c.at) continue;
+      now = now.slice(0, c.from) + c.record.toLocaleString("en-GB") + now.slice(c.from + c.at.length);
+      done.push(c);
+    }
+    for (const c of here.filter((x) => x.kind === "cover")) {
+      const over = now.replace(OVER, (m, verb, site) => `${verb} ${partWords(c.record)} ${site}`);
+      const next = over !== now ? over : now.replace(INSIDE, (m, who, tail) => `${capLike(who, `${partWords(c.record)} ${who[0].toLowerCase()}${who.slice(1)}`)}${tail}`);
+      if (next !== now) { now = next; done.push(c); }
+    }
+    if (now === was) continue;
+    changes.push(...here.filter((c) => done.includes(c)).map((c) => ({ said: was, now, check: c.check, record: c.record })));
+    out += rest.slice(0, at) + now; rest = rest.slice(at + was.length);
   }
-  return { text: t, changes };
+  return { text: out + rest, changes };
 }
 
 // The review's words in a result, put right in place: its summary, its gap lines and each flag's why. → what changed,

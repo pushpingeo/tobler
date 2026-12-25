@@ -312,7 +312,7 @@ export function createScreening({ host, table, skill, skillFor = () => null, cal
         // A screen's flags carry their class and its line, set in code (package E), in place of a rating.
         flags: r.flags.map((f) => ({ id: f.id, risk: riskLine(f, U.dist), theme: topicOf(f.theme), ...(f.relevance ? { relevance: f.relevance.class, where: relevanceLine(f.relevance, U.dist), source: sourceNote(f, { terms: true }) } : { ...(f.severity ? { severity: f.severity } : {}), confidence: f.confidence }), why: f.why, ...(f.next_step ? { next_step: f.next_step } : {}),
           evidence: f.evidence.map((e) => ({ name: e.name, distance_km: e.distance_km, band: e.band, dataset: e.dataset, publisher: e.publisher, traced: e.traced })),
-          ...((each) => (each ? { nearest_of_each: each } : {}))(nearestOfEach(f, { groupOf })) })),
+          ...((each) => (each ? { nearest_of_each: each } : {}))(nearestOfEach(f, { groupOf, dist: U.dist })) })),
         checked: r.checked.map((c) => ({ dataset: c.dataset, publisher: c.publisher, result: c.result, ...(c.count ? { count: c.count } : {}), ...(c.why ? { why: c.why.slice(0, 160) } : {}), ...(c.positions?.status ? { positions: c.positions.status } : {}) })),
         data_gaps: r.data_gaps.map(gapWords),
         // In the reader's units with the metric value beside each distance: the agent quotes, never converts (package C).
