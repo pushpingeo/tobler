@@ -104,6 +104,8 @@ function fakes(host) {
 }
 
 async function main() {
+  // The rules eval (scripts/rules.mjs) has no workflow on main yet, so this one's starts it: --eval=rules.
+  if (process.argv.includes("--eval=rules")) return (await import("./rules.mjs")).main();
   const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (process.argv.includes(`--${k}`) ? "yes" : d); };
   const SET = arg("set", "dev"), BASE_LABEL = arg("label", `fu-${SET}`), REPEATS = +arg("repeats", "5"), SCRIPT = arg("script", "") === "yes", ONLY = arg("cases", "");
   const DIR = resolve(arg("dir", join(PRIVATE_DIR, "eval/followups")));
