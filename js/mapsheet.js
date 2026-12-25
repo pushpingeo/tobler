@@ -6,13 +6,13 @@
 //   sheetSvg(plan, { basemap }) → the sheet as an SVG string (millimetre units, A3 landscape).
 //   sheetInputs(record, { kind, topic }) → the inputs for planSheet from a run record (full or from a share link).
 import { runJoins, entityGroups, siteOnlyFids, landItselfTopics } from "./joins.js";
-import * as turf from "./vendor/turf.js";
 import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
 import { riskLine } from "./relevance.js";
 import { boundsOf as pointBounds } from "./arrays.js";
 import * as M from "./measure.js";
 import { cutEdges, OPEN_SIDE } from "./collect.js";
+import { PER_FLAG } from "./maplabels.js";
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -185,14 +185,13 @@ export function barCorner(frame, { site, drawn, arrow }) {
 
 export const LABEL_MM = 2.8; // about 8 pt
 const MAX_LABELS = 30;
-const PER_FLAG = 4;
+
 const BADGE_PAD = 1.1; // the dark badge's room either side of its number, in mm
 const INK_RING = "#a63d00";
 const anchorXY = (a) => (a.kind === "line" ? a.pts[Math.floor(a.pts.length / 2)] : [a.x, a.y]);
 const near = (a, b) => { const [ax, ay] = anchorXY(a), [bx, by] = anchorXY(b); return Math.hypot(ax - bx, ay - by) < 8; };
 const textW = (t, mm = LABEL_MM) => t.length * mm * 0.56;
 const boxesHit = (a, list) => list.some((b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
-const clean = (t) => String(t || "").trim();
 
 // Labels: the finding's number only ("F-01"), on each thing a flag cites (up to four per flag, nearest first; an entity in parts once); the
 // panel's key says what each number is, in the card's order (Rob, 28 Nov: "just put F1 on the map … like a key").

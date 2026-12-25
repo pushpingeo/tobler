@@ -22,13 +22,6 @@ export function evidenceWithin(record, km) {
     .sort((a, b) => a.properties.distance_km - b.properties.distance_km);
 }
 
-// "First school at 1.3 km": the nearest finding of each topic within km.
-export function nearestByTheme(record, km) {
-  const out = new Map();
-  for (const f of evidenceWithin(record, km)) if (!f.properties.surrounds && !out.has(topicOf(f.properties.theme))) out.set(topicOf(f.properties.theme), f.properties);
-  return [...out.entries()].map(([theme, p]) => ({ theme, name: p.name, distance_km: p.distance_km }));
-}
-
 // Whether a flag's traced evidence is all beyond km (the flag still stands as written; the card says so).
 export function flagBeyond(flag, km) {
   if (!flag.fids?.length) return false;

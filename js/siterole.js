@@ -74,12 +74,6 @@ const projectGeom = (g, f) => {
   return { type: g.type, coordinates: walk(g.coordinates) };
 };
 // Planar area in km² of projected (Multi)Polygon coordinates, holes subtracted.
-function ringArea(r) { let a = 0; for (let i = 0, n = r.length; i < n - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
-function planarArea(g) {
-  if (!g) return 0;
-  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
-  return polys.reduce((s, poly) => s + Math.abs(ringArea(poly[0])) - poly.slice(1).reduce((h, r) => h + Math.abs(ringArea(r)), 0), 0);
-}
 // Where two planar segments cross, or null.
 function crossing([x1, y1], [x2, y2], [x3, y3], [x4, y4]) {
   const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
@@ -102,7 +96,7 @@ export function coverageIn(site, geometry) {
   const centre = turf.centroid(site).geometry.coordinates;
   const P = laea(centre);
   const s = projectGeom(site.geometry, P);
-  const siteKm2 = planarArea(s);
+  const siteKm2 = M.planarAreaKm2(s);
   if (!(siteKm2 > 0)) return null;
   const radius = Math.sqrt(siteKm2 / Math.PI);
   const g = projectGeom(geometry, P);
@@ -111,7 +105,7 @@ export function coverageIn(site, geometry) {
     let cut = null;
     try { cut = turf.intersect(turf.featureCollection([feat(s), feat(g)])); } catch { return null; }
     if (!cut) return null;
-    const km2 = planarArea(cut.geometry);
+    const km2 = M.planarAreaKm2(cut.geometry);
     if (!(km2 > 0)) return null;
     // The centroid of the projected cut, as plain numbers (turf.centroid only averages vertices, which is fine here).
     const c = turf.centroid(cut).geometry.coordinates;

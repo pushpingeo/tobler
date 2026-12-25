@@ -2,7 +2,8 @@
 // Worker share them. A reply has `content` (text the host's model reads) and `structuredContent` (the same as JSON).
 // The text says which figures are Tobler's, measured in code, so the host's model quotes them rather than reworking them.
 
-export const KEPT_DAYS = 90;
+import { KEPT_DAYS } from "../js/storedruns.js";
+export { KEPT_DAYS };
 
 // An archived site (the working set, step 6, 19 Dec; Rob's words). It's kept in the account but off the desk, so a
 // host that names one is told plainly; nothing restores it silently. desk.archived holds names only (accountdesk.mjs).

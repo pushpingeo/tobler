@@ -12,7 +12,6 @@
 //   3. A gazetteer match with at least one passing check, or a type match with two, rises to high.
 //   4. Placed by an offset from a reference (the asset itself not found): at most medium.
 //   5. A large feature (salt flat, reservoir, concession, district…) given as a point: at most medium.
-import * as turf from "./vendor/turf.js";
 import * as M from "./measure.js";
 
 const GAZETTEER = new Set(["wikidata", "osm-nominatim", "osm-overpass"]);

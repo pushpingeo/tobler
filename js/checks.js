@@ -4,6 +4,7 @@
 // and the tests share it. The run (js/ntrrun.js) does the fetching with the existing tools and hands the outputs here.
 
 import { sampledAnswers, sampledOf, completeWithinKm, completenessOf, positionsOf } from "./query.js";
+import { andList as listWords } from "./words.js";
 import { LADDER, bandLabel, ladderFor, mustAt, withinReach } from "./reach.js";
 import { localise } from "./units.js";
 import { isOnSite, isOnEdge, relationPart as relOf, entityRelation, zonesAtSite, partDistancesKm, ADJACENT_KM, meetsSite } from "./relation.js";
@@ -446,7 +447,6 @@ export function fromSources(plan, answers = [], edges = LADDER, opts = {}) {
 // layer maps only in part (fills_no_data_partly) is said as such. Returns the words for each hole, for the check's
 // "partly" line; a hole with nothing found elsewhere is not checked, never a none (invariant 4).
 const normCouncil = (v) => String(v || "").trim().toLowerCase();
-const listWords = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0]);
 export function noDataHoles(plan, ok, reachKm) {
   const filled = new Set(), part = new Set();
   for (const a of ok) {

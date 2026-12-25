@@ -10,17 +10,10 @@
 // looks (rows: scale, footprint, extends), plus which SSSI Impact Risk Zone categories each reads (irz).
 
 import { configParts } from "./countryconfig.js";
+import { hash8 } from "./hashes.js";
 import { pinsForConfig } from "./pins.js";
 
 export const SCREEN_CONFIG_SCHEMA = "tobler-screen-config/1";
-
-// A stable 8-character hash of what the config holds (FNV-1a over its JSON), the same in Node and the browser. Two
-// configs with the same version string hold the same checks, layers, rules and asset parts.
-function hash8(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, "0");
-}
 
 // checks: the catalogue (catalogue/config/, put together by js/countryconfig.js); assets: catalogue/assets.json; profile: the industry profile (energy.json).
 // rules: what the run holds fixed (the flag limit, the ladder, the furthest fetch), passed in by js/ntrrun.js so the

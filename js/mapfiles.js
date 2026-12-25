@@ -12,9 +12,6 @@ import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { BASEMAP, BASEMAP_CREDIT } from "./basemap.js";
 import { fontCssFromPage, geoOf, rasterise, sheetsPdf } from "./sheetpdf.js";
 
-/** Whether a run has figures at all (as js/tabrules.js shows the tab). */
-export const hasFigures = (record) => { const r = record?.tobler_run; return !!r?.presentation_crs?.code && r.kind !== "budget"; };
-
 // asset(path): the page's fetch of a stamped JSON file.
 export async function planSeries(record, { projector, asset, printed = new Date().toISOString() }) {
   const site = record.features.find((f) => f.properties.role === "site");

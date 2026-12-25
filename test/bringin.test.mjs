@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
-import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, pickLayer, offerFor, offerLines, offerSummary, bringIn, bringInReply, plainWhy } from "../js/bringin.js";
+import { gapsToSearch, wordsForCheck, licenceLabel, namesEnough, latestEditions, rankLayers, offerFor, offerLines, offerSummary, bringIn, bringInReply, plainWhy } from "../js/bringin.js";
 import { readCatalogue } from "./catalogue.mjs";
 import * as M from "../js/measure.js";
 
@@ -65,10 +65,10 @@ await test("which layer: words in the title, fetchable, licences switched off le
     { id: "unknown", title: "Landfill (council)", publisher: "Cheshire West", publisher_type: "local-gov", capabilities: ["query"] },
     { id: "ea", title: "Historic Landfill Sites", publisher: "Environment Agency", publisher_type: "regulator", capabilities: ["query"], licence: "Open Government Licence v3.0" },
   ];
-  assert.equal(pickLayer(res, { words: ["landfill"] }).id, "ea");
-  assert.equal(pickLayer(res, { words: ["landfill"], used: new Set(["ea"]) }).id, "unknown");
-  assert.equal(pickLayer(res, { words: ["landfill"], allow: { esri: true }, used: new Set(["ea", "unknown"]) }).id, "esri");
-  assert.equal(pickLayer(res, { words: ["landfill"], used: new Set(["ea", "unknown"]) }), null, "Esri and non-commercial stay out by default");
+  assert.equal(rankLayers(res, { words: ["landfill"] })[0]?.id, "ea");
+  assert.equal(rankLayers(res, { words: ["landfill"], used: new Set(["ea"]) })[0]?.id, "unknown");
+  assert.equal(rankLayers(res, { words: ["landfill"], allow: { esri: true }, used: new Set(["ea", "unknown"]) })[0]?.id, "esri");
+  assert.equal(rankLayers(res, { words: ["landfill"], used: new Set(["ea", "unknown"]) })[0]?.id, undefined, "Esri and non-commercial stay out by default");
 });
 
 await test("the offer: searched over the site, one layer per gap, nothing found and failed searches said", async () => {

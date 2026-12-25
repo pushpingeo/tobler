@@ -23,6 +23,7 @@
 //   sites and screens as they are (`archived_at`, `runs_archived`), so Restore brings them back.
 // - A short name ("Area 1") the account's places already use takes the next free number, so "Area 1" means one site.
 import { holdsSecured } from "./storedruns.js";
+import { textId } from "./hashes.js";
 
 export const LOCAL = "account-local";
 
@@ -195,11 +196,9 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
 // left is deleted; one whose moved places have all gone is an ordinary browser project again (it can be opened signed
 // out, and offered in). Only projects this account moved are looked at: it can read back only its own places.
 
-const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 /** A run record's fingerprint, as the account names it: SHA-256 of the text sent, first 16 bytes, base64url. */
 export async function runHash(record) {
-  const text = typeof record === "string" ? record : JSON.stringify(record);
-  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).subarray(0, 16));
+  return textId(typeof record === "string" ? record : JSON.stringify(record));
 }
 
 const movedBy = (pr) => (pr?.moved || pr?.partly_moved)?.account || null;

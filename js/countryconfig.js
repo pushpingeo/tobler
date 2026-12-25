@@ -14,6 +14,9 @@
 // the site is in, and records each step. The files were made once from the last checks.json by
 // scripts/switch-over-config.mjs; that checks.json is kept frozen in test/fixtures/.
 
+import { hash8 } from "./hashes.js";
+import { andList as listOf } from "./words.js";
+
 // How a check's findings show on the map (checks.json "about_map").
 export const MAP_WAYS = ["site", "drawn"];
 // The country and region files, in the order they're read. nl and au are machine-made drafts (step b, 7 Dec:
@@ -121,14 +124,6 @@ export function assembleCatalogue(checksFile, parts) {
   return out;
 }
 
-// A stable 8-character hash of a file as read (FNV-1a over its JSON), the same in Node and the browser: what a run
-// records next to a file's version label, so an edit without a new label still shows.
-function hash8(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, "0");
-}
-
 // What the run needs from the files beyond the catalogue (step 1b, 6 Dec): each file's version and status, the practice
 // keyed by the country it's for (where the site is), and which file each layer's region is in (where the data is), so a
 // run can say which files it used. Goes into the screen config, so a practice change changes its version.
@@ -167,7 +162,6 @@ export function configUsed(cp, { countries = [], regions = [] } = {}) {
 // are drafts with no gate yet; the UK is evaluated, and world and European layers alone don't make a run experimental.
 export const EXPERIMENTAL_PARTS = ["nl", "au", "us"];
 const COUNTRY_WORDS = { nl: "the Netherlands", au: "Australia", us: "the United States" };
-const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 // One country's sentence, for a page about that country (/help/checks).
 export const experimentalWords = (part) => experimentalLine([{ country: part, status: "draft" }]);
 // A run's line: from the configuration files it used (the record's tobler_run.config), or null.

@@ -3,13 +3,14 @@
 // numbered findings, one row per finding, the evidence and gaps, the method, sources and licences, the disclaimer.
 // No DOM, so it can be tested; js/reportpage.js draws it.
 import { runJoins, entityGroups, landItselfTopics } from "./joins.js";
+import { andList as listOf } from "./words.js";
 import { CLASSES, sourceNote, headlineFor, isRelevanceRun, isDirect, inSentence, shortLabel, riskLine } from "./relevance.js";
 import { relationPart } from "./relation.js";
 import * as turf from "./vendor/turf.js";
 import { topicInfo, topicOf } from "./findings.js";
 import { groupGaps } from "./gaps.js";
 import { budgetGaps } from "./developable.js";
-import { noCheckGap, checksView, checkLine, bandLabel } from "./checks.js";
+import { noCheckGap, checksView } from "./checks.js";
 import { pageOneOf } from "./statement.js";
 import * as M from "./measure.js";
 import { classifyLicence } from "./licence.js";
@@ -229,7 +230,6 @@ export function topicPages(run, units = "metric", record = null) {
 // by name and distance. Written in code from the findings' classes and their closest evidence, never the analyst's
 // words; the counts of checks go to Not checked. km: the page's distance formatter. Null for runs without classes.
 const WORD = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 export function reportHeadline(run, { km = (v) => `${v} km`, nearby = 3 } = {}) {
   if (!isRelevanceRun(run)) return null;
   const flags = (run.flags || []).filter((f) => f.relevance);

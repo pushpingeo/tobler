@@ -11,7 +11,7 @@
 
 // An ArcGIS REST address may be private, so no shared log carries one, whichever path wrote the turn (4 Dec).
 import { redactService } from "./servicesite.js";
-import { boundsOf } from "./arrays.js";
+import { boundsOf, longestArray } from "./arrays.js";
 
 const MAX_TEXT = 4000;      // the person's words and the analyst's reply
 const MAX_STRING = 600;     // any other string
@@ -49,14 +49,6 @@ function trim(v, key = "") {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trim(x, k)]));
   }
   return v;
-}
-
-function longestArray(v, best = null) {
-  if (Array.isArray(v)) {
-    if (!best || v.length > best.length) best = v;
-    for (const x of v) best = longestArray(x, best);
-  } else if (v && typeof v === "object") for (const x of Object.values(v)) best = longestArray(x, best);
-  return best;
 }
 
 // One turn's log, ready to send. Halves the longest list until it fits; cuts outright as a last resort.

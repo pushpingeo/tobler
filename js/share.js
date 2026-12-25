@@ -227,14 +227,6 @@ export async function shareCode(record, opts = {}) {
   return { code, chars: code.length, long: code.length > LONG_LINK, tooLong: code.length > MAX_LINK };
 }
 
-// The sheet page's address for this report's: same run code, units kept, around the site first.
-export function sheetLink(href) {
-  const u = new URL(href);
-  u.pathname = u.pathname.replace(/report(\.html)?$/, "sheet.html");
-  if (!/sheet\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, "/sheet.html");
-  u.searchParams.set("kind", "around"); u.searchParams.delete("embed");
-  return u.href;
-}
 
 // The map series page's address for a report's: same run code, units and project kept.
 export function seriesLink(href) {

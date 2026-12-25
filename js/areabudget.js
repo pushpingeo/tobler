@@ -22,17 +22,12 @@ const walk = (g, f) => {
 };
 const F = (geometry) => ({ type: "Feature", properties: {}, geometry });
 const polys = (g) => (!g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
-function ringArea(r) { let a = 0; for (let i = 0, n = r.length; i < n - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
-// Planar km² of projected (Multi)Polygon coordinates, holes subtracted.
-export function planarKm2(g) {
-  return polys(g).reduce((s, p) => s + Math.abs(ringArea(p[0])) - p.slice(1).reduce((h, r) => h + Math.abs(ringArea(r)), 0), 0);
-}
 const isArea = (g) => /Polygon/.test(g?.type || "");
 // Polygon pieces too small to matter (under 1 m²) are dropped from the shapes, never from the sums.
 const SLIVER_KM2 = 1e-6;
 const tidy = (g) => {
   if (!g) return null;
-  const kept = polys(g).filter((p) => planarKm2({ type: "Polygon", coordinates: p }) > SLIVER_KM2);
+  const kept = polys(g).filter((p) => M.planarAreaKm2({ type: "Polygon", coordinates: p }) > SLIVER_KM2);
   return !kept.length ? null : kept.length === 1 ? { type: "Polygon", coordinates: kept[0] } : { type: "MultiPolygon", coordinates: kept };
 };
 const op = (fn, a, b) => {
@@ -88,7 +83,7 @@ export function areaBudget(site, deductions = []) {
   const centre = turf.centroid(site).geometry.coordinates;
   const P = laea(centre), Pi = laeaInverse(centre);
   const S = tidy(walk(site.geometry, P));
-  const grossKm2 = planarKm2(S);
+  const grossKm2 = M.planarAreaKm2(S);
   if (!(grossKm2 > 0)) throw new Error("The site outline has no area.");
   const bb = turf.bbox(site);
   const box = (km) => M.boxKm(bb, km);
@@ -104,7 +99,7 @@ export function areaBudget(site, deductions = []) {
       if (unread) row.unread = unread;
       if (noArea) row.no_area = noArea;
       const take = op("intersect", left, zone);
-      const km2 = planarKm2(take);
+      const km2 = M.planarAreaKm2(take);
       row.ha = round(km2 * 100);
       row.share = round(km2 / grossKm2, 4);
       if (take) { zones.set(d.id, take); left = op("difference", left, zone); }
@@ -113,7 +108,7 @@ export function areaBudget(site, deductions = []) {
     }
     rows.push(row);
   }
-  const netKm2 = planarKm2(left);
+  const netKm2 = M.planarAreaKm2(left);
   // Soft constraints on what's left, each piece counted once.
   let softLeft = left;
   const soft = [];
@@ -125,7 +120,7 @@ export function areaBudget(site, deductions = []) {
       if (unread) row.unread = unread;
       if (noArea) row.no_area = noArea;
       const take = op("intersect", softLeft, zone);
-      const km2 = planarKm2(take);
+      const km2 = M.planarAreaKm2(take);
       row.ha = round(km2 * 100);
       row.share = round(km2 / grossKm2, 4);
       if (take) { zones.set(d.id, take); softLeft = op("difference", softLeft, zone); }
@@ -143,7 +138,7 @@ export function areaBudget(site, deductions = []) {
     soft,
     soft_ha: round(softHa),
     // The net area clear of soft constraints too.
-    clear_ha: round(planarKm2(softLeft) * 100),
+    clear_ha: round(M.planarAreaKm2(softLeft) * 100),
     method: "Features buffered on the WGS 84 ellipsoid, then overlaid in a Lambert azimuthal equal-area projection on the ellipsoid, centred on the site. Deductions in order, each taking only what's still left, so overlaps count once against the first. Soft constraints measured on what's left, not taken off. Coordinates WGS84 (EPSG:4326).",
     shapes: {
       net: back(left),

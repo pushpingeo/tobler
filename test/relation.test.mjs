@@ -6,7 +6,7 @@ import * as turf from "../js/vendor/turf.js";
 import { fromLocal } from "../js/geometry.js";
 import { relationOf, zonesAtSite, ADJACENT_KM, RELATIONS, relationFields, relationFieldsAll, whereWords, isOnSite, entityRelation, isOnEdge, accuracyOf, siteAccuracy, combinedAccuracy, DEFAULT_ACCURACY_M, layerAccuracy, LAYER_DEFAULT_ACCURACY_M, precisionNote } from "../js/relation.js";
 import { laea } from "../js/siterole.js";
-import { planarKm2 } from "../js/areabudget.js";
+import { planarAreaKm2 as planarKm2 } from "../js/measure.js";
 import * as M from "../js/measure.js";
 
 let passed = 0;

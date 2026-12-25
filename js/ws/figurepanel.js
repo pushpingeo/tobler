@@ -10,7 +10,7 @@ import { pinnedOsm } from "../pins.js";
 import { drawPage, drawPicture, openPdf, startFigure } from "../figureplace.js";
 import { kindsFor } from "../figureground.js";
 import { detailLines, dpiOf, figurePlace, pixelSize, saidOf, SHEETS_MM, siteOnGround } from "../figuresite.js";
-import { $, asset, W } from "./state.js";
+import { asset, W } from "./state.js";
 import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
 import { fitTo, showSiteFileShapes, viewCentre } from "./map.js";

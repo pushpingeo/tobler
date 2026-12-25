@@ -6,7 +6,6 @@ import * as turf from "./vendor/turf.js";
 import * as U from "./units.js";
 import { experimentalLine } from "./countryconfig.js";
 import { topicOf, topicInfo, colourExpression } from "./findings.js";
-import { decodeRun } from "./share.js";
 import { wireActions, paintRunBar } from "./runbar.js";
 import { canBrief } from "./briefing.js";
 import { makeBriefing, sentencesOf } from "./briefingsource.js";

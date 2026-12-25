@@ -10,3 +10,11 @@ export function boundsOf(points) {
   for (const p of points) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
   return [x0, y0, x1, y1];
 }
+// The longest array anywhere in a value, itself included; null when it holds none.
+export function longestArray(v, best = null) {
+  if (Array.isArray(v)) {
+    if (!best || v.length > best.length) best = v;
+    for (const x of v) best = longestArray(x, best);
+  } else if (v && typeof v === "object") for (const x of Object.values(v)) best = longestArray(x, best);
+  return best;
+}

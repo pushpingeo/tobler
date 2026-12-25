@@ -18,7 +18,6 @@
 import { shareWords } from "./units.js";
 import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
-import { planarKm2 } from "./areabudget.js";
 import { geometryDistanceKm } from "./datatools.js";
 import * as M from "./measure.js";
 
@@ -92,7 +91,7 @@ function prepareSite(g) {
   const centre = turf.centroid(F(g)).geometry.coordinates;
   const P = laea(centre);
   const S = walk(g, P);
-  const km2 = planarKm2(S);
+  const km2 = M.planarAreaKm2(S);
   if (!(km2 > 0)) throw new Error("The site outline has no area.");
   const rings = (S.type === "Polygon" ? [S.coordinates] : S.coordinates).flat();
   const edges = [];
@@ -187,7 +186,7 @@ function clipRing(ring, [x0, y0, x1, y1]) {
 function clipToBox(g, box) {
   const polys = (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
     .map((p) => { const outer = clipRing(p[0], box); return outer ? [outer, ...p.slice(1).map((r) => clipRing(r, box)).filter(Boolean)] : null; })
-    .filter((p) => p && planarKm2({ type: "Polygon", coordinates: p }) > 0);
+    .filter((p) => p && M.planarAreaKm2({ type: "Polygon", coordinates: p }) > 0);
   return !polys.length ? null : polys.length === 1 ? { type: "Polygon", coordinates: polys[0] } : { type: "MultiPolygon", coordinates: polys };
 }
 
@@ -207,7 +206,7 @@ function cutWith(s, polyPlane) {
   return cut ? cut.geometry : null;
 }
 const intersectKm2 = (s, polyPlane) => {
-  try { const g = cutWith(s, polyPlane); return g ? planarKm2(g) : 0; } catch { return null; }
+  try { const g = cutWith(s, polyPlane); return g ? M.planarAreaKm2(g) : 0; } catch { return null; }
 };
 
 // The parts of a geometry, each a geometry of its own.
@@ -275,7 +274,7 @@ function relationGeometric(site, feature, { adjacentKm = ADJACENT_KM } = {}) {
   let featKm2 = 0, overlap = 0, on = 0;
   for (const p of parts) {
     const pp = walk(p, s.P);
-    featKm2 += planarKm2(pp);
+    featKm2 += M.planarAreaKm2(pp);
     const o = intersectKm2(s, pp);
     if (o == null) return null;
     overlap += o;
@@ -312,9 +311,9 @@ export function zonesAtSite(site, zones = []) {
     try { const cut = cutWith(s, walk(g, s.P)); if (cut) cuts.push(F(cut)); } catch { /* measured singly above */ }
   }
   let together = 0;
-  if (cuts.length === 1) together = planarKm2(cuts[0].geometry);
+  if (cuts.length === 1) together = M.planarAreaKm2(cuts[0].geometry);
   else if (cuts.length > 1) {
-    try { together = planarKm2(turf.union(turf.featureCollection(cuts))?.geometry); }
+    try { together = M.planarAreaKm2(turf.union(turf.featureCollection(cuts))?.geometry); }
     catch { together = Math.max(...touching.map((t) => t.overlap_km2)); } // a union that won't compute: at least the largest
   }
   const share = Math.min(1, together / s.km2);

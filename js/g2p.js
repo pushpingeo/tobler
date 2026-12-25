@@ -19,7 +19,6 @@ import { sayNumber } from "./units.js";
 
 const PRIMARY = "ˈ", SECONDARY = "ˌ", STRESSES = PRIMARY + SECONDARY;
 const VOWELS = new Set("AIOQWYaiuæɑɒɔəɛɜɪʊʌᵻ");
-const CONSONANTS = new Set("bdfhjklmnpstvwzðŋɡɹɾʃʒʤʧθ");
 export const PUNCTS = ";:,.!?—…";
 
 // misaki's apply_stress: -2 drops all stress, -1 (or 0 with a primary) demotes it, 0.5–1 adds a secondary where

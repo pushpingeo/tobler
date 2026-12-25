@@ -6,7 +6,7 @@ import * as turf from "./vendor/turf.js";
 import { atlasCandidate, pickName, pickNameFrom, edgeDistanceKm, tidyName, featureKey } from "./atlasfeatures.js";
 import { candidate } from "./gazetteer.js";
 import { failureWords } from "./query.js";
-import { classifyLicence, LICENCE_NOTE, licenceBlock } from "./licence.js";
+import { classifyLicence, LICENCE_NOTE } from "./licence.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { nearestKm } from "./nearness.js";
 import { relationFields, isOnSite, siteAccuracy, fetchedAccuracy, combinedAccuracy, meetsSite } from "./relation.js";

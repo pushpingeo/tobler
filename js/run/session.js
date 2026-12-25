@@ -1,5 +1,5 @@
 // The page's screening service (createScreening): runs, previews, re-runs and re-assessing on one host (moved from js/ntrrun.js, H14, 14 Dec 2026; no logic changed).
-import { ASSET_TYPES, MAX_KM, chooseAsset, distancesFromInputs, readDistances, resolveReaches, runDistancesLine } from "../reach.js";
+import { MAX_KM, distancesFromInputs, resolveReaches, runDistancesLine } from "../reach.js";
 import * as CC from "../countryconfig.js";
 import * as K from "../checks.js";
 import { OUTSIDE_PROFILE, configFor, gatherChecks, isArea, openRun, positionsWords, runScreening } from "../ntrrun.js";

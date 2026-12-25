@@ -3,6 +3,7 @@
 // nothing can be retyped wrong, and the reply can't run long. The model answers follow-ups (get_run).
 // No DOM, so the page, the replay script and the tests share it.
 import { budgetSummary } from "./developable.js";
+import { andList as listed } from "./words.js";
 import { offerLines, bringInReply } from "./bringin.js";
 import * as U from "./units.js";
 import { headlineFor, isRelevanceRun } from "./relevance.js";
@@ -123,7 +124,6 @@ const an = (w) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
 // consultant's): what is looked for, by name, and what happens to it. The "no data" count comes from the catalogue
 // (which sources cover this place); nothing has been fetched yet.
 const lowerFirst = (t) => (/[A-Z]/.test(String(t).slice(1)) ? String(t) : String(t).charAt(0).toLowerCase() + String(t).slice(1));
-const listed = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a.at(-1)}` : a[0] || "");
 function budgetPlan(w) {
   const names = (w.names || []).map(lowerFirst), soft = (w.soft_names || []).map(lowerFirst);
   const general = /^general/.test(w.asset_label || "") || w.asset_assumed;

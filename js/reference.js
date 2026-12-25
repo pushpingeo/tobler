@@ -2,6 +2,7 @@
 // how big is it, where is it, how far from the coast, what towns are near, and what scale of work is it.
 // No DOM here, so it runs in the page and in the tests.
 import * as turf from "./vendor/turf.js";
+import { andList as listOf } from "./words.js";
 import { nearestKm } from "./nearness.js";
 import { REGION_FILES } from "./regionfiles.js";
 import * as M from "./measure.js";
@@ -398,5 +399,4 @@ export function fmtNum(v) {
   if (!isFinite(v)) return "–";
   return v >= 100 ? Math.round(v).toLocaleString("en-GB") : v >= 10 ? round(v, 1).toString() : round(v, 2).toString();
 }
-const listOf = (a) => (a.length <= 2 ? a.join(" and ") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 function round(v, d) { const k = 10 ** d; return Math.round(v * k) / k; }

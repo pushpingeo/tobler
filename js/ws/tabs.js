@@ -21,7 +21,7 @@
 import { runKey, siblingKey } from "../runkey.js";
 import { analysisName, analysisRef } from "../runname.js";
 import { W, $, runs, places, onRepaint } from "./state.js";
-import { placeNamed, currentSite } from "./places.js";
+import { currentSite } from "./places.js";
 import { TABS, tabsFor, runForTabs, runsOfPlace, viewKey } from "../tabrules.js";
 import { sameRun } from "../runsource.js";
 import { outOfDateText } from "../outofdate.js";

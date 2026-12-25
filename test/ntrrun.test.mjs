@@ -10,7 +10,7 @@ import { parseSkill } from "../js/converse.js";
 import { chooseAsset, readDistances, runBand, runDistancesLine, ladderBand, runRings } from "../js/reach.js";
 import { answerLayerChecks, runScreening, openRun, gatherChecks, fetchChecks, traceChecks, judge, settleRecord, footprintOf, RUN_SCHEMA } from "../js/ntrrun.js";
 import { evidenceKey } from "../js/run/ids.js";
-import { sameLines, evidenceWithin, nearestByTheme, flagBeyond, reassess, headline } from "../js/run/reassess.js";
+import { sameLines, evidenceWithin, flagBeyond, reassess, headline } from "../js/run/reassess.js";
 import { createScreening } from "../js/run/session.js";
 import { parseResult, traceFlags, traceResult, notRaisedGap } from "../js/run/trace.js";
 import * as G from "../js/geometry.js";
@@ -273,12 +273,11 @@ await test("sealed run: each check to its own reach, brought-in layers to the fu
   assert.equal(first.tools, undefined, "no tools");
 });
 
-await test("slider helpers: findings within a distance, nearest per theme, flags beyond the distance", () => {
-  // Counts include the wide area around the site (at 0 km); "nearest per theme" leaves it out.
+await test("slider helpers: findings within a distance, flags beyond the distance", () => {
+  // Counts include the wide area around the site (at 0 km).
   assert.equal(evidenceWithin(record, 50).length, 13, "with the UK layers (two sites, each from two sources) and the pipelines check's own copy of the near lines");
   assert.equal(evidenceWithin(record, 40).length, 12);
   assert.equal(evidenceWithin(record, 10).length, 6);
-  assert.deepEqual(nearestByTheme(record, 10).map((x) => `${x.theme} ${x.name} ${x.distance_km}`), ["material-assets Rosebank 9 inch Production flowline 1 0", "community-health Rosebank 9 inch Production flowline 1 0", "heritage Troldfos (Possibly) 2"], "one per topic; old theme values read as topics");
   const [pipes, wreck] = record.tobler_run.flags;
   assert.equal(flagBeyond(pipes, 1), false);
   assert.equal(flagBeyond(wreck, 1), true);

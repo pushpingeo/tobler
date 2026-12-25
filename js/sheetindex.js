@@ -11,6 +11,7 @@
 // The index's outlines come in WGS 84 from its own server and are used for one thing, whether a sheet covers part of the
 // site; a sheet edge running along the site's edge can fall either way.
 import * as turf from "./vendor/turf.js";
+import { andList } from "./words.js";
 import { readingOf } from "./oldmaps.js";
 
 export const INDEX_URL = "https://geoserver.nls.uk/geoserver/wfs";
@@ -111,7 +112,6 @@ export function sheetRows(sheets) {
 }
 export const STATUS_WORDS = { read: "Read", some_kinds: "Read, but not for every kind of past use", part: "Can't say: only part of this area was read", not_read: "Not read", unknown: "Not checked" };
 
-const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 // The sentence under the old maps. An index that didn't answer is "not checked", never "none".
 export function sheetSentence({ sheets, failed, overfull }) {
   if (failed.length === SCALES.length) return "Which map sheets exist here wasn't checked: the library's index didn't answer.";

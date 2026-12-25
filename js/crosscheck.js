@@ -6,7 +6,6 @@
 //
 // The transformation is chosen by js/epsgtools.js for where the points are (invariant 1); the projection definition is
 // the grid table's (catalogue/grids.json) or UTM's. No DOM; the network only through the fetch passed in.
-import * as turf from "./vendor/turf.js";
 import { createEpsgTools } from "./epsgtools.js";
 import { definitionOf } from "./presentation.js";
 import { definitionFromCode, toWgs84 } from "./nativeread.js";

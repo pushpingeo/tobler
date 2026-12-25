@@ -1,7 +1,7 @@
 // Reads a figure's page as a picture (V1, 24 Dec 2026): straightens it, finds where the map might be, the scale bar's
 // ends and a printed grid's lines. Everything is in the picture's pixels; what it means on the ground is
 // js/figurematch.js's and js/figureplace.js's. No DOM, no network, no model.
-import { blur, canny, closeRows, fill, flip, grey, houghLines, lab, boxMean, openRows, partsOf, resample, shrink, spreadRows, twice } from "./pixels.js";
+import { blur, canny, closeRows, fill, flip, grey, houghLines, lab, boxMean, openRows, partsOf, resample, shrink, twice } from "./pixels.js";
 
 export const MAX_SIDE = 3400; // the longest side a figure is worked on at, on every device (Rob, 24 Dec): A3 at 200 an inch
 export const PAGE_DPI = 200; // a PDF page is drawn at this, or less for a big sheet

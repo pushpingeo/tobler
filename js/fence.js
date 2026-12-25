@@ -3,6 +3,8 @@
 // so any of them could carry text aimed at the model. Here every string is flattened to one short line,
 // and the whole result is kept within a size budget so one big reply can't crowd out the reasoning.
 
+import { longestArray } from "./arrays.js";
+
 const MAX_STRING = 200;
 const MAX_CHARS = 16000;
 
@@ -18,15 +20,6 @@ export function clean(v) {
   if (Array.isArray(v)) return v.map(clean);
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
   return v;
-}
-
-// The longest array in the result, wherever it is.
-function longestArray(v, best = null) {
-  if (Array.isArray(v)) {
-    if (!best || v.length > best.length) best = v;
-    for (const x of v) best = longestArray(x, best);
-  } else if (v && typeof v === "object") for (const x of Object.values(v)) best = longestArray(x, best);
-  return best;
 }
 
 // Clean, then halve the longest list until it fits, saying how many were left out.

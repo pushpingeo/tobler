@@ -77,7 +77,6 @@ function checkFile(url, file, fetchFn) {
   return heads.get(url);
 }
 
-const boxPoly = (b) => turf.bboxPolygon(b);
 const unionBox = (boxes) => boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 

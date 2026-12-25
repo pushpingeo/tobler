@@ -215,9 +215,3 @@ export function countryView(files, part, { regionNames } = {}) {
 // The lines that answer for one region (a line with no regions covers the whole country).
 export const linesFor = (lines, region) => (region ? lines.filter((l) => !l.regions || l.regions.includes(region)) : lines);
 
-// The figure as words, e.g. "29 of 39 checks have a layer somewhere in the Netherlands; 6 of 10 must-checks".
-export function coverageWords(v, region = null) {
-  const x = region ? v.coverage.by_region[region] : v.coverage;
-  const where = region ? `for a site in ${region}` : `somewhere in ${v.part === "nl" ? "the Netherlands" : v.part === "uk" ? "the UK" : v.part === "us" ? "the US" : v.country}`;
-  return `${x.with_layer} of ${x.applies} checks have a layer ${where}; ${x.must_with_layer} of ${x.must} must-checks`;
-}

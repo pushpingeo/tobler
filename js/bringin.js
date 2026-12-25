@@ -3,6 +3,7 @@
 // checked and offers what it finds. Nothing is fetched until the person says yes; what comes in keeps its publisher,
 // licence and date, and is held to the run's distances. No DOM, so the page, the replay script and the tests share it.
 import * as turf from "./vendor/turf.js";
+import { andList as list } from "./words.js";
 import { classifyLicence, licenceBlock } from "./licence.js";
 import { runBand, runFurthest } from "./reach.js";
 import { geometryDistanceKm } from "./datatools.js";
@@ -139,7 +140,6 @@ export function rankLayers(results, { words, what = null, used = new Set(), allo
     + ({ open: 0, stated: 1, unknown: 2 }[classifyLicence(d.licence).class] ?? 3);
   return ok.map((d, i) => ({ d, i })).sort((a, b) => rank(a.d) - rank(b.d) || a.i - b.i).map((x) => x.d);
 }
-export const pickLayer = (results, opts) => rankLayers(results, opts)[0] || null;
 
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`no answer in ${Math.round(ms / 1000)} s`)), ms))]);
@@ -243,7 +243,6 @@ export async function offerFor(record, { atlas, host = null, catalogue = {}, all
   return offer;
 }
 
-const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 // "Flood zones" → "flood zones" mid-sentence; a proper name ("Important Bird Areas", "SSSI Impact Risk Zones") stays.
 export const lower = (s) => { const t = String(s || ""); return /\s[A-Z]/.test(t.replace(/\(.*?\)/g, "")) ? t : t.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()); };
 const licWords = (d) => (d.licence_class === "unknown" ? licenceLabel(d.licence, "unknown") : d.licence_class === "open" ? d.licence_short : `${d.licence_short}: not confirmed for commercial use`);

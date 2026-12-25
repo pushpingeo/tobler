@@ -8,7 +8,6 @@ import { osmSnapshot } from "./osmsnapshot.js";
 import { nearestKm } from "./nearness.js";
 import { OSM_KINDS } from "./osmchecks.js";
 import * as M from "./measure.js";
-import { parseCoordinates } from "./coords.js";
 
 const round = (v, d = 4) => Math.round(v * 10 ** d) / 10 ** d;
 
@@ -235,19 +234,6 @@ function fromNominatim(x) {
 // and are remembered. Biased to the map view. A suggestion is only a name and a point: picking one looks the feature
 // up in Nominatim by its OpenStreetMap id (one request, not autocomplete), so the place has its real outline and
 // Nominatim's own fields.
-const LEAD = /^(?:please\s+)?(?:find|show(?:\s+me)?|locate|search(?:\s+for)?|where(?:'s|\s+is)|go\s+to|zoom\s+(?:in\s+)?to|take\s+me\s+to|screen|look\s+at)\s+/i;
-
-// The part of what's typed worth suggesting for: a short place name, without a leading "find" or "screen" and without
-// what follows " for " ("Screen Linlithgow Palace for housing"). Null for sentences, coordinates and grid references.
-export function suggestQuery(text) {
-  let t = String(text || "").replace(/\s+/g, " ").trim();
-  if (!t || /\n/.test(text) || t.length > 60) return null;
-  t = t.replace(LEAD, "").replace(/\s+for\s+.*$/i, "").replace(/[?.!]+$/, "").trim();
-  if (t.length < 3 || t.split(" ").length > 6) return null;
-  if (parseCoordinates(t)) return null;
-  return t;
-}
-
 export const PHOTON = "https://photon.komoot.io/api/";
 export const SUGGEST_MS = 4000;
 const OSM_TYPES = { N: "node", W: "way", R: "relation" };

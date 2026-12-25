@@ -4,10 +4,10 @@
 // not checked) and the result. When the asking, the site and the checks are all the same, the difference can only
 // be the analyst's judgement, and the reply says so. No DOM.
 import { topicOf } from "./findings.js";
+import { andList as list } from "./words.js";
 import { netWords } from "./developable.js";
 import * as M from "./measure.js";
 
-const list = (xs, and = "and") => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
 const STATE = { found: "found something", none: "none found", not_checked: "not checked" };
 
 function askedLines(a, b) {

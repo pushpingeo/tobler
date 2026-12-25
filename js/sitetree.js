@@ -36,7 +36,6 @@ export function switcherHead(model, current = null) {
   return { project: cur.project?.name || "No project", extra: others ? `+${plural(others, "project")}` : "", site: cur.name, count: `${live.length} open` };
 }
 
-const icon = (name) => Object.assign(document.createElement("span"), { className: `ic ic-${name}` });
 const span = (cls, text) => Object.assign(document.createElement("span"), { className: cls, textContent: text });
 const btn = (cls, ...kids) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls }); b.append(...kids); return b; };
 

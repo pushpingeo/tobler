@@ -6,7 +6,7 @@ import * as R from "../js/reference.js";
 import { createPlaceTools, placeToolDefs, projectSummary, cleanName, placeName } from "../js/placetools.js";
 import { buildMessages, runTurn, resultFor } from "../js/converse.js";
 import { skillMethod, isSkillMarker } from "../js/skillref.js";
-import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS, suggestQuery, suggestPlaces, lookupOsm } from "../js/gazetteer.js";
+import { BLOCK_REF, findFeaturesNear, searchAnchors, settlementNear, REVERSE_CALL_MS, suggestPlaces, lookupOsm } from "../js/gazetteer.js";
 import { rateConfidence, runCheck } from "../js/confidence.js";
 import * as M from "../js/measure.js";
 
@@ -1103,14 +1103,7 @@ await test("13 Dec: Nominatim gets the main spelling only, and the others only w
   assert.ok(b.candidates.some((c) => c.name === "Glenmorrow Tower"));
 });
 
-await test("13 Dec: type-ahead suggests for short place names only, and a pick is built from OpenStreetMap by its id", async () => {
-  assert.equal(suggestQuery("Linlithgow Pal"), "Linlithgow Pal");
-  assert.equal(suggestQuery("find Linlithgow Palace"), "Linlithgow Palace");
-  assert.equal(suggestQuery("Screen Granton gasworks for housing"), "Granton gasworks");
-  assert.equal(suggestQuery("Li"), null, "too short");
-  assert.equal(suggestQuery("Screen a 10 km² area between Swaffham and Castle Acre, Norfolk, for the proposed Droves solar farm"), null, "a sentence");
-  assert.equal(suggestQuery("55.97, -3.60"), null, "coordinates are read in code");
-  assert.equal(suggestQuery("NT 002 773"), null, "a grid reference too");
+await test("13 Dec: a type-ahead pick is built from OpenStreetMap by its id", async () => {
   const urls = [];
   const fetchFn = async (url) => { urls.push(String(url)); const j = (x) => ({ ok: true, status: 200, json: async () => x });
     if (/photon/.test(url)) return j({ type: "FeatureCollection", features: [

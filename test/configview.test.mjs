@@ -3,7 +3,7 @@
 // scripts/draft-country-config.mjs); the view must agree with it check by check, so neither can drift unnoticed.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { countryView, coverageWords, VIEW_COUNTRIES } from "../js/configview.js";
+import { countryView, VIEW_COUNTRIES } from "../js/configview.js";
 import { readConfigFiles, readJson } from "./catalogue.mjs";
 
 let passed = 0;
@@ -115,7 +115,6 @@ test("drafts say draft, and where their distances come from", () => {
     assert.equal(sac.reach.from, "Tobler's default");
     assert.ok(sac.reach.local_source, "says the local source hasn't been looked for");
   }
-  assert.match(coverageWords(countryView(files, "nl")), /of \d+ checks have a layer somewhere in the Netherlands/);
 });
 
 // Working notes stay out of what a person reads (C19, 22 Dec): who decided, a doc's path in the project, a list's item id.

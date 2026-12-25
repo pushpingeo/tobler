@@ -7,6 +7,7 @@
 // checkLine here unchanged (`line`); the other readers move to it in later commits.
 
 import { bandLabel } from "./reach.js";
+import { andList } from "./words.js";
 import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
 import { whereWords, distanceWords, isOnSite, meetsSite } from "./relation.js";
 import { checkCompleteness, layerRead } from "./query.js";
@@ -40,7 +41,6 @@ export function partlyRead(r = {}) { const st = statementOf(r); return !!(st.par
 // What the old maps weren't read for (F127, invariant 4): the service lists, for each edition, the kinds nobody looked for
 // on it and how much of the area was read. Said beside the answer, found or none, so a none from the six-inch maps never
 // reads as a none from the later ones. An edition the library has no sheet of here isn't a gap in the reading: left out.
-const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 export const kindList = (ks) => ks.map(kindWords).join("; ");
 export function mapGapsOf(maps = []) {
   const rs = maps.map(readingOf).filter((x) => !x.no_sheet && (x.read !== "all" || x.not_for.length));
@@ -108,7 +108,7 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
     const least = p.at_least ? "at least " : "";
     const list = units === "imperial" && p.bands_imperial ? p.bands_imperial : p.bands || [];
     const off = list.filter((b) => b.count > 0).map((b) => `${least}${b.count.toLocaleString("en-GB")} at ${b.label}`);
-    const offWords = off.length > 1 ? `${off.slice(0, -1).join(", ")} and ${off.at(-1)}` : off[0] || "";
+    const offWords = andList(off);
     const where = st.search_area ? "in the search area" : "on the site";
     const on = p.on_site_count ? `${least}${p.on_site_count.toLocaleString("en-GB")} ${where}${share}` : `none ${where}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}`;
     if (short) return `${p.name}: ${on}${offWords ? `; ${offWords}` : ""}`;
@@ -147,7 +147,7 @@ function presentBands(p, units = "metric", reachKm = null, km = kmMetric) {
   if (!list?.length) return null;
   if (p.bands_of && p.bands.length === p.bands_of && p.bands.length > 2 && reachKm) return `in every band out to ${km(reachKm)}`;
   const words = list.map((b) => (units === "metric" || list === p.bands_imperial ? b.label : bandLabel(b.from_km, b.to_km, units)));
-  return `at ${words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]}`;
+  return `at ${andList(words)}`;
 }
 // Whether a network's nearest is the sample's: not when a close-in answer came back whole out past it (invariant 12).
 const nearFromSample = (p) => !!p.at_least && !(p.whole_within_km != null && p.nearest_km != null && p.nearest_km <= p.whole_within_km + 1e-9);
@@ -270,7 +270,7 @@ function onNames(st) {
   const o = st.on_names;
   if (!o || !(o.names?.length)) return "";
   const parts = [...o.names, ...(o.more ? [`${NUM[o.more] || o.more} more named`] : []), ...(o.unnamed ? [`${NUM[o.unnamed] || o.unnamed} unnamed`] : [])];
-  return `: ${parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
+  return `: ${andList(parts)}`;
 }
 
 export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {}) {

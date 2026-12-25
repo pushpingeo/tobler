@@ -4,6 +4,7 @@
 // looks out to, and whether its effect needs a pathway (water, the ground, flight) that distance alone doesn't settle.
 // The record keeps values; the words are built at display time, so a units switch is a redraw (lesson 9).
 import { statementOf, line as statementLine, nearestOf, pageOneOf } from "./statement.js";
+import { andList as list } from "./words.js";
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
 import { dist as unitDist, shareWords } from "./units.js";
@@ -207,7 +208,6 @@ export function headlineOf(flags = [], checks = []) {
     checks: checks.length, not_checked: nc.length, not_checked_must: nc.filter((c) => c.must).length,
     search_area: direct.some((f) => f.relevance.class === "in_search_area") };
 }
-const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 // The run card's headline, one plain sentence (U14; Rob 19 Dec, after the consultant reviewer): how many flags, how
 // many on the site or at its edge (named when one or two, else their kinds) and how many further out; everything else

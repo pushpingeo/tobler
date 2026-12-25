@@ -1,12 +1,11 @@
 // Place cards and choice cards: a place's card, its status and origin lines, and keeping a card current.
-import * as turf from "../vendor/turf.js";
 import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import * as U from "../units.js";
 import { placeRole } from "../siterole.js";
 import { W, $, ref, places } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
-import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, removePlace, askDelete, applyGeometry } from "./places.js";
+import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
 import { el, activity, activityAbout, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";

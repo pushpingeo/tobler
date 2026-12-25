@@ -6,7 +6,8 @@
 // gives the same briefing and nothing can be said that the record doesn't hold (lesson 3). The lab demo had a model
 // write the script and code check it afterwards; a check after the fact proves the numbers, not the sentence.
 // No DOM, so the tests and the page share it. js/briefingcheck.js reads the result back, independently.
-import { shortLabel, inSentence, isRelevanceRun, isDirect, placeParts, spokenPlace, placeWords } from "./relevance.js";
+import { shortLabel, inSentence, isDirect, placeParts, spokenPlace, placeWords } from "./relevance.js";
+import { andList as listOf } from "./words.js";
 import { placePhraseIn } from "./placewords.js";
 import { topicOf, topicInfo } from "./findings.js";
 import * as U from "./units.js";
@@ -77,7 +78,6 @@ function wordings(L, seed) {
 }
 const fill = (pattern, slots) => cap(String(pattern).replace(/\{(\w+)\}/g, (_, k) => { if (slots[k] == null) throw new Error(`briefing: no value for {${k}}`); return slots[k]; }));
 const words = (t) => String(t).split(/\s+/).filter(Boolean).length;
-const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const hasDigit = (t) => /\d/.test(String(t));
 const THE = /^(United Kingdom|United States|United States of America|Netherlands|Philippines|Bahamas|Gambia|United Arab Emirates|Czech Republic|Dominican Republic|Central African Republic|Democratic Republic of the Congo|Republic of the Congo|Maldives|Seychelles|Solomon Islands|Marshall Islands|Comoros)$/;
 const article = (noun) => (/^[aeiou]/i.test(noun) ? "an" : "a");
@@ -172,7 +172,6 @@ export function buildBriefing(record, { lines, units = "metric", country = null,
   if (!canBrief(record)) throw new Error("this analysis has no briefing: it isn't a constraints screening ordered by where its findings are");
   if (!lines) throw new Error("briefing: the skill's lines are missing");
   const r = record.tobler_run, L = lines, pick = wordings(L, `${r.id}|${r.site?.name || ""}`);
-  const names = publishedNames(r);
   const dist = (km) => U.dist(km, units);
   // A distance is rounded for speech only when the rounded figure stays in the same band of the distance ladder
   // ("within 1 km" never becomes "about one kilometre" said of 1.04 km); otherwise it's said as shown.

@@ -18,7 +18,6 @@ import { capFor, capWords, CAP } from "../browsercap.js";
 import { saveProject, updateProject, moveBetween, deleteProject as dropRecord, newProjectId, movedOut } from "../projectstore.js";
 import { projectSites } from "../projectmerge.js";
 import { runHash, LOCAL } from "../browsermove.js";
-import { runKey } from "../runkey.js";
 import * as M from "../measure.js";
 import * as U from "../units.js";
 import { W, places, runs, store, changed } from "./state.js";

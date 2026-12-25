@@ -4,6 +4,7 @@
 // stored is exactly what the long link already holds: nothing more leaves the browser. A run that holds anything from
 // a secured service is never stored (it keeps the long link). No DOM here: tobler-web's Worker uses the same rules.
 import { SHARE_PREFIX, MAX_LINK, decodeRun } from "./share.js";
+import { textId } from "./hashes.js";
 import { isWebHost } from "./config.js";
 
 export const RUN_ID = /^[A-Za-z0-9_-]{22}$/; // 128 bits, base64url
@@ -24,8 +25,7 @@ export function holdsSecured(record) {
 // The id: the first 128 bits of the code's SHA-256, base64url. The same run copied twice is one object; whoever has
 // the id has a link to the run, just as whoever has the long link has the run (a capability link).
 export async function runIdOf(code) {
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code))).subarray(0, 16);
-  return btoa(String.fromCharCode(...h)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return textId(code);
 }
 
 // What the Worker will take: a share code that decodes to a run, with nothing secured in it. Returns the record or

@@ -114,7 +114,6 @@ export async function runTurn({ prompt, messages, tools, exec, callClaude, onEve
     if (ended.length) {
       // A run's reply (a string) always wins. Buttons ({ text, soft: true }) end the turn too, but the model's own line
       // from this step is kept when it wrote one; code's line is only the fallback.
-      const hard = ended.filter((e) => typeof e === "string");
       // { text, shown } (2 Dec): a run or a plan whose card is the answer. text is the full reply (the log, the
       // analyst's memory); shown is what the page prints under the card, often nothing.
       const full = ended.filter((e) => typeof e === "string" || e.shown != null);

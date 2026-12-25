@@ -1,7 +1,6 @@
 // Old map editions over a site (V7, 23 Dec 2026): which editions a run read, and how each is drawn as a still picture in the
 // desk study's report. No DOM. Nothing here lists the editions: they come from the record (the check's maps_read, or the
 // records' own map, years and tile address), so an edition the lab adds later shows with no change here.
-import { boundsOf } from "./arrays.js";
 
 export const OLD_MAPS_CHECK = "ground.gb-land-use";
 // Says whose the pictures are and no more: the library hasn't been asked yet, so nothing here says it gave permission (25 Dec).
@@ -56,9 +55,3 @@ export function editionStyle(e) {
 
 // How far round the site a picture shows, in km: enough to see the neighbours, close enough to read the map.
 export const PICTURE_KM = 0.125;
-// Which of an edition's rows fall in a picture's frame: { inside: [fid], beyond: count }. plan: planSheet's, in millimetres.
-export function inPicture(plan, fids) {
-  const F = plan.frame, inside = [];
-  for (const l of plan.layers) if (l.mm.points.length) { const b = boundsOf(l.mm.points); if (b[0] >= F.x && b[2] <= F.x + F.w && b[1] >= F.y && b[3] <= F.y + F.h) inside.push(l.name); }
-  return { inside, beyond: Math.max(0, fids.length - inside.length) };
-}

@@ -181,11 +181,8 @@ export function plane([lon0, lat0], kind = "area") {
 // many shapes. Agrees with areaKm2 to the plane's accuracy (tested); record areaKm2's figure, not this one.
 export function planarAreaKm2(g) {
   const ring = (r) => { let a = 0; for (let i = 0, n = r.length; i < n - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a / 2); };
-  const poly = (rs) => Math.max(0, ring(rs[0]) - rs.slice(1).reduce((s, r) => s + ring(r), 0));
-  const x = geomOf(g);
-  if (x?.type === "Polygon") return poly(x.coordinates);
-  if (x?.type === "MultiPolygon") return x.coordinates.reduce((s, r) => s + poly(r), 0);
-  return 0;
+  const x = geomOf(g), polys = x?.type === "Polygon" ? [x.coordinates] : x?.type === "MultiPolygon" ? x.coordinates : [];
+  return polys.reduce((s, p) => s + ring(p[0]) - p.slice(1).reduce((h, r) => h + ring(r), 0), 0);
 }
 
 // Kilometres in a degree at a latitude, on the ellipsoid: { lat: along the meridian, lon: along the parallel }. For

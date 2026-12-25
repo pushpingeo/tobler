@@ -22,6 +22,7 @@
 // deps: { db, bucket, now } — db: { all(sql, ...p) → rows, run(sql, ...p) → { changes } } (auth.mjs fromD1, or
 // node:sqlite in tests); bucket: R2's binding shape (get → { text(), json() } | null, put, delete). Pure otherwise.
 import { can, placesFor } from "./can.mjs";
+import { b64url, textId } from "../../js/hashes.js";
 import { deletePlace, restorePlace, deletedForOwner, isTombstone } from "./erase.mjs";
 import { holdsSecured } from "../../js/storedruns.js";
 import { slimRun } from "../../js/share.js";
@@ -46,12 +47,9 @@ export const BODY_KEYS = ["id", "name", "alias", "given", "former", "kind", "fea
 export const TAG_ID = /^t_[A-Za-z0-9_-]{4,40}$/;
 export const SCHEMA = 1;
 
-const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const newPlaceId = () => "pl_" + b64url(crypto.getRandomValues(new Uint8Array(16))).slice(0, 22);
 const rand = () => b64url(crypto.getRandomValues(new Uint8Array(6)));
-export async function runHashOf(text) {
-  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).subarray(0, 16));
-}
+export const runHashOf = textId;
 const iso = (ms) => new Date(ms).toISOString();
 const bodyKey = (id, version) => `p/${id}/v${version}-${rand()}.json`;
 export const runKey = (id, hash) => `p/${id}/runs/${hash}.json`;

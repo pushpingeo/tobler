@@ -6,7 +6,7 @@ import { lonLatOf, turned } from "./figurefit.js";
 import { fittedScale, settle } from "./figureplace.js";
 import { decide, passMark } from "./figurerule.js";
 import { PAGE_DPI } from "./figureread.js";
-import { areaOf, simpler, walk } from "./planeshapes.js";
+import { simpler, walk } from "./planeshapes.js";
 import { placesFromFile } from "./fileimport.js";
 import { areaKm2, distanceKm } from "./measure.js";
 import { TRACE_VERSION } from "./figuretrace.js";
@@ -79,4 +79,3 @@ export function detailLines({ kind, size, dpi, turn, printed, trace, record, gro
     record ? `placing: ${record.refused ? `refused (${record.refused})` : ground?.ok ? `accepted, good to about ${ground.claimed_m} m` : `refused (${(ground?.why || []).join("; ")})`}${ms ? `, ${n(ms / 1000, 1)} s` : ""}` : "placing: not tried",
     ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);
 }
-export const pageArea = (trace) => areaOf(trace.polygon || []);

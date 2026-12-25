@@ -403,7 +403,6 @@ async function main() {
   // `gen` lets Stop drop a run that is still awaiting (a download can't be cancelled from here): its results are ignored.
   let voicing = null, doneCount = 0, madeCount = 0, prep = "idle", autoStart = false, gen = 0, lastSaid = "", modelHere = false, failReason = "";
   const byChoiceHere = !!voice && asksFirst();
-  const allMade = () => said.every((x) => clips.has(x.text));
   const startVoicing = () => (voicing ??= (async (my) => {
     try {
       await voice.load();
