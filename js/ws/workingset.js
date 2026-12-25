@@ -14,7 +14,8 @@ import { expandSheet } from "./sheet.js";
 import { signedIn } from "./account.js";
 import { takeOffPlace, focusPlace, openTray } from "./places.js";
 import { takeOffRuns } from "./runcard.js";
-import { project, flushSave, browserKept, openFromBrowser, openFromAccount } from "./projects.js";
+import { project, flushSave, whyUnsaved, browserKept, openFromBrowser, openFromAccount } from "./projects.js";
+import { showAsked } from "./keptwork.js";
 import { keepWorkingSet, flushAccount, forgetPut, keptOnlyHere } from "./accountsync.js";
 
 const KEY = "working-set";
@@ -88,7 +89,8 @@ export async function putAwaySite(id, { quiet = false } = {}) {
     if (inAccount()) {
       if (keptOnlyHere(id)) { note(`${p.name} is saved in this browser only, so it stays open.`); return false; }
       ok = await flushAccount(id);
-    } else ok = await flushSave();
+    } else ok = await flushSave(id);
+    if (!ok && whyUnsaved(id) === "clash") { note(`Choose which version of ${p.name} to keep, then close it.`); showAsked(id); return false; }
     if (!ok) { note(`${p.name} couldn't be saved just now, so it stays open. Try again in a moment.`); return false; }
     if (!places.has(id) || W.busy) return false; // changed while saving: leave it as it is
     // In one go after the save (architect): stop tracking, then take its screens and the site off the page.

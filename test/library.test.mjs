@@ -84,7 +84,7 @@ test("move: the site and its screens go to the other project; the one it left ke
 
 test("a stale page (or another tab) can't write a moved site, or its screens, back into the project it left", () => {
   const { from } = moveSite(A, B, "x", T2);
-  const out = mergeProject(from, { pid: "p-a", snaps: new Map([["x", snap("x")], ["y", snap("y")]]), pageRuns: [run("x", "R3"), run("y", "R2")] });
+  const out = mergeProject(from, { pid: "p-a", snaps: new Map([["x", snap("x")], ["y", snap("y")]]), pageRuns: [run("x", "R3"), run("y", "R2")] }).record;
   assert.deepEqual(out.places.map((p) => p.id), ["y"]);
   assert.ok(!out.runs.some((r) => r.tobler_run.place_id === "x"));
   assert.ok(out.runs.some((r) => r.tobler_run.id === "R2" && r.tobler_run.place_id === "y"));

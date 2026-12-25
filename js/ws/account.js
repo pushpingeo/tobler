@@ -12,7 +12,7 @@ import { flushSave } from "./projects.js";
 import { openSettings } from "./sheet.js";
 
 let box, status, sentTo = null, sentAt = 0, me = { available: false, signed_in: false };
-let asked = null;
+let asked = null, known = false;
 let pageEmail = null; // the address of the account this page loaded with; `me` can change under it, this doesn't
 
 /** Who's signed in, asked once per page load: { available, signed_in, email? }. Not a web host: never asks. */
@@ -21,8 +21,11 @@ export function accountState() {
     if (me.available) { setPageAccount(me.signed_in ? me.id : null); pageEmail = me.signed_in ? me.email : null; }
     return me;
   }) : Promise.resolve(me);
+  asked.then(() => { known = true; });
   return asked;
 }
+/** Whether the page knows yet if anyone's signed in: nothing is kept anywhere before it does (js/ws/keptwork.js). */
+export const accountKnown = () => known;
 /** Accounts exist on this host (tobler-web answered /auth/me), so there's somewhere to sign in. */
 export const accountsHere = () => !!me.available;
 /** Signed in on this page (as last asked). */

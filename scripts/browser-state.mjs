@@ -1,19 +1,25 @@
 // Kept work (25 Dec; design: the claude.ai project's claude/state-tests-design-2026-12-25.md): is a change lost, or put in
 // the wrong account, when two workspaces are open at once, a page is left mid-save, or the account changes under one?
 // The other browser checks drive one page at a time. Each step reads what's stored, not only what the page shows.
-//   S1. Signed out, two tabs: a save from the older tab leaves the newer tab's change alone.
-//   S2. Signed out, a change made just before leaving the page is there on coming back.
+//   S1. Signed out, two tabs: a save from the older tab leaves the newer tab's changes alone: a name, an outline, an
+//       analysis. The same site changed in both is asked about, in view, and nothing of it is written until it's answered.
+//       A site deleted in one tab stays deleted, and the other says a change to it isn't kept. Opening writes nothing.
+//   S2. A change made just before leaving the page is there on coming back: a reload, another page, a closed tab; a big
+//       project; a removal; an Undo. Signed out and signed in. And switching tabs signed in raises no false "changed elsewhere".
 //   S3. One account on two devices: an analysis made on a page whose site has since changed elsewhere is still kept.
 //   S4. Another tab signs out and in as someone else: nothing from the page left open goes into that account, the page
 //       says so, and signing back in saves it.
 // KNOWN holds the steps that fail today because of a fault that's listed and not fixed yet. They print as KNOWN and don't
 // fail the check; one that starts passing does, so the list can only shrink with the fix. (Test runners call this xfail.)
-// The page is served as https://beta.asktobler.com from the repo; /auth, /places, /projects and /working-set answered by
+// The page is served as https://beta.asktobler.com from the repo, by a server here; /auth, /places, /projects and /working-set answered by
 // tobler-web's own code on node:sqlite, R2 as a Map, the mailer faked. No model, no publisher, no cost.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-state.mjs [chrome path] [S1 S2 …]
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { createServer } from "node:https";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { extname } from "node:path";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
@@ -22,7 +28,7 @@ import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handlePlaces, putPlace } from "../web/accounts/places.mjs";
 import { handleProjects, putWorkingSet } from "../web/accounts/projects.mjs";
 
-const KNOWN = { S1: "F159", S2: "F160", S3: "F161" };
+const KNOWN = { S3: "F161" };
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ONLY = process.argv.slice(3);
@@ -52,21 +58,31 @@ const bucket = {
 const outbox = [];
 const mailer = { send: async (m) => { outbox.push(m); } };
 const sent = []; // every request about the account: { method, path, status }
-async function files(route) {
-  const r = route.request(), u = new URL(r.url());
+// A real server, not Playwright's routes: a request made as a page unloads never reaches a route, so what the page sends
+// on leaving looked lost when it wasn't (25 Dec). HTTPS, for the session cookie, with a certificate made here for the run.
+async function answer(req, res) {
+  const u = new URL(req.url, BASE);
   const own = u.pathname.startsWith("/auth/") ? (q) => handleAuth(q, { db, mailer, limiter: null, now: Date.now() })
     : /^\/places(\/|$)/.test(u.pathname) ? (q) => handlePlaces(q, { db, bucket })
     : /^\/(projects(\/|$)|working-set$)/.test(u.pathname) ? (q) => handleProjects(q, { db, bucket }) : null;
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
   if (own) {
-    const res = await own(new Request(r.url(), { method: r.method(), headers: new Headers(await r.allHeaders()), body: ["GET", "HEAD"].includes(r.method()) ? undefined : r.postDataBuffer() }));
-    sent.push({ method: r.method(), path: u.pathname, status: res.status });
-    return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+    const headers = new Headers(Object.entries(req.headers).filter(([k]) => !k.startsWith(":")).map(([k, v]) => [k, String(v)]));
+    const r = await own(new Request(u, { method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks) }));
+    sent.push({ method: req.method, path: u.pathname, status: r.status });
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    return res.end(Buffer.from(await r.arrayBuffer()));
   }
-  if (u.pathname === "/logs") return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+  if (u.pathname === "/logs") { res.writeHead(200, { "content-type": "application/json" }); return res.end('{"ok":true}'); }
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
-  try { await route.fulfill({ status: 200, body: await readFile(ROOT + p), contentType: TYPES[extname(p)] || "application/octet-stream", headers: headersFor(p) }); }
-  catch { await route.fulfill({ status: 404, body: "not found" }); }
+  try { const body = await readFile(ROOT + p); res.writeHead(200, { ...headersFor(p), "content-type": TYPES[extname(p)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end("not found"); }
 }
+const certs = mkdtempSync(`${tmpdir()}/state-cert-`);
+execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=beta.asktobler.com", "-keyout", `${certs}/key.pem`, "-out", `${certs}/cert.pem`], { stdio: "ignore" });
+const server = createServer({ key: readFileSync(`${certs}/key.pem`), cert: readFileSync(`${certs}/cert.pem`) }, (req, res) => answer(req, res).catch((e) => { console.error("server:", e.message); if (!res.headersSent) res.writeHead(500); res.end(); }));
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 /** An account, signed in: { uid, subject, email, cookie }. */
 function account(name) {
   const uid = `u_state${name}`.padEnd(24, "0").slice(0, 24), token = createHash("sha256").update(`state ${name}`).digest("base64url").slice(0, 43), now = new Date().toISOString();
@@ -86,12 +102,11 @@ const REC = (({ record, ...r }) => record || r)(JSON.parse(readFileSync(new URL(
 const runOn = (placeId, id, i, at) => { const r = structuredClone(REC); Object.assign(r.tobler_run, { id, place_id: placeId, started_at: at, finished_at: at }); for (const f of r.features) if (f.properties.role === "site") f.geometry = square(i).geometry; return r; };
 const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
 
-const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", `--host-resolver-rules=MAP beta.asktobler.com:443 127.0.0.1:${server.address().port}`, "--ignore-certificate-errors", "--no-proxy-server"] });
 const errors = [];
 async function device(viewport, who = null) {
-  const ctx = await browser.newContext({ viewport });
+  const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: true });
   await ctx.route(/openfreemap|nominatim|wikidata|overpass|tobler-api|noaa|emodnet|versatiles/, (r) => r.abort());
-  await ctx.route(`${BASE}/**`, files);
   if (who) await ctx.addCookies([who.cookie]);
   return ctx;
 }
@@ -104,16 +119,28 @@ async function open(ctx, n = 0) {
 }
 const ready = async (page, n = 0) => { await page.waitForFunction((k) => window.__ws?.draw && window.__ws.places.size >= k && !window.__ws.project()?.restoring, n, { timeout: 60000 }); await page.waitForTimeout(1000); };
 const resume = async (page, n) => { await page.waitForSelector(".resume [data-op='resume']", { timeout: 30000 }); await page.click(".resume [data-op='resume']"); await ready(page, n); };
-const rename = (page, from, to) => page.evaluate(([a, b]) => { window.__ws.host.renamePlace(a, b); }, [from, to]);
+// The tab being worked in is in front: one behind draws no frames, and a change is saved after the next one.
+const rename = async (page, from, to) => { await page.bringToFront(); return renameBehind(page, from, to); };
+const renameBehind = (page, from, to) => page.evaluate(([a, b]) => { window.__ws.host.renamePlace(a, b); }, [from, to]);
 const stored = (page) => page.evaluate(async () => (await (await import("/js/projectstore.js")).allProjects()).flatMap((p) => p.places.map((x) => ({ name: x.name, first: x.feature.geometry.coordinates[0][0] }))));
 const names = async (page) => (await stored(page)).map((p) => p.name).sort().join();
 const said = (page) => page.evaluate(() => document.querySelector("#conversation").innerText);
 /** Wait until fn() is true, up to `ms`; → whether it was. A step waits for what it's about, not for a set time. */
 const until = async (fn, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (await fn()) return true; await new Promise((ok) => setTimeout(ok, 150)); } return !!(await fn()); };
-const seedBrowser = async (ctx) => {
+/** Everything stored signed out, as one text. */
+const raw = (page) => page.evaluate(async () => JSON.stringify(await (await import("/js/projectstore.js")).allProjects()));
+const firstX = (page, name) => page.evaluate(async (n) => (await (await import("/js/projectstore.js")).allProjects()).flatMap((p) => p.places).find((x) => x.name === n)?.feature.geometry.coordinates[0][0][0], name);
+const reshape = async (page, name, i) => { await page.bringToFront(); return page.evaluate(async ([n, f]) => { const P = await import("/js/ws/places.js"); P.applyGeometry([...window.__ws.places.values()].find((p) => p.name === n), f, "outline edited"); window.__ws.changed("places"); }, [name, square(i)]); };
+const addSite = (page, id, i, name) => page.evaluate(async ({ id, f, name }) => { const P = await import("/js/ws/places.js"); P.addShape(id, f.geometry, "polygon"); P.newPlace(id, f, { status: "accepted", origin: { method: "drawn" }, name }); window.__ws.changed("places"); }, { id, f: square(i), name });
+const ring = (i, n) => { const [x, y] = square(i).geometry.coordinates[0][0]; const at = Array.from({ length: n }, (_, k) => [+(x + 0.005 + 0.004 * Math.cos(2 * Math.PI * k / n)).toFixed(9), +(y + 0.005 + 0.004 * Math.sin(2 * Math.PI * k / n)).toFixed(9)]); return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...at, at[0]]] } }; };
+/** The tab goes out of sight, or comes back: headless pages are always "visible", so the page is told. */
+const hide = (page, on) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { value: h, configurable: true }); Object.defineProperty(document, "visibilityState", { value: h ? "hidden" : "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+/** In view, not only on the page: a warning once passed here while scrolled out of sight. */
+const cardInView = (page, css) => page.evaluate((q) => { const c = [...document.querySelectorAll(q)].at(-1), box = document.querySelector("#conversation"); if (!c) return false; const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && r.top >= b.top - 1 && r.bottom <= Math.min(b.bottom, innerHeight) + 1 && c.contains(at); }, css);
+const seedBrowser = async (ctx, { big = false } = {}) => {
   const page = await open(ctx);
   await page.evaluate(async (pr) => { await (await import("/js/projectstore.js")).saveProject(pr); localStorage.setItem("tobler.project", pr.id); localStorage.setItem("tobler.working-set", JSON.stringify(pr.places.map((x) => x.id))); },
-    { id: "p1", name: "Linlithgow", named: true, created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(uuid(1), 1, "Alpha"), snap(uuid(2), 2, "Beta")], runs: [runOn(uuid(1), "R1", 1, T1)] });
+    { id: "p1", name: "Linlithgow", named: true, created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(uuid(1), 1, "Alpha"), snap(uuid(2), 2, "Beta")], runs: [1, ...(big ? [2, 3, 4] : [])].map((n) => runOn(uuid(1), `R${n}`, 1, T1)) });
   await page.reload();
   await ready(page);
   await resume(page, 2);
@@ -122,31 +149,163 @@ const seedBrowser = async (ctx) => {
 
 let made = 100; // place ids are global: each step makes its own
 for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
-  const run = (step) => (!ONLY.length || ONLY.includes(step)) && (label === "desktop" || step === "S2" || step === "S4");
+  const run = (step) => (!ONLY.length || ONLY.includes(step)) && (label === "desktop" || step !== "S3");
 
   if (run("S1")) {
-    const ctx = await device(viewport);
-    const a = await seedBrowser(ctx);
-    const b = await open(ctx);
+    let ctx = await device(viewport);
+    let a = await seedBrowser(ctx), b = await open(ctx);
     await resume(b, 2);
+    const before = await raw(a);
+    await a.reload(); await ready(a); await resume(a, 2); await a.waitForTimeout(1500);
+    check((await raw(a)) === before, `${label}, S1: opening the sites again writes nothing`);
     await rename(a, "Alpha", "Alpha north");
-    check(await until(async () => (await names(a)) === "Alpha north,Beta"), `${label}, S1: the newer tab's rename is kept (${await names(a)})`);
+    await a.evaluate(() => { const e = [...window.__ws.runs.values()][0]; e.record.tobler_run.probe = "from A"; window.__ws.changed("runs"); });
+    check(await until(async () => (await names(a)) === "Alpha north,Beta" && /from A/.test(await raw(a))), `${label}, S1: the newer tab's rename and its change to an analysis are kept (${await names(a)})`);
     await rename(b, "Beta", "Beta south");
     await until(async () => /Beta south/.test(await names(b)));
     known("S1", (await names(b)) === "Alpha north,Beta south", `${label}, S1: a rename in the older tab keeps both changes (${await names(b)})`);
+    check(/from A/.test(await raw(b)), `${label}, S1: and leaves the analysis as the newer tab saved it`);
+    await reshape(a, "Alpha north", 7);
+    check(await until(async () => (await firstX(a, "Alpha north")) === square(7).geometry.coordinates[0][0][0]), `${label}, S1: the newer tab's outline is kept`);
+    await rename(b, "Beta south", "Beta");
+    await until(async () => /Beta$/.test(await names(b)));
+    check((await firstX(b, "Alpha north")) === square(7).geometry.coordinates[0][0][0], `${label}, S1: and stays after the older tab saves again`);
+    await b.evaluate(async (id) => { const L = await import("/js/ws/workingset.js"); await L.putAwaySite(id); await L.openSite(id); }, uuid(1));
+    await rename(b, "Alpha north", "Alpha west");
+    check(await until(async () => (await names(b)) === "Alpha west,Beta"), `${label}, S1: a site closed and opened again in the older tab has the newer changes, and saves (${await names(b)})`);
+    check(!(await b.$(".kept-note")), `${label}, S1: nothing is asked when different sites were changed`);
+    await ctx.close();
+
+    // The same site in both tabs, answered each way.
+    for (const pick of ["clash-here", "clash-saved"]) {
+      ctx = await device(viewport);
+      a = await seedBrowser(ctx); b = await open(ctx);
+      await resume(b, 2);
+      await b.evaluate(() => { for (let i = 0; i < 30; i++) { const p = document.createElement("p"); p.textContent = `Line ${i}`; document.querySelector("#conversation").append(p); } document.querySelector("#conversation").scrollTop = 0; });
+      await rename(a, "Alpha", "Alpha north");
+      await until(async () => /north/.test(await names(a)));
+      await reshape(b, "Alpha", 8); await rename(b, "Beta", "Beta south");
+      check(await until(async () => !!(await b.$('.kept-note [data-op="clash-here"]'))) && await until(() => cardInView(b, ".kept-note"), 4000), `${label}, S1: the same site changed in both tabs is asked about, in view`);
+      check((await names(b)) === "Alpha north,Beta south" && (await firstX(b, "Alpha north")) === square(1).geometry.coordinates[0][0][0], `${label}, S1: until it's answered the first save stands, and the other site is saved (${await names(b)})`);
+      if (pick === "clash-here") {
+        check(/with a different outline/.test(await said(b)), `${label}, S1: and it says the outline differs`);
+        await b.screenshot({ path: `/tmp/state-${label}-clash.png` });
+        await b.evaluate(async (id) => { const L = await import("/js/ws/workingset.js"); await L.putAwaySite(id); }, uuid(1));
+        check(await b.evaluate((id) => window.__ws.places.has(id), uuid(1)) && /Choose which version of Alpha/.test(await said(b)), `${label}, S1: closing the site first is refused, and says why`);
+      }
+      await b.click(`.kept-note [data-op="${pick}"]`);
+      if (pick === "clash-here") check(await until(async () => (await names(b)) === "Alpha,Beta south" && (await firstX(b, "Alpha")) === square(8).geometry.coordinates[0][0][0]), `${label}, S1: "Save this page's" saves this page's (${await names(b)})`);
+      else {
+        check(await until(() => b.evaluate(() => [...window.__ws.places.values()].map((p) => p.name).sort().join() === "Alpha north,Beta south" && window.__ws.runs.size === 1)), `${label}, S1: "Use the saved one" puts the saved one on the page, with its analysis`);
+        await b.waitForTimeout(1200);
+        check((await names(b)) === "Alpha north,Beta south" && (await firstX(b, "Alpha north")) === square(1).geometry.coordinates[0][0][0], `${label}, S1: and it's still the one saved`);
+      }
+      check(await until(async () => !(await b.$(".kept-note"))), `${label}, S1: the question goes once it's answered`);
+      await ctx.close();
+    }
+
+    // Deleted in one tab, changed in the other.
+    ctx = await device(viewport);
+    a = await seedBrowser(ctx); b = await open(ctx);
+    await resume(b, 2);
+    await a.evaluate(() => window.__ws.host.removePlace("Alpha", { by: "analyst", reason: "you asked", undo: true }));
+    await until(async () => (await names(a)) === "Beta");
+    await rename(b, "Beta", "Beta south"); await until(async () => /south/.test(await names(b)));
+    check((await names(b)) === "Beta south" && !(await b.$(".kept-note")), `${label}, S1: a site deleted in one tab stays deleted when the other saves something else`);
+    await rename(b, "Alpha", "Alpha again");
+    check(await until(async () => /Alpha again was deleted in another tab/.test(await said(b))) && await until(() => cardInView(b, ".kept-note"), 4000), `${label}, S1: a change to it there is said not to be kept, in view`);
+    await b.screenshot({ path: `/tmp/state-${label}-deleted.png` });
+    check((await names(b)) === "Beta south", `${label}, S1: and it doesn't come back (${await names(b)})`);
+    // Undo, long after the removal was saved: the site and its analysis are stored again.
+    await a.evaluate(() => document.querySelector('.shape.gone [data-op="undo"]').click());
+    check(await until(async () => (await names(a)) === "Alpha,Beta south") && /"R1"/.test(await raw(a)), `${label}, S1: Undo after the removal was saved keeps the site again, with its analysis (${await names(a)})`);
     await ctx.close();
   }
 
   if (run("S2")) {
-    for (const wait of [0, 300]) {
+    const ways = { reload: (p) => p.reload(), "another page": async (p) => { await p.goto(`${BASE}/help/`); await p.goto(`${BASE}/`); }, close: async (p, c) => { await p.close({ runBeforeUnload: true }); return open(c); } };
+    const noNotes = (p) => p.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith("tobler.leaving.")));
+    for (const [way, leave] of Object.entries(ways)) for (const [wait, big] of [[0, false], [300, false], [0, true]]) {
+      if (label === "phone" && (way === "another page" || big)) continue;
       const ctx = await device(viewport);
-      const a = await seedBrowser(ctx);
+      const a = await seedBrowser(ctx, { big });
       await a.waitForTimeout(1500); // the save after opening is done, so only the rename is waiting
       await rename(a, "Alpha", "Alpha quick");
       if (wait) await a.waitForTimeout(wait);
-      await a.reload();
-      await ready(a);
-      known("S2", (await names(a)) === "Alpha quick,Beta", `${label}, S2: a rename ${wait} ms before leaving the page is kept (${await names(a)})`);
+      await leave(a, ctx);
+      const p = ctx.pages().at(-1);
+      await ready(p);
+      known("S2", (await names(p)) === "Alpha quick,Beta" && await noNotes(p), `${label}, S2: a rename ${wait} ms before leaving (${way}${big ? ", a big project" : ""}) is kept (${await names(p)})`);
+      await ctx.close();
+    }
+    if (label === "desktop") {
+      // A removal, and an Undo, just before leaving.
+      const ctx = await device(viewport);
+      const a = await seedBrowser(ctx);
+      await a.waitForTimeout(1500);
+      await a.evaluate(() => window.__ws.host.removePlace("Alpha", { by: "analyst", reason: "you asked", undo: true }));
+      await a.reload(); await ready(a);
+      check((await names(a)) === "Beta", `${label}, S2: a site removed just before leaving stays gone (${await names(a)})`);
+      await ctx.close();
+      // A new site, made and left at once.
+      const ctx2 = await device(viewport);
+      const c = await seedBrowser(ctx2);
+      await c.waitForTimeout(1500);
+      await addSite(c, uuid(50), 9, "Gamma");
+      await c.reload(); await ready(c);
+      check((await names(c)) === "Alpha,Beta,Gamma", `${label}, S2: a site made just before leaving is kept (${await names(c)})`);
+      // Tobler renames a site while the tab is out of sight, and the tab is closed without being looked at again.
+      const ctx3 = await device(viewport);
+      const e = await seedBrowser(ctx3);
+      await e.waitForTimeout(1500);
+      await hide(e, true); await e.evaluate(() => { window.requestAnimationFrame = () => 0; });
+      await renameBehind(e, "Alpha", "Alpha unseen");
+      check(await until(async () => (await names(e)) === "Alpha unseen,Beta", 3000), `${label}, S2: a rename made while the tab is out of sight is saved (${await names(e)})`);
+      await renameBehind(e, "Beta", "Beta unseen"); await e.close({ runBeforeUnload: true });
+      const e2 = await open(ctx3);
+      check((await names(e2)) === "Alpha unseen,Beta unseen", `${label}, S2: and one made as it's closed (${await names(e2)})`);
+      await ctx3.close();
+      // Changed here just before leaving, and in another tab since: asked on the next load, then settled.
+      await resume(c, 2);
+      const d = await open(ctx2); await resume(d, 2);
+      await rename(c, "Beta", "Beta mine");
+      await c.evaluate(() => { window.dispatchEvent(new Event("pagehide")); });
+      const kept = await c.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("tobler.leaving.")));
+      await c.evaluate(() => { location.href = "/help/"; }); await c.waitForURL(/help/);
+      await d.evaluate(async (list) => { const S = await import("/js/projectstore.js"); const [p] = await S.allProjects(); await S.saveProject({ ...p, places: p.places.map((x) => (/^Beta/.test(x.name) ? { ...x, name: "Beta theirs" } : x)) }); for (const [k, v] of list) localStorage.setItem(k, v); }, kept);
+      await d.reload(); await ready(d);
+      check(kept.length === 1 && await until(async () => !!(await d.$('[data-op="left-mine"]'))) && await until(() => cardInView(d, ".kept-note"), 4000), `${label}, S2: left unsaved and changed elsewhere since: the next load asks, in view`);
+      await d.screenshot({ path: `/tmp/state-${label}-left.png` });
+      check(/Beta theirs/.test(await names(d)), `${label}, S2: until then the saved one stands`);
+      await d.click('[data-op="left-mine"]');
+      check(await until(async () => /Beta mine/.test(await names(d)) && await noNotes(d)), `${label}, S2: "Save my last change" keeps it, and the note goes (${await names(d)})`);
+      await ctx2.close();
+    }
+    // Signed in: the account.
+    for (const [way, leave] of Object.entries(ways)) {
+      if (label === "phone" && way !== "reload") continue;
+      const dee = account(`dee${label}${way.replace(/\W/g, "")}`), [one, two, big, fresh] = [uuid(++made), uuid(++made), uuid(++made), uuid(++made)];
+      for (const [id, i, name] of [[one, 5, "Field"], [two, 6, "Wood"], [big, 7, "Moor"]]) await putPlace({ db, bucket }, dee.subject, id, { version: 0, body: { ...snap(id, i, name), ...(id === big ? { feature: ring(i, 1500) } : {}), runs: [] } });
+      await putWorkingSet({ db }, dee.subject, [one, two, big]);
+      const ctx = await device(viewport, dee);
+      const p = await open(ctx, 3);
+      await p.waitForTimeout(2500);
+      // Another tab is looked at and this one come back to, with an edit each side: no false "changed somewhere else".
+      await hide(p, true); await rename(p, "Field", "Field one"); await hide(p, false); await hide(p, true); await hide(p, false);
+      await rename(p, "Field one", "Field two");
+      check(await until(() => heldBy(dee).includes("Field two")) && !/changed somewhere else/.test(await said(p)), `${label}, S2, signed in: edits either side of switching tabs are kept, with no false warning (${heldBy(dee)})`);
+      await p.waitForTimeout(1500);
+      await rename(p, "Field two", "Field last"); await rename(p, "Wood", "Wood last"); await rename(p, "Moor", "Moor last"); await addSite(p, fresh, 9, "New");
+      await leave(p, ctx);
+      const q = ctx.pages().at(-1);
+      await ready(q, 1);
+      check(await until(() => heldBy(dee).join() === "Field last,Moor last,New,Wood last", 4000), `${label}, S2, signed in: three renames (one an outline of 1,500 corners) and a new site just before leaving (${way}) are kept (${heldBy(dee)})`);
+      await q.waitForTimeout(1500);
+      await q.evaluate((id) => { window.__ws.W?.erase?.add(id); window.__ws.host.removePlace("Wood last", { by: "analyst", reason: "you asked" }); }, two);
+      await leave(q, ctx);
+      await ready(ctx.pages().at(-1), 1);
+      check(await until(() => !heldBy(dee).includes("Wood last"), 4000), `${label}, S2, signed in: a site removed just before leaving stays gone (${heldBy(dee)})`);
+      check(!/changed somewhere else/.test(await said(ctx.pages().at(-1))) && await noNotes(ctx.pages().at(-1)), `${label}, S2, signed in: nothing of it is left in the browser, and no warning`);
       await ctx.close();
     }
   }
@@ -200,7 +359,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     const words = await said(page);
     check(/signed in to (a different|another) account/.test(words) && words.includes(bea.email) && !/No such place/.test(words), `${label}, S4: Bea's page says why nothing is being saved, and which account to sign in to`);
     // In view, not only on the page: it once passed here while scrolled out of sight.
-    const inView = () => page.evaluate(() => { const c = document.querySelector(".away-note"), box = document.querySelector("#conversation"); if (!c) return false; const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && r.top >= b.top - 1 && r.bottom <= Math.min(b.bottom, innerHeight) + 1 && c.contains(at); });
+    const inView = () => cardInView(page, ".away-note");
     check(await until(inView, 4000), `${label}, S4: and it's in view`);
     await page.screenshot({ path: `/tmp/state-${label}-away.png` });
     check(await page.evaluate(() => [...window.__ws.places.values()].map((p) => p.name).sort().join()) === "Bea's field,Bea's new site,Bea's wood" && gone(wood) && !gone(shed), `${label}, S4: her work stays on her page, and her account is as it was`);
@@ -222,6 +381,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 }
 check(!errors.length, `no page errors (${errors.slice(0, 3).join(" | ") || "none"})`);
 await browser.close();
+server.close();
 const n = (w) => results.filter((r) => r.startsWith(w)).length;
 console.log(`\n${n("PASS")} passed, ${n("FAIL")} failed, ${n("KNOWN")} known`);
 process.exit(n("FAIL") ? 1 : 0);

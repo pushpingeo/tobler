@@ -20,7 +20,10 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   signed out a project is still one browser record and a move between two is one transaction, `moveBetween`, leaving a
   `left` mark that `mergeProject` honours): signed out, ids in `localStorage` and each site saved back to its own browser
   project by one merge (`js/projectmerge.js`, `updateProject`; a site leaves a project only when deleted on the page,
-  `W.deleted`, taking its screens and leaving a `left` mark, and otherwise screens only grow); signed in, `GET /places` and `GET /working-set`, then the account in one request,
+  `W.deleted`, taking its screens and leaving a `left` mark, and otherwise screens only grow). A save writes only what this page changed: each site and analysis is
+  compared, in the transaction that writes, with what the page last read or wrote (`createBases`); changed in two tabs, neither is written and `ws/keptwork.js` asks
+  which to save. What isn't saved when the page goes is left as a note in `localStorage` (`js/handover.js`), put in by the next load (`replayNotes`); a page being left gets
+  no answers, so a read-then-write save never finishes. Signed in, `GET /places` and `GET /working-set`, then the account in one request,
   slim-first (`GET /places?open=1&slim=1&ids=…`, 18 Dec ~21:30): full records only for the
   screens the map shows (each open site's newest, and `?place=`'s), the rest as their slim copy (saved beside the full
   record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a

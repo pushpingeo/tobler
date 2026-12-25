@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (~23:30): two tabs, and leaving the page (F159, F160; Rob's two choices by card)
+
+- **F159: a page writes only what it changed.** Each site and analysis is compared, inside the transaction that writes, with what storage held when this page last read or
+  wrote it (`js/projectmerge.js`, `createBases`). By content, so the stored format is as it was. It was wider than the item said: an analysis changed in one tab went
+  back too when the other saved anything.
+- **The same site changed in both tabs: the page asks** (Rob's card). The first save stands; nothing of that site is written until it's answered; closing or moving
+  it first is refused. The architect preferred the signed-in rule (the first save stands and the page only says so). Combining a rename with an outline was offered and not picked.
+- **F160: a page being left can't save the ordinary way.** Measured in Chrome 159, 8 tries each: read-then-write IndexedDB on `pagehide` or `visibilitychange` survived a reload 0
+  times; `localStorage` 8. So what isn't saved is left as a note (`js/handover.js`; Rob's yes, since it's new browser storage) that the next load puts through the same merge.
+- **Signed in,** nothing goes to the browser's store (invariant 7): each changed site goes at once with `keepalive`, through the tracker, so a page that's only been hidden carries on from the
+  answers. A site from a secured service with no yes is never sent (`forAccount`, one owner for that).
+- **An analysis is saved the moment it lands,** not after 0.7 s: it's megabytes, too big for a note or `keepalive`.
+- **Found on the way, fixed:** signed out, Undo after the removal had saved put the site back on the page and never in storage. A tab in the background draws no frames, and saves waited for
+  one, so a site Tobler renamed while the person was in another tab wasn't saved until they came back. A scale worked out from a site's size isn't a change anyone made, and isn't compared.
+- **The check was wrong once:** Playwright's routes never see a request made as a page unloads, so signed-in saves looked lost. `browser-state` now runs a real server.
+- **Limits, not fixed:** signed in, an outline over about 60 KB (some 2,500 corners) changed within the last second before leaving, or an analysis still uploading, may not arrive. Two signed-in
+  tabs with one secured site kept in this browser: the last save wins, as before (`LOCAL` passes no bases). A tab isn't refreshed with the other's changes until it's reloaded.
+- **Not taken from the review:** dropping the plain request past 64 KB. `keepalive` refuses outright past that (0 of 6), and a plain one alone got through (6 of 6).
+- No prompt, check or source changed: no gate.
+
 ## 25 Dec 2026 (~19:30): small open items while Rob is away (U2, U25, H6; no answer changes)
 
 - **The report names an analysis as the page does** (U25): "analysis R3" in the line under its title, and "from Constraints screening · R3" at its foot, through

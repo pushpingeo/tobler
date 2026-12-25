@@ -702,6 +702,8 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .feedback .fb-box[hidden] { display: none; }
 /* The offer to pick up the last project (24 Nov): Resume is the main action. */
 .resume .picks { display: flex; gap: 6px; }
+/* A site changed in two tabs, or whose changes aren't kept (js/ws/keptwork.js). */
+.kept-note .picks { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Accounts step 6: the browser's projects offered into the account. */
 .move-offer .move-list { display: grid; gap: 6px; margin: 8px 0; }
 .move-offer label { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }

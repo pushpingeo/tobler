@@ -166,6 +166,30 @@ function screenedAt(id) {
   return at;
 }
 
+// A site as the account would keep it, or why it isn't sent: "local" (secured, kept in this browser), "ask" (secured,
+// not answered yet), "conflict". One owner, so a save made while leaving sends nothing an ordinary one wouldn't.
+function forAccount(p) {
+  if (securedPlace(p) && declined.has(p.id)) return { why: "local" };
+  if (securedPlace(p) && !p.origin.service.kept_yes_at) return { why: "ask" };
+  if (T.conflicted(p.id)) return { why: "conflict" };
+  // A site made on this page (the account has never held it) goes into the project last picked in the drawer (Rob's
+  // card, 19 Dec ~21:10); none picked, or that project archived or gone: "Not in a project".
+  if (!T.has(p.id) && !(p.tags || []).length) { const into = newSitesProject(); if (into) p.tags = [into]; }
+  const snap = placeSnapshot(p);
+  const at = screenedAt(p.id);
+  if (at) snap.screened_at = at;
+  return { snap };
+}
+// A site deleted on the page leaves the account. True when the account no longer has it.
+async function takeOut(id, how = {}) {
+  const r = await api.remove(id, { erase: W.erase.has(id), ...how });
+  if (![200, 404, 410].includes(r.status)) return false;
+  T.forget(id);
+  if (W.erase.has(id)) await forgetMovedCopy(id);
+  return true;
+}
+const deletedHere = () => T.ids().filter((id) => !places.has(id) && W.deleted.has(id));
+
 async function syncOnce() {
   const local = { places: [], runs: [] };
   const failed = new Set();
@@ -186,15 +210,9 @@ async function syncOnce() {
     W.undone.delete(id); // 404: the account never held it, and it's saved as a new one
   }
   for (const p of places.values()) {
-    if (securedPlace(p) && declined.has(p.id)) { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
-    if (securedPlace(p) && !p.origin.service.kept_yes_at) { askSecured(p); failed.add(p.id); continue; }
-    if (T.conflicted(p.id)) { failed.add(p.id); continue; }
-    // A site made on this page (the account has never held it) goes into the project last picked in the drawer (Rob's
-    // card, 19 Dec ~21:10); none picked, or that project archived or gone: "Not in a project".
-    if (!T.has(p.id) && !(p.tags || []).length) { const into = newSitesProject(); if (into) p.tags = [into]; }
-    const snap = placeSnapshot(p);
-    const at = screenedAt(p.id);
-    if (at) snap.screened_at = at;
+    const { why, snap } = forAccount(p);
+    if (why === "local") { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
+    if (why) { if (why === "ask") askSecured(p); failed.add(p.id); continue; }
     // The place first (a run can only be kept for a place the account has), then its runs, then the place again
     // with their hashes if they changed.
     let out = await T.save(api, p.id, { ...snap, runs: T.lastRuns(p.id) });
@@ -217,17 +235,14 @@ async function syncOnce() {
   unsaved = failed;
   // Places deleted on the page leave the account's list: only those deleted (a tombstone, W.deleted), never one that's
   // merely not on the page (put away, or one whose shape couldn't be drawn or whose opening stopped part-way).
-  for (const id of T.ids()) {
-    if (places.has(id) || !W.deleted.has(id)) continue;
-    const r = await api.remove(id, { erase: W.erase.has(id) });
-    if (r.status === 200 || r.status === 404 || r.status === 410) { T.forget(id); if (W.erase.has(id)) await forgetMovedCopy(id); }
-  }
+  for (const id of deletedHere()) await takeOut(id);
   // What stays in this browser (never both live: only what the account doesn't hold). Merged, not rewritten: the
   // secured screens of a site that's put away (or was never opened on this page) stay as they were.
   if (local.places.length || local.runs.length) {
     try {
+      // No bases: this page's copy wins, as it always has here (F164: two signed-in tabs, one secured site).
       await updateProject(LOCAL, (cur) => mergeProject(cur, { pid: LOCAL, snaps: new Map(local.places.map((p) => [String(p.id), p])),
-        deleted: W.deleted, pageRuns: local.runs, name: "Saved in this browser while signed in" }));
+        deleted: W.deleted, pageRuns: local.runs, name: "Saved in this browser while signed in" }).record);
     } catch { /* no browser store: it lives in this page only */ }
   }
 }
@@ -246,12 +261,14 @@ export async function readLibrary() {
   if (ps?.status === 200) W.projects = ps.body?.projects || []; // where new sites go is read against these (js/ws/library.js)
   return { library: list.body?.places || [], saved: ws.status === 200 && ws.body?.updated_at ? ws.body.places || [] : null };
 }
-let setTimer = null, setSent = null;
+let setTimer = null, setSent = null, setNext = null;
 /** Keep the working set in the account (debounced; the same list isn't sent twice). */
 export function keepWorkingSet(ids) {
   if (halted) return;
   clearTimeout(setTimer);
+  setNext = ids;
   setTimer = setTimeout(async () => {
+    setNext = null;
     const text = JSON.stringify(ids);
     if (text === setSent) return;
     const r = await api.putWorkingSet(ids).catch(() => null);
@@ -351,6 +368,31 @@ export function syncAccount() {
     }
   })();
   return busy;
+}
+
+// ---- leaving the page, signed in (F160, 25 Dec) ----------------------------------------------------------------------
+// A page being left gets no answers: what it needs kept has to go out at once, each request standing alone. So every
+// site that differs from what was last sent goes now, naming the version held, through the same tracker (a page that
+// comes back carries on from the answers), with what was deleted, put back, and the list of open sites.
+// `keepalive` is the browser's promise to finish a request after the page has gone, for 64 KB in all; asked for more it
+// refuses the request outright, so past that a plain one is sent, which Chrome finished in every try but nothing promises.
+// Not covered: a second change to a site whose save is still on its way, and an analysis still uploading.
+const KEEP_BYTES = 60000;
+export const accountBusy = () => !!busy;
+export function leaveAccount() {
+  if (halted || away || !pageAccount()) return;
+  let room = KEEP_BYTES;
+  const how = (body = "") => { const n = new Blob([JSON.stringify(body)]).size + 200; if (n > room) return {}; room -= n; return { keepalive: true }; };
+  const quiet = (sent) => sent.catch(() => {}); // the page is going; if it stays, the next save says what's wrong
+  for (const id of deletedHere()) quiet(takeOut(id, how()));
+  for (const id of W.undone) quiet(api.restore(id, how()));
+  for (const p of places.values()) {
+    const { snap } = forAccount(p);
+    if (!snap || T.flying(p.id) || W.undone.has(p.id)) continue; // one put back is asked for above: its version isn't known
+    const body = { ...snap, runs: T.lastRuns(p.id) };
+    if (T.differs(p.id, body)) quiet(T.save(api, p.id, body, how(body)).then((out) => handle(p, out)));
+  }
+  if (setNext && JSON.stringify(setNext) !== setSent) quiet(api.putWorkingSet(setNext, how(setNext)));
 }
 
 // ---- step 6: the browser's projects offered into the account (js/browsermove.js says what moves and how) ----------

@@ -32,16 +32,17 @@ export function placeApi(fetchFn = (...a) => fetch(...a)) {
     get: (id) => go(`/places/${encodeURIComponent(id)}`),
     // The working set and projects (19 Dec; web/accounts/projects.mjs).
     workingSet: () => go("/working-set"),
-    putWorkingSet: (ids) => go("/working-set", { method: "PUT", headers: J, body: JSON.stringify({ places: ids }) }),
+    putWorkingSet: (ids, how = {}) => go("/working-set", { method: "PUT", headers: J, body: JSON.stringify({ places: ids }), ...how }),
     projects: () => go("/projects"),
     makeProject: (name, id, archivedAt) => go("/projects", { method: "POST", headers: J, body: JSON.stringify({ name, ...(id ? { id } : {}), ...(archivedAt ? { archived_at: archivedAt } : {}) }) }),
     changeProject: (id, change) => go(`/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: J, body: JSON.stringify(change) }),
     deleteProject: (id) => go(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    put: (id, version, body) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }) }),
+    // `how` on these four: { keepalive }, for a request made as the page is left (js/ws/accountsync.js leaveAccount).
+    put: (id, version, body, how = {}) => go(`/places/${encodeURIComponent(id)}`, { method: "PUT", headers: J, body: JSON.stringify({ version, body }), ...how }),
     // A confirmed Delete erases now; without `erase` the server waits 7 days (the analyst's removals; web/accounts/erase.mjs).
-    remove: (id, { erase = false } = {}) => go(`/places/${encodeURIComponent(id)}${erase ? "?erase=now" : ""}`, { method: "DELETE" }),
+    remove: (id, { erase = false, ...how } = {}) => go(`/places/${encodeURIComponent(id)}${erase ? "?erase=now" : ""}`, { method: "DELETE", ...how }),
     // Take back a site removed in words, before its 7 days are up (web/accounts/erase.mjs restorePlace).
-    restore: (id) => go(`/places/${encodeURIComponent(id)}/restore`, { method: "POST" }),
+    restore: (id, how = {}) => go(`/places/${encodeURIComponent(id)}/restore`, { method: "POST", ...how }),
     putRun: (id, text) => go(`/places/${encodeURIComponent(id)}/runs`, { method: "POST", headers: J, body: text }),
     getRun: (id, hash) => go(`/places/${encodeURIComponent(id)}/runs/${encodeURIComponent(hash)}`),
   };
@@ -71,6 +72,7 @@ export async function* readLines(body) {
 export function createTracker() {
   const seen = new Map(); // place id → { version, sent, conflicted }
   const runsSent = new Map(); // record text → hash
+  const flying = new Map(); // place id → the save on its way, so two never name the same version
   return {
     loaded(id, version, body) { seen.set(id, { version, sent: JSON.stringify(body), conflicted: false }); },
     /** After a restore: what the page would send for a place it just loaded is what the account holds. No request. */
@@ -80,13 +82,21 @@ export function createTracker() {
     lastRuns(id) { try { return JSON.parse(seen.get(id)?.sent || "{}").runs || []; } catch { return []; } },
     conflicted: (id) => !!seen.get(id)?.conflicted,
     ids: () => [...seen.keys()],
+    /** Is a save of this place on its way? */
+    flying: (id) => flying.has(id),
+    /** Would saving `body` send anything? */
+    differs: (id, body) => seen.get(id)?.sent !== JSON.stringify(body),
     /** Save `body` if it differs from what was last sent. → { saved } | { unchanged } | { conflict, current } | { refused, error, reason } */
-    async save(api, id, body) {
+    async save(api, id, body, how) {
+      while (flying.has(id)) await flying.get(id).catch(() => {}); // then judged against what that one left
       const was = seen.get(id);
       if (was?.conflicted) return { conflict: true, current: null, already: true };
       const text = JSON.stringify(body);
       if (was && was.sent === text) return { unchanged: true };
-      const { status, body: out } = await api.put(id, was?.version ?? 0, body);
+      const sending = api.put(id, was?.version ?? 0, body, how);
+      flying.set(id, sending);
+      let status, out;
+      try { ({ status, body: out } = await sending); } finally { flying.delete(id); }
       if (status === 200) { seen.set(id, { version: out.version, sent: text, conflicted: false }); return { saved: true, version: out.version }; }
       if (status === 409) { seen.set(id, { ...(was || { version: 0, sent: null }), conflicted: true }); return { conflict: true, current: out?.current || null }; }
       return { refused: true, status, error: out?.error || `HTTP ${status}`, reason: out?.reason || null };

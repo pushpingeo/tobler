@@ -1,15 +1,15 @@
 // Projects saved in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
 import { runKey, sameKeyKind } from "../runkey.js";
 import { listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, updateProject } from "../projectstore.js";
-import { mergeProject, projectSites } from "../projectmerge.js";
+import { mergeProject, projectSites, createBases, learn, forgetSite, printOf, sitePrint, screenOf } from "../projectmerge.js";
 import { startingSet } from "../workingset.js";
 import { capFor, capWords } from "../browsercap.js";
 import { mergeLayers } from "../placelayers.js";
 import { W, $, store, places, counts, runs, changed, onRepaint } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
-import { splitParts, newPlace, addShape, focusPlace } from "./places.js";
+import { splitParts, newPlace, addShape, focusPlace, takeOffPlace } from "./places.js";
 import { host } from "./host.js";
-import { showRun, checkRuns, holdRun, openHeld } from "./runcard.js";
+import { showRun, checkRuns, holdRun, openHeld, takeOffRuns } from "./runcard.js";
 import { paintStatus, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
@@ -17,6 +17,7 @@ import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn, accountsHere } from "./account.js";
 import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount, accountSaved } from "./accountsync.js";
 import { startSet, savedHere } from "./workingset.js";
+import { sayUnsaved, replayNotes, afterSave } from "./keptwork.js";
 import { runHash } from "../browsermove.js";
 
 // ---- projects kept in this browser (js/projectstore.js) ---------------------------------------------------------
@@ -90,50 +91,65 @@ let resumeOffer = null; // { saved, card } while the person hasn't chosen Resume
 // - Signed out, an empty page saves nothing. A save there is taken as new work and would dismiss a pending "Pick up
 //   where you left off?" (saveSoon, below), which must stay offered. A site or an analysis on the page is work to keep.
 // - Signed in, an emptied page is still a change for the account (the last site deleted).
-function saveAfterRepaint() {
+// - An analysis that landed or changed is saved without the usual wait: it's too big to hand over if the page is left.
+let wait = 700;
+function saveAfterRepaint(why) {
+  wait = why?.has("runs") ? 0 : 700;
   if (signedIn() || places.size || runs.size) saveSoon();
 }
+let dirty = false; // something may have changed since the last save finished
+/** Is anything on the page perhaps not kept yet? Asked as the page is left (js/ws/keptwork.js). */
+export const maybeUnsaved = () => dirty || !!saving;
 export function saveSoon() {
   if (project.restoring) return;
+  dirty = true;
   // Signed in, the account keeps the page's places (js/ws/accountsync.js) and the browser project isn't saved: never
   // both live (invariant 7). Who's signed in is asked once on load; a save waits for the answer.
   if (signedIn() || project.account) {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { syncAccount(); }, 700);
+    saveTimer = setTimeout(() => { dirty = false; syncAccount(); }, wait);
     return;
   }
   // New work before the person chose Resume or Start new: it's a new project, and the old one stays as it was.
   if (resumeOffer) startFresh();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { saveBrowser(); }, 700);
+  saveTimer = setTimeout(() => { saveBrowser(); }, wait);
 }
 
 // ---- signed out: each page site saved back to its own browser project (the working set, 19 Dec) ----------------
 // home: page site id → the browser project it belongs to. Set when a site is loaded from a project, and for a site made
-// here to the active project (project.id) at its first save. The merge (js/projectmerge.js) leaves everything the page
-// doesn't hold as stored, takes a site out only when it was deleted here (W.deleted), and only adds screens; each
-// project is read and written in one transaction (updateProject), so two tabs can't interleave (architect, 19 Dec).
+// here to the active project (project.id) at its first save. The merge (js/projectmerge.js) writes only what this page
+// changed (F159), takes a site out only when it was deleted here (W.deleted), and only adds screens; each project is
+// read and written in one transaction (updateProject), so two tabs can't interleave (architect, 19 Dec).
 export const home = new Map();
-let saving = null, saveAgain = false, lastSaveOk = true;
-function saveBrowser() {
+const bases = createBases(); // what storage held when this page last read or wrote each site and analysis
+const mine = new Set(); // sites changed in two tabs where the person chose this page's
+// Sites on the page whose changes aren't in storage, and why: id → { why: "clash", theirs } | { why: "deleted" } |
+// { why: "account" } (moved into an account) | { why: "failed" } (the browser didn't write). Rebuilt by every save.
+const unsaved = new Map();
+let saving = null, saveAgain = false;
+export function saveBrowser() {
   if (saving) { saveAgain = true; return saving; }
   saving = (async () => {
     try {
       if ((await accountState()).signed_in) { project.account = true; await syncAccount(); return; }
-      lastSaveOk = await writeBrowser();
+      dirty = false;
+      await writeBrowser();
+      dirty ||= unsaved.size > 0;
     } finally {
       saving = null;
-      if (saveAgain) { saveAgain = false; saveBrowser(); }
+      if (saveAgain) { saveAgain = false; saveBrowser(); } else if (!project.account) afterSave();
     }
   })();
   return saving;
 }
-async function writeBrowser() {
-  if (!places.size && !runs.size && !W.deleted.size) return true;
+// The page's sites and analyses by the browser project they belong to: project id → { snaps, runs, deleted }. A site
+// made here gets its home, and a project if there's none yet. No waiting: also asked for as the page is left.
+function byProject() {
   const needsHome = [...places.keys()].some((id) => !home.has(id)) || [...runs.values()].some((e) => !home.has(e.record.tobler_run.place_id));
   if (needsHome && !project.id) { project.id = newProjectId(); project.created_at = new Date().toISOString(); store.set("project", project.id); }
   for (const id of places.keys()) if (!home.has(id)) home.set(id, project.id);
-  const by = new Map(); // project → { snaps, runs, deleted }
+  const by = new Map();
   const of = (pid) => { if (!by.has(pid)) by.set(pid, { snaps: new Map(), runs: [], deleted: new Set() }); return by.get(pid); };
   for (const p of places.values()) of(home.get(p.id)).snaps.set(String(p.id), placeSnapshot(p));
   for (const e of runs.values()) {
@@ -142,38 +158,93 @@ async function writeBrowser() {
     if (pid) of(pid).runs.push(e.record);
   }
   for (const id of W.deleted) if (home.has(id)) of(home.get(id)).deleted.add(id);
-  let ok = true;
+  by.delete(null); by.delete(undefined);
+  return by;
+}
+const changedSites = (part) => [...part.snaps].filter(([id, s]) => sitePrint(s) !== bases.sites.get(id)?.page).map(([id]) => id);
+async function writeBrowser({ following = false } = {}) {
+  if (!places.size && !runs.size && !W.deleted.size) { unsaved.clear(); return; }
+  const not = new Map(); // `unsaved`, rebuilt
   const written = [];
+  let ok = true, moved = false;
   const goneProjects = deletedProjects();
-  for (const [pid, part] of by) {
-    if (!pid || goneProjects.has(String(pid))) continue; // deleted in the library, here or in another tab (20 Dec)
+  for (const [pid, part] of byProject()) {
+    // Deleted in the library, here or in another tab (20 Dec): nothing is written back.
+    if (goneProjects.has(String(pid))) { for (const id of changedSites(part)) not.set(id, { why: "deleted" }); continue; }
+    const undone = new Set([...W.undone].filter((id) => part.snaps.has(String(id))));
     try {
+      let out = null;
       const saved = await updateProject(pid, (cur) => {
         if (movedOut(cur)) return null; // moved into an account: never written again (never both live)
-        const out = mergeProject(cur, { pid, snaps: part.snaps, deleted: part.deleted, pageRuns: part.runs, counts: pid === project.id ? { ...counts } : {} });
+        out = mergeProject(cur, { pid, snaps: part.snaps, deleted: part.deleted, undone, pageRuns: part.runs, counts: pid === project.id ? { ...counts } : {}, bases, mine });
         // A name the person gave (the library's Rename or New project) stays; otherwise the first site's name.
-        if (out && !out.named) out.name = projectName(out.places);
-        return out;
+        if (out.record && !out.record.named) out.record.name = projectName(out.record.places);
+        return out.record;
       });
       if (saved) written.push(saved);
-    } catch (e) { ok = false; console.warn("Couldn't save the project in this browser:", e); }
+      if (!out) { for (const id of changedSites(part)) not.set(id, { why: "account" }); continue; }
+      learn(bases, out, part.deleted);
+      for (const id of undone) W.undone.delete(id);
+      for (const id of part.snaps.keys()) if (!out.clashes.has(id)) mine.delete(id);
+      for (const [id, theirs] of out.clashes) not.set(id, { why: "clash", theirs });
+      for (const id of out.lost) not.set(id, { why: "deleted" });
+      // Moved to another project in another tab: this page saves it there from now on.
+      for (const [id, to] of out.moved) { home.set(id, to); moved = true; }
+    } catch (e) {
+      ok = false;
+      for (const id of [...part.snaps.keys(), ...part.deleted]) not.set(String(id), { why: "failed" });
+      console.warn("Couldn't save the project in this browser:", e);
+    }
   }
   await keepHeld(written, ok);
-  return ok;
+  if (moved && !following) return writeBrowser({ following: true });
+  unsaved.clear();
+  for (const [id, x] of not) unsaved.set(id, x);
+  sayUnsaved(unsaved);
 }
-/** Save now, and wait for it: true when everything on the page is kept in this browser. Signed in: the account's. */
+/** Why a site's changes aren't in this browser ("clash", "deleted", …), or null when they are. */
+export const whyUnsaved = (id) => unsaved.get(String(id))?.why || null;
+/** What isn't kept yet, for a note left behind as the page goes (js/handover.js). No waiting: the page may be gone next. */
+export function notKept() {
+  const parts = [];
+  for (const [pid, part] of byProject()) {
+    parts.push({ pid,
+      sites: changedSites(part).map((id) => ({ snap: part.snaps.get(id), stored: bases.sites.get(id)?.stored || null })),
+      deleted: [...part.deleted].map(String).filter((id) => bases.sites.has(id) || saving), // not one already taken out
+      undone: [...W.undone].map(String).filter((id) => part.snaps.has(id)),
+      counts: pid === project.id ? { ...counts } : {} });
+  }
+  return parts;
+}
+/** Changed in two tabs, and the person chose. here: this page's version is saved. Else the saved one replaces it. */
+export async function settleClash(id, here) {
+  if (!here) return reopenSaved(id);
+  mine.add(String(id));
+  return flushSave(id);
+}
+/** The site as it's saved now, in place of the page's copy, with its analyses. */
+export async function reopenSaved(id) {
+  if (!places.has(id)) return true;
+  takeOffRuns(id);
+  takeOffPlace(id);
+  forgetSite(bases, id);
+  unsaved.delete(String(id));
+  return openFromBrowser(id);
+}
 // Browser projects deleted in the library (20 Dec): ids in localStorage, which every tab of this browser shares, so a tab
 // still holding one of its sites can't write the project back as new. Ids only (invariant 7: nothing leaves the browser).
 const GONE = "deleted-projects";
 export function deletedProjects() { try { return new Set(JSON.parse(store.get(GONE) || "[]").map(String)); } catch { return new Set(); } }
 export function markProjectDeleted(id) { const s = deletedProjects(); s.add(String(id)); store.set(GONE, JSON.stringify([...s].slice(-200))); }
 
-export async function flushSave() {
+/** Save now, and wait for it. → whether the site `id` is kept in this browser as it is on the page; with no id, whether
+ *  everything is. Signed in: whether the account answered. */
+export async function flushSave(id = null) {
   clearTimeout(saveTimer);
   if (signedIn() || project.account) { await flushAccount(null); return accountSaved(); }
   await saveBrowser();
   while (saving) await saving;
-  return lastSaveOk;
+  return id == null ? !unsaved.size : !unsaved.has(String(id));
 }
 
 // The sites kept in this browser that a page could open: [{ id, name, updated_at, project, screens, snap, record }].
@@ -246,7 +317,37 @@ export async function openFromAccount(id) {
   if (fillLayers([...runs.values()].map((e) => e.record))) changed("places");
   return ok;
 }
+// These sites as this browser holds them now, with their screens, ready for applyRestore; null when there's nothing.
+async function gatherSet(ids) {
+  const kept = new Map(browserSites().map((x) => [x.id, x]));
+  const active = project.id ? (held || []).find((p) => p.id === project.id) : null;
+  const chosen = ids.map((id) => kept.get(id)).filter(Boolean);
+  const homes = new Map(chosen.map((x) => [x.id, x.project]));
+  const open = new Set(homes.keys());
+  const runsOf = [];
+  const records = new Set(chosen.map((x) => x.record));
+  if (active && !movedOut(active)) records.add(active);
+  for (const rec of records) {
+    const own = new Set((rec.places || []).map((p) => String(p.id)));
+    for (const r of rec.runs || []) {
+      const pid = r?.tobler_run?.place_id;
+      // A site's screens come with it; screens of a site deleted from the active project still show, marked removed.
+      if (open.has(String(pid)) || (rec.id === project.id && !own.has(String(pid)))) { runsOf.push(r); if (!homes.has(pid)) homes.set(pid, rec.id); }
+    }
+  }
+  if (!chosen.length && !runsOf.length) return null;
+  runsOf.sort((x, y) => String(x.tobler_run.finished_at || "").localeCompare(String(y.tobler_run.finished_at || "")));
+  const countsOf = {};
+  for (const rec of records) for (const [k, v] of Object.entries(rec.counts || {})) countsOf[k] = Math.max(countsOf[k] || 0, v);
+  const newest = [...records].map((x) => x.updated_at).sort().at(-1);
+  return dropArchived({ name: chosen.length ? projectName(chosen.map((x) => x.snap)) : active?.name, updated_at: newest, created_at: active?.created_at, places: [...chosen].reverse().map((x) => x.snap), runs: runsOf, counts: countsOf, homes, order: chosen.map((x) => x.id) });
+}
 export async function restoreProject() {
+  // What a page left behind when it was closed or reloaded goes into its browser project first, signed in or not (F160).
+  const askWhatsLeft = await replayNotes();
+  try { await openKept(); } finally { askWhatsLeft(); }
+}
+async function openKept() {
   await readHeld();
   if ((await accountState()).signed_in) { project.account = true; return restoreFromAccount(); }
   // Signed out, the page opens the working set (19 Dec): the sites last open, from whichever browser projects hold
@@ -267,29 +368,11 @@ export async function restoreProject() {
     else note("That site isn't saved in this browser. Sign in if it's in your account.");
   }
   try { project.earlier = (await listProjects()).filter((p) => p.id !== project.id); } catch { project.earlier = []; }
-  const chosen = ids.map((id) => kept.get(id));
-  const homes = new Map(chosen.map((x) => [x.id, x.project]));
-  const open = new Set(ids);
-  const runsOf = [];
-  const records = new Set(chosen.map((x) => x.record));
-  if (active && !movedOut(active)) records.add(active);
-  for (const rec of records) {
-    const own = new Set((rec.places || []).map((p) => String(p.id)));
-    for (const r of rec.runs || []) {
-      const pid = r?.tobler_run?.place_id;
-      // A site's screens come with it; screens of a site deleted from the active project still show, marked removed.
-      if (open.has(String(pid)) || (rec.id === project.id && !own.has(String(pid)))) { runsOf.push(r); if (!homes.has(pid)) homes.set(pid, rec.id); }
-    }
-  }
-  if (!ids.length && !runsOf.length) { startSet([]); changed("set"); return; }
-  runsOf.sort((x, y) => String(x.tobler_run.finished_at || "").localeCompare(String(y.tobler_run.finished_at || "")));
-  const countsOf = {};
-  for (const rec of records) for (const [k, v] of Object.entries(rec.counts || {})) countsOf[k] = Math.max(countsOf[k] || 0, v);
-  const newest = [...records].map((x) => x.updated_at).sort().at(-1);
-  const saved = await dropArchived({ name: chosen.length ? projectName(chosen.map((x) => x.snap)) : active?.name, updated_at: newest, created_at: active?.created_at, places: [...chosen].reverse().map((x) => x.snap), runs: runsOf, counts: countsOf, homes, order: ids });
+  const saved = await gatherSet(ids);
+  if (!saved) { startSet([]); changed("set"); return; }
   // Ask first (Rob, 24 Nov): restored run cards without their conversation looked like stray old runs. The page opens
   // empty, with one line offering the working set back.
-  if (project.openNow) { applyRestore(saved, { homes, order: ids }); return; }
+  if (project.openNow) { applyRestore(saved, { homes: saved.homes, order: saved.order }); return; }
   offerResume(saved);
   changed("load"); // the load has decided: the header shows if a site was drawn meanwhile (and that work is saved)
 }
@@ -327,7 +410,16 @@ function offerResume(saved) {
   const row = el("div", null, "picks");
   const resume = el("button", "Resume", "chip primary"); resume.type = "button"; resume.dataset.op = "resume";
   const fresh = el("button", "Start new", "chip"); fresh.type = "button"; fresh.dataset.op = "fresh";
-  resume.addEventListener("click", () => { const s = resumeOffer?.saved; card.remove(); resumeOffer = null; if (s) applyRestore(s, { homes: s.homes, order: s.order }); });
+  resume.addEventListener("click", async () => {
+    const had = resumeOffer?.saved;
+    card.remove();
+    resumeOffer = null;
+    if (!had) return;
+    // Read again: the offer may have stood here while another tab changed a site (F159).
+    await readHeld();
+    const s = (await gatherSet(had.order || [])) || had;
+    applyRestore(s, { homes: s.homes, order: s.order });
+  });
   fresh.addEventListener("click", () => startFresh());
   row.append(resume, fresh);
   card.append(row);
@@ -357,6 +449,9 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
   if (!adding) project.created_at = saved.created_at;
   const notShown = [];
   const before = new Set(runs.keys());
+  // What storage holds, before the page adds its defaults: what a save compares with (js/projectmerge.js). Not for a
+  // site put back by Undo, which storage may no longer hold, nor signed in, where the account's versions do this.
+  const read = project.account || undo ? null : { sites: (saved.places || []).map((x) => [String(x.id), sitePrint(x)]), runs: (saved.runs || []).map((r) => [r, printOf(r)]) };
   try {
     for (const snap of saved.places || []) {
       const mode = snap.feature.geometry.type === "Point" ? "point" : /LineString/.test(snap.feature.geometry.type) ? "linestring" : "polygon";
@@ -388,6 +483,8 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
       showRun(record);
     }
     checkRuns();
+    for (const [id, stored] of read?.sites || []) if (places.has(id)) bases.sites.set(id, { stored, page: sitePrint(placeSnapshot(places.get(id))) });
+    for (const [r, stored] of read?.runs || []) if (runs.get(runKey(r))?.record === r) bases.runs.set(screenOf(r), { stored, page: printOf(r) });
     if (adding) {
       const snap = (saved.places || [])[0];
       const p = snap && places.get(snap.id);
@@ -427,7 +524,13 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
   // Older places get their layers once from their screens (Rob, 19 Dec). Signed in, after the baseline (below), so the
   // account is sent the filled list; signed out, the browser project keeps it at the save that follows the repaint
   // asked for below.
-  if (!project.account) fillLayers([...runs.values()].map((e) => e.record));
+  if (!project.account) {
+    fillLayers([...runs.values()].map((e) => e.record));
+    for (const id of places.keys()) { // what that filled in is worth writing, never worth asking about
+      const base = bases.sites.get(String(id)), page = base && sitePrint(placeSnapshot(places.get(id)));
+      if (base && page !== base.page) Object.assign(base, { page, soft: true });
+    }
+  }
   // The working set is what's on the page now, in the order it was kept (a site that couldn't be drawn isn't open, and
   // stays kept as stored: the save never takes out a site that wasn't deleted here).
   if (!adding) {

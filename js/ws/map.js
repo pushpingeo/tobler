@@ -461,6 +461,9 @@ function scheduleLive() {
 export function scheduleRefresh() {
   if (refreshQueued || !W.draw) return;
   refreshQueued = true;
+  // A tab in the background draws no frames, so what follows would wait until it's looked at again. What changed is still
+  // saved now: the analyst can rename or reshape a site while the person is in another tab (F160).
+  if (document.hidden) changed("places");
   requestAnimationFrame(() => {
     refreshQueued = false;
     // The tool holds only the shape being drawn or adjusted, so its snapshot is small.
