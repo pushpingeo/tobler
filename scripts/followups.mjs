@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import * as turf from "@turf/turf";
 import * as M from "../js/measure.js";
 import * as R from "../js/reference.js";
+import { areasIn } from "../js/units.js";
 import { createPlaceTools, placeToolDefs, analystSummary } from "../js/placetools.js";
 import { conversationPrompt, buildMessages, runTurn } from "../js/converse.js";
 import { finishTurn } from "../js/runreply.js";
@@ -37,15 +38,8 @@ export function sitesOfTools(events, find) {
   }
   return out;
 }
-const TO_KM2 = [[/^(ha|hectares?)$/i, 0.01], [/^(km²|km2|sq km|square kilomet(?:re|er)s?)$/i, 1], [/^acres?$/i, 0.0040468564224], [/^(sq mi|mi²|mi2|square miles?)$/i, 2.589988110336], [/^(m²|m2|square met(?:re|er)s?)$/i, 1e-6]];
-/** Areas a reply states, in km². */
-export function areasSaid(text) {
-  const out = [];
-  for (const m of String(text).matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(ha|hectares?|km²|km2|sq km|square kilomet(?:re|er)s?|acres?|sq mi|mi²|mi2|square miles?|m²|m2|square met(?:re|er)s?)(?![a-z])/gi)) {
-    out.push(+m[1].replace(/,/g, "") * TO_KM2.find(([re]) => re.test(m[2]))[1]);
-  }
-  return out;
-}
+/** Areas a reply states, in km² (the product's own reader, js/units.js, so the marker and the page read figures alike). */
+export const areasSaid = (text) => areasIn(text).map((a) => a.km2);
 const named = (text, name) => String(text).toLowerCase().includes(name.toLowerCase());
 
 /** One turn against what was expected. want.about: a site id, several, "ask" or "none"; want.size: the answer is a
@@ -173,7 +167,7 @@ async function main() {
           onEvent: (ev) => { if (ev.type !== "tool") return; events.push({ tool: ev.name, input: ev.input, output: ev.output, ...(ev.error ? { error: ev.error } : {}) }); if (ev.name === "load_skill") { const k = core.skills[ev.input?.name]; if (k && !loaded.includes(k)) loaded = [...loaded, k]; } },
         });
         text = res.text;
-        if (settle) { const next = settle.siteAfterTurn(events, { find }); if (next != null) focus = next; }
+        if (settle) { const next = settle.siteAfterTurn(events, { find, reply: text, sites: () => list.map((p) => ({ id: p.id, names: [p.name, p.alias], km2: () => M.areaKm2(p.feature) })) }); if (next != null) focus = next; }
         touch(focus);
         recent.push({ role: "user", text: t.say }, { role: "assistant", text });
       } catch (e) { error = e.message; }

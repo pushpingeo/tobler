@@ -9,7 +9,7 @@ here.*
   `worker/wrangler.toml`). Help: /help/mcp, /help/flags, /help/checks, /help/method, /help/geodesy.
 - **Releases:** see `docs/releasing.md`. Every run says which version made it (`js/release.js`); the page picks its
   API by host (`js/config.js` `apiFor`). Nightly: `release-watch.yml`, `browser-nightly.yml`.
-- **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes), `currentSite` and `offerUndo` in
+- **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes; `siteAfterReply`, 25 Dec, for a turn that called no tool, reading figures with `areasIn` in `js/units.js`), `currentSite` and `offerUndo` in
   `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
   `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
 - **Placing a map figure (V1; not wired to the page yet):** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the

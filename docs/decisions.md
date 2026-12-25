@@ -4,6 +4,26 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026: the page follows a reply that names one site, when no tool was called (F130 step 2; on a branch)
+
+- **The rule** (`siteAfterReply`, `js/currentsite.js`): a turn that called no tool at all, whose reply names exactly one open site (by any name it
+  answers to, written as the page writes it), in a sentence that isn't a question, and states no other open site's size. Then that site is current. Anything
+  else leaves the page where it is. Design and the review: `claude/reply-follows-design-2026-12-25.md` in the claude.ai project.
+- **It reverses "not from the model's words"** (the first design, 24 Dec), for this one case. The reason then was that code can't tell what the person
+  meant; this doesn't try to. It reads which site the answer already on the screen is about. A wrong answer takes the page to the wrong site with it, so the
+  two agree and the mistake shows.
+- **Why not leave it to the prompt:** the follow-ups eval's d2.1 and d2.3 were right exactly when the turn before called a tool (18 of 20 on today's
+  prompt, 0 of 10 on a reworded one), so any wording change could lose them. **Why not "names one site" alone:** on 4,500 stored replies that put the page
+  right 174 times and wrong 16, all comparisons ("X is the biggest, at 140 ha. The Whitburn area is 64 ha"). With the size guard: 130 right, 0 wrong.
+- **From the architect's review, all checked in the code first:** every name a site answers to counts (alias, given, former), so "North field" with
+  "Area 2" is two sites; case as written, so a site called "Site" isn't found in "the site" (cost: 1 of 131 on the stored replies); the figures are read by
+  one reader with `M2_PER`'s factors (`areasIn`, `lengthsIn` in `js/units.js`), which the eval's marker now uses too (same result on 17,645 stored
+  replies); a line's length counts as its size; a tenth of a hectare of rounding is allowed; the log line says `by: "reply"` or `"tools"`.
+- **Not taken:** requiring the site's own size (it would fit the eval's questions, all about size, more than the rule); widening past "no tool at all"
+  to turns whose tools named no site (`load_skill`, `find_data`): not measured yet.
+- **Known limits:** a reply about the current site that names only the other one, with no figure ("same county as Dale Lane"), moves the page. A rounded
+  figure ("about 60 ha" for 64) escapes the size guard. Neither seen in the stored replies.
+
 ## 24 Dec 2026 (late): a part of a file is the part, for every read of the OpenStreetMap copy (F137, F138)
 
 - **The door never answers a part-file request with the whole file** (`hosted`, `web/worker.js`). Asked to keep a file, Cloudflare drops the Range from its first

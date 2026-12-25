@@ -247,7 +247,7 @@ async function main() {
           },
         });
         text = res.text;
-        const next = siteAfterTurn(events, { find }); if (next != null) focus = next;
+        const next = siteAfterTurn(events, { find, reply: text, sites: () => list.map((p) => ({ id: p.id, names: [p.name, p.alias], ...(/Polygon/.test(p.feature.geometry.type) ? { km2: () => M.areaKm2(p.feature) } : {}) })) }); if (next != null) focus = next;
         touch(focus);
         recent.push({ role: "user", text: t.say }, { role: "assistant", text });
       } catch (e) { error = e.message; }

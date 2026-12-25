@@ -134,6 +134,21 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   check(JSON.stringify(await mapAt()) === JSON.stringify(still), `${label}: rule 4: the map stays put while the site doesn't change`);
   await turn("what does greenfield mean?", says("Land that hasn't been built on."));
   await on("North field", "a question about no site changes nothing");
+  // An answer that needed no tool (25 Dec; js/currentsite.js siteAfterReply): the page goes to the one site the reply
+  // names in a statement. Not for a comparison that gives the other site's size, nor a question that names a site.
+  await turn("where's the south one?", says("**South field** is the one drawn further south."));
+  await page.waitForTimeout(1500);
+  await on("South field", "a reply that names one site, with no tool called");
+  check(await seen("South field"), `${label}: the map went to South field for it`);
+  const moved = await page.evaluate(() => window.toblerLog.at(-1).events.find((e) => e.current_site));
+  check(moved?.by === "reply" && moved.current_site === "South field" && moved.was === "North field", `${label}: the session log says the reply moved it (${JSON.stringify(moved)})`);
+  const northHa = await page.evaluate(async () => { const M = await import("./js/measure.js"); return Math.round(M.areaKm2([...window.__ws.places.values()].find((p) => p.name === "North field").feature) * 1000) / 10; });
+  await turn("which is bigger?", says(`North field, by a whisker, at ${northHa} ha.`));
+  await on("South field", "a comparison that names one site and gives a size that fits the other changes nothing");
+  await turn("the top one", says("Do you mean North field?"));
+  await on("South field", "a site named only in a question changes nothing");
+  await turn("yes, that one", says("North field it is."));
+  await on("North field", "and back, by a reply");
   await turn("and the south one?", calls(use("get_place", { place: "South field" })), { fail: true });
   await on("North field", "a turn that failed leaves the page where it was");
   await turn("call the south one Low field", calls(use("edit_place", { place: "South field", rename: "Low field" })), says("Renamed."));
