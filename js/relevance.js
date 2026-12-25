@@ -7,7 +7,7 @@ import { statementOf, line as statementLine, nearestOf, pageOneOf } from "./stat
 import { andList as list } from "./words.js";
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
-import { dist as unitDist, shareWords } from "./units.js";
+import { dist as unitDist, shareWords, kmMetric } from "./units.js";
 import { runJoins } from "./joins.js";
 import { classifyLicence, licenceName } from "./licence.js";
 
@@ -128,7 +128,7 @@ export function compareFlags(topicOrder = []) {
 const kmText = (km, dist) => (km === 0 ? "the site itself" : dist(km));
 
 // The line under a flag: why it is in its class, from the check, never the model. dist formats a distance in km.
-export function relevanceLine(rel, dist = (km) => `${Math.round(km * 1000)} m`) {
+export function relevanceLine(rel, dist = kmMetric) {
   if (!rel) return "Not classed: none of its evidence traced to this analysis.";
   const label = shortLabel(rel.label) || "This feature";
   const lower = inSentence(label);

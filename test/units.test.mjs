@@ -32,6 +32,15 @@ ok("no other file holds a conversion factor", () => {
   assert.deepEqual(hits, []);
 });
 
+ok("no other file rounds a distance to metres or kilometres its own way (F157)", () => {
+  const own = /<\s*1\s*\?\s*`\$\{[^`]*\* ?1000[^`]*\}\s*m`/, hits = []; // km < 1 ? `${… * 1000} m`
+  for (const dir of ["js", "js/ws", "js/run", "js/workflows", "mcp"]) for (const f of readdirSync(dir)) {
+    if (!/\.(m?js)$/.test(f) || f === "units.js") continue;
+    readFileSync(`${dir}/${f}`, "utf8").split("\n").forEach((line, i) => { if (own.test(line) && !/an edge is a setting/.test(line)) hits.push(`${dir}/${f}:${i + 1}`); });
+  }
+  assert.deepEqual(hits, []);
+});
+
 ok("there and back without drift (to 12 significant figures, under a micrometre on 50 km)", () => {
   for (const u of ["metric", "imperial", "nautical"]) {
     U.setUnits(u);
@@ -72,7 +81,10 @@ ok("accepted spellings, and anything else is refused, never guessed", () => {
 ok("short distances: metres under 1 km, feet up to 1,000 ft", () => {
   assert.equal(U.dist(0.25, "metric"), "250 m");
   assert.equal(U.dist(0.04572, "metric"), "46 m");
-  assert.equal(U.dist(0.999, "metric"), "1,000 m");
+  assert.equal(U.dist(0.994, "metric"), "990 m");
+  assert.equal(U.dist(0.996, "metric"), "1 km");
+  assert.equal(U.dist(0.457, "metric"), "460 m"); assert.equal(U.kmMetric(0.457), "460 m"); assert.equal(U.kmMetric(1.25), "1.25 km");
+  assert.equal(U.dist(0.996, "nautical"), "0.54 nm");
   assert.equal(U.dist(1, "metric"), "1 km");
   assert.equal(U.dist(12.4, "metric"), "12.4 km");
   assert.equal(U.dist(0.04572, "imperial"), "150 ft");

@@ -7,6 +7,7 @@
 // The style is the house style: lead with what matters, say a thing once, the number and not the adjective, no tool talk.
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { andList } from "./words.js";
+import { kmMetric as metres } from "./units.js";
 import { checksView } from "./checks.js";
 import { partlyRead, kindList } from "./statement.js";
 import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
@@ -16,7 +17,6 @@ const low = (s) => (s && /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.s
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 export const countWords = (n, one, many = one && `${one}s`) => `${NUMBERS[n] || n} ${n === 1 ? one : many}`;
 export const listWords = andList;
-const metres = (km) => (km < 1 ? `${Math.max(10, Math.round(km * 100) * 10)} m` : `${Math.round(km * 10) / 10} km`);
 
 export const isDeskStudy = (run) => run?.study?.id === "contamination-desk-study" && Array.isArray(run.checks);
 

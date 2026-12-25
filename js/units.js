@@ -56,12 +56,13 @@ export function dist(km, units = current) {
     if (nearest(ft) <= FEET_BELOW_FT) return `${group(nearest(ft))} ft`;
     return `${fmtNum(m / M_PER.mi)} mi`;
   }
-  if (m < 1000) return `${group(nearest(m))} m`;
+  if (nearest(m) < 1000) return `${group(nearest(m))} m`; // 996 m is "1 km", never "1,000 m"
   return units === "nautical" ? `${fmtNum(m / M_PER.nmi)} nm` : `${fmtNum(+km)} km`;
 }
 
-// A distance in the record's metric words, for metric readers and words stored in the record: "700 m", "2.1 km".
-export const kmMetric = (v) => (v < 1 ? `${Math.round(v * 1000)} m` : `${+(+v).toFixed(1)} km`);
+// A distance in the record's metric words, for metric readers and words stored in the record: "700 m", "2.1 km". The card's
+// rule (F157, Rob, 25 Dec): one distance reads the same everywhere, so no other file rounds one (test/units.test.mjs).
+export const kmMetric = (v) => dist(v, "metric");
 
 // A share as words, for every reader (the statement step: four formatters became one): "all", "18%", "under 1%".
 // A share of the site as a percentage, for the area budget's rows (H17, 14 Dec: one copy, from three): whole

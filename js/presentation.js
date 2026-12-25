@@ -11,6 +11,7 @@ import * as turf from "./vendor/turf.js";
 import { nearestKm } from "./nearness.js";
 import { createEpsgTools, FRAME_NOTE } from "./epsgtools.js";
 import * as M from "./measure.js";
+import { kmMetric } from "./units.js";
 
 export const COAST_SLACK_KM = 1; // Natural Earth's coastline is good to about a kilometre (data/ref/README.md)
 const SAMPLES = 30; // a 30 × 30 grid of sample points over an area, as js/reference.js countrySplit does
@@ -272,7 +273,7 @@ export function operationHow(op) {
   }
   return s.join(" ");
 }
-const fmtKm = (km) => (km == null ? "a short way" : km < 1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${Math.round(km * 10) / 10} km`);
+const fmtKm = (km) => (km == null ? "a short way" : kmMetric(Math.max(0.001, km)));
 
 // The projection-only definition and base geographic CRS of a CRS Tobler can draw in or read: a grid in the table,
 // or UTM on WGS 84 (EPSG 326zz, 327zz). null if it isn't one of those. Always rebuilt from the code, never read from a

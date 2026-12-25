@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (night): one way to write a distance (F157; Rob, by card)
+
+The same distance read "457 m", "460 m", "1.25 km" or "1.3 km" depending on which part wrote it. Everything now uses the card's rule, `dist` in `js/units.js` (`kmMetric` for words
+that are always metric): metres to the nearest one under 100 and the nearest ten above, kilometres to two decimals under 10 and one under 100; 996 m is "1 km", not "1,000 m".
+
+- **Changed words:** the reaches a person sets, linkages, brought-in layers, the data pack, "nearest of each", MCP, the desk report, the words stored in a run, and how far points lie outside a transformation's area.
+- **Band edges keep exact metres:** an edge is a setting, not a measurement.
+- **The desk report no longer lifts everything under 10 m to "10 m".** It says what the card says.
+- **Stored runs** keep any words saved as text; anything built from values reads the new way.
+- **Not changed:** areas, which still have a few writers of their own, and the kilometre values the model is given as numbers.
+- `test/units.test.mjs` fails if another file starts rounding a distance itself.
+
 ## 25 Dec 2026 (~19:30): small open items while Rob is away (U2, U25, H6; no answer changes)
 
 - **The report names an analysis as the page does** (U25): "analysis R3" in the line under its title, and "from Constraints screening · R3" at its foot, through

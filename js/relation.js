@@ -15,7 +15,7 @@
 // are worked out in a Lambert azimuthal equal-area plane centred on the site (js/siterole.js laea), so areas are true.
 // Lengths inside are geodesic: each segment's true length times the share of it that lies inside, found in the plane.
 // The edge work runs only for features that touch the site; everything else is a distance. No DOM.
-import { shareWords } from "./units.js";
+import { shareWords, kmMetric } from "./units.js";
 import * as turf from "./vendor/turf.js";
 import { laea } from "./siterole.js";
 import { geometryDistanceKm } from "./datatools.js";
@@ -437,19 +437,19 @@ export function partDistancesKm(site, geometry) {
 export const heldToPrecision = (f) => !!f?.precision_m && f.distance_km != null && f.distance_km * 1000 < f.precision_m;
 // The report's one line on why a near figure reads "within N m" (the consultant, 8 Dec; Rob, 14 Dec, R2): only when the
 // run holds a feature nearer than its layer's precision. dist formats a distance in km in the reader's units.
-export function precisionNote(features = [], dist = (km) => `${Math.round(km * 1000)} m`) {
+export function precisionNote(features = [], dist = kmMetric) {
   const ms = [...new Set(features.map((f) => f?.properties || f).filter((p) => p?.distance_km > 0 && heldToPrecision(p)).map((p) => p.precision_m))].sort((a, b) => a - b);
   if (!ms.length) return null;
   const list = ms.map((m) => dist(m / 1000));
   return `Distances are measured edge to edge. Where a layer's positions are only good to about ${list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list.at(-1)}` : list[0]} (OpenStreetMap, for one), anything nearer than that reads "within" that distance rather than a figure; the run keeps the measured distance.`;
 }
-export function distanceWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
+export function distanceWords(f, dist = kmMetric) {
   return heldToPrecision(f) ? `within ${dist(f.precision_m / 1000)}` : dist(f.distance_km);
 }
 
 // Where a feature is, in a few words, for the card, the map, the report and the replies. dist formats a distance in
 // the person's units. Null for a feature off the site and not next to it: the caller writes its distance as usual.
-export function whereWords(f, dist = (km) => `${Math.round(km * 1000)} m`) {
+export function whereWords(f, dist = kmMetric) {
   // Within the two sources' positional accuracy of the edge (Rob, 12 Dec 2026): not said to be on the site, or off it.
   if (f?.on_edge) return `along the site boundary, within about ${Math.ceil(f.on_edge.within_m - 1e-9)} m`;
   switch (f?.relation) {

@@ -19,7 +19,7 @@ import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
 import { presentationLine, crsDefinition, gridUnits } from "./presentation.js";
 import { CLASSES, inSentence, riskLine } from "./relevance.js";
-import { dist as unitDist } from "./units.js";
+import { dist as unitDist, kmMetric as distWords } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
@@ -506,7 +506,6 @@ export function buildPack(record, opts) {
   };
 }
 
-const distWords = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(km < 10 ? 2 : 1)} km`);
 const SETTER = { asset: "extended for the asset type", person: "set by the person" };
 // Who set a check's reach, in words (step 1b, 6 Dec: practice names its countries, "UK practice").
 const SHORT = { "United Kingdom": "UK" };
@@ -598,7 +597,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
 }
 
 function bandText(from, to) {
-  const m = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(1)} km`);
+  const m = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : distWords(km)); // an edge is a setting: its metres are exact
   return from > 0 ? `${m(from)}–${m(to)}` : `0–${m(to)}`;
 }
 // A lon/lat box's edges, sampled, in the grid: the grid box that holds it.

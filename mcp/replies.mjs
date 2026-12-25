@@ -22,6 +22,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // js/ntrrun.js getRun) as nearest_of_each. A detail from an older engine has none, so it's worked out here as before,
 // by each evidence row's title.
 import { nearestOfEach } from "../js/nearestofeach.js";
+import { kmMetric } from "../js/units.js";
 import { releaseWords } from "../js/release.js";
 export { nearestOfEach };
 
@@ -99,7 +100,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
 }
 
 // How far a check looks, in the plan's list: "on the site" for one that reads the site itself.
-const reachWords = (km) => (km == null || km === 0 ? "on the site" : km < 1 ? `${Math.round(km * 1000)} m` : `${+(+km).toFixed(1)} km`);
+const reachWords = (km) => (km == null || km === 0 ? "on the site" : kmMetric(km));
 // The plan's checks by topic, one line a topic: each check with how far it looks, and "must" on a must-check. Then
 // the ones with no data here, each with why (9 Dec: a count alone gave the person nothing to say yes to).
 export function planList(list = []) {
