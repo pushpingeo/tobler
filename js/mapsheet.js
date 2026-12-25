@@ -11,6 +11,8 @@ import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentat
 import { riskLine } from "./relevance.js";
 import { boundsOf as pointBounds } from "./arrays.js";
 import * as M from "./measure.js";
+import { isOGL, OGL_LINE } from "./attribution.js";
+import { classifyLicence } from "./licence.js";
 import { cutEdges, OPEN_SIDE } from "./collect.js";
 import { PER_FLAG } from "./maplabels.js";
 
@@ -695,11 +697,11 @@ const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function sourcesSummary(sources, basemap = null) {
   const pubs = [...new Set(sources.map((s) => s.publisher).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const osm = sources.some((s) => /openstreetmap/i.test(`${s.publisher} ${s.licence}`)) || !!basemap?.attribution;
-  const ogl = sources.some((s) => /open government licen[cs]e/i.test(s.licence || ""));
-  const odd = sources.some((s) => !s.licence || /^unknown$/i.test(s.licence) || !/open government|odbl|cc[ -]by|creative commons|cc0|public domain/i.test(s.licence));
+  const ogl = sources.some((s) => isOGL(s.licence));
+  const odd = sources.some((s) => !["open", "share-alike"].includes(classifyLicence(s.licence).class));
   const parts = [];
   if (pubs.length) parts.push(`Data from ${pubs.join(", ")}.`);
-  if (ogl) parts.push("Contains public sector information licensed under the Open Government Licence v3.0.");
+  if (ogl) parts.push(OGL_LINE);
   if (osm) parts.push("© OpenStreetMap contributors (ODbL).");
   if (basemap?.attribution) parts.push("Basemap © OpenFreeMap, OpenMapTiles.");
   else parts.push(`Basemap not drawn${basemap?.missing ? `: ${basemap.missing}` : ""}.`);

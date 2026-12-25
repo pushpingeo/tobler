@@ -111,7 +111,8 @@ await test("licence not stated stays not stated on the sheet; the disclaimer is 
   assert.ok(words.includes("aren't stated"), "a licence not stated is still said");
   assert.ok(words.includes("Sources and licences appendix"), "points to the appendix");
   assert.ok(svg.includes(S.SHEET_DISCLAIMER.slice(0, 40)));
-  assert.match(svg, /Basemap not drawn/);
+  assert.ok(words.includes("Basemap not drawn"));
+  assert.ok(words.includes("Open Government Licence v3.0"), "its short name earns the statement too");
   assert.match(svg, /British National Grid|OSGB36/);
   assert.match(svg, /EPSG:27700/);
   assert.match(svg, /1:\d{1,3}(,\d{3})* at A3/);
@@ -371,6 +372,17 @@ await test("a badge stands clear of its ring, goes above it first, and carries e
   assert.equal(b.text, "1, 2"); assert.ok(b.box.y + b.box.h <= 50 - 2.5, "above the ring");
   const [plain] = S.placeLabels([{ ...pt, label_text: null }], frame);
   assert.equal(plain.text, "1"); assert.equal(plain.anchor, "start"); // every other map is as it was
+});
+
+await test("the sheet's licence words are the licence owners' (25 Dec): Canada's isn't the UK's, OGL by its short name is, non-commercial is flagged", () => {
+  const said = (licence) => { const t = S.sourcesSummary([{ publisher: "P", licence }]); return [/public sector information/.test(t), /aren't standard/.test(t)]; };
+  assert.deepEqual(said("OGL v3.0"), [true, false]);
+  assert.deepEqual(said("Open Government Licence v3.0"), [true, false]);
+  assert.equal(said("Open Government Licence - Canada")[0], false);
+  assert.deepEqual(said("CC BY-NC 4.0"), [false, true]);
+  assert.deepEqual(said("CC BY 4.0"), [false, false]);
+  assert.deepEqual(said("https://creativecommons.org/licenses/by/4.0/"), [false, false]);
+  assert.deepEqual(said("unknown"), [false, true]); assert.deepEqual(said(""), [false, true]);
 });
 
 console.log(`${passed} map sheet tests passed`);
