@@ -19,7 +19,8 @@ Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **Found on the way, fixed:** signed out, Undo after the removal had saved put the site back on the page and never in storage. A tab in the background draws no frames, and saves waited for
   one, so a site Tobler renamed while the person was in another tab wasn't saved until they came back. A scale worked out from a site's size isn't a change anyone made, and isn't compared.
 - **The check was wrong once:** Playwright's routes never see a request made as a page unloads, so signed-in saves looked lost. `browser-state` now runs a real server.
-- **Limits, not fixed:** signed in, an outline over about 60 KB (some 2,500 corners) changed within the last second before leaving, or an analysis still uploading, may not arrive. Two signed-in
+- **Limits, not fixed:** signed in, an outline over about 60 KB (some 2,500 corners) changed just before a reload arrived 1 to 3 times in 5; at 40 KB, 5 in 5. An analysis still
+  uploading may not arrive either (by reading, not tried). Two signed-in
   tabs with one secured site kept in this browser: the last save wins, as before (`LOCAL` passes no bases). A tab isn't refreshed with the other's changes until it's reloaded.
 - **Not taken from the review:** dropping the plain request past 64 KB. `keepalive` refuses outright past that (0 of 6), and a plain one alone got through (6 of 6).
 - No prompt, check or source changed: no gate.
