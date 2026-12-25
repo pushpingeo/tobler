@@ -7,7 +7,8 @@ import { placeToolDefs, analystSummary } from "../placetools.js";
 import { keptLine } from "./workingset.js";
 import { conversationPrompt, buildMessages, runTurn, activityFor, failedTurnLine } from "../converse.js";
 import { finishTurn, planLines, placeCardShown, removeQuestion } from "../runreply.js";
-import { siteAfterTurn } from "../currentsite.js";
+import { siteAfterTurn, calledATool } from "../currentsite.js";
+import * as M from "../measure.js";
 import { lower as lowerLabel, licenceLabel } from "../bringin.js";
 import * as SV from "../servicesite.js";
 import { callClaude, LimitReached, STILL_WORKS } from "../claude.js";
@@ -297,11 +298,16 @@ const DRAWS = new Set(["find_features_near", "get_data", "measure", "show_on_map
 function followTurn(turnLog, touches) {
   if (W.touches !== touches) return;
   const siteOfRun = (run, site) => host.screening?.resolve(run, { site: site || null, write: true })?.record?.tobler_run.place_id ?? null;
-  const p = places.get(siteAfterTurn(turnLog.events, { find: placeNamed, siteOfRun }));
+  // With no tool called, the reply says which site it's about, if it's plainly one (siteAfterReply, 25 Dec): the sites
+  // are the ones the summary listed, each by every name it answers to, its size measured only if the reply gives one.
+  const sites = () => [...places.values()].map((x) => ({ id: x.id, names: [x.name, x.alias, x.given, ...(x.former || [])],
+    ...(/Polygon/.test(x.feature.geometry.type) ? { km2: () => M.areaKm2(x.feature) } : /LineString/.test(x.feature.geometry.type) ? { km: () => M.lengthKm(x.feature) } : {}) }));
+  const p = places.get(siteAfterTurn(turnLog.events, { find: placeNamed, siteOfRun, reply: turnLog.reply, sites }));
   const was = currentSite();
   if (!p || p === was) return;
   focusPlace(p, { scroll: false, by: "code" });
-  turnLog.events.push({ current_site: p.name, was: was?.name ?? null });
+  // by: what moved it, so the weekly read of the logs can count moves made from a reply's words apart.
+  turnLog.events.push({ current_site: p.name, was: was?.name ?? null, by: calledATool(turnLog.events) ? "tools" : "reply" });
   // The map goes to it when it's out of sight (rule 4; three of four testers, 24 Dec: the header said one site and the map
   // showed another). Left alone when the turn sent the map itself.
   const away = !shapeInView(p.feature) && !turnLog.events.some((e) => e.tool === "show_area" && e.output?.map_moved);

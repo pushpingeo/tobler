@@ -10,6 +10,7 @@ import { conversationPrompt, buildMessages, runTurn } from "../js/converse.js";
 import { withManifest, anthropicBody } from "./private-skills.mjs";
 import { finishTurn } from "../js/runreply.js";
 import { siteAfterTurn } from "../js/currentsite.js";
+import * as M from "../js/measure.js";
 import { offerSummary } from "../js/bringin.js";
 import { coordinateNote } from "../js/coords.js";
 import { industryNote } from "../js/industry.js";
@@ -172,7 +173,7 @@ for (const conv of convs) {
         },
       });
       recent.push({ role: "user", text }, { role: "assistant", text: res.text });
-      current = siteAfterTurn(events, { find: (n) => host.findPlace(n) }) ?? current;
+      current = siteAfterTurn(events, { find: (n) => host.findPlace(n), reply: res.text, sites: () => list.map((p) => ({ id: p.id, names: [p.name, p.alias, p.given, ...(p.former || [])], ...(/Polygon/.test(p.feature.geometry.type) ? { km2: () => M.areaKm2(p.feature) } : {}) })) }) ?? current;
       const total = (Date.now() - t0) / 1000;
       console.log(`\n${res.text}\n   (${total.toFixed(0)} s: model ${(timing.model / 1000).toFixed(0)} s over ${timing.rounds} rounds; tools ${(total - timing.model / 1000).toFixed(0)} s wall; slowest tools ${timing.tools.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`).join(", ")})`);
     } catch (e) { console.log(`TURN FAILED: ${e.message}`); }

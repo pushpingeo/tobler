@@ -170,6 +170,24 @@ export function parseLength(value, unit) {
   return { km: clean((v * M_PER[u]) / 1000), said: { value: v, unit: String(unit).trim() }, unit: u };
 }
 
+// The areas and lengths a piece of text states, with exact factors: for code that has to know which figure a written
+// reply gave (js/currentsite.js; the follow-ups eval's marker). Never for building anything: a figure read from words
+// is only ever compared with one that code measured.
+const AREA_WORDS = [["ha", /ha|hectares?/], ["km2", /km²|km2|sq\.? ?km|square kilomet(?:re|er)s?/], ["acre", /acres?/], ["mi2", /sq\.? ?mi(?:les?)?|mi²|mi2|square miles?/], ["nmi2", /sq\.? ?nmi?|nmi?²|nmi?2|square nautical miles?/], ["m2", /m²|m2|sq\.? ?m|square met(?:re|er)s?/]];
+const LENGTH_WORDS = [["km", /km|kilomet(?:re|er)s?/], ["mi", /mi|miles?/], ["nmi", /nmi?|nautical miles?/], ["m", /m|met(?:re|er)s?/], ["ft", /ft|feet|foot/]];
+const figures = (text, words, per) => {
+  const out = [], re = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${words.map(([, w]) => w.source).join("|")})(?![\\p{L}\\p{N}²])`, "giu");
+  for (const m of String(text ?? "").matchAll(re)) {
+    const unit = words.find(([, w]) => new RegExp(`^(?:${w.source})$`, "i").test(m[2]))[0];
+    out.push({ value: clean((+m[1].replace(/,/g, "") * per[unit]) / per.kilo), unit, said: m[0], at: m.index });
+  }
+  return out;
+};
+/** Areas stated in a text: [{ km2, unit, said, at }]. */
+export const areasIn = (text) => figures(text, AREA_WORDS, { ...M2_PER, kilo: 1e6 }).map(({ value, ...x }) => ({ km2: value, ...x }));
+/** Lengths stated in a text, areas left out ("2 km²" isn't 2 km): [{ km, unit, said, at }]. */
+export const lengthsIn = (text) => { const areas = areasIn(text); return figures(text, LENGTH_WORDS, { ...M_PER, kilo: 1000 }).filter((l) => !areas.some((a) => a.at === l.at)).map(({ value, ...x }) => ({ km: value, ...x })); };
+
 // Package A's input: a distance as the person said it, in km, or null. A unit left out means km. Same rules and
 // factors as parseLength.
 export function toKm(value, unit = "km") {
