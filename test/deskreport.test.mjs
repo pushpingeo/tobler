@@ -57,9 +57,9 @@ test("an edition says what it wasn't read for, and one never read here never say
   assert.match(D.opening(run).text, /Past land use \(old maps, Great Britain\) was only partly read\./);
 });
 test("a tile's address is taken apart only when it is one", () => { assert.equal(O.layerOfTile("https://example.org/map"), null); assert.equal(O.layerOfTile("http://x.test/1/2/3.png"), null); });
-test("the pictures are for the preview only until the library answers, and one setting turns them off", () => {
-  assert.equal(OLD_MAP_PICTURES, "preview");
-  for (const h of ["asktobler.com", "www.asktobler.com", "tobler-web.robdunfey.workers.dev", "pushpingeo.github.io", ""]) assert.equal(oldMapPictures(h), false, h);
+test("the old map pictures are on everywhere, one setting turns them off, and the credit claims no permission", () => {
+  assert.equal(OLD_MAP_PICTURES, "on"); assert.doesNotMatch(O.NLS_CREDIT, /permission/i);
+  for (const h of ["asktobler.com", "www.asktobler.com", "tobler-web.robdunfey.workers.dev", "pushpingeo.github.io", ""]) { assert.equal(oldMapPictures(h), true, h); assert.equal(oldMapPictures(h, "preview"), false, h); assert.equal(oldMapPictures(h, "off"), false, h); }
   assert.equal(oldMapPictures("beta.asktobler.com"), true);
   assert.equal(oldMapPictures("beta.asktobler.com", "off"), false); assert.equal(oldMapPictures("asktobler.com", "on"), true);
 });

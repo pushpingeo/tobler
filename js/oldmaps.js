@@ -4,7 +4,8 @@
 import { boundsOf } from "./arrays.js";
 
 export const OLD_MAPS_CHECK = "ground.gb-land-use";
-export const NLS_CREDIT = "Reproduced with the permission of the National Library of Scotland";
+// Says whose the pictures are and no more: the library hasn't been asked yet, so nothing here says it gave permission (25 Dec).
+export const NLS_CREDIT = "Map images: National Library of Scotland, maps.nls.uk";
 
 // "https://…/16/32127/20878.png" → { tile_layer: "https://…/{z}/{x}/{y}.png", tile_z: 16 }. Null when it isn't a tile's address.
 export function layerOfTile(url) {

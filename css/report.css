@@ -219,7 +219,6 @@ p.nc { font-size: 13px; }
 }
 
 /* The desk study in the reports' new shape (V3, V7; 23 Dec 2026): the mock-up's page, one column, figures in the margin. */
-.shape-switch { max-width: 860px; margin: 14px auto 0; padding: 0 16px; font-size: 14px; color: var(--ink-2); }
 main.desk { font-size: 16px; line-height: 1.5; }
 .desk .rh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 16px; }
 .desk .rh h1 { margin: 2px 0; font-size: 28px; line-height: 1.15; }
@@ -264,7 +263,6 @@ main.desk { font-size: 16px; line-height: 1.5; }
 .desk .sheetlinks { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
 .desk .rows.mapsheets th:nth-child(1) { width: 25%; } .desk .rows.mapsheets th:nth-child(2) { width: 17%; } .desk .rows.mapsheets th:nth-child(3) { width: 34%; }
 @media screen and (max-width: 720px) {
-  .shape-switch { margin-top: 10px; }
   .desk .lead { font-size: 18px; }
   .desk .linkages > li { grid-template-columns: 1fr; }
   .desk .figure { flex-direction: row; align-items: center; gap: 10px; }

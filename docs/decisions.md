@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before the evening of 15 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21 and 22 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 25 Dec 2026 (~12:00): the new contamination report is the report, with the old map pictures on (V7, V3)
+
+- **Rob, by card and in the chat:** the new shape replaces the one before; the old map pictures go on asktobler.com with v5, and the National Library of
+  Scotland is asked after, with a link as the example. He knows the licence isn't settled (some layers may be non-commercial) and takes the risk.
+  `OLD_MAP_PICTURES` is "on"; "off" is the one step back, and the report links to the maps instead. **asktobler.com changes only at v5.**
+- **The credit claims no permission.** It said "Reproduced with the permission of the National Library of Scotland", which the library hasn't given. It now
+  says "Map images: National Library of Scotland, maps.nls.uk", with a test. The licence words on the old-maps check in `catalogue/config/uk.json` still
+  carry the old phrase: a licence record, so left for the library's answer.
+- **The report before** still opens with `?shape=before`, offered nowhere, so a fault can be compared. It goes once v5 has been out a while.
+- **A study made on v4 opens in the new report.** Tried on three stored ones (their shapes put back, the findings' with stand-in positions).
+- **Not tested:** a real phone, Safari, a real v4 share link.
+
 ## 25 Dec 2026: the screening skill, trimmed (4.9-draft); the conversation prompt left alone
 
 - **Merged (Rob's yes by card):** screening skill 4.9-draft, the 24 Dec ablation's trim: rules that were dead in a sealed run, already code, or said

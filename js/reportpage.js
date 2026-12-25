@@ -29,7 +29,7 @@ import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attributio
 import * as M from "./measure.js";
 import { isDeskStudy } from "./deskreport.js";
 import { drawDeskReport } from "./deskreportview.js";
-import { isBetaHost, oldMapPictures } from "./config.js";
+import { oldMapPictures } from "./config.js";
 import { withOutlines, OPEN_SIDE } from "./collect.js";
 import { releaseWords, checkedRelease, LOCAL } from "./release.js";
 
@@ -402,22 +402,20 @@ function render(record) {
   const lead = [...head, ...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), decision, ...(replNote ? [replNote] : []), ...(searchNote ? [searchNote] : [])];
   const site = record.features.find((f) => f.properties.role === "site");
   const evid = record.features.filter((f) => f.properties.role === "evidence");
-  // The desk study in the reports' new shape (V3, V7): on the preview, beside today's, until Rob has looked at both.
-  if (isDeskStudy(r) && newShapeHere()) {
-    shapeSwitch();
-    if (newShape()) {
-      printFoot(r, s, kindLabel);
-      safariMargins();
-      siteFig.fig.remove();
-      const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(), fetchFn: (u, o) => fetch(u, o),
-        site: siteSec, method: meth, sources: sourcesOnceSection(record), foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
-        projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
-      pending.push((async () => {
-        kit.ask = await asset("catalogue/industries/energy.json").then((p) => p.skills_offered.find((x) => x.id === r.study.id) || {}).catch(() => ({}));
-        await drawDeskReport(record, kit);
-      })().catch((e) => { window.__report.error = e.message; main.replaceChildren(el("p", `The report couldn't be drawn (${e.message}).`, "error")); }).finally(() => { window.__report.ready = true; }));
-      return;
-    }
+  // The desk study in the reports' new shape (V3, V7; Rob, 25 Dec: it replaces the one before). The one before still opens
+  // with ?shape=before in the address, offered nowhere, until v5 has been out a while.
+  if (isDeskStudy(r) && new URLSearchParams(location.search).get("shape") !== "before") {
+    printFoot(r, s, kindLabel);
+    safariMargins();
+    siteFig.fig.remove();
+    const kit = { brand: brandMark(), el, U, main, state: window.__report, notes: [...(oldNote ? [oldNote] : []), ...(expNote ? [expNote] : []), ...(searchNote ? [searchNote] : [])], queried: queriedLine(record), oldMaps: oldMapPictures(), fetchFn: (u, o) => fetch(u, o),
+      site: siteSec, method: meth, sources: sourcesOnceSection(record), foot, maplibregl: window.maplibregl, basemap: BASEMAP, credit: "OpenFreeMap, © OpenStreetMap contributors.",
+      projector: async () => projectorFor(r.presentation_crs, { grids: await asset("catalogue/grids.json"), epsg: epsgViaWorker }) };
+    pending.push((async () => {
+      kit.ask = await asset("catalogue/industries/energy.json").then((p) => p.skills_offered.find((x) => x.id === r.study.id) || {}).catch(() => ({}));
+      await drawDeskReport(record, kit);
+    })().catch((e) => { window.__report.error = e.message; main.replaceChildren(el("p", `The report couldn't be drawn (${e.message}).`, "error")); }).finally(() => { window.__report.ready = true; }));
+    return;
   }
   // An area budget, a run from before checks, or a run without findings to page keeps the single-page layout.
   if (r.budget || !Array.isArray(r.checks)) {
@@ -571,17 +569,6 @@ function safariMargins() {
   if (!globalThis.CSS?.supports?.("font", "-apple-system-body") || document.getElementById("safari-print")) return;
   document.documentElement.classList.add("safari-print");
   const st = el("style"); st.id = "safari-print"; st.textContent = "@page { size: A4; margin: 14mm 0 16mm; }"; document.head.append(st);
-}
-
-// The new shape is offered on the preview only (and a local copy), as a link between the two; today's stays the default.
-function newShapeHere(host = location.hostname) { return isBetaHost(host) || host === "localhost" || host === "127.0.0.1"; }
-function newShape() { return new URLSearchParams(location.search).get("shape") === "new"; }
-function shapeSwitch() {
-  const u = new URL(location.href), on = newShape();
-  if (on) u.searchParams.delete("shape"); else u.searchParams.set("shape", "new");
-  const a = el("a", on ? "Show today's report" : "Show the new report"); a.href = u.href;
-  const p = el("p", null, "shape-switch screen-only"); p.append(document.createTextNode(on ? "You're looking at the new report. " : "There's a new version of this report to compare. "), a);
-  main.before(p);
 }
 
 // One row per finding: its number, words, topic, evidence, class (or older runs' rating) and nearest distance.

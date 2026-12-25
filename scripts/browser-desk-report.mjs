@@ -1,4 +1,4 @@
-// The contamination desk study's report in both shapes, side by side (V3 and V7, 23 Dec 2026): today's and the new one, from
+// The contamination desk study's report in both shapes, side by side (V3 and V7, 23 Dec 2026): the one before (?shape=before) and today's, from
 // the same record, on a desktop and a phone, and as an A4 PDF. Checks what a person would notice first: it draws, nothing
 // is wider than the screen, each old map edition has its picture with its years and credit, the switch turns them off, and the
 // PDF's sheets hold together. Pictures and PDFs go to /tmp/tobler-desk for Claude to look at before Rob.
@@ -51,16 +51,15 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
   await page.goto("http://localhost:8000/report.html"); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 60000 });
   await page.evaluate((project) => new Promise((res, rej) => { const rq = indexedDB.open("tobler", 1); rq.onupgradeneeded = () => rq.result.createObjectStore("projects", { keyPath: "id" });
     rq.onsuccess = () => { const t = rq.result.transaction("projects", "readwrite"); t.objectStore("projects").put(project); t.oncomplete = () => { rq.result.close(); res(); }; t.onerror = () => rej(t.error); }; rq.onerror = () => rej(rq.error); }), { id: pid, name: "desk", places: [], runs: [record] });
-  for (const shape of ["today", "new"]) {
+  for (const shape of ["before", "new"]) {
     const tag = `${name} ${label} ${shape}`, before = tiles;
-    await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}${shape === "new" ? "&shape=new" : ""}#${code}`);
+    await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}${shape === "new" ? "" : "&shape=before"}#${code}`);
     await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
     const got = await page.evaluate((vw) => ({ state: { ...window.__report, maps: null }, error: document.querySelector("main .error")?.textContent || null, wide: document.documentElement.scrollWidth > vw + 1 || innerWidth > vw + 1,
-      over: [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > vw + 1).slice(0, 3).map((e) => `${e.tagName}.${e.className}`), switch: document.querySelector(".shape-switch a")?.textContent,
+      over: [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > vw + 1).slice(0, 3).map((e) => `${e.tagName}.${e.className}`),
       old: [...document.querySelectorAll(".oldmap")].map((f) => ({ title: f.querySelector("h3").textContent, cap: f.querySelector("figcaption").textContent, image: !!f.querySelector("svg image") })), text: document.querySelector("main").innerText }), viewport.width);
     check(!got.error && !got.state.error && !errors.length, `${tag}: draws (${got.error || got.state.error || errors[0] || `${got.state.engine}, basemaps ${got.state.basemaps}`})`);
     check(!got.wide, `${tag}: no wider than the screen${got.wide ? ` (${got.over.join(", ")})` : ""}`);
-    check((shape === "new" ? /today/ : /new report/).test(got.switch || ""), `${tag}: offers the other shape`);
     if (shape === "new") {
       check(editions == null || got.state.editions.length === editions, `${tag}: every edition read is listed (${got.state.editions.map((e) => `${e.years}${e.picture ? "" : ", no picture"}`).join("; ")})`);
       check(got.old.every((m) => m.image && m.cap.includes(NLS_CREDIT) && /\d{4}/.test(m.title)), `${tag}: each picture has its map, years and credit (${got.old.length})`);
@@ -81,7 +80,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
         check(sh.rows.length === 4 && /in copyright/.test(sh.rows.at(-1)), `${tag}: the back pages list every sheet (${sh.rows.length} rows)`);
         check(sh.under.join() === "https://maps.nls.uk/view/1,https://maps.nls.uk/view/3", `${tag}: each picture links to its own sheet`);
       } else console.log(`     ${sh.line}\n     links: ${sh.under.join(", ")}`);
-    } else check(tiles === before, `${tag}: today's report asks for no old maps`);
+    } else check(tiles === before, `${tag}: the report before asks for no old maps`);
     await page.screenshot({ path: `${OUT}/${name}-${label}-${shape}.png`, fullPage: true });
     if (label === "desktop") {
       await page.pdf({ path: `${OUT}/${name}-${shape}.pdf`, preferCSSPageSize: true, printBackground: true });
@@ -92,24 +91,24 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 900 }
   if (label === "desktop") {
     const sp = await ctx.newPage(); await sp.addInitScript(() => { const was = CSS.supports.bind(CSS); CSS.supports = (...a) => (a[1] === "-apple-system-body" ? true : was(...a)); });
     await sp.route(/^https:\/\//, (route) => route.abort());
-    await sp.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await sp.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+    await sp.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`); await sp.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
     check(await sp.evaluate(() => !!document.getElementById("safari-print")), `${name} ${label}: Safari's page margins are set when the browser is Safari`);
     await sp.pdf({ path: `${OUT}/${name}-safari.pdf`, preferCSSPageSize: true, printBackground: true }); await sp.close();
   }
   // The same report from the link alone, as someone it was shared with sees it: the same marks on the old maps.
-  { const count = () => page.evaluate(() => document.querySelectorAll("circle.found").length), open = async (q) => { await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric${q}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); return count(); };
+  { const count = () => page.evaluate(() => document.querySelectorAll("circle.found").length), open = async (q) => { await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric${q}#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); return count(); };
     const own = await open(`&p=${pid}`), shared = await open("");
     check(own === shared, `${name} ${label}: a shared link rings the same past uses (${shared} of ${own})`); }
-  // Off (asktobler.com): the same page asks for no map picture and links to the maps instead.
+  // Off (OLD_MAP_PICTURES): the same page asks for no map picture and links to the maps instead.
   // Not in the bundled build, where config.js is already inside the page's bundle and can't be swapped.
   if (process.env.TOBLER_DIST) { console.log(`SKIP ${name} ${label}: switched off (tested unbundled)`); await ctx.close(); continue; }
   // The library's index down: not checked, and the rest of the report stands.
-  { indexUp = false; await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); indexUp = true;
+  { indexUp = false; await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 }); indexUp = true;
     const d = await page.evaluate(() => ({ line: document.querySelector(".sheetline")?.textContent, rows: document.querySelectorAll(".mapsheets").length, maps: document.querySelectorAll(".oldmap svg image").length, links: document.querySelectorAll(".sheetlinks").length }));
     check(/wasn't checked/.test(d.line) && !d.rows && !d.links && d.maps > 0, `${name} ${label}: the index down reads not checked, the pictures stay (${d.line})`); }
   const mark = tiles, askedBefore = indexAsked;
-  await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "preview"', 'OLD_MAP_PICTURES = "off"') }));
-  await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}&shape=new#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
+  await page.route("**/js/config.js*", async (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(new URL("../js/config.js", import.meta.url), "utf8").replace('OLD_MAP_PICTURES = "on"', 'OLD_MAP_PICTURES = "off"') }));
+  await page.goto("about:blank"); await page.goto(`http://localhost:8000/report.html?u=metric&p=${pid}#${code}`); await page.waitForFunction(() => window.__report?.ready, null, { timeout: 240000 });
   const off = await page.evaluate(() => ({ figs: document.querySelectorAll(".oldmap").length, links: document.querySelectorAll(".edition a").length }));
   check(off.figs === 0 && tiles === mark && indexAsked === askedBefore, `${name} ${label}: switched off, no picture is drawn and none is asked for (${off.links} links instead)`);
   await ctx.close();
