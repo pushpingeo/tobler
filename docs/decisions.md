@@ -15,6 +15,13 @@ The architect read v5 cold against v4 (release checklist, item 7). Two of its fa
   of a distance after it ("0.2 m away").
 - **The figure trial is on at asktobler.com from v5** (`FIGURES` in `js/config.js`; Rob, 26 Dec: "ship 5 without fixing peterhead, we can polish georef after v5"), still marked "Trial". It was set to the preview only.
 - **The held-back figures were run once** on `ca668a8`: no wrong outline offered as certain. The score is in `claude/figure-tries-2026-12-25.md`.
+## 26 Dec 2026 (night): v5's gates and checks
+
+- **Gates on `d744378`** (`tobler-skills` `883d285`): UK `v5-uk-2026-12-26`, 65 of 65, no regressions; Australia and the Netherlands, no regressions; US, two regressions, both FEMA's flood zones not answering; those two
+  sites again (`v5-us-again-2026-12-26`), none.
+- **The release checklist:** archive (18 Dec's entries), the plan, the index, the loose ends and the cold read are done. Tests 169 of 169. Browser checks: all pass, two of them after a second look.
+  `browser-panel` expected the bin beside "Edit shape", where "Add note" has been since that morning; `browser-state` failed on timing while a gate, a figure run and this shared two processors, and
+  passed 194 of 194 alone.
 ## 26 Dec 2026 (~11:55): the contamination report says how much it finds (Rob, by card)
 
 The held-back run was done once, on five sites: 4 of the 91 sources the consultants named, 4 of the 8 its data should have shown, nothing raised at the site rated low. With the five development sites, 15 of 154.
