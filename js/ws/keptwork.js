@@ -5,6 +5,8 @@
 // - The same site changed in two tabs: the first save stands, and this page asks which to keep (Rob's card, 25 Dec).
 //   Until then nothing of that site is written; every other site saves as usual.
 // - A site deleted in another tab stays deleted; a change to it here is said not to be kept.
+// - Signed in, the same for a site changed or deleted on another device or through MCP (Rob's card, 26 Dec). One that changed
+//   there only is said, with the saved version a press away; what was added here is already in the account.
 // - Leaving: what isn't kept is left as a note in this browser, and the next load of any page puts it in.
 import { mergeProject } from "../projectmerge.js";
 import { packNote, notesLeft, noteKey, partAsPage } from "../handover.js";
@@ -18,10 +20,11 @@ import { accountBusy, leaveAccount } from "./accountsync.js";
 import { sizeOf } from "./library.js";
 
 const cards = new Map(); // site id → { why, card }: what's being said or asked about it now
-const inView = (card) => { expandSheet(); card.scrollIntoView({ block: "nearest", behavior: document.hidden ? "auto" : "smooth" }); };
+// A card taller than the conversation (a phone) shows its end, where the choices are.
+const inView = (card) => { expandSheet(); card.scrollIntoView({ block: card.offsetHeight > $("conversation").clientHeight ? "end" : "nearest", behavior: document.hidden ? "auto" : "smooth" }); };
 
 // One card: what happened, and the choices if there are any ([label, op, what it does]; it goes when that's done).
-function say(id, why, words, choices = []) {
+function say(id, why, words, choices = [], mark = undefined) {
   const card = el("div", null, "msg analyst kept-note");
   card.setAttribute("role", "alert");
   card.dataset.site = id;
@@ -38,7 +41,7 @@ function say(id, why, words, choices = []) {
   }
   if (choices.length) card.append(row);
   $("conversation").append(card);
-  cards.set(id, { why, card });
+  cards.set(id, { why, mark, card });
   inView(card);
 }
 function drop(id, card = cards.get(id)?.card) {
@@ -60,15 +63,20 @@ const compare = (a, ours, b, theirs) => {
 };
 /** After a save (js/ws/projects.js): each site whose changes weren't kept, said once; one that's settled, no more. */
 export function sayUnsaved(unsaved) {
-  for (const [id, c] of [...cards]) if (!c.left && unsaved.get(id)?.why !== c.why) drop(id);
-  for (const [id, { why, theirs }] of unsaved) {
+  // Changed there again since it was asked: asked afresh, so nobody saves over a version they weren't shown (mark).
+  for (const [id, c] of [...cards]) if (!c.left && (unsaved.get(id)?.why !== c.why || unsaved.get(id)?.mark !== c.mark)) drop(id);
+  for (const [id, { why, theirs, account = false, mark, added }] of unsaved) {
     const p = places.get(id);
     if (!p || cards.has(id)) continue;
-    if (why === "clash") {
-      say(id, why, [`${p.name} was also changed in another tab, and that version is the one saved. Your changes to it here aren't saved yet. Which should be saved?`,
+    if (why === "behind") {
+      say(id, why, [`${p.name} was changed somewhere else, and this page shows the older one.${added ? " Your new analysis is saved in your account." : ""}`,
+        ...compare("This page", p, "Saved", theirs)], [["Show the saved one", "clash-saved", async () => { await settleClash(id, false); }]], mark);
+    } else if (why === "clash") {
+      say(id, why, [account ? `${p.name} was also changed somewhere else, and your account has that version. Which should be saved?${added ? " Your new analysis is saved either way." : ""}`
+        : `${p.name} was also changed in another tab, and that version is the one saved. Your changes to it here aren't saved yet. Which should be saved?`,
         ...compare("This page", p, "Saved", theirs)],
-        [["Save this page's", "clash-here", async () => { await settleClash(id, true); }], ["Use the saved one", "clash-saved", async () => { await settleClash(id, false); }]]);
-    } else if (why === "deleted") say(id, why, `${p.name} was deleted in another tab. It's still on this page, but changes to it aren't saved.`);
+        [["Save this page's", "clash-here", async () => { await settleClash(id, true); }], ["Use the saved one", "clash-saved", async () => { await settleClash(id, false); }]], mark);
+    } else if (why === "deleted") say(id, why, `${p.name} was deleted ${account ? "somewhere else" : "in another tab"}. It's still on this page, but changes to it${account ? " and new analyses of it" : ""} aren't saved.`);
     else if (why === "account") say(id, why, `${p.name} was moved into an account in another tab, so changes to it here aren't saved. Sign in to that account to change it there.`);
   }
 }

@@ -522,7 +522,7 @@ await test("out-of-date runs: undoing the edit clears it, a deleted site says so
   const gone = siteChange(rec, null);
   assert.equal(gone.deleted, true);
   assert.match(outOfDateText(gone), /deleted after this analysis/);
-  assert.match(outOfDateText({ text: "area 3 → 3.4 km²" }), /^Out of date: the site was edited after this analysis \(area 3 → 3.4 km²\)/);
+  assert.match(outOfDateText({ text: "area 3 → 3.4 km²" }), /^Out of date: the site's outline has changed from the one this analysis used \(area 3 → 3.4 km²\)/);
   assert.match(outOfDateText({ text: "x" }, { replacedBy: "R2", what: "Constraints screening" }), /^Replaced by Constraints screening · R2, /);
   // A run made before inputs were recorded still re-runs from its site fields.
   assert.deepEqual(rerunInput({ tobler_run: { id: "R4", extent: "inside", site: { asset_type: "solar", asset_assumed: false, capacity_mw: 20, tip_height_m: null } } }),

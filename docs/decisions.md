@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (morning): a site changed on another device (F161; Rob's three choices by card)
+
+- **The fault was wider than written.** Any save on one device moved the site's version, so an analysis made on one made a mere rename on the other fail too.
+- **Rob's choices:** the analysis is always kept, marked if the outline differs; signed in, the page asks which to save when the site itself changed on both sides; the mark's words are true whichever came first
+  ("the site's outline has changed from the one this analysis used"). The mark needs nothing stored: each analysis holds its outline.
+- **The page joins, the server still only compares and sets** (`js/sitejoin.js`): a three-way merge against what the two last agreed. The site itself is never joined field by field, so no name from one
+  goes with an outline from the other. What's filed with it (analyses, archived ones, layers, projects, status) is joined and never asked about.
+- **It's said after the analysis is in the account,** so a reload straight after loses nothing. "Save this page's" writes over the version shown and no other; changed there again, it's asked again.
+- **The architect (Fable, before the build) added:** a version-0 save of a deleted site answers 409 with nothing in it, not 404; the join in a file of its own; the report had its own copy of the words. **Not taken:**
+  moving the server's cleaning of secured sites into a shared file (the comparison leaves the service's details out); carrying fields the page doesn't know when its own version is written
+  (as before; `desk_at` would drop a web-edited site off the MCP desk after its days); refusing an Undo of a site also deleted elsewhere (the person pressed it).
+- **Found on the way, fixed:** opening one site marked every open site as saved, so another's unsaved change could be dropped; a marked analysis got a new "noted" time at each opening and was saved again as
+  another copy; two analyses with one number weren't said when a site was opened from the list. On a phone the question's buttons were below the fold with the first wording: seen in the picture.
+- **Limits:** a page left with a stale version can't join, so that last change is lost, as before; an unanswered question goes with the page (nothing goes in the browser, invariant 7); of two analyses with one
+  number the page shows the first. A project changed on both sides: the last save stands. MCP still says "ask again" on a newer version.
+- **A new field on a site has a fourth list to be on:** `js/sitejoin.js`, as part of the site itself or filed with it. The note and link (below) landed while this was being built and would have been dropped
+  in a join without a word. They're part of the site itself, as signed out. `test/changedelsewhere.test.mjs` fails on a field that's in neither.
+- No prompt, check or source changed, nor what the AI reads about an out-of-date analysis: no gate.
 ## 26 Dec 2026 (~07:45): a note and a link on a site (Rob's ask)
 
 Rob makes sites from Energy Consents Unit documents and wants the reference and the address kept with the site, and in any data download. "Add note" on the site's card; `js/sitenote.js` owns what's accepted.

@@ -388,8 +388,10 @@ export function checkRuns() {
     entry.card.classList.toggle("is-outdated", !!change || !!r.replaced_by);
     strip.hidden = !change && !r.replaced_by;
     // Travels with the report and share link, so a report made now says the site has changed since.
-    if (change || r.replaced_by) r.out_of_date = { noted_at: new Date().toISOString(), change: change?.text || "edited", ...(r.replaced_by ? { replaced_by: r.replaced_by } : {}) };
-    else delete r.out_of_date;
+    // The time it was first noted stays while nothing about it changes, or every opening would save another copy.
+    const text = change?.text || "edited", od = r.out_of_date;
+    if (!change && !r.replaced_by) delete r.out_of_date;
+    else if (od?.change !== text || od?.replaced_by !== (r.replaced_by || undefined)) r.out_of_date = { noted_at: new Date().toISOString(), change: text, ...(r.replaced_by ? { replaced_by: r.replaced_by } : {}) };
     if (!strip.hidden) {
       strip.querySelector("span").textContent = U.localise(outOfDateText(change, { replacedBy: r.replaced_by, what: analysisName(r) }));
       const btn = strip.querySelector("button");

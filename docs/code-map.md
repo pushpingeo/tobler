@@ -42,7 +42,7 @@ here.*
   worker tests.
   **The place store (design §14):** `web/accounts/places.mjs` (D1 `places` + `body_key`, `tuples`, `desk_copies`; R2
   `tobler-places`, WEUR, no expiry, `r2-places-setup.yml`, bound as `PLACES` on tobler-web and tobler-mcp); tobler-web
-  `/places`; the page signed in `js/ws/accountsync.js` + `js/accountplaces.js`; MCP `mcp/accountdesk.mjs`. Tests
+  `/places`; the page signed in `js/ws/accountsync.js` + `js/accountplaces.js`, joined by `js/sitejoin.js` when it changed elsewhere; MCP `mcp/accountdesk.mjs`. Tests
   `test/placestore.test.mjs`, `mcp/test/accountdesk.test.mjs`, `browser-signin` (2c, 4).
   **The move on sign-in (design §15):** `js/browsermove.js` (what moves, the marks, id collisions, secured places),
   `offerMove` in `js/ws/accountsync.js` (the card; Settings → Account's "Move them in…"), `allProjects` and `movedOut`

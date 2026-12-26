@@ -15,7 +15,7 @@ import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn, accountsHere } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount, accountSaved } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount, accountSaved, accountWhy, keepMine, takeSaved } from "./accountsync.js";
 import { startSet, savedHere } from "./workingset.js";
 import { sayUnsaved, replayNotes, afterSave } from "./keptwork.js";
 import { runHash } from "../browsermove.js";
@@ -203,7 +203,7 @@ async function writeBrowser({ following = false } = {}) {
   sayUnsaved(unsaved);
 }
 /** Why a site's changes aren't in this browser ("clash", "deleted", …), or null when they are. */
-export const whyUnsaved = (id) => unsaved.get(String(id))?.why || null;
+export const whyUnsaved = (id) => unsaved.get(String(id))?.why || accountWhy(id);
 /** What isn't kept yet, for a note left behind as the page goes (js/handover.js). No waiting: the page may be gone next. */
 export function notKept() {
   const parts = [];
@@ -216,8 +216,9 @@ export function notKept() {
   }
   return parts;
 }
-/** Changed in two tabs, and the person chose. here: this page's version is saved. Else the saved one replaces it. */
+/** Changed in two places, and the person chose. here: this page's version is saved. Else the saved one replaces it. */
 export async function settleClash(id, here) {
+  if (signedIn() || project.account) return here ? keepMine(id) : takeSaved(id, (got) => { takeOffRuns(id); takeOffPlace(id); showFromAccount(got); });
   if (!here) return reopenSaved(id);
   mine.add(String(id));
   return flushSave(id);
@@ -312,8 +313,11 @@ export async function openFromAccount(id) {
   try { got = await restoreAccount({ ids: [id], local: false }); }
   catch (e) { note(`That site didn't open from your account: ${e.message}. Try again in a moment.`); return false; }
   if (!got.places.length) { note("That site isn't in your account any more."); return false; }
+  return showFromAccount(got);
+}
+function showFromAccount(got) {
   const ok = applyRestore(got, { adding: true, where: "from your account" });
-  baselineRestored();
+  baselineRestored(got.places.map((p) => p.id));
   if (fillLayers([...runs.values()].map((e) => e.record))) changed("places");
   return ok;
 }
@@ -395,7 +399,7 @@ async function restoreFromAccount() {
   if (saved.places.length || saved.runs.length) {
     const more = saved.total > saved.shown ? `; ${saved.total - saved.shown} more ${saved.total - saved.shown === 1 ? "is" : "are"} saved there, and the site list opens ${saved.total - saved.shown === 1 ? "it" : "them"}` : "";
     applyRestore(saved, { where: `from your account${more}`, order: saved.order });
-    baselineRestored();
+    baselineRestored(saved.places.map((p) => p.id));
     if (fillLayers([...runs.values()].map((e) => e.record))) changed("places");
   } else { startSet([]); changed("set"); }
   // The browser's copies of what was moved in leave once the account is read back (step 7), before the offer counts
@@ -486,6 +490,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     checkRuns();
     for (const [id, stored] of read?.sites || []) if (places.has(id)) bases.sites.set(id, { stored, page: sitePrint(placeSnapshot(places.get(id))) });
     for (const [r, stored] of read?.runs || []) if (runs.get(runKey(r))?.record === r) bases.runs.set(screenOf(r), { stored, page: printOf(r) });
+    const sayClashes = () => { if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two analyses numbered ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still saved${project.account ? " in your account" : ""}.`); };
     if (adding) {
       const snap = (saved.places || [])[0];
       const p = snap && places.get(snap.id);
@@ -497,6 +502,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
       const n = mine.length;
       if (undo) { note(`Put ${p.name} back.`); return true; }
       note(`Opened ${p.name}${n ? ` with ${n === 1 ? "its analysis" : `its ${n} analyses`}` : ""}, ${where}.${mine.some(([, e]) => e.held) ? " Its earlier analyses open from the list on the Report tab." : ""}`);
+      sayClashes();
       return true;
     }
     // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
@@ -516,7 +522,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     whenMapIdle(back);
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
     note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier analysis is" : `${held} earlier analyses are`} saved with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the list.` : ""}`);
-    if (clashes.length) note(`${clashes.map((r) => `${r.tobler_run.site?.name || "A site"} has two analyses numbered ${r.tobler_run.id}`).join("; ")} (made at the same time in two places). The first is shown; ${clashes.length === 1 ? "the other is" : "the others are"} still saved${project.account ? " in your account" : ""}.`);
+    sayClashes();
     // A site that can't go on the map is said, never skipped quietly (F102: it was dropped with no message).
     if (notShown.length) note(`${notShown.length === 1 ? "One site" : `${notShown.length} sites`} couldn't be shown on the map: ${notShown.join("; ")}. ${notShown.length === 1 ? "It's still saved, and its analyses load" : "They're still saved, and their analyses load"} as usual.`);
   } finally {

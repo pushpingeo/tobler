@@ -113,7 +113,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(200);
   let s = await strip();
-  check(s.shown && /^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
+  check(s.shown && /^Out of date: the site's outline has changed from the one this analysis used \(moved 0\.6 km east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
   check(s.btn === "Re-run on the edited site", `${label}: a re-run button`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-card.png` });
   // Moved back where it was: current again.
@@ -136,7 +136,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const note = await rp.evaluate(() => document.querySelector(".outdated-note")?.textContent || "");
-  check(/^Out of date: the site was edited after this analysis \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
+  check(/^Out of date: the site's outline has changed from the one this analysis used \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
   const newer = await rp.evaluate(() => { const n = document.querySelector(".newer-note"), b = n?.getBoundingClientRect(); return { text: n?.textContent || "", seen: !!b && b.width > 100 && b.height > 10, foot: document.querySelector("footer .made")?.textContent || "" }; });
   check(newer.seen && /^Made with Tobler v99, which is newer than this page \(Tobler v4\)/.test(newer.text), `${label}: the report says a newer Tobler made it (${newer.text.slice(0, 70)})`);
   check(/from Constraints screening · R1, /.test(newer.foot), `${label}: the report's foot names the analysis by its kind, then its number (${newer.foot.slice(-60)})`);

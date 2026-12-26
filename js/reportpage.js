@@ -32,6 +32,7 @@ import { oldMapPictures } from "./config.js";
 import { withOutlines, OPEN_SIDE } from "./collect.js";
 import { releaseWords, checkedRelease, newerThanPage, pageRelease, LOCAL } from "./release.js";
 import { analysisName, analysisRef } from "./runname.js";
+import { outOfDateText } from "./outofdate.js";
 
 // The configuration files a run used (step 1b, 6 Dec): ", configuration uk 9-bf9aefb1 (evaluated: practice, layers);
 // world 9-bf9aefb1 (draft: layers)". Older runs have none.
@@ -253,11 +254,11 @@ function render(record) {
   // Opened in a page older than the Tobler that made it (H6): the run card says the same.
   const newer = newerThanPage(r.release, pageRelease());
   const newerNote = newer ? el("p", newer, "newer-note") : null;
-  // Out of date (js/outofdate.js): the site was edited after this run, or a later run replaced it. Said first.
+  // Out of date (js/outofdate.js): the site's outline isn't the one this run used, or a later run replaced it. Said first.
   const od = r.out_of_date;
   const oldNote = od ? el("p", U.localise(od.replaced_by
-    ? `Replaced: the site was edited after this analysis (${od.change}) and screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
-    : `Out of date: the site was edited after this analysis (${od.change}). The findings are for the earlier outline.`), "outdated-note") : null;
+    ? `Replaced: the site's outline has changed from the one this analysis used (${od.change}), and it was screened again as ${od.replaced_by}. This report shows the earlier outline's findings.`
+    : outOfDateText({ text: od.change })), "outdated-note") : null;
   const replNote = r.replaces ? el("p", `Replaces ${r.replaces.run}: ${r.replaces.why}.`, "replaces-note")
     : r.follows ? el("p", `${r.follows.why.charAt(0).toUpperCase()}${r.follows.why.slice(1)}; ${r.follows.run} still stands.`, "replaces-note") : null;
   const summary = el("section", null, "summary");

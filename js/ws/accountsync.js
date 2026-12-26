@@ -9,8 +9,9 @@
 // - A place from a secured service is kept in the account only with a yes, asked once on the page; the server keeps
 //   its outline and the service's name, never its address. Without a yes it stays in this browser (LOCAL, below).
 //   A run with data from a secured service always stays in this browser.
-// - The account wins: a save that meets a newer version (changed in another tab, or through MCP) isn't kept, the page
-//   says so, and that place stops saving until a reload shows the kept version. Nothing merges.
+// - A save that meets a newer version (changed on another device or tab, or through MCP) is joined to it (js/sitejoin.js):
+//   an analysis is always kept. The site itself changed on both sides: the account's stands and the page asks which to
+//   save. Changed there only, or deleted there: said, once what's new here is kept (js/ws/keptwork.js; F161, 26 Dec).
 // - Deleting a place on the page removes it from the account's list (soft: kept until the account is deleted).
 import { placeApi, createTracker } from "../accountplaces.js";
 import { placeSnapshot, saveProject, loadProject, allProjects, deleteProject, updateProject } from "../projectstore.js";
@@ -23,6 +24,8 @@ import { holdsSecured } from "../storedruns.js";
 import { W, $, places, runs } from "./state.js";
 import { el, note } from "./chat.js";
 import { expandSheet } from "./sheet.js";
+import { sayUnsaved } from "./keptwork.js";
+import { itselfPrint } from "../sitejoin.js";
 
 export const DESK = 50; // the newest places opened, as MCP's desk
 const LOCAL = MOVE_LOCAL; // this browser's project for what a signed-in page keeps here (secured, no yes)
@@ -34,6 +37,10 @@ const told = new Set(); // one-off notes already given (by key)
 // The working set (19 Dec): which places the last save couldn't keep (refused, a conflict, a screen that didn't upload),
 // so Put away can refuse to take one off the page before it's safely kept (architect review).
 let unsaved = new Set(), syncFailed = false;
+// What the account's answers mean for each site on the page: id → { why: "clash" | "behind" | "deleted", … } (sayUnsaved).
+const asks = new Map();
+let notUploaded = new Set(); // sites with an analysis the last save couldn't upload
+const reopening = new Set(); // sites being swapped for the account's version: nothing of them is saved meanwhile
 let busy = null, again = false;
 
 const securedPlace = (p) => p?.origin?.method === "service" && p.origin?.service?.secured === true;
@@ -132,8 +139,10 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
 }
 
 /** Once the account's places are on the page: their current shape is what the account holds, so nothing is re-sent. */
-export function baselineRestored() {
-  for (const p of places.values()) if (T.has(p.id)) { const at = screenedAt(p.id); T.baseline(p.id, { ...placeSnapshot(p), ...(at ? { screened_at: at } : {}), runs: T.lastRuns(p.id) }); }
+export function baselineRestored(ids) {
+  // Only the ones just opened: another site on the page may have a change that isn't saved yet.
+  const opened = new Set(ids.map(String));
+  for (const p of places.values()) if (opened.has(String(p.id)) && T.has(p.id)) { const at = screenedAt(p.id); T.baseline(p.id, { ...placeSnapshot(p), ...(at ? { screened_at: at } : {}), runs: T.lastRuns(p.id) }); }
 }
 
 function askSecured(p) {
@@ -167,11 +176,11 @@ function screenedAt(id) {
 }
 
 // A site as the account would keep it, or why it isn't sent: "local" (secured, kept in this browser), "ask" (secured,
-// not answered yet), "conflict". One owner, so a save made while leaving sends nothing an ordinary one wouldn't.
+// not answered yet), "reopening". One owner, so a save made while leaving sends nothing an ordinary one wouldn't.
 function forAccount(p) {
   if (securedPlace(p) && declined.has(p.id)) return { why: "local" };
   if (securedPlace(p) && !p.origin.service.kept_yes_at) return { why: "ask" };
-  if (T.conflicted(p.id)) return { why: "conflict" };
+  if (reopening.has(p.id)) return { why: "reopening" };
   // A site made on this page (the account has never held it) goes into the project last picked in the drawer (Rob's
   // card, 19 Dec ~21:10); none picked, or that project archived or gone: "Not in a project".
   if (!T.has(p.id) && !(p.tags || []).length) { const into = newSitesProject(); if (into) p.tags = [into]; }
@@ -184,7 +193,7 @@ function forAccount(p) {
 async function takeOut(id, how = {}) {
   const r = await api.remove(id, { erase: W.erase.has(id), ...how });
   if (![200, 404, 410].includes(r.status)) return false;
-  T.forget(id);
+  forgetPut(id);
   if (W.erase.has(id)) await forgetMovedCopy(id);
   return true;
 }
@@ -192,7 +201,7 @@ const deletedHere = () => T.ids().filter((id) => !places.has(id) && W.deleted.ha
 
 async function syncOnce() {
   const local = { places: [], runs: [] };
-  const failed = new Set();
+  const failed = new Set(), stuck = new Set();
   const byPlace = new Map();
   for (const e of runs.values()) {
     const rec = e.record;
@@ -212,6 +221,7 @@ async function syncOnce() {
   for (const p of places.values()) {
     const { why, snap } = forAccount(p);
     if (why === "local") { local.places.push(placeSnapshot(p)); local.runs.push(...(byPlace.get(p.id) || [])); continue; }
+    if (why === "reopening") continue;
     if (why) { if (why === "ask") askSecured(p); failed.add(p.id); continue; }
     // The place first (a run can only be kept for a place the account has), then its runs, then the place again
     // with their hashes if they changed.
@@ -220,19 +230,22 @@ async function syncOnce() {
     // Start from what the account already lists for this place: a screen the page didn't load (a restore that stopped
     // part-way) is never dropped from the account by a save. The page has no way to remove a screen, so a list only
     // grows (step 7, 18 Dec: once moved copies leave the browser, a dropped screen would be lost for good).
-    const hashes = [...T.lastRuns(p.id)];
+    const hashes = [...T.lastRuns(p.id)], had = hashes.length;
     for (const rec of byPlace.get(p.id) || []) {
       // A slim screen is already in the account under its hash; it's never sent back (only the full record is kept).
       if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `An analysis of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
       const h = await T.saveRun(api, p.id, rec);
-      if (!h) failed.add(p.id);
+      if (!h) { failed.add(p.id); stuck.add(p.id); }
       if (h && !hashes.includes(h)) hashes.push(h);
     }
+    if (stuck.has(p.id) && await T.gone(api, p.id)) { handle(p, { gone: true }); continue; }
     out = await T.save(api, p.id, { ...snap, runs: hashes });
-    if (!handle(p, out)) failed.add(p.id);
+    if (!handle(p, out, { added: hashes.length > had }) || out.clash) failed.add(p.id);
   }
-  unsaved = failed;
+  unsaved = failed; notUploaded = stuck;
+  // Said last, once each analysis is in the account: a reload straight after loses nothing.
+  sayUnsaved(asks);
   // Places deleted on the page leave the account's list: only those deleted (a tombstone, W.deleted), never one that's
   // merely not on the page (put away, or one whose shape couldn't be drawn or whose opening stopped part-way).
   for (const id of deletedHere()) await takeOut(id);
@@ -280,12 +293,35 @@ export const sentWorkingSet = (ids) => { setSent = JSON.stringify(ids); };
 export async function flushAccount(id) {
   await syncAccount();
   while (busy) await busy;
-  return !syncFailed && !unsaved.has(id) && T.has(id) && !T.conflicted(id);
+  return !syncFailed && !unsaved.has(id) && T.has(id);
 }
 /** Did the last save reach the account? (js/ws/projects.js flushSave) */
 export const accountSaved = () => !syncFailed;
 /** A site put away, after its save: this page stops tracking it (belt and braces: syncOnce deletes only tombstones). */
-export function forgetPut(id) { T.forget(id); }
+export function forgetPut(id) { T.forget(id); if (asks.delete(String(id))) sayUnsaved(asks); }
+/** Why a site on the page isn't as the account holds it ("clash", "behind", "deleted"), or null. */
+export const accountWhy = (id) => asks.get(String(id))?.why || null;
+/** Changed here and somewhere else, and the person chose this page's. Changed there yet again since, it's asked again. */
+export async function keepMine(id) {
+  T.settle(id);
+  await settled();
+  if (syncFailed) throw new Error("your account didn't answer");
+}
+/** The account's version for the page: everything here saved first, then read, then `swap(got)` puts it on the page. */
+export async function takeSaved(id, swap) {
+  await settled();
+  if (syncFailed) throw new Error("your account didn't answer");
+  if (notUploaded.has(id)) throw new Error("an analysis of it isn't saved yet");
+  const putBack = T.hold(id);
+  reopening.add(id);
+  let got = null;
+  try {
+    got = await restoreAccount({ ids: [id], local: false });
+    if (!got.places.length) throw new Error("it isn't in your account any more");
+    swap(got);
+  } catch (e) { if (places.has(id)) putBack(); throw e; } finally { reopening.delete(id); }
+  asks.delete(String(id));
+}
 /** Can this site be put away? A secured place kept only in this browser can't: nothing else keeps it while signed in. */
 export const keptOnlyHere = (id) => declined.has(id);
 /** The library (19 Dec): the account's API for the drawer's reads and its edits to sites that aren't open. */
@@ -293,13 +329,13 @@ export const accountApi = () => api;
 /** A site's save is pending or done: wait for every save asked for so far (the drawer edits only sites not open). */
 export async function settled() { await syncAccount(); while (busy) await busy; }
 
-// What a save's answer means for the page. Returns whether to go on with this place.
-function handle(p, out) {
+// What a save's answer means for the page. Returns whether to go on with this place. added: an analysis went with it.
+function handle(p, out, { added = false } = {}) {
+  const id = String(p.id), was = asks.get(id);
+  asks.delete(id);
+  if (out.gone) { asks.set(id, { why: "deleted", account: true }); return false; }
+  if (out.clash || out.behind) asks.set(id, { why: out.clash ? "clash" : "behind", account: true, theirs: out.theirs, mark: itselfPrint(out.theirs), added: added || !!was?.added });
   if (out.saved || out.unchanged) return true;
-  if (out.conflict) {
-    if (!out.already) note(`${p.name} was changed somewhere else (another tab, or through Claude or ChatGPT) since this page opened it. Your account has that version; changes to it here aren't saved. Reload to see it.`);
-    return false;
-  }
   tellOnce(`refused:${p.id}`, `${p.name} couldn't be saved to your account: ${out.error}`);
   return false;
 }
@@ -390,7 +426,7 @@ export function leaveAccount() {
     const { snap } = forAccount(p);
     if (!snap || T.flying(p.id) || W.undone.has(p.id)) continue; // one put back is asked for above: its version isn't known
     const body = { ...snap, runs: T.lastRuns(p.id) };
-    if (T.differs(p.id, body)) quiet(T.save(api, p.id, body, how(body)).then((out) => handle(p, out)));
+    if (T.differs(p.id, body)) quiet(T.save(api, p.id, body, how(body)).then((out) => { handle(p, out); sayUnsaved(asks); }));
   }
   if (setNext && JSON.stringify(setNext) !== setSent) quiet(api.putWorkingSet(setNext, how(setNext)));
 }

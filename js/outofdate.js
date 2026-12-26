@@ -45,7 +45,8 @@ export function rerunInput(record) {
 export function outOfDateText(change, { replacedBy = null, what = null } = {}) {
   if (replacedBy) return `Replaced by ${analysisRef({ what, id: replacedBy })}, screened after the site was edited (${change?.text || "changed"}).`;
   if (change?.deleted) return "The site was deleted after this analysis, so these findings no longer describe anything on the map.";
-  return `Out of date: the site was edited after this analysis (${change.text}). The findings are for the earlier outline.`;
+  // Not "edited after": the site may have been changed on another device before this ran here (F161; Rob's card, 26 Dec).
+  return `Out of date: the site's outline has changed from the one this analysis used (${change.text}). The findings are for the earlier outline.`;
 }
 
 // For the project summary the analyst reads each turn: one line per run, saying which are out of date.

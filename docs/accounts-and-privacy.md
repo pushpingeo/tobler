@@ -32,6 +32,12 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      signed out logs and shares as nobody, whoever has signed in since. A request with no name is served as before, for
      pages open across the deploy; requiring it is a later step. Tests: `test/otheraccount.test.mjs`,
      `scripts/browser-state.mjs` S4.
+   - **A site changed on two devices** (F161, 26 Dec): a save that meets a newer version is joined to it by the page
+     (`js/sitejoin.js`, called by the tracker in `js/accountplaces.js`) and sent again against that version; the server still
+     only compares and sets. Analyses, archived analyses, layers, projects and status are joined without asking. The site itself
+     (outline, name, note, how it was made) goes whole to the side that changed it; changed on both, the account's stands and
+     the page asks (`js/ws/keptwork.js`). Deleted elsewhere (410), nothing is sent as new. Tests:
+     `test/changedelsewhere.test.mjs`, `scripts/browser-state.mjs` S3.
    - **A page being left** (F160, 25 Dec): signed out, what isn't saved yet stays in this browser as a short-lived note
      (`js/handover.js`: outlines, names and the person's notes, no analyses), put into its browser project and removed by the next load.
      Signed in, no note: it goes to the account at once (`leaveAccount` in `js/ws/accountsync.js`), by the same rules as

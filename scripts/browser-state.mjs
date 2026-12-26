@@ -6,7 +6,8 @@
 //       A site deleted in one tab stays deleted, and the other says a change to it isn't kept. Opening writes nothing.
 //   S2. A change made just before leaving the page is there on coming back: a reload, another page, a closed tab; a big
 //       project; a removal; an Undo. Signed out and signed in. And switching tabs signed in raises no false "changed elsewhere".
-//   S3. One account on two devices: an analysis made on a page whose site has since changed elsewhere is still kept.
+//   S3. One account on two devices: an analysis made on a page whose site has since changed elsewhere is kept before
+//       that's said, and marked if the outline differs. The site changed on both is asked about; deleted stays deleted.
 //   S4. Another tab signs out and in as someone else: nothing from the page left open goes into that account, the page
 //       says so, and signing back in saves it.
 //   S5. A note and a link on a site (js/sitenote.js), written on its card: kept signed out and signed in, through a reload and a
@@ -30,7 +31,7 @@ import { handleAuth, COOKIE } from "../web/accounts/auth.mjs";
 import { handlePlaces, putPlace } from "../web/accounts/places.mjs";
 import { handleProjects, putWorkingSet } from "../web/accounts/projects.mjs";
 
-const KNOWN = { S3: "F161" };
+const KNOWN = {};
 
 const CHROME = process.argv[2] || "/usr/bin/google-chrome";
 const ONLY = process.argv.slice(3);
@@ -101,7 +102,7 @@ const square = (i) => { const x = r6(-3.6 + i * 0.03), y = 55.97; return { type:
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const snap = (id, i, name) => ({ id, name, alias: `Area ${i}`, kind: "Area", feature: square(i), status: "accepted", origin: { method: "drawn" }, edits: [] });
 const REC = (({ record, ...r }) => record || r)(JSON.parse(readFileSync(new URL("../test/fixtures/runs/granary-wind-farm.json", import.meta.url), "utf8")));
-const runOn = (placeId, id, i, at) => { const r = structuredClone(REC); Object.assign(r.tobler_run, { id, place_id: placeId, started_at: at, finished_at: at }); for (const f of r.features) if (f.properties.role === "site") f.geometry = square(i).geometry; return r; };
+const runOn = (placeId, id, i, at) => { const r = structuredClone(REC); Object.assign(r.tobler_run, { id, place_id: placeId, started_at: at, finished_at: at }); for (const f of r.features) if (f.properties.role === "site") f.geometry = square(i).geometry; r.tobler_run.place_geometry_at_run = JSON.stringify(square(i).geometry); return r; };
 const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", `--host-resolver-rules=MAP beta.asktobler.com:443 127.0.0.1:${server.address().port}`, "--ignore-certificate-errors", "--no-proxy-server"] });
@@ -151,7 +152,7 @@ const seedBrowser = async (ctx, { big = false, grid = true } = {}) => {
 
 let made = 100; // place ids are global: each step makes its own
 for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["phone", { width: 390, height: 844 }]]) {
-  const run = (step) => (!ONLY.length || ONLY.includes(step)) && (label === "desktop" || step !== "S3");
+  const run = (step) => (!ONLY.length || ONLY.includes(step));
 
   if (run("S1")) {
     let ctx = await device(viewport);
@@ -313,18 +314,118 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   }
 
   if (run("S3")) {
-    const ana = account(`ana${label}`), id = uuid(++made);
-    await putPlace({ db, bucket }, ana.subject, id, { version: 0, body: { ...snap(id, 5, "North"), runs: [] } });
-    await putWorkingSet({ db }, ana.subject, [id]);
-    const [one, two] = [await device(viewport, ana), await device(viewport, ana)];
-    const a = await open(one, 1), b = await open(two, 1);
-    await rename(a, "North", "North field");
-    check(await until(() => heldBy(ana).join() === "North field"), `${label}, S3: the first device's rename is kept (${heldBy(ana)})`);
-    // The analysis is put on the page as a finished run lands there; no screen is run.
-    await b.evaluate(async (r) => { const { showRun } = await import("/js/ws/runcard.js"); window.__ws.host.screening.restore(r); showRun(r); window.__ws.changed("runs"); }, runOn(id, "R1", 5, T2));
-    check(await until(async () => /North was changed somewhere else/.test(await said(b))), `${label}, S3: the second device is told the site changed elsewhere`);
-    known("S3", bodyOf(id).runs.length === 1 && bodyOf(id).name === "North field", `${label}, S3: its analysis is kept all the same, with the newer name (${bodyOf(id).runs.length} kept; ${bodyOf(id).name})`);
-    await one.close(); await two.close();
+    // One account, two devices. b opened the site before a changes it. An analysis is put on b's page as a finished run
+    // lands there; no screen is run. Each case makes its own account, and reads what the account holds.
+    let nth = 0;
+    const two = async (extra = {}) => {
+      const who = account(`ana${label}${++nth}`), id = uuid(++made);
+      await putPlace({ db, bucket }, who.subject, id, { version: 0, body: { ...snap(id, 5, "North"), runs: [], ...extra } });
+      await putWorkingSet({ db }, who.subject, [id]);
+      const [one, other] = [await device(viewport, who), await device(viewport, who)];
+      return { who, id, other, a: await open(one, 1), b: await open(other, 1), close: async () => { await one.close(); await other.close(); } };
+    };
+    const land = async (page, rec) => { await page.bringToFront(); await page.evaluate(async (r) => { const { showRun } = await import("/js/ws/runcard.js"); window.__ws.host.screening.restore(r); showRun(r); window.__ws.changed("runs"); }, rec); };
+    const kept = (id) => bodyOf(id).runs.map((h) => JSON.parse(objects.get(`p/${id}/runs/${h}.json`)).tobler_run.started_at).sort();
+    const marked = (page) => page.evaluate(() => [...document.querySelectorAll(".outdated")].filter((x) => !x.hidden).map((x) => x.innerText).join(" | "));
+    const noteText = (page) => page.evaluate(() => [...document.querySelectorAll(".kept-note")].map((x) => x.innerText).join(" | "));
+    const x0 = (id) => bodyOf(id).feature.geometry.coordinates[0][0][0], at = (i) => square(i).geometry.coordinates[0][0][0];
+
+    // Renamed there. The page is reloaded the moment the warning shows.
+    let t = await two();
+    await rename(t.a, "North", "North field");
+    check(await until(() => heldBy(t.who).join() === "North field"), `${label}, S3: the first device's rename is kept (${heldBy(t.who)})`);
+    await land(t.b, runOn(t.id, "R1", 5, T2));
+    check(await until(async () => /North was changed somewhere else/.test(await said(t.b)), 8000), `${label}, S3: the second device is told the site changed elsewhere`);
+    const heldThen = kept(t.id).length;
+    known("S3", heldThen === 1 && bodyOf(t.id).name === "North field", `${label}, S3: its analysis was kept before that was said, with the newer name (${heldThen} kept; ${bodyOf(t.id).name})`);
+    await t.b.reload(); await ready(t.b, 1);
+    check(await t.b.evaluate(() => [...window.__ws.places.values()][0].name === "North field" && window.__ws.runs.size === 1) && !(await marked(t.b)), `${label}, S3: a reload straight after shows the newer name with the analysis, and it isn't marked out of date`);
+    // And the page goes on as usual: both devices' later changes are kept.
+    await rename(t.b, "North field", "North end");
+    check(await until(() => heldBy(t.who).join() === "North end") && kept(t.id).length === 1, `${label}, S3: after the reload its own changes are kept again (${heldBy(t.who)})`);
+    await t.close();
+
+    // Reshaped there: kept, and marked as made on the older outline.
+    t = await two();
+    await reshape(t.a, "North", 7);
+    await until(() => x0(t.id) === at(7));
+    await land(t.b, runOn(t.id, "R1", 5, T2));
+    check(await until(() => kept(t.id).length === 1) && x0(t.id) === at(7), `${label}, S3: an outline changed elsewhere: the analysis is kept and the newer outline stands`);
+    check(await until(async () => !!(await t.b.$('.kept-note [data-op="clash-saved"]'))) && !(await t.b.$('.kept-note [data-op="clash-here"]')), `${label}, S3: nothing is asked for an analysis alone; the saved one is offered`);
+    check(await until(() => cardInView(t.b, ".kept-note"), 5000), `${label}, S3: that's in view, whole`);
+    await t.b.screenshot({ path: `/tmp/state-${label}-behind.png` });
+    if (await t.b.$('.kept-note [data-op="clash-saved"]')) await t.b.click('.kept-note [data-op="clash-saved"]');
+    check(await until(async () => /Out of date: the site's outline has changed from the one this analysis used \(moved/.test(await marked(t.b)), 6000), `${label}, S3: opened, the analysis says it's for the earlier outline (${await marked(t.b) || "nothing"})`);
+    await t.b.screenshot({ path: `/tmp/state-${label}-older-outline.png` });
+    check(await until(async () => !(await t.b.$(".kept-note"))), `${label}, S3: and the note goes`);
+    await t.b.reload(); await ready(t.b, 1);
+    check(/has changed from the one this analysis used/.test(await marked(t.b)) && kept(t.id).length === 1, `${label}, S3: and still after a reload`);
+    await t.close();
+
+    // An analysis made on each, both numbered R1; then a rename on the one that opened first.
+    t = await two();
+    await land(t.a, runOn(t.id, "R1", 5, T1));
+    await until(() => kept(t.id).length === 1);
+    await land(t.b, runOn(t.id, "R1", 5, T2));
+    check(await until(() => kept(t.id).join() === [T1, T2].join()), `${label}, S3: an analysis made on each device: both are kept (${kept(t.id).length})`);
+    await rename(t.b, "North", "North b");
+    check(await until(() => heldBy(t.who).join() === "North b") && kept(t.id).length === 2 && !(await noteText(t.b)), `${label}, S3: then a rename is kept, both analyses stay, and nothing is asked (${heldBy(t.who)}; ${kept(t.id).length}; ${await noteText(t.b) || "nothing said"})`);
+    await rename(t.a, "North", "North a");
+    check(await until(async () => !!(await t.a.$('.kept-note [data-op="clash-here"]'))) && heldBy(t.who).join() === "North b", `${label}, S3: a rename on the other device since is asked about`);
+    await t.close();
+
+    // The site itself changed on both, answered each way. An analysis goes with it and is kept either way.
+    for (const pick of ["clash-here", "clash-saved"]) {
+      t = await two();
+      await reshape(t.a, "North", 7); await until(() => x0(t.id) === at(7));
+      await t.b.evaluate(() => { for (let i = 0; i < 30; i++) { const p = document.createElement("p"); p.textContent = `Line ${i}`; document.querySelector("#conversation").append(p); } document.querySelector("#conversation").scrollTop = 0; });
+      await land(t.b, runOn(t.id, "R1", 5, T2)); await until(async () => !!(await t.b.$(".kept-note")));
+      await rename(t.b, "North", "North mine"); // what was said becomes a question
+      check(await until(async () => !!(await t.b.$('.kept-note [data-op="clash-here"]'))) && await until(() => cardInView(t.b, ".kept-note"), 4000), `${label}, S3: the site changed on both devices is asked about, in view`);
+      check(await until(() => kept(t.id).length === 1) && bodyOf(t.id).name === "North" && x0(t.id) === at(7), `${label}, S3: until it's answered the first save stands, and the analysis is kept (${bodyOf(t.id).name}; ${kept(t.id).length})`);
+      if (pick === "clash-here") {
+        check(/different outline/.test(await noteText(t.b)) && !/in another tab/.test(await noteText(t.b)), `${label}, S3: it says the outline differs, and doesn't say "in another tab" (${await noteText(t.b)})`);
+        await t.b.screenshot({ path: `/tmp/state-${label}-account-clash.png` });
+        // Another site opened meanwhile: the question isn't settled by it (every site on the page once counted as saved then).
+        const next = uuid(++made);
+        await putPlace({ db, bucket }, t.who.subject, next, { version: 0, body: { ...snap(next, 9, "South"), runs: [] } });
+        await t.b.evaluate(async (id) => { const L = await import("/js/ws/workingset.js"); await L.openSite(id); await L.putAwaySite(id); }, next);
+        check(!!(await t.b.$('.kept-note [data-op="clash-here"]')) && bodyOf(t.id).name === "North", `${label}, S3: opening and closing another site leaves the question open`);
+        await t.b.evaluate(async (id) => { const L = await import("/js/ws/workingset.js"); await L.putAwaySite(id); }, t.id);
+        check(await t.b.evaluate((id) => window.__ws.places.has(id), t.id) && /Choose which version of North mine/.test(await said(t.b)), `${label}, S3: closing the site first is refused, and says why`);
+      }
+      if (await t.b.$(`.kept-note [data-op="${pick}"]`)) await t.b.click(`.kept-note [data-op="${pick}"]`);
+      if (pick === "clash-here") check(await until(() => bodyOf(t.id).name === "North mine" && x0(t.id) === at(5)) && kept(t.id).length === 1, `${label}, S3: "Save this page's" saves this page's, with the analysis (${bodyOf(t.id).name}; ${kept(t.id).length})`);
+      else check(await until(() => t.b.evaluate((x) => { const p = [...window.__ws.places.values()]; return p.length === 1 && p[0].name === "North" && p[0].feature.geometry.coordinates[0][0][0] === x && window.__ws.runs.size === 1; }, at(7))) && bodyOf(t.id).name === "North" && kept(t.id).length === 1, `${label}, S3: "Use the saved one" puts the saved one on the page, with the analysis`);
+      check(await until(async () => !(await t.b.$(".kept-note"))), `${label}, S3: the question goes once it's answered`);
+      await t.b.waitForTimeout(1200);
+      const nameNow = bodyOf(t.id).name;
+      await rename(t.b, nameNow, "North after");
+      check(await until(() => bodyOf(t.id).name === "North after") && !(await noteText(t.b)), `${label}, S3: and the next change is saved as usual (${bodyOf(t.id).name})`);
+      await t.close();
+    }
+
+    // Deleted there: it stays deleted, and the page says the analysis isn't kept.
+    t = await two();
+    await t.a.evaluate(() => window.__ws.host.removePlace("North", { by: "analyst", reason: "you asked" }));
+    await until(() => heldBy(t.who).length === 0);
+    await land(t.b, runOn(t.id, "R1", 5, T2));
+    check(await until(async () => /North was deleted somewhere else/.test(await noteText(t.b))) && await until(() => cardInView(t.b, ".kept-note"), 4000), `${label}, S3: a site deleted elsewhere: said, in view (${await noteText(t.b)})`);
+    await t.b.screenshot({ path: `/tmp/state-${label}-account-deleted.png` });
+    await rename(t.b, "North", "North again"); await t.b.waitForTimeout(2000);
+    check(heldBy(t.who).length === 0 && ![...objects.keys()].some((k) => k.startsWith(`p/${t.id}/runs/`)), `${label}, S3: and it doesn't come back, nor its analysis`);
+    await t.close();
+
+    // An earlier analysis archived there: the new one joins it, and it stays archived.
+    t = await two();
+    await land(t.a, runOn(t.id, "R1", 5, T1)); await until(() => kept(t.id).length === 1);
+    await t.b.reload(); await ready(t.b, 1);
+    const old = bodyOf(t.id).runs[0];
+    await t.a.evaluate(async ({ id, hash }) => { const L = await import("/js/ws/library.js"); await L.archiveScreen({ id, name: "North" }, { id: "R1", hash, what: "Constraints screening" }, true); }, { id: t.id, hash: old });
+    await until(() => (bodyOf(t.id).runs_archived || []).length === 1);
+    await land(t.b, runOn(t.id, "R2", 5, T2));
+    check(await until(() => kept(t.id).length === 2) && (bodyOf(t.id).runs_archived || []).join() === old && !(await noteText(t.b)), `${label}, S3: an analysis archived elsewhere stays archived when a new one is kept (${kept(t.id).length} kept, ${(bodyOf(t.id).runs_archived || []).length} archived)`);
+    await t.close();
   }
 
   if (run("S4")) {

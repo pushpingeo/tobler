@@ -119,7 +119,7 @@
         "js/fileimport.js#ACCEPT": "06deceb79c10",
         "js/fileimport.js#MAX_VERTICES": "eb431f9b68de",
         "js/servicesite.js#BUFFERS_M": "574ba43ddc67",
-        "js/browsermove.js#moveProject": "7bb952a59050",
+        "js/browsermove.js#moveProject": "7ea2211396ef",
         "js/sitetree.js#switcherHead": "5da779859a08",
         "js/browsermove.js#pending": "d683ec03a8ad",
         "private:skills/place-finding/SKILL.md#version": "a767288f7354",
@@ -140,7 +140,7 @@
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-25"
+      "reviewed": "2026-12-26"
     },
     "constraints-screen.html": {
       "sources": {
@@ -284,7 +284,7 @@
       "sources": {
         "web/accounts/auth.mjs#LINK_MINUTES": "6b653aa9090e",
         "web/accounts/auth.mjs#SESSION_DAYS": "88b07cbf0a79",
-        "js/browsermove.js#moveProject": "7bb952a59050",
+        "js/browsermove.js#moveProject": "7ea2211396ef",
         "js/browsermove.js#cleanMoved": "50bd5e91a877",
         "js/ws/accountdelete.js#forgetAccountInBrowser": "4944d0ff38e4",
         "web/accounts/places.mjs#keptSecured": "ea25927a124f",
@@ -293,7 +293,7 @@
         "docs/words.md": "4934b0492cf2",
         "web/accounts/auth.mjs#CODE_TRIES": "180b4fa6a4cb"
       },
-      "reviewed": "2026-12-25"
+      "reviewed": "2026-12-26"
     }
   },
   "repo": {

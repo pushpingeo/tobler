@@ -161,8 +161,8 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
     if (snap.alias) used.add(snap.alias);
     const { runs: _r, ...clean } = snap;
     let saved = await tracker.save(api, p.id, { ...clean, runs: existing });
-    if (!(saved.saved || saved.unchanged)) {
-      out.stayed.push({ name: p.name, why: saved.conflict ? "your account already has a site with this id" : (saved.error || "the account refused it") });
+    if (!(saved.saved || saved.unchanged) || saved.clash) {
+      out.stayed.push({ name: p.name, why: saved.clash || saved.gone ? "your account already has a site with this id" : (saved.error || "the account refused it") });
       places.push(p); continue;
     }
     const hashes = [...existing];
@@ -173,7 +173,7 @@ export async function moveProject(pr, { api, tracker, now = new Date().toISOStri
       else out.runsStayed++; // not kept: it stays in this project's marked copy
     }
     saved = await tracker.save(api, p.id, { ...clean, runs: hashes });
-    if (!(saved.saved || saved.unchanged)) { out.stayed.push({ name: p.name, why: saved.error || "the account refused its screens" }); places.push(p); continue; }
+    if (!(saved.saved || saved.unchanged) || saved.clash) { out.stayed.push({ name: p.name, why: saved.error || "the account refused its screens" }); places.push(p); continue; }
     out.moved.push(snap.name);
     out.movedIds.push(String(p.id));
     if (!snap.archived_at) out.openable.push(String(p.id)); // an archived site is kept, not opened

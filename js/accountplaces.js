@@ -2,11 +2,13 @@
 // tobler-web's /places). No DOM: js/ws/accountsync.js decides when to call. Only ever called while signed in
 // (invariant 7: signed out, no request carries a place).
 //
-// A Tracker remembers, per place, the version last read or written and what was sent, so a save sends only what
-// changed and always names the version it read (compare-and-set). A 409 means the account holds a newer version:
-// the tracker marks the place as conflicted and stops saving it; nothing merges.
+// A Tracker remembers, per place, the version the account holds, that version's body and what the page last saved, so a
+// save sends only what changed and always names the version it read (compare-and-set). A 409 means the account holds a
+// newer version, and its answer carries it: the page's is joined to that (js/sitejoin.js) and sent again. An analysis is
+// always kept; the site itself, changed on both sides, is a clash the page asks about, and until then the account's stands.
 
 import { accountFetch } from "./accountfetch.js";
+import { joinSite, itselfPrint, FILED } from "./sitejoin.js";
 
 const J = { "content-type": "application/json" };
 
@@ -69,38 +71,74 @@ export async function* readLines(body) {
   if (buf.trim()) yield JSON.parse(buf);
 }
 
+const TRIES = 4; // a save that keeps meeting a newer version gives up after this many, and is tried with the next change
+
 export function createTracker() {
-  const seen = new Map(); // place id → { version, sent, conflicted }
+  // place id → { version, held (the account's body, as text), was (the page's at its last save, as text), agreed
+  // (itselfPrint of the account's when the two last agreed), tried (the last text settled), out (what came of it) }
+  const seen = new Map();
   const runsSent = new Map(); // record text → hash
   const flying = new Map(); // place id → the save on its way, so two never name the same version
+  const parse = (t) => (t == null ? null : JSON.parse(t));
+
+  async function send(api, id, body, text, how) {
+    let { version, held, was, agreed } = seen.get(id) || { version: 0, held: null, was: null, agreed: null };
+    const old = parse(was);
+    for (let i = 0; i < TRIES; i++) {
+      const now = parse(held);
+      const j = joinSite({ page: body, was: old, held: now, agreed });
+      if (j.body) {
+        const { status, body: out } = await api.put(id, version, j.body, how);
+        if (status === 409 && out?.current) { version = out.current.version; held = JSON.stringify(out.current.body); continue; }
+        if ([404, 409, 410].includes(status) && await this.gone(api, id)) return { gone: true };
+        if (status !== 200) return { refused: true, status, error: out?.error || `HTTP ${status}`, reason: out?.reason || null };
+        version = out.version; held = JSON.stringify(j.body);
+      }
+      const open = j.clash ? "clash" : j.behind ? "behind" : null;
+      if (!open) agreed = itselfPrint(j.body || now);
+      // In a clash the page's own change is still unsaved, so only what's filed with the site counts as saved.
+      if (j.clash) { const o = old || {}; was = JSON.stringify({ ...o, ...Object.fromEntries(FILED.map((k) => [k, body[k]])) }); }
+      else was = text;
+      const said = open ? { [open]: true, theirs: parse(held) } : {};
+      seen.set(id, { version, held, was, agreed, tried: text, out: { unchanged: true, ...said } });
+      return j.body ? { saved: true, version, ...said } : { unchanged: true, ...said };
+    }
+    return { refused: true, status: 409, error: "it was being changed somewhere else at the same time." };
+  }
+
   return {
-    loaded(id, version, body) { seen.set(id, { version, sent: JSON.stringify(body), conflicted: false }); },
+    loaded(id, version, body) { const text = JSON.stringify(body); seen.set(id, { version, held: text, was: text, agreed: itselfPrint(body), tried: null, out: null }); },
     /** After a restore: what the page would send for a place it just loaded is what the account holds. No request. */
-    baseline(id, body) { const was = seen.get(id); if (was && !was.conflicted) was.sent = JSON.stringify(body); },
+    baseline(id, body) { const s = seen.get(id); if (s) Object.assign(s, { was: JSON.stringify(body), tried: JSON.stringify(body), out: { unchanged: true } }); },
     has: (id) => seen.has(id),
-    /** The run hashes last sent or read for a place ([] for a new one). */
-    lastRuns(id) { try { return JSON.parse(seen.get(id)?.sent || "{}").runs || []; } catch { return []; } },
-    conflicted: (id) => !!seen.get(id)?.conflicted,
+    /** The run hashes the account lists for a place, as last read or written ([] for a new one). */
+    lastRuns(id) { return parse(seen.get(id)?.held)?.runs || []; },
     ids: () => [...seen.keys()],
     /** Is a save of this place on its way? */
     flying: (id) => flying.has(id),
-    /** Would saving `body` send anything? */
-    differs: (id, body) => seen.get(id)?.sent !== JSON.stringify(body),
-    /** Save `body` if it differs from what was last sent. → { saved } | { unchanged } | { conflict, current } | { refused, error, reason } */
+    /** Would saving `body` be looked at at all? */
+    differs: (id, body) => seen.get(id)?.tried !== JSON.stringify(body),
+    /**
+     * Save `body`, joined to what the account holds. → { saved, version } | { unchanged }, either with
+     *   { clash, theirs }   the site itself changed here and there: the account's stands, what's filed with it is saved
+     *   { behind, theirs }  it changed there only: what's filed with it is saved, and the page shows an older one
+     * | { gone } deleted there: nothing is sent as new | { refused, status, error, reason }
+     */
     async save(api, id, body, how) {
       while (flying.has(id)) await flying.get(id).catch(() => {}); // then judged against what that one left
-      const was = seen.get(id);
-      if (was?.conflicted) return { conflict: true, current: null, already: true };
       const text = JSON.stringify(body);
-      if (was && was.sent === text) return { unchanged: true };
-      const sending = api.put(id, was?.version ?? 0, body, how);
-      flying.set(id, sending);
-      let status, out;
-      try { ({ status, body: out } = await sending); } finally { flying.delete(id); }
-      if (status === 200) { seen.set(id, { version: out.version, sent: text, conflicted: false }); return { saved: true, version: out.version }; }
-      if (status === 409) { seen.set(id, { ...(was || { version: 0, sent: null }), conflicted: true }); return { conflict: true, current: out?.current || null }; }
-      return { refused: true, status, error: out?.error || `HTTP ${status}`, reason: out?.reason || null };
+      const s = seen.get(id);
+      if (s && s.tried === text) return s.out;
+      const going = send.call(this, api, id, body, text, how);
+      flying.set(id, going);
+      try { return await going; } finally { flying.delete(id); }
     },
+    /** The person has seen the account's version and chose the page's: the next save writes it over that one, no other. */
+    settle(id) { const s = seen.get(id); if (s) Object.assign(s, { agreed: itselfPrint(parse(s.held)), tried: null }); },
+    /** Does the account say this place was deleted? */
+    async gone(api, id) { return (await api.get(id)).status === 410; },
+    /** What's known of a place now, to put back if opening it again fails. → a function that puts it back. */
+    hold(id) { const s = seen.get(id); return () => { if (s) seen.set(id, s); else seen.delete(id); }; },
     /** Keep a run record for a place; the same record text twice is sent once. → hash or null. */
     async saveRun(api, id, record) {
       const text = JSON.stringify(record);

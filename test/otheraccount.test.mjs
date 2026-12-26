@@ -136,7 +136,7 @@ await test("the page: every account call sends the name; a refusal is thrown, so
   const T = createTracker();
   T.loaded("x", 3, { id: "x", name: "a" });
   await assert.rejects(T.save(refusing, "x", { id: "x", name: "b" }), NotThisAccount);
-  assert.equal(T.conflicted("x"), false, "not marked as changed elsewhere");
+  assert.equal(T.has("x"), true, "not taken for a deletion either");
   assert.deepEqual(await T.save({ put: async (id, version) => ({ status: 200, body: { version: version + 1 } }) }, "x", { id: "x", name: "b" }), { saved: true, version: 4 }, "saved from the version it had, once it's them again");
   assert.equal(await storeCode("v1.x", { fetchFn: answer(200), origin: ORIGIN }), "A".repeat(22));
   await createLogSharer({ url: "/logs", enabled: () => true, fetchFn: answer(200) }).share({ a: 1 });
