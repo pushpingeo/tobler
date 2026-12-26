@@ -3,7 +3,7 @@
 // (catalogue/assets.json); the person's own distances override both. One reporting ladder for every check, the map's
 // rings and the card's slider. Replaces near/close/wider (catalogue/distances.json), which old runs still carry and
 // still open with (read, not re-run). Pure, no DOM: the run, the page, the scripts and the tests share it.
-import { toKm, kmMetric, ladder as unitLadder, bandText } from "./units.js";
+import { toKm, setMetric, ladder as unitLadder, bandText } from "./units.js";
 
 // Tools fetch at most 50 km from a site's edge (nothing beyond 50 km for now: Rob, 26 Nov).
 export const MAX_KM = 50;
@@ -19,7 +19,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 // Whether a distance is within a reach (invariant 13's reach half, H4, 14 Dec 2026): the one comparison of a feature's
 // distance with how far a check looks, with one tolerance for the float sums that make both. A missing distance is not.
 export const withinReach = (km, reachKm) => km != null && reachKm != null && km <= reachKm + 1e-9;
-export const kmText = kmMetric;
+// How far, in the record's metric words: a setting, so exact (js/units.js setDist).
+export const kmText = setMetric;
 
 // The ladder for a reader's units: the metric one, or in imperial the round one (300 ft, 1,000 ft, ¼ mi, …; Rob,
 // 26 Nov: "B everywhere in imperial"). Edges in km either way; the record keeps the metric ladder.
@@ -37,7 +38,7 @@ export function ladderTo(km, units = "metric") {
 // "0–100 m", "500 m–1 km", "2–5 km"; in imperial "0–300 ft", "1,000 ft–¼ mi".
 export function bandLabel(from, to, units = "metric") {
   if (units !== "metric") return bandText(from, to, units);
-  const f = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : kmMetric(km)); // an edge is a setting, not a measurement: its metres are exact
+  const f = setMetric; // an edge is a setting, not a measurement
   if (to < 1) return `${from === 0 ? "0" : Math.round(from * 1000)}–${f(to)}`;
   return `${from === 0 ? "0" : from < 1 ? f(from) : f(from).replace(" km", "")}–${f(to)}`;
 }

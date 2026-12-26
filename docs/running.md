@@ -30,7 +30,8 @@ Releases are in `docs/releasing.md`.
   lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
 - **Kept work, two pages at once** (`scripts/browser-state.mjs`): two tabs, two devices, a page left mid-save, another account signing in under an open page. A step that a
   listed fault breaks today prints `KNOWN` and doesn't fail the check; when the fault is fixed the step fails until it's taken off `KNOWN` in the script. Run it after a change to
-  what's saved or who's signed in.
+  what's saved or who's signed in. It serves the page from a server of its own (HTTPS, a certificate made for the run with `openssl`), so it runs with or without
+  `route-local`: a request made as a page unloads never reaches a Playwright route, and looks lost when it wasn't.
 - **A site from a figure, through the panel** (`scripts/browser-figure.mjs`): a made-up figure from real OpenStreetMap lines, as a PDF, a screenshot on its side
   and one whose scale bar has to be clicked, desktop and phone, with the refusals; needs the network. `--base=https://beta.asktobler.com/` runs it on the preview.
   After any change to `js/figuretrace.js`, `js/figurevectors.js` or what they use, score the real figures too, `wobble.py` above all (`tobler-skills`

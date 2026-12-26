@@ -301,7 +301,7 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "25854704f958",
+        "js/ws/": "a32c88dbbe29",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "test/invariants.test.mjs": "c550f126071d"
@@ -310,7 +310,7 @@
     },
     "docs/page-map.md": {
       "sources": {
-        "js/ws/": "25854704f958"
+        "js/ws/": "a32c88dbbe29"
       },
       "reviewed": "2026-12-25"
     },

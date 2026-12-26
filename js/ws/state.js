@@ -29,6 +29,7 @@ export const W = {
   profile: null, // the industry profile in use (host)
   runLog: null, // the turn a run belongs to, for the log (host)
   runSteps: null, // and for "How I worked this out" (host)
+  drawnOver: null, // while a site is drawn by hand over a placed figure (figurepanel): a function giving its origin, with done(place)
   siteFile: null, // a site file being read: { file, card, panel, picked: Set of fids, width, layers, at, why } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
   shownRun: null, // the key of the run on the map (js/runkey.js: its site and number); written only by setShownRun below (state)

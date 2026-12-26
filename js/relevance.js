@@ -7,7 +7,7 @@ import { statementOf, line as statementLine, nearestOf, pageOneOf } from "./stat
 import { andList as list } from "./words.js";
 import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation.js";
 import { placePhraseIn } from "./placewords.js";
-import { dist as unitDist, shareWords, kmMetric } from "./units.js";
+import { dist as unitDist, shareWords, kmMetric, setDist } from "./units.js";
 import { runJoins } from "./joins.js";
 import { classifyLicence, licenceName } from "./licence.js";
 
@@ -125,10 +125,11 @@ export function compareFlags(topicOrder = []) {
     || t(a) - t(b) || (a._i ?? 0) - (b._i ?? 0);
 }
 
-const kmText = (km, dist) => (km === 0 ? "the site itself" : dist(km));
+const reachText = (km, far) => (km === 0 ? "the site itself" : far(km));
 
-// The line under a flag: why it is in its class, from the check, never the model. dist formats a distance in km.
-export function relevanceLine(rel, dist = kmMetric) {
+// The line under a flag: why it is in its class, from the check, never the model. dist formats a measured
+// distance in km, far how far the check looks (exact: js/units.js setDist), both in the reader's units.
+export function relevanceLine(rel, dist = kmMetric, far = (km) => setDist(km, dist === kmMetric ? "metric" : undefined)) {
   if (!rel) return "Not classed: none of its evidence traced to this analysis.";
   const label = shortLabel(rel.label) || "This feature";
   const lower = inSentence(label);
@@ -139,16 +140,16 @@ export function relevanceLine(rel, dist = kmMetric) {
     const ww = (whereWords(rel, dist) || "on the site").replace(/^on site$/, "on the site");
     // The feature's own name, unless it only repeats the check's ("Residential land" under Residential land).
     const named = rel.nearest_name && !shortLabel(rel.nearest_name).toLowerCase().startsWith(label.toLowerCase()) && !/^unnamed/i.test(rel.nearest_name);
-    if (rel.nearest_name && !named) return `${label}: ${ww}${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;
-    if (named) return `${label}: ${cut(rel.nearest_name)} (${ww})${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${dist(rel.reach_km)}` : ""}.`;
+    if (rel.nearest_name && !named) return `${label}: ${ww}${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${far(rel.reach_km)}` : ""}.`;
+    if (named) return `${label}: ${cut(rel.nearest_name)} (${ww})${rel.count > 1 && rel.reach_km ? `; ${rel.count} in all within ${far(rel.reach_km)}` : ""}.`;
     const where = rel.said ? rel.said.replace(/[.;\s]+$/, "") : ww;
     return `${label}: ${where}.`;
   }
   // Under the layer's precision (every OpenStreetMap layer, 50 m; Rob, 8 Dec) a distance reads "within 50 m".
   const at = rel.distance_km == null ? "within the analysis's distances" : heldToPrecision(rel) ? distanceWords(rel, dist) : `${dist(rel.distance_km)} away`;
-  if (rel.class === "beyond_range") return `${label}: ${at}, beyond the ${kmText(rel.reach_km, dist)} this check usually looks.`;
-  if (rel.class === "extended") return `${label}: ${at}, within the ${dist(rel.reach_km)} you asked for (the check's own range is ${dist(rel.reach_default_km)}).`;
-  const range = rel.reach_km != null ? `, within the ${kmText(rel.reach_km, dist)} range for ${lower}` : "";
+  if (rel.class === "beyond_range") return `${label}: ${at}, beyond the ${reachText(rel.reach_km, far)} this check usually looks.`;
+  if (rel.class === "extended") return `${label}: ${at}, within the ${far(rel.reach_km)} you asked for (the check's own range is ${far(rel.reach_default_km)}).`;
+  const range = rel.reach_km != null ? `, within the ${reachText(rel.reach_km, far)} range for ${lower}` : "";
   const pw = rel.class === "pathway" ? ` Pathway-dependent: ${rel.reached_by.map((b) => PATHWAY_WORDS[b]).join(" or ")}.` : "";
   return `${label}: ${at}${range}.${pw}`;
 }

@@ -178,6 +178,7 @@ export function setMode(mode) {
   doubleClickZoom(mode === "select");
   document.querySelectorAll(".tools [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   if (mode !== "select") openTray(true);
+  if (mode === "select") queueMicrotask(() => W.drawnOver?.stopped?.()); // cancelled: a finished shape has let it go by then
   showHint();
 }
 // The hint over the map shows only while drawing, with Cancel. Moving and reshaping are explained on the card,
@@ -247,11 +248,12 @@ export function onFinish(id, ctx) {
   if (ctx?.action === "draw" && !places.has(id)) {
     // Drawn without the buttons (a shortcut): still held to the cap, and the shape leaves the map.
     if (!roomFor(1)) { park({ id }); setMode("select"); return; }
-    const p = newPlace(id, feature);
+    const p = newPlace(id, feature, W.drawnOver ? { origin: W.drawnOver() } : {});
     setMode("select");
     focusPlace(p);
     setMeasured(p.id, { hold: true }); // its size shows under its name until the next click on the map
     nameFromSettlement(p);
+    W.drawnOver?.done?.(p);
     return;
   }
   const p = places.get(id);

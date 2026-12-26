@@ -4,17 +4,65 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 25 Dec 2026 (night): one way to write a distance (F157; Rob, by card)
+## 26 Dec 2026 (morning): one way to write a distance (F157; Rob, by card, 25 and 26 Dec)
 
-The same distance read "457 m", "460 m", "1.25 km" or "1.3 km" depending on which part wrote it. Everything now uses the card's rule, `dist` in `js/units.js` (`kmMetric` for words
-that are always metric): metres to the nearest one under 100 and the nearest ten above, kilometres to two decimals under 10 and one under 100; 996 m is "1 km", not "1,000 m".
+The same distance read "457 m", "460 m", "1.25 km" or "1.3 km" depending on which part wrote it; one card could say 740 m in a flag and 744 m in its list of checks.
 
-- **Changed words:** the reaches a person sets, linkages, brought-in layers, the data pack, "nearest of each", MCP, the desk report, the words stored in a run, and how far points lie outside a transformation's area.
-- **Band edges keep exact metres:** an edge is a setting, not a measurement.
-- **The desk report no longer lifts everything under 10 m to "10 m".** It says what the card says.
+- **A measured distance takes the card's rule everywhere,** `dist` in `js/units.js` (`kmMetric` for words that are always metric): metres to the nearest one under 100 and the nearest ten
+  above, kilometres to two decimals under 10 and one under 100; 996 m is "1 km", not "1,000 m". Exact metres stay in the data pack's `distance_m` and MCP's `distance_km`.
+- **A distance someone set, or how far a check looked, is never rounded to the nearest ten:** `setDist`, `setMetric` and `setBoth` in the same file. Rob asked whether 125 m became "130 m"; it
+  did, and "none found within 130 m" claimed 5 m more than was checked. The card did this before the branch too. Band edges are settings and use it.
+- **In feet,** a round number of feet is given back from the record's whole metres (46 m is "150 ft"); past 1,000 ft a set distance still reads in miles to two decimals.
+- **The desk report says "3 m" for 3 m.** The first try at this changed the default in `js/deskreport.js` and missed the page's own copy of the rule in `js/deskreportview.js`, so the page still said
+  "10 m". Found by drawing the page. Rare: all 17 stored distances under 10 m already read "within 50 m" or "along the boundary".
 - **Stored runs** keep any words saved as text; anything built from values reads the new way.
-- **Not changed:** areas, which still have a few writers of their own, and the kilometre values the model is given as numbers.
-- `test/units.test.mjs` fails if another file starts rounding a distance itself.
+- **Not changed:** areas (next, on their own), and the kilometre values the model is given as numbers.
+- `test/units.test.mjs` fails if another file starts rounding a distance itself, or lifts a short one.
+
+## 25 Dec 2026 (~23:30): two tabs, and leaving the page (F159, F160; Rob's two choices by card)
+
+- **F159: a page writes only what it changed.** Each site and analysis is compared, inside the transaction that writes, with what storage held when this page last read or
+  wrote it (`js/projectmerge.js`, `createBases`). By content, so the stored format is as it was. It was wider than the item said: an analysis changed in one tab went
+  back too when the other saved anything.
+- **The same site changed in both tabs: the page asks** (Rob's card). The first save stands; nothing of that site is written until it's answered; closing or moving
+  it first is refused. The architect preferred the signed-in rule (the first save stands and the page only says so). Combining a rename with an outline was offered and not picked.
+- **F160: a page being left can't save the ordinary way.** Measured in Chrome 159, 8 tries each: read-then-write IndexedDB on `pagehide` or `visibilitychange` survived a reload 0
+  times; `localStorage` 8. So what isn't saved is left as a note (`js/handover.js`; Rob's yes, since it's new browser storage) that the next load puts through the same merge.
+- **Signed in,** nothing goes to the browser's store (invariant 7): each changed site goes at once with `keepalive`, through the tracker, so a page that's only been hidden carries on from the
+  answers. A site from a secured service with no yes is never sent (`forAccount`, one owner for that).
+- **An analysis is saved the moment it lands,** not after 0.7 s: it's megabytes, too big for a note or `keepalive`.
+- **Found on the way, fixed:** signed out, Undo after the removal had saved put the site back on the page and never in storage. A tab in the background draws no frames, and saves waited for
+  one, so a site Tobler renamed while the person was in another tab wasn't saved until they came back. A scale worked out from a site's size isn't a change anyone made, and isn't compared.
+- **The check was wrong once:** Playwright's routes never see a request made as a page unloads, so signed-in saves looked lost. `browser-state` now runs a real server.
+- **Limits, not fixed:** signed in, an outline over about 60 KB (some 2,500 corners) changed just before a reload arrived 1 to 3 times in 5; at 40 KB, 5 in 5. An analysis still
+  uploading may not arrive either (by reading, not tried). Two signed-in
+  tabs with one secured site kept in this browser: the last save wins, as before (`LOCAL` passes no bases). A tab isn't refreshed with the other's changes until it's reloaded.
+- **Not taken from the review:** dropping the plain request past 64 KB. `keepalive` refuses outright past that (0 of 6), and a plain one alone got through (6 of 6).
+- No prompt, check or source changed: no gate.
+## 25 Dec 2026 (night): a map figure goes on the map first, then its site is read or drawn (V1; Rob, 22:03 and 22:12, and four choices by card)
+
+Rob tried seven of his own figures. Most stopped at reading the site's line, and the button that places a figure waited for that, so they never reached the map. His steer: put
+it on the map first, which is worth having alone since the person can draw over it. The figures stay private; what each did is in the project's `claude/figure-tries-2026-12-25.md`.
+
+- **Two steps.** The figure is placed and drawn see-through; then its line is clicked on the map, or the site is drawn by hand over it. A hand-drawn site records what it was drawn
+  over and is held to the figure's accuracy (`drawnOver`).
+- **What isn't certain is shown and asked about** (Rob, by card), a placing or an outline. The site records what the person accepted (`origin.figure.accepted_by_the_person`). The rules
+  that decide what's certain haven't moved.
+- **One panel for every document:** where a GeoPDF's layers are picked, never both open. A PDF of a page or two with no map Tobler can read goes straight there; a longer one is offered,
+  since it's more likely a report (my call).
+- **The scale:** a bare number for the bar is given its unit by the printed scale, or asked about (5 beside a bar in kilometres was taken as 5 metres). A bar and a printed scale more
+  than 8% apart are said to disagree and the person picks; the bar used to win silently. 8% because a screenshot of part of a sheet is often 4 or 5% out and the search covers that.
+- **"Use the middle of the map"** does for a place, where names are common or off the sheet.
+- **Line left out is said** when over 3% of the clicked line isn't in the outline.
+- **Thin lines are read enlarged** (`L.enlarge`; changed and scored in the Python first): under 3 pixels wide and no site, the same rules read the picture at two and three times its size. **What that finds is always
+  asked about, never certain.** First built as certain: the 267 all-round clicks then gave two wrong outlines (Great North Road without its cable routes, Scoop Hill), and the two sizes agreed to
+  0.02% on the wrong one, so agreement couldn't be the test.
+- **One near miss stays, and was there before:** Culham's filled site, clicked at one pixel of 17, comes out 1.4% small with a narrow neck clipped, and is offered as certain (the marker allows 1%).
+  The reader already on the preview gives the same answer; the Python refuses that click.
+- **On a phone, going close aims for the strip between the panel and the sheet.** It had put the line under the panel, where a tap can't reach it.
+- **The picture is redrawn for Web Mercator** in cells: stretched from its corners, a sheet 28 km across was 25 m out in the middle, and a click beside the line reads something else.
+- **A speed fault in the reader:** a click on a colour that's all over the page took 65 s, now under 1 s, with the same answer.
+- **Not changed:** the placing rule, the refusal rule, and what counts as certain.
 
 ## 25 Dec 2026 (~19:30): small open items while Rob is away (U2, U25, H6; no answer changes)
 

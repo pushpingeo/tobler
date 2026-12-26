@@ -188,7 +188,7 @@ export async function moveTo(site, pid) {
   // The 5 x 5 cap (H28): the project it goes to needs room.
   const c = capFor({ accounts: accountsHere(), signedIn: false, held: recs, projectId: pid, sites: projectSites(target), adding: 1 });
   if (c) return no(capWords(c));
-  if (p && !(await flushSave())) return no(`${p.name} couldn't be saved just now, so it stays where it is.`);
+  if (p && !(await flushSave(p.id))) return no(`${p.name} couldn't be saved just now, so it stays where it is.`);
   let out;
   try { out = await moveBetween(from, pid, (a, b) => moveSite(a, b, site.id, now())); }
   catch (e) { return no(`The move didn't finish, and nothing changed (${e.message}).`); }
@@ -248,7 +248,7 @@ export async function deleteSite(site) {
     if (W.busy) return busyNo();
     W.erase.add(String(p.id));
     removePlace(p.id);
-    return (await flushSave()) ? done(`Deleted ${site.name}.`) : no(`${site.name} is off the page, but this browser didn't save just now; it goes at the next save.`);
+    return (await flushSave(p.id)) ? done(`Deleted ${site.name}.`) : no(`${site.name} is off the page, but this browser didn't save just now; it goes at the next save.`);
   }
   if (inAccount()) {
     const r = await accountApi().remove(site.id, { erase: true });

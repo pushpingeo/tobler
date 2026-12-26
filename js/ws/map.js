@@ -285,6 +285,7 @@ function start() {
   map.addLayer({ id: "measure-end", type: "circle", source: "measure", filter: ["==", ["get", "kind"], "end"], paint: { "circle-radius": 4, "circle-color": C.ink, "circle-stroke-color": C.white, "circle-stroke-width": 2 } });
   // Tap a finding to see what it is: a point, an outline, or inside an area that isn't big (a big area's inside would
   // get in the way of the site). Everything under the tap goes in one popup that steps through them (Rob, 8 Dec).
+  map.on("click", (e) => { if (clickTaker && !drawingNow() && !pressDrew) clickTaker([e.lngLat.lng, e.lngLat.lat]); });
   map.on("click", findingPopup);
   map.on("mousemove", (e) => {
     if (W.draw && W.draw.getMode() !== "select") { if (overFinding) { overFinding = false; map.getCanvasContainer().classList.remove("over-finding"); } return; }
@@ -383,7 +384,10 @@ let pointerDown = false, liveEdit = null; // the place being dragged on the map,
 // drawingClick, never the mode.
 let pressDrew = false;
 const drawingNow = () => !!W.draw && W.draw.getMode() !== "select";
-const drawingClick = () => drawingNow() || pressDrew;
+const drawingClick = () => drawingNow() || pressDrew || !!clickTaker;
+// A click on the map given to one asker (the figure panel, for the site's line) instead of to what lies under it. null gives clicks back.
+let clickTaker = null;
+export function takeClicks(fn) { clickTaker = fn; map?.getCanvasContainer().classList.toggle("taking-clicks", !!fn); }
 let liveQueued = false, heldFor = null; // heldFor: the place whose drag the places' layer is already drawn without
 // The shape being drawn (not a place yet), on its own layer. Cheap: one small shape, whatever the project holds.
 function paintLive(snapshot) {
@@ -461,6 +465,9 @@ function scheduleLive() {
 export function scheduleRefresh() {
   if (refreshQueued || !W.draw) return;
   refreshQueued = true;
+  // A tab in the background draws no frames, so what follows would wait until it's looked at again. What changed is still
+  // saved now: the analyst can rename or reshape a site while the person is in another tab (F160).
+  if (document.hidden) changed("places");
   requestAnimationFrame(() => {
     refreshQueued = false;
     // The tool holds only the shape being drawn or adjusted, so its snapshot is small.
@@ -1172,7 +1179,8 @@ export function fitAroundSite(bbox, site, { maxZoom, instant = false, duration }
 export function fitTo(target, { maxZoom, instant = false, clear = null } = {}) {
   // clear: { right, top } in pixels the map should keep free (the site file picker floats over the map).
   const pad = fitPadding();
-  if (clear) for (const k of Object.keys(clear)) pad[k] = Math.max(pad[k], clear[k]);
+  // bottom is what a lowered sheet leaves (a phone, while picking), so it replaces the raised sheet's; the rest only add.
+  if (clear) for (const k of Object.keys(clear)) pad[k] = k === "bottom" ? clear[k] : Math.max(pad[k], clear[k]);
   moveMap().fitBounds(turf.bbox(target), { padding: pad, maxZoom, ...(instant ? { duration: 0 } : {}) });
   return viewAfterMove(target, { clear });
 }
@@ -1276,14 +1284,33 @@ export function readView(target, { clear = null, minZoom = null } = {}) {
     ...(reached ? {} : { why: !inside(mid[0], mid[1]) ? "the place isn't in the visible part of the map" : !deep ? "the map didn't zoom in to it" : "the place is a small part of a much wider view" }) };
 }
 // Fly to a point, zooming in to at least minZoom (never out). Returns what the map did (viewAfterMove).
-export function flyToPoint(coordinates, minZoom) {
+// clear: { top, bottom } covered, when something else than the phone sheet hides part of the map: the point goes mid-way between.
+export function flyToPoint(coordinates, minZoom, { clear = null } = {}) {
   const zoom = Math.max(map.getZoom(), minZoom);
-  moveMap().flyTo({ center: coordinates, zoom, offset: panelOffset() });
+  moveMap().flyTo({ center: coordinates, zoom, offset: clear ? [0, (clear.top - clear.bottom) / 2] : panelOffset() });
   return viewAfterMove({ type: "Point", coordinates }, { minZoom: zoom });
 }
 // The highlight layer: the shapes to pick out (features or geometries), or none.
 export function showHighlight(shapes = []) { setHl(shapes); }
 // The shapes of a site file being read (ws/sitefile.js), or none. Safe before the map exists.
+// A placed figure, see-through, under every shape of ours. corners: top left first, clockwise. The picture is the page's own (a blob
+// address), let go with the layer. Only drawn: every position comes from its fit, never from this layer (invariant 2).
+let figureUrl = null;
+export function showFigurePicture(url, corners, opacity = 0.7) {
+  hideFigurePicture();
+  figureUrl = url;
+  map.addSource("figure", { type: "image", url, coordinates: corners });
+  map.addLayer({ id: "figure", type: "raster", source: "figure", paint: { "raster-opacity": opacity, "raster-fade-duration": 0 } }, map.getLayer("aoi-fill") ? "aoi-fill" : undefined);
+}
+export function fadeFigurePicture(opacity) { if (map?.getLayer("figure")) map.setPaintProperty("figure", "raster-opacity", opacity); }
+export function hideFigurePicture() {
+  if (map?.getLayer("figure")) map.removeLayer("figure");
+  if (map?.getSource("figure")) map.removeSource("figure");
+  if (figureUrl) URL.revokeObjectURL(figureUrl);
+  figureUrl = null;
+}
+// How many screen pixels lie between two positions, for judging whether a click there can be exact.
+export function screenBetween(a, b) { const p = map.project(a), q = map.project(b); return Math.hypot(p.x - q.x, p.y - q.y); }
 export function showSiteFileShapes(features = []) {
   map?.getSource("sitefile")?.setData(turf.featureCollection(features));
   map?.getSource("sitefile-labels")?.setData(turf.featureCollection(features.map(nameAt).filter(Boolean)));

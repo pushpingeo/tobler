@@ -376,7 +376,7 @@ function render(record) {
   const held = precisionNote(record.features || [], km);
   if (held) meth.append(el("p", held));
   const log = changeLog(r);
-  if (log.length) meth.append(el("p", `Changes: ${log.map((a) => `${a.at}, written for ${km(a.within_km) || "inside the area"}: ${a.flags} findings${a.decision ? `, ${a.decision}` : ""}`).join("; ")}. This report shows the latest.`));
+  if (log.length) meth.append(el("p", `Changes: ${log.map((a) => `${a.at}, written for ${a.within_km > 0 ? U.setDist(a.within_km) : km(a.within_km) || "inside the area"}: ${a.flags} findings${a.decision ? `, ${a.decision}` : ""}`).join("; ")}. This report shows the latest.`));
   if (r.shared) meth.append(el("p", `This link holds ${r.shared.evidence}. The full analysis (every feature found, ${r.evidence_total ?? "?"} in all) is in its data download from Tobler.`));
   const src = el("section", null, "sources");
   src.append(el("h2", "Sources and licences"));

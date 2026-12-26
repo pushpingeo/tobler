@@ -25,7 +25,7 @@ export function drawDeskReport(record, kit) {
   const { el, U, main, state } = kit;
   // On paper and on the maps a linkage is a number, not a tool's code.
   const rec = { ...record, tobler_run: { ...record.tobler_run, flags: (record.tobler_run.flags || []).map((f, i) => ({ ...f, id: String(i + 1) })) } };
-  const r = rec.tobler_run, s = r.site, dist = (km) => U.dist(km < 0.01 && km > 0 ? 0.01 : km);
+  const r = rec.tobler_run, s = r.site, dist = (km) => U.dist(km);
   main.classList.add("desk");
   const sec = (cls, ...kids) => { const x = el("section", null, cls); x.append(...kids.filter(Boolean)); return x; };
   const head = (t, note) => { const x = el("header", null, "part"); x.append(el("h2", t)); if (note) x.append(el("p", note)); return x; };
@@ -74,9 +74,9 @@ export function drawDeskReport(record, kit) {
 
   // 2. The site today.
   const picture = (cls, alt) => { const f = el("figure", null, `sheet ${cls}`), box = el("div", null, "face"); box.setAttribute("role", "img"); box.setAttribute("aria-label", alt); const cap = el("figcaption"); f.append(box, cap); return { f, box, cap }; };
-  const today = picture("today", `Map of the site and what was found within ${dist(TODAY_KM)}`), key = el("ul", null, "key");
+  const today = picture("today", `Map of the site and what was found within ${U.setDist(TODAY_KM)}`), key = el("ul", null, "key");
   today.f.append(key);
-  const todaySec = sec("page", head("The site today", `What the records hold on the site and within ${dist(TODAY_KM)} of it.${places.length ? " Each letter is a place a linkage on page 1 names." : ""}`), today.f);
+  const todaySec = sec("page", head("The site today", `What the records hold on the site and within ${U.setDist(TODAY_KM)} of it.${places.length ? " Each letter is a place a linkage on page 1 names." : ""}`), today.f);
 
   // 3. The site on old maps.
   const editions = D.oldMapParts(rec), shown = [];
@@ -90,7 +90,7 @@ export function drawDeskReport(record, kit) {
   // A link made before links carried the old maps' marks: say so, never "none".
   const lost = D.marksNotCarried(rec);
   for (const e of editions) {
-    const note = lost ? "This link doesn't carry the past uses found on this map; the table lists them." : D.editionNote(e, dist(reachOf(r)));
+    const note = lost ? "This link doesn't carry the past uses found on this map; the table lists them." : D.editionNote(e, U.setDist(reachOf(r)));
     const title = `Ordnance Survey, ${e.years}`;
     const unread = e.reading.read === "none" && !e.found.length;
     if (kit.oldMaps && e.tile_layer && !unread) {

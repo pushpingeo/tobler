@@ -107,6 +107,11 @@ export async function placeFigure({ im, printed = {}, start, near = false, marke
 
 // ---- reading a placed figure: page positions (the straightened picture's pixels) to WGS 84 longitude and latitude
 export function lonLatOf(r, pts, fit = r.fit) { const { inv } = metresAbout(r.start); return pts.map((p) => inv(toPlane(fit, p, r.centre))); }
+// The other way: WGS 84 to the given picture's own pixels (the turn undone), for a click on the map.
+export function pixelsOf(r, lonlats) {
+  const { fwd } = metresAbout(r.start), [m, th, e, n] = r.fit, [cx, cy] = r.centre, c = Math.cos(th), s = Math.sin(th), [[a, b, p], [d, f, q]] = r.turn, det = a * f - b * d;
+  return lonlats.map((ll) => { const [x, y] = fwd(ll), u = (x - e) * c + (y - n) * s, v = -(x - e) * s + (y - n) * c, X = cx + u / m - p, Y = cy - v / m - q; return [(f * X - b * Y) / det, (a * Y - d * X) / det]; });
+}
 export const turned = (r, pts) => pts.map(([x, y]) => r.turn.map(([a, b, c]) => a * x + b * y + c));
 // How far the refits on half the lines move these points: the root mean square, in metres on the ellipsoid.
 export function movement(r, pts) {

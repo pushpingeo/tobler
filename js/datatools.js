@@ -13,7 +13,7 @@ import { relationFields, isOnSite, siteAccuracy, fetchedAccuracy, combinedAccura
 import { minOf } from "./arrays.js";
 import { filterKeeps } from "./layerfilter.js";
 import { isProperFrom } from "./identity.js";
-import { kmMetric } from "./units.js";
+import { setMetric } from "./units.js";
 import { historicMapsIn, boxAround, categoryWords, labelOf } from "./historicmaps.js";
 import * as M from "./measure.js";
 import { fetchLayer, weaker, seedOf, keptRecordFor } from "./nativefeatures.js";
@@ -417,7 +417,7 @@ export function createDataTools(host) {
           g = near.g;
           wideFailed = why;
           extra = { outline_detail: near.detail, wide_failed: why,
-            partly_checked: `${d.title} didn't answer for the full ${kmMetric(within)}; read within ${kmMetric(near.answered_km)} only` };
+            partly_checked: `${d.title} didn't answer for the full ${setMetric(within)}; read within ${setMetric(near.answered_km)} only` };
         }
         if (wideFailed) {
           // Skip the usual near re-ask: what came back is already the close-in answer.
@@ -529,7 +529,7 @@ export function createDataTools(host) {
         // server's order, not the nearest N (lesson 4), and counts show "+".
         ...(svcCapped ? { capped: svcCapped } : {}),
         // The wide question failed and only a close-in one answered: anything found is "at least", never the full count.
-        ...(extra.wide_failed ? { wide_failed: extra.wide_failed, capped: `The service didn't answer for the full ${kmMetric(within)}; only what lies within ${kmMetric(extra.outline_detail.answered_km)} was read.` } : {}),
+        ...(extra.wide_failed ? { wide_failed: extra.wide_failed, capped: `The service didn't answer for the full ${setMetric(within)}; only what lies within ${setMetric(extra.outline_detail.answered_km)} was read.` } : {}),
         ...(!d.service && !extra.wide_failed && (returned >= lim || g.may_be_more || extra.outline_detail?.near_may_be_more)
           ? { capped: returned >= lim ? `The service returned its ${lim}-feature limit for this box, so there may be more.` : `The service returned ${returned} features for this box and says there may be more (its own page limit, or a hosted copy read in part).` } : {}),
         // Asked again close in (the query, Rob 8 Dec): everything the service holds within this distance came back.

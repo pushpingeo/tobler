@@ -4,6 +4,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as U from "../js/units.js";
 
 let n = 0;
+import * as S from "../js/statement.js";
+import * as Rl from "../js/relevance.js";
+import * as R from "../js/reach.js";
 const ok = (name, fn) => { fn(); n++; console.log(`ok ${name}`); };
 
 ok("every factor is exact, by definition", () => {
@@ -33,12 +36,28 @@ ok("no other file holds a conversion factor", () => {
 });
 
 ok("no other file rounds a distance to metres or kilometres its own way (F157)", () => {
-  const own = /<\s*1\s*\?\s*`\$\{[^`]*\* ?1000[^`]*\}\s*m`/, hits = []; // km < 1 ? `${… * 1000} m`
+  // km < 1 ? `${… * 1000} m`, or a short distance lifted before it's written (the desk report's page did: 3 m read "10 m")
+  const own = /<\s*1\s*\?\s*`\$\{[^`]*\* ?1000[^`]*\}\s*m`/, lifts = /dist\([^)]*<\s*0?\.\d+[^)]*\?/, hits = [];
   for (const dir of ["js", "js/ws", "js/run", "js/workflows", "mcp"]) for (const f of readdirSync(dir)) {
-    if (!/\.(m?js)$/.test(f) || f === "units.js") continue;
-    readFileSync(`${dir}/${f}`, "utf8").split("\n").forEach((line, i) => { if (own.test(line) && !/an edge is a setting/.test(line)) hits.push(`${dir}/${f}:${i + 1}`); });
+    if (!/\.(m?js)$/.test(f) || f === "units.js" || /^app-/.test(f)) continue;
+    readFileSync(`${dir}/${f}`, "utf8").split("\n").forEach((line, i) => { if (own.test(line) || lifts.test(line)) hits.push(`${dir}/${f}:${i + 1}`); });
   }
   assert.deepEqual(hits, []);
+});
+
+ok("a distance someone set is written as it was set, never to the nearest ten (Rob, 26 Dec)", () => {
+  for (const [km, said] of [[0.125, "125 m"], [0.333, "333 m"], [0.05, "50 m"], [1, "1 km"], [1.25, "1.25 km"], [1.609, "1.609 km"], [0.9996, "1 km"], [50, "50 km"]]) assert.equal(U.setDist(km, "metric"), said);
+  assert.equal(U.setDist(0.125, "nautical"), "125 m"); assert.equal(U.setDist(null, "metric"), "");
+  // The record keeps whole metres: feet that fell on one come back round.
+  for (const [km, said] of [[0.038, "125 ft"], [0.046, "150 ft"], [0.305, "1,000 ft"], [1.609, "1 mi"]]) assert.equal(U.setDist(km, "imperial"), said);
+  assert.equal(U.setBoth(0.038, "imperial"), "125 ft (38 m)");
+  // At the far end: what a check line, a flag's line and the change line say for 125 m, with a find measured at 124 m.
+  const none = { id: "w", label: "Rivers", answer: "count_by_band", state: "none", count: 0, reach_km: 0.125, bands: [] };
+  assert.equal(S.line(S.statementOf(none)), "none found within 125 m");
+  assert.equal(S.sampledWords({ dataset: "A layer" }, 0.125, 0.5), "none within 125 m (complete data); from 125 m to 500 m A layer sent only part of what it holds, so that band isn't a clear none");
+  U.setUnits("metric");
+  assert.equal(Rl.relevanceLine({ class: "in_range", label: "Rivers", distance_km: 0.124, reach_km: 0.125 }, U.dist), "Rivers: 120 m away, within the 125 m range for rivers.");
+  assert.equal(R.kmText(0.125), "125 m"); assert.equal(R.bandLabel(0.1, 0.125), "100–125 m");
 });
 
 ok("there and back without drift (to 12 significant figures, under a micrometre on 50 km)", () => {

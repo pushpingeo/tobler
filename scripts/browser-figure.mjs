@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { PDFDocument, rgb } from "../js/vendor/pdf-lib.js";
 import { distanceKm } from "../js/measure.js";
-import { clickAt, launch, outline, run } from "./figure-panel.mjs";
+import { clickAt, clickOnMap, launch, openPanel, outline, run } from "./figure-panel.mjs";
 
 const webkit = process.argv.includes("--webkit"), base = process.argv.find((a) => a.startsWith("--base="))?.slice(7), only = ["phone", "desktop"].find((v) => process.argv.includes(v)), OUT = "/tmp/tobler-figure";
 mkdirSync(OUT, { recursive: true });
@@ -52,39 +52,47 @@ const out_m = (geometry, truth) => Math.max(...truth.map((t) => Math.min(...geom
 // A person who doesn't wait: each step is taken while the last is still being worked out, and nothing may stick (25 Dec 2026).
 async function hurried(page, file) {
   const said = (s, re, ms = 20000) => page.waitForFunction(([s, src]) => new RegExp(src).test(document.querySelector(`#figure ${s}`).textContent), [s, re.source], { timeout: ms }).then(() => true, () => false);
-  const bar = (v) => page.evaluate((v) => { const b = document.querySelector("#fig-bar"); b.value = v; b.dispatchEvent(new Event("change")); }, v); // no wait for the reply
-  await page.evaluate(() => document.querySelector('.tools [data-action="figure"]').click());
-  await page.setInputFiles('#figure input[type="file"]', file);
-  const open = () => said(".fig-hint", /line to go close/);
-  await open(); await clickAt(page, [0.5, 0.5]).catch(() => {}); // close in, so the next click picks
-  await page.click('#figure [data-op="turn"]'); await open();
+  const bar = (v) => page.evaluate((v) => { const b = document.querySelector("#fig-bar"); b.value = v; b.dispatchEvent(new Event("change")); }, v), ready = () => page.locator('#figure [data-op="place"]').isEnabled(), soon = () => page.waitForFunction(() => !document.querySelector('#figure [data-op="place"]').disabled, null, { timeout: 3000 }).then(() => true, () => false); // no wait for the reply
+  await openPanel(page); await page.setInputFiles('#figure input[type="file"]', file);
+  const open = () => said(".fig-hint", /to look closer/);
+  await open(); await page.click('#figure [data-op="turn"]'); await open();
   for (let i = 0; i < 3; i++) await page.click('#figure [data-op="turn"]'); // three more at once: upright again
   check(await open(), "desktop: turned three times without waiting, the page still opens");
-  await page.fill("#fig-place", "55.973, -3.611");
-  await bar("500 m"); await clickAt(page, CLICK);
-  check(await said(".fig-line-said", /Got it/) && await said(".fig-bar-said", /Found the bar/), "desktop: the line clicked while the bar is looked for: both are found");
-  check(await page.locator('#figure [data-op="place"]').isEnabled(), "desktop: and it can be placed");
+  await page.fill("#fig-place", START); await bar("500 m");
+  check(await said(".fig-bar-said", /Found the bar/) && await soon(), "desktop: the bar is found and it can be placed, with no line read");
   await bar("400 m"); await bar(""); await page.fill("#fig-scale", "25000"); await page.selectOption("#fig-sheet", "A3");
-  check(!(await said(".fig-bar-said", /Looking/, 1500)) && await page.locator('#figure [data-op="place"]').isEnabled(), "desktop: the bar cleared while it's looked for: the printed scale will do");
-  await clickAt(page, CLICK); await page.click('#figure [data-op="turn"]'); await open();
-  await clickAt(page, [0.4, 0.5]); await clickAt(page, [0.4, 0.5]);
-  check(await said(".fig-line-said", /Got it|Couldn't read|No site/), "desktop: turned while the line is read: the next click is taken");
-  await page.click('#figure [data-op="close"]');
+  check(!(await said(".fig-bar-said", /Looking/, 1500)) && await soon(), "desktop: the bar cleared while it's looked for: the printed scale will do");
+  await page.fill("#fig-scale", ""); await bar("5");
+  check(await said(".fig-bar-said", /5 metres long, or 5 kilometres/) && !(await ready()), "desktop: a bare 5 is asked about, never taken as metres");
+  await page.fill("#fig-bar", "500"); await page.locator("#fig-scale").fill("20000"); await page.selectOption("#fig-sheet", "A3");
+  check(await said(".fig-bar-said", /don't agree/) && !(await ready()), "desktop: a bar and a printed scale that disagree are said to");
+  await page.locator("#figure .fig-ask button", { hasText: "The bar" }).click(); check(await ready(), "desktop: and the person says which to use");
+  await page.click('#figure [data-op="place"]'); await page.waitForTimeout(300); await page.click('#figure [data-op="close"]');
+  check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), "desktop: closed while it's being placed, it's gone and stays gone");
+}
+// Drawn by hand over the figure, on the map: the corners clicked where the figure shows them.
+async function byHand(page, F) {
+  await page.evaluate((c) => { const f = document.querySelector("#figure"), at = c.map(([x, y]) => f.whereIs(x, y)), xs = at.map((p) => p[0]), ys = at.map((p) => p[1]); window.__ws.map.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { left: 440, right: 400, top: 60, bottom: 120 }, duration: 0 }); }, SITE.map((p) => share(p))); await page.waitForTimeout(500);
+  await page.click('#figure [data-op="draw"]');
+  const at = (x, y) => page.evaluate(([x, y]) => { const { map } = window.__ws, w = map.getCanvas().getBoundingClientRect(), p = map.project(document.querySelector("#figure").whereIs(x, y)); return [w.left + p.x, w.top + p.y]; }, [x, y]);
+  for (const c of [...SITE, SITE[0]]) { const [x, y] = await at(...share(c)); await page.mouse.move(x, y); await page.mouse.click(x, y); await page.waitForTimeout(350); }
+  await page.waitForTimeout(800);
+  return outline(page);
 }
 
 for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
   const { page, errors, sent, close } = await launch({ phone: label === "phone", webkit, ...(base ? { base } : {}) }), shot = `${OUT}/${label}`;
   try {
-    const F = await made(page), wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#figure *, .figure-result *")].every((e) => !e.offsetParent || e.closest(".fig-view") || e.getBoundingClientRect().right <= innerWidth + 1));
+    const F = await made(page), wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#figure *")].every((e) => !e.offsetParent || e.closest(".fig-view") || e.getBoundingClientRect().right <= innerWidth + 1));
     const keep = async (r, what) => {
-      check(r.placed, `${label}: ${what} is placed in ${Math.round(r.seconds)} s (${(r.said || r.line).split("\n")[0]})`); if (!r.placed) { console.log(r.details); return; }
+      check(r.onMap && r.sure && r.placed && !r.unsure, `${label}: ${what} goes on the map in ${Math.round(r.seconds)} s, and its line is read (${r.said} ${r.line})`); if (!r.placed) { console.log(r.details); return; }
       check(await wide(), `${label}: nothing runs off the side of the screen`);
-      const n = await page.evaluate(() => window.__ws.host.places().length); await page.click('[data-op="figure-keep"]'); await page.waitForTimeout(600);
+      const n = await page.evaluate(() => window.__ws.host.places().length); await page.click('#figure [data-op="figure-keep"]'); await page.waitForTimeout(600);
       const p = await outline(page), d = p && out_m(p.geometry, F.truth), claimed = p?.origin.crs.accuracy_m;
       check((await page.evaluate(() => window.__ws.host.places().length)) === n + 1 && p.status === "accepted" && p.origin.method === "file", `${label}: kept as a site`);
       check(d <= claimed && d < 12, `${label}: ${d?.toFixed(1)} m out at the worst corner, against the ${claimed} m claimed`);
       check(p.origin.figure?.trial && /OpenStreetMap/.test(p.origin.crs.how) && !/data:image|base64/.test(JSON.stringify(p)), `${label}: the site says how it was made, and holds no picture`);
-      check(!(await page.locator(".figure-result").count()) && !(await page.locator("#figure").isVisible()), `${label}: the panel is gone`);
+      check(p.origin.figure.accepted_by_the_person === undefined && !(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), `${label}: the panel and the figure are gone`);
     };
     if (label === "desktop") {
       // a drop and a paste made in the page: Safari's engine doesn't hand a made-up event its files, so there they aren't tested
@@ -101,12 +109,22 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
         check(/Linlithgow/.test((await say(down, (r) => r.fulfill(json([...nom, { ...nom[0], osm_id: 2, name: "Linlithgow Bridge", display_name: "Linlithgow Bridge, Scotland", lon: "-3.63" }]))))[0]) && /Press Enter/.test(typed), "desktop: with the first place search down, Enter asks the second");
         const no = await say(none, down), off = await say(function off(r) { return r.abort(); }, down);
         check(/Nothing found/.test(no[1]) && /didn't answer/.test(off[1]), `desktop: none found and no answer are told apart (${off[1]})`);
-        await page.keyboard.press("Escape"); check(!(await page.locator("#figure").isVisible()), "desktop: Escape closes it");
+        await page.evaluate(() => window.__ws.map.jumpTo({ center: [-3.61, 55.97], zoom: 12 })); await page.click('#figure [data-op="here"]'); check((await page.inputValue("#fig-place")) === "The middle of the map" && !/a place near it/.test(await page.textContent("#figure .fig-missing")), "desktop: the middle of the map will do for a place");
+        await page.locator("#fig-place").focus(); await page.keyboard.press("Escape"); check(!(await page.locator("#figure").isVisible()), "desktop: Escape closes it");
       } else console.log("NOT TESTED here: dropping, pasting, the place search");
       let r = await run(page, { buffer: await pdf(F), place: START, scale: SCALE, click: CLICK, shot }); check(/by vectors/.test(r.details), "desktop: a PDF's own line is read"); await keep(r, "a PDF by its printed scale");
       r = await run(page, { buffer: png("side.png", F.side), place: START, bar: "500 m", click: CLICK, turn: 1 }); check(/Found the bar/.test(r.bar), "desktop: the scale bar is found"); await keep(r, "a screenshot on its side, turned, by its scale bar");
-      r = await run(page, { buffer: png("off.png", F.off), place: START, bar: "500 m", click: share([480, 490]) }); check(!r.placed && /runs off the map/.test(r.line) && /the site's line/.test(r.missing), `desktop: a line that runs off the map gives no site (${r.line})`); await page.click('#figure [data-op="close"]');
-      r = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, shot: `${OUT}/refused` }); check(!r.placed && /can't be placed safely/.test(r.said), `desktop: the wrong place is refused, in words (${r.said})`); await page.click('#figure [data-op="close"]');
+      r = await run(page, { buffer: png("off.png", F.off), place: START, bar: "500 m", click: share([480, 490]) }); check(r.onMap && (!r.placed || !!r.unsure) && /runs off the map/.test(r.line + r.unsure), `desktop: a line that runs off the map is never offered as certain (${r.line} ${r.unsure})`);
+      const d = await byHand(page, F), off = d && out_m(d.geometry, F.truth);
+      check(d?.origin.method === "drawn" && d.origin.figure?.read_from === "drawn by hand over it" && d.origin.crs.accuracy_m > 5 && off < d.origin.crs.accuracy_m, `desktop: drawn by hand over the figure instead: a site ${off?.toFixed(1)} m out at worst, held to the figure's ${d?.origin.crs.accuracy_m} m`);
+      check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), "desktop: and the figure is let go");
+      r = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, shot: `${OUT}/doubtful`, accept: false }); check(!r.sure && !(await page.locator('[data-hint="cancel"]').isVisible()), `desktop: the wrong place is never certain (${r.doubt || r.said})`);
+      if (r.onMap) { await page.click('#figure [data-op="accept"]'); await clickOnMap(page, CLICK); await page.locator('#figure [data-op="figure-keep"]').waitFor({ timeout: 60000 }); await page.click('#figure [data-op="figure-keep"]'); await page.waitForTimeout(600); const p = await outline(page); check(p.origin.figure.accepted_by_the_person?.placing?.length > 0, "desktop: accepted all the same, the site says the person accepted it, and what was in doubt"); } else await page.click('#figure [data-op="close"]');
+      // one document in hand at a time, in one place on the page
+      await openPanel(page); await page.setInputFiles("#site-file", { name: "two.geojson", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ type: "FeatureCollection", features: [0, 0.02].map((x) => ({ type: "Feature", properties: { name: `f${x}` }, geometry: { type: "Polygon", coordinates: [[[-3.6 + x, 55.97], [-3.59 + x, 55.97], [-3.59 + x, 55.98], [-3.6 + x, 55.97]]] } })) })) });
+      await page.locator("#filepick").waitFor({ timeout: 20000 }); const box = await page.locator("#filepick").boundingBox(); check(!(await page.locator("#figure").isVisible()), "desktop: a site file dropped takes the figure panel's place");
+      await openPanel(page); const mine = await page.locator("#figure").boundingBox(); check(!(await page.locator("#filepick").isVisible()) && Math.abs(mine.y - box.y) < 2 && Math.abs(mine.x + mine.width - box.x - box.width) < 2, "desktop: and the other way round, in the same corner"); await page.click('#figure [data-op="close"]');
+      await page.setInputFiles("#site-file", await pdf(F)); check(await page.locator("#figure .fig-body").waitFor({ timeout: 30000 }).then(() => true, () => false), "desktop: a one-page PDF with no map Tobler can read goes straight to the figure panel"); await page.click('#figure [data-op="close"]');
       await hurried(page, png("hurry.png", F.full));
     } else {
       const y = 1106, ends = [share([1660, y]), share([1660 + F.bar_px, y])], r = await run(page, { buffer: png("nobar.png", F.nobar), place: START, bar: "500 m", ends, click: CLICK, shot }); check(/Couldn't find the bar/.test(r.bar), "phone: a bar that can't be found is asked for"); await keep(r, "a screenshot by two taps on its bar");
