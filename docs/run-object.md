@@ -82,8 +82,9 @@ A study's record also has `linkages_opened`, and, only where there are any, `lin
 most), `linkages_unwritten` and `set_aside` (F119, 23 Dec).
 The record's `said_corrected` (V3, 22 Dec; `js/saidcheck.js`), only where something changed: what the AI review wrote in
 its summary, a gap or a flag's why that the record contradicts, as `{ where, said, now, check, record }`. The text in
-the record is the corrected one. Counts tied to one check, and a site said to be inside or covered by something, are
-all it looks at; what it can't compare for certain it leaves.
+the record is the corrected one. Counts tied to one check, a site said to be inside or covered by something, and part of a
+metre that is a kilometre figure are all it looks at; what it can't compare for certain it leaves. A screen's summary that
+leaves out what's on the site gets one line from the record; that entry has `said: null`.
 The record's `layers` (invariant 15, phase 1): for every atlas id the run read (its checks' sources, brought-in layers,
 the boundaries), the kept record's `service`, `stored_crs`, `attribution`, `catalogue_page` and `taken`, from
 `catalogue/kept.json` or a record taken when the layer was brought in (`layersTable`). It travels in the share link; the

@@ -1,7 +1,7 @@
 // The AI review's words held against the record (js/saidcheck.js, V3, 22 Dec 2026). The sentences are real ones from gate
 // runs, right and wrong, with the counts and shares their records had.
 import assert from "node:assert/strict";
-import { claimsIn, correctSaid, settleSaid } from "../js/saidcheck.js";
+import { claimsIn, correctSaid, leftOut, settleSaid } from "../js/saidcheck.js";
 import { countWithin, shareOnSite } from "../js/statement.js";
 
 let n = 0;
@@ -60,7 +60,7 @@ test("the forms real reviews used are still put right", () => {
     ["The site lies within West Halladale SSSI, with East Halladale and Strathy Coast SSSIs close by.", "A small part of the site lies within West Halladale SSSI, with East Halladale and Strathy Coast SSSIs close by."],
     ["Peatland designated sites (SAC, SSSI) cover the site.", "Peatland designated sites (SAC, SSSI) cover a small part of the site."],
     ["Medium and low likelihood river flood zones are mapped over the site.", "Medium and low likelihood river flood zones are mapped over a small part of the site."],
-    ["**Nearby:** a local landscape designation, two scheduled monuments and a listed church within about 2 km, and past quarry workings.", "**Nearby:** a local landscape designation, 5 scheduled monuments and a listed church within about 2 km, and past quarry workings."],
+    ["**Nearby:** a local landscape designation, two scheduled monuments and a listed church within about 2 km, and past quarry workings.", "**Nearby:** a local landscape designation, five scheduled monuments and a listed church within about 2 km, and past quarry workings."],
   ]) assert.equal(now(t), to);
 });
 test("two counts in one sentence: only the wrong one changes, wherever its digits also turn up (25 Dec)", () => {
@@ -70,6 +70,49 @@ test("two counts in one sentence: only the wrong one changes, wherever its digit
   assert.equal(both.text, "There are 28 scheduled monuments within 5 km, and 5 scheduled monuments within 2 km.", "both wrong: both put right");
   assert.deepEqual(both.changes.map((c) => c.record), [28, 5]);
   assert.equal(now("Flood zones cover the site. Flood zones cover the site."), "Flood zones cover a small part of the site. Flood zones cover a small part of the site.", "said twice");
+});
+const wide = [...checks,
+  { id: "bio.ancient-woodland", label: "Ancient woodland", state: "found", reach_km: 1, count: 26, bands: [{ count: 8 }, band(0, 1, 18)], features: [{ distance_km: 0, site_share: 0.01 }] },
+  { id: "water.watercourses", label: "Rivers, streams and ditches", state: "found", reach_km: 0.5, count: 11, bands: [{ count: 4 }, band(0, 0.5, 7)] },
+  { id: "hazards.coal-mining", label: "Coal mining: development high risk area", state: "found", site_share: 0.0007 },
+  { id: "heritage.parks-gardens", label: "Registered parks and gardens", state: "found", reach_km: 2, count: 1, bands: [{ count: 1 }], features: [{ distance_km: 0, site_share: 0.441 }] },
+];
+const put = (t, own) => correctSaid(t, wide, own).text;
+test("a part written as the whole in the other words reviews use (F139)", () => {
+  for (const [t, to] of [
+    ["The site lies in a coal development high-risk area.", "A small part of the site lies in a coal development high-risk area."],
+    ["The whole site is within the coal development high-risk area.", "A small part of the site is within the coal development high-risk area."],
+    ["The whole site is inside the Oxford Green Belt.", "Most of the site is inside the Oxford Green Belt."],
+    ["Most of the site lies in the registered park.", "Part of the site lies in the registered park."],
+    ["Flood zones cover the whole site.", "Flood zones cover a small part of the site."],
+  ]) assert.equal(put(t), to);
+  assert.equal(put("The designation covers the site, so works need consent.", "bio.sac"), "The designation covers a small part of the site, so works need consent.");
+  assert.equal(put("The designation covers the site, so works need consent."), "The designation covers the site, so works need consent.", "whose, if no flag says");
+});
+test("counts of the kinds only a few of which the review is shown (F141)", () => {
+  assert.equal(put("Three ancient woodlands are on the site."), "Eight ancient woodlands are on the site.");
+  assert.equal(put("3 watercourses are on the site."), "4 watercourses are on the site.");
+});
+test("right sentences in the new words stay as they are", () => {
+  for (const t of ["Four watercourses and lochs within 500 m.", "Three ancient woodlands on the site are over 5 ha.", "Three ancient woodlands on the site's northern edge would be affected.", "Most of the site is in the Green Belt.", "The site is in range of three SPAs.", "The site is in Flood Zone 1.",
+    "The site is in an SAC catchment.", "The site lies in England, near an SAC.", "The site is partly in a coal development high-risk area.", "The site is not in a coal development high-risk area.", "Whether the site is in a coal development high-risk area isn't known.", "If the site is in an SAC, a licence is needed.",
+    "Three watercourses along the boundary can't be placed as on or off the site.", "The whole site is Class 2.", "Two of the ancient woodlands are on the site.", "The largest three ancient woodlands are on the site.", "Bird flight across the site isn't covered by the SPA."]) assert.equal(put(t), t);
+});
+test("kilometres written as metres (F141): only a part of a metre that is a distance in the record", () => {
+  const c = [{ id: "heritage.scheduled-monuments", state: "found", features: [{ distance_km: 0.19 }, { distance_km: 0.21 }] }];
+  assert.equal(correctSaid("The monument lies 0.19 m from the edge, the bridge at 0.21 m.", c).text, "The monument lies 190 m from the edge, the bridge at 210 m.");
+  for (const t of ["Flood depths of 0.3 m are possible.", "It is 0.19 km away.", "A bank 0.19 m high.", "It is 10.19 m away."]) assert.equal(correctSaid(t, c).text, t);
+});
+test("what's on the site and left out of the summary, or named only as nearby, is added from the record (F140)", () => {
+  const some = wide.filter((c) => ["heritage.parks-gardens", "bio.ancient-woodland"].includes(c.id));
+  assert.deepEqual(leftOut("A conservation area and a registered park, all nearby.\nEight ancient woodlands are on the site.", some).map((x) => x.words), ["Registered parks and gardens (1, 44% of the site)"]);
+  assert.deepEqual(leftOut("**On the site:** a registered park (44%) and ancient woodland.", some), []);
+  assert.deepEqual(leftOut("**On the site**\n- A registered park.\n- Ancient woodland.", some), [], "a heading speaks for its bullets");
+  assert.deepEqual(leftOut("**On the site**\n- A registered park.\n\n**Nearby**\n- Ancient woodland.", some).map((x) => x.check), ["bio.ancient-woodland"]);
+  const r = settleSaid({ summary: "The registered park is nearby." }, some, { screen: true });
+  assert.equal(r.summary, "The registered park is nearby.\n\n**Also on the site, from the checks:** Ancient woodland (8, 1% of the site); Registered parks and gardens (1, 44% of the site).");
+  assert.equal(r.changed[0].said, null);
+  assert.equal(settleSaid({ summary: "The registered park is nearby." }, some).summary, "The registered park is nearby.", "a study or a budget has its own summary");
 });
 test("the record's own numbers", () => {
   assert.equal(countWithin(checks[0], { km: 2 }), 5); assert.equal(countWithin(checks[0], { km: 3 }), null, "no band ends there"); assert.equal(countWithin(checks[0], { km: 10 }), null, "past its reach");

@@ -52,10 +52,15 @@ export const simplifiedM = (b) => Math.round(((b[2] - b[0]) / 1000) * M.degreeKm
 
 // A wide area the site merely lies within (a sea, a region, a very large designation) isn't a feature "on site"
 // (Rob, 18 Nov: "North West European waters" and "Eastern Scotland" counted as on site for a box at Linlithgow).
-// It contains or touches the site and is at least 1,000 km² and 200 times the site's area. Returns its area, or 0.
+// It holds the whole site and is at least 1,000 km² and 200 times the site's area. Returns its area, or 0.
+// share: how much of the site it covers, where that's known. One that covers part of the site isn't around it: it crosses
+// it, and is counted and worded as any other feature on the site (F111, 26 Dec: the Flow Country World Heritage Site covers
+// 42% of Kirkton, and the check's own line said "a wide area it lies within", which the review repeated).
 export const AROUND_MIN_KM2 = 1000;
+const WHOLE_SITE = 0.995; // reads as "all" of it (shareWords, js/units.js)
 export const AROUND_NOTE = "Items marked around_site are wide areas the site lies within (seas, regions, very large designations), not features on the site.";
-export function aroundSiteKm2(siteKm2, geometry, distKm) {
+export function aroundSiteKm2(siteKm2, geometry, distKm, share = null) {
+  if (share != null && share < WHOLE_SITE) return 0;
   if (distKm == null || distKm > 0 || !/Polygon/.test(geometry?.type || "")) return 0;
   const a = M.areaKm2({ type: "Feature", properties: {}, geometry });
   return a >= Math.max(AROUND_MIN_KM2, 200 * (siteKm2 || 0)) ? a : 0;
@@ -476,14 +481,14 @@ export function createDataTools(host) {
         } catch { continue; }
         if (!isProperFrom(nameFrom)) c.unnamed = true;
         c.distance_km = round(dist, 2);
-        const around = aroundSiteKm2(siteKm2, f.geometry, dist);
-        if (around) { c.around_site = true; c.area_km2 = Math.round(around); }
         // How it sits against the site: on it, crossing its edge, next to it (js/relation.js). Sites with an outline.
         // Held to both shapes' positional accuracy (Rob, 12 Dec 2026): a feature only within the band at the edge is on
         // the edge, not on the site (accuracy_m: a binding's stated figure; none yet, so Tobler's default).
         // Phase B (12 Dec): the layer's figure from how its positions were reached, never better than the feature's own
         // (a fallback operation's) or the simplification its shape was fetched at (js/relation.js fetchedAccuracy).
-        else Object.assign(c, relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), fetchedAccuracy({ binding: accuracy_m, geodesy: g.geodesy, feature: f.geodesy, tolerance_m: f._tol_m || 0 })) }));
+        const rel = relationFields(p.feature.geometry, f.geometry, dist, { accuracy: combinedAccuracy(siteAccuracy(p.origin), fetchedAccuracy({ binding: accuracy_m, geodesy: g.geodesy, feature: f.geodesy, tolerance_m: f._tol_m || 0 })) });
+        const around = aroundSiteKm2(siteKm2, f.geometry, dist, rel.relation === "adjacent" ? 0 : rel.site_share);
+        if (around) { c.around_site = true; c.area_km2 = Math.round(around); } else Object.assign(c, rel);
         // A feature outside the area of use of the operation applied to its layer (Rob, 17:23: one operation for the
         // whole layer): marked, so the map, the evidence and the data pack can say so.
         if (f.geodesy?.outside_area) c.position = { outside_area: true, operation: g.geodesy?.operation?.code ?? null, why: f.geodesy.why };

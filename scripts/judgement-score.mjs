@@ -195,7 +195,7 @@ export function judgementReport(sites, { label = "", steady = null } = {}) {
     ...sites.map((s) => `| ${s.id} | ${s.shape.flags} | ${new Set(s.words.map((w) => w.flag)).size} | ${s.coverage.must_direct_flagged} of ${s.coverage.must_direct} | ${s.flag_recall.flagged} of ${s.flag_recall.must_found} | ${s.shape.direct} | ${s.shape.in_range_only} | ${s.shape.at_limit ? "yes" : "no"} |`), ""];
   const list = (title, rows) => { if (rows.length) L.push(`## ${title}`, "", ...rows, ""); };
   list("Risk lines that disagree with their evidence", sites.flatMap((s) => s.words.map((w) => `- ${s.id} ${w.flag}: ${FAULT_WORDS[w.kind]}. Said: "${w.said}". ${w.found}.`)));
-  list("Said in the summary, a gap or a reason, and put right by code", sites.flatMap((s) => (s.said_corrected || []).map((c) => `- ${s.id} ${c.where} (${c.check}): "${c.said}"`)));
+  list("Said in the summary, a gap or a reason, and put right by code", sites.flatMap((s) => (s.said_corrected || []).map((c) => `- ${s.id} ${c.where} (${c.check}): ${c.said ? `"${c.said}"` : "left out; added by code"}`)));
   list("Analyst place words overruled", sites.flatMap((s) => (s.overruled || []).map((o) => `- ${s.id} ${o.flag}: ${o.parts.map((p, i) => `${p === "what" ? "the thing's name replaced by the check's" : "the concern left off the line"} (said "${o.said[i]}")`).join("; ")}.`)));
   list("Must checks with something on the site or at its edge, in no flag", sites.flatMap((s) => s.coverage.must_direct_unflagged.map((c) => `- ${s.id}: ${c.label || c.check}${c.nearest ? ` (${c.nearest})` : ""}`)));
   list("Must facts the gate found, in no flag", sites.flatMap((s) => s.flag_recall.unflagged.map((u) => `- ${s.id}: ${u.feature} (${u.kind})${u.km != null ? `, ${u.km} km` : ""}`)));
