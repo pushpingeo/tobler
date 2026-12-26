@@ -9,6 +9,8 @@
 //   S3. One account on two devices: an analysis made on a page whose site has since changed elsewhere is still kept.
 //   S4. Another tab signs out and in as someone else: nothing from the page left open goes into that account, the page
 //       says so, and signing back in saves it.
+//   S5. A note and a link on a site (js/sitenote.js), written on its card: kept signed out and signed in, through a reload and a
+//       second tab, and in Download data from the Data tab and from the report as a page of its own; not in Copy link's page.
 // KNOWN holds the steps that fail today because of a fault that's listed and not fixed yet. They print as KNOWN and don't
 // fail the check; one that starts passing does, so the list can only shrink with the fix. (Test runners call this xfail.)
 // The page is served as https://beta.asktobler.com from the repo, by a server here; /auth, /places, /projects and /working-set answered by
@@ -137,10 +139,10 @@ const ring = (i, n) => { const [x, y] = square(i).geometry.coordinates[0][0]; co
 const hide = (page, on) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { value: h, configurable: true }); Object.defineProperty(document, "visibilityState", { value: h ? "hidden" : "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, on);
 /** In view, not only on the page: a warning once passed here while scrolled out of sight. */
 const cardInView = (page, css) => page.evaluate((q) => { const c = [...document.querySelectorAll(q)].at(-1), box = document.querySelector("#conversation"); if (!c) return false; const r = c.getBoundingClientRect(), b = box.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && r.top >= b.top - 1 && r.bottom <= Math.min(b.bottom, innerHeight) + 1 && c.contains(at); }, css);
-const seedBrowser = async (ctx, { big = false } = {}) => {
+const seedBrowser = async (ctx, { big = false, grid = true } = {}) => {
   const page = await open(ctx);
   await page.evaluate(async (pr) => { await (await import("/js/projectstore.js")).saveProject(pr); localStorage.setItem("tobler.project", pr.id); localStorage.setItem("tobler.working-set", JSON.stringify(pr.places.map((x) => x.id))); },
-    { id: "p1", name: "Linlithgow", named: true, created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(uuid(1), 1, "Alpha"), snap(uuid(2), 2, "Beta")], runs: [1, ...(big ? [2, 3, 4] : [])].map((n) => runOn(uuid(1), `R${n}`, 1, T1)) });
+    { id: "p1", name: "Linlithgow", named: true, created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(uuid(1), 1, "Alpha"), snap(uuid(2), 2, "Beta")], runs: [1, ...(big ? [2, 3, 4] : [])].map((n) => { const r = runOn(uuid(1), `R${n}`, 1, T1); if (!grid) delete r.tobler_run.presentation_crs; return r; }) });
   await page.reload();
   await ready(page);
   await resume(page, 2);
@@ -376,6 +378,76 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     check(await until(async () => ((await said(page)).match(/aren't being saved/g) || []).length === 1) && await until(inView, 4000), `${label}, S4: a second switch is said, in view, on coming back to the tab, before anything is changed`);
     await page.screenshot({ path: `/tmp/state-${label}-other-account.png` });
+    await ctx.close();
+  }
+
+  if (run("S5")) {
+    const { unzipSync, strFromU8 } = await import("fflate");
+    const LINK = "https://www.energyconsents.scot/ApplicationDetails.aspx?cr=ECU00004736";
+    const card = (page, name) => page.locator(".shape:not(.gone)", { has: page.locator("h2 .name", { hasText: new RegExp(`^${name}$`) }) });
+    const write = async (page, name, text, link) => { const c = card(page, name); await unfold(page, name); await c.locator('[data-op="note"]').click(); await c.locator("textarea").fill(text); await c.locator('input[name="link"]').fill(link); await c.locator('.note-form [type="submit"]').click(); };
+    // Cards fold when another comes to the front: open this one as a person would.
+    const unfold = async (page, name) => { await page.bringToFront(); const f = card(page, name).locator('[data-op="fold"]'); if ((await f.getAttribute("aria-expanded")) === "false") await f.click(); };
+    const shown = (page, name) => card(page, name).locator(".site-note").evaluate((b) => (b.hidden ? null : [b.querySelector("p").textContent, b.querySelector("a").getAttribute("href")]));
+    const has = async (page, name) => JSON.stringify(await shown(page, name)) === JSON.stringify(["ECU00004736, doc 0201", LINK]);
+    const readmeOf = async (page, press) => { const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 240000 }).catch(async (e) => { throw new Error(`${e.message} ${await page.evaluate(() => window.__st || document.querySelector("#pack-status")?.textContent)}`); }), press()]); const files = unzipSync(new Uint8Array(await readFile(await dl.path()))); const get = (end) => strFromU8(files[Object.keys(files).find((k) => k.endsWith(end))]); return { readme: get("README.txt"), run: JSON.parse(get("run.json")) }; };
+    const carries = ({ readme, run: r }) => readme.includes("ECU00004736, doc 0201") && readme.includes(LINK) && r.features.find((f) => f.properties.role === "site").properties.link === LINK;
+
+    let ctx = await device(viewport);
+    let a = await seedBrowser(ctx, { grid: false }); // the stored analysis is older than recorded grid units, which a data pack needs
+    if (label === "phone") await a.evaluate(async () => { (await import("/js/ws/sheet.js")).expandSheet(); });
+    await unfold(a, "Alpha");
+    await card(a, "Alpha").locator('[data-op="note"]').scrollIntoViewIfNeeded();
+    await a.screenshot({ path: `/tmp/state-${label}-note-none.png` });
+    check((await shown(a, "Alpha")) === null && (await card(a, "Alpha").locator('[data-op="note"]').innerText()) === "Add note", `${label}, S5: a site with no note shows only "Add note"`);
+    await write(a, "Alpha", "ECU00004736, doc 0201", "javascript:alert(1)");
+    check(/web address/.test(await card(a, "Alpha").locator(".note-error").innerText()) && !/ECU00004736/.test(await raw(a)), `${label}, S5: a link that isn't a web address is refused, saying why, and nothing is saved`);
+    await card(a, "Alpha").locator(".note-form").scrollIntoViewIfNeeded();
+    await a.screenshot({ path: `/tmp/state-${label}-note-form.png` });
+    const small = await card(a, "Alpha").locator(".note-form button, .note-form input").evaluateAll((l) => l.filter((b) => b.getBoundingClientRect().height < 44).length);
+    if (label === "phone") check(small === 0, `${label}, S5: on a phone everything tapped is at least 44 px (${small} smaller)`);
+    await card(a, "Alpha").locator('input[name="link"]').press("Escape");
+    check((await shown(a, "Alpha")) === null && await card(a, "Alpha").locator(".note-form").isHidden(), `${label}, S5: Escape leaves it as it was`);
+    await write(a, "Alpha", "ECU00004736, doc 0201", LINK.replace("https://", ""));
+    check(await has(a, "Alpha"), `${label}, S5: the note and its link show on the card (${JSON.stringify(await shown(a, "Alpha"))})`);
+    await card(a, "Alpha").locator(".site-note").scrollIntoViewIfNeeded();
+    await a.screenshot({ path: `/tmp/state-${label}-note.png` });
+    await a.reload(); await ready(a); await resume(a, 2); // at once: it may not have been saved yet
+    check(await has(a, "Alpha") && (await shown(a, "Beta")) === null, `${label}, S5: signed out, it's there after a reload straight away, on that site only`);
+
+    // Download data, from the Data tab and from the report on a page of its own; and a shared link's.
+    const viaTab = await a.evaluate(async () => { const { downloadData } = await import("/js/ws/datatab.js"); window.__dl = () => downloadData([...window.__ws.runs.values()][0].record, (t) => { window.__st = t; }).catch((e) => { window.__st = `failed: ${e.stack}`; }); return true; }) && await readmeOf(a, () => a.evaluate(() => { window.__dl(); }));
+    check(carries(viaTab), `${label}, S5: Download data in the workspace has the note and the link`);
+    const code = await a.evaluate(async () => { const e = [...window.__ws.runs.values()][0]; return (e.shareReady || await e.share).code; });
+    if (label === "desktop") for (const [what, url, want] of [["the report on a page of its own", `${BASE}/report.html?place=${uuid(1)}#${code}`, true], ["a shared link", `${BASE}/report.html#${code}`, false]]) {
+      const r = await ctx.newPage(); r.on("pageerror", (e) => errors.push(e.message));
+      await r.goto(url); await r.waitForSelector("#data", { timeout: 60000 }); await r.click("#data"); await r.waitForSelector("#pack[open]");
+      const got = await readmeOf(r, () => r.click("#pack-go"));
+      check(want ? carries(got) : !/ECU00004736/.test(JSON.stringify(got)), `${label}, S5: Download data from ${what} ${want ? "has it too" : "doesn't have it"}`);
+      await r.close();
+    }
+    // A second tab: a note written there is kept, and the same site's note changed in both is asked about.
+    const b = await open(ctx); await resume(b, 2);
+    if (label === "phone") await b.evaluate(async () => { (await import("/js/ws/sheet.js")).expandSheet(); });
+    await write(a, "Alpha", "From A", ""); await until(async () => /From A/.test(await raw(a)));
+    await write(b, "Alpha", "From B", "");
+    check(await until(async () => /with a different note/.test(await said(b))) && /From A/.test(await raw(b)), `${label}, S5: a note changed in two tabs is asked about, and the first stands`);
+    await b.click('.kept-note [data-op="clash-here"]');
+    check(await until(async () => /From B/.test(await raw(b)) && !/From A/.test(await raw(b))), `${label}, S5: "Save this page's" saves this page's note`);
+    await write(b, "Alpha", "", "");
+    check(await until(async () => !/From B/.test(await raw(b))) && (await shown(b, "Alpha")) === null, `${label}, S5: emptying both boxes takes the note off`);
+    await ctx.close();
+
+    const eve = account(`eve${label}`), id = uuid(++made);
+    await putPlace({ db, bucket }, eve.subject, id, { version: 0, body: { ...snap(id, 5, "North"), runs: [] } });
+    await putWorkingSet({ db }, eve.subject, [id]);
+    ctx = await device(viewport, eve);
+    a = await open(ctx, 1);
+    if (label === "phone") await a.evaluate(async () => { (await import("/js/ws/sheet.js")).expandSheet(); });
+    await write(a, "North", "ECU00004736, doc 0201", LINK);
+    check(await until(() => bodyOf(id).note?.link === LINK), `${label}, S5: signed in, the account keeps it`);
+    await a.reload(); await ready(a, 1);
+    check(await has(a, "North"), `${label}, S5: signed in, it's there after a reload`);
     await ctx.close();
   }
 }

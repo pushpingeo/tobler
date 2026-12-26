@@ -54,7 +54,9 @@ const shape = (p) => JSON.stringify([p.feature?.geometry, p.extraParts || []]);
 const compare = (a, ours, b, theirs) => {
   if (!theirs) return [];
   const [x, y] = [what(ours), what(theirs)], moved = shape(ours) !== shape(theirs);
-  return x === y && !moved ? [] : [`${a}: ${x}. ${b}: ${y}${moved ? ", with a different outline" : ""}.`];
+  const noted = (ours.note?.text || "") !== (theirs.note?.text || "") || (ours.note?.link || "") !== (theirs.note?.link || "");
+  const differs = [moved && "outline", noted && "note"].filter(Boolean).join(" and ");
+  return x === y && !differs ? [] : [`${a}: ${x}. ${b}: ${y}${differs ? `, with a different ${differs}` : ""}.`];
 };
 /** After a save (js/ws/projects.js): each site whose changes weren't kept, said once; one that's settled, no more. */
 export function sayUnsaved(unsaved) {

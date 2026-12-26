@@ -7,7 +7,7 @@
 //   - older links (?p=<project>): from that browser project.
 // The stored run must be the same one as the link's: id, start time and presentation CRS.
 import { decodeRun } from "./share.js";
-import { loadProject, allProjects } from "./projectstore.js";
+import { loadProject, allProjects, movedOut } from "./projectstore.js";
 import { linkedCode } from "./storedruns.js";
 import { setPageAccount } from "./accountfetch.js";
 
@@ -62,6 +62,27 @@ export async function fromBrowser(placeId, linked, all = allProjects) {
     if (hit) return hit;
   }
   return null;
+}
+
+// The person's note on a run's site (js/sitenote.js), as it is now, for Download data on a page of its own. It's the site's,
+// not the run's, so it's read from the live site: this browser's (never a copy left behind by a move), else the account's.
+// Only for the person's own whole run: a shared link has no note. → { note } or { error } when it couldn't be looked up.
+export async function siteNote({ record, full } = {}, { all = allProjects, fetchFn = (...a) => fetch(...a) } = {}) {
+  const id = record?.tobler_run?.place_id;
+  if (!full || !id) return { note: null };
+  try {
+    for (const p of await all()) {
+      const site = movedOut(p) ? null : (p.places || []).find((x) => x.id === id && !x.moved_at);
+      if (site) return { note: site.note || null };
+    }
+    const get = (path) => fetchFn(path, { credentials: "same-origin", cache: "no-store" });
+    const me = await get("/auth/me");
+    if (!me.ok || !(await me.json())?.signed_in) return { note: null };
+    const r = await get(`/places/${encodeURIComponent(id)}`);
+    if (r.status === 404 || r.status === 410) return { note: null };
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { note: (await r.json())?.body?.note || null };
+  } catch (e) { return { error: e.message || String(e) }; }
 }
 
 // { record, full, from, deleted? }: full is true when the whole run was found; deleted when its site was (20 Dec). ref: pageRef(), or (older callers) a project id.

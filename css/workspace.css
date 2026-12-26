@@ -244,6 +244,18 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape .adjust { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--paper); }
 .shape .adjust-help { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
 .shape .adjust .done { margin-left: auto; font-weight: 600; color: var(--sea); }
+/* The person's own note and link on a site (26 Dec). */
+.site-note { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--rule); font-size: 13px; }
+.site-note[hidden], .note-form[hidden] { display: none; }
+.site-note p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.site-note a { display: block; color: var(--sea); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-note a[hidden] { display: none; }
+.note-form { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--paper); }
+.note-form label { display: block; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.note-form textarea, .note-form input { display: block; box-sizing: border-box; width: 100%; margin-top: 3px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+.note-form textarea { resize: vertical; }
+.note-form .note-about { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
+.note-form .note-error { margin: 0 0 8px; font-size: 13px; color: var(--alert); }
 .origin { margin: 0 0 8px; font-size: 13px; }
 .origin summary { cursor: pointer; color: var(--sea); }
 .origin div { padding: 6px 0 0 12px; border-left: 2px solid var(--rule); margin-top: 6px; }
@@ -930,6 +942,8 @@ button > .ic { margin-right: 6px; }
   .shape .actions button { min-height: 44px; }
   .shape .actions .icon { width: 44px; height: 44px; padding: 13px; }
   .shape .answers button { flex: 1 1 100%; }
+  .note-form .edit button, .note-form input { min-height: 44px; }
+  .note-form textarea, .note-form input { font-size: 16px; } /* smaller, and iOS zooms the page in */
   .run .edit button, .run .stale button, .run .outdated button { min-height: 44px; }
   .run .edit .icon-only { min-width: 44px; justify-content: center; }
   .panel details > summary { min-height: 44px; }

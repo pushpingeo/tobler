@@ -3,13 +3,15 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import * as U from "../units.js";
 import { placeRole } from "../siterole.js";
-import { W, $, ref, places } from "./state.js";
+import { W, $, ref, places, changed } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
 import { el, activity, activityAbout, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
+import { readNote } from "../sitenote.js";
+import { webLink } from "../weblink.js";
 
 // ---- cards ----------------------------------------------------------------------------
 export function makeCard(p) {
@@ -42,6 +44,8 @@ export function makeCard(p) {
   else card.querySelector(".unit").textContent = p.kind === "Area" ? U.areaUnit() : U.distUnit();
   paintOrigin(p, card);
   paintStatus(p, card);
+  paintNote(p, card);
+  wireNote(p, card);
 
   card.querySelector('[data-op="zoom"]').addEventListener("click", (e) => { e.stopPropagation(); zoomAndSay("zoom button"); });
   // A click on the card reports what the map did (F96): if the view afterwards doesn't show the place, the card says so
@@ -173,6 +177,45 @@ export function paintStatus(p, card = p.card) {
   if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Yes, screen it";
   const asset = card.querySelector('[data-op="asset"]');
   if (asset) asset.hidden = true; // what's planned is changed on the plan card now
+}
+
+/** The person's note and link on a site (js/sitenote.js), as kept. */
+export function paintNote(p, card = p.card) {
+  const box = card.querySelector(".site-note"), text = box.querySelector("p"), a = box.querySelector("a");
+  const link = webLink(p.note?.link);
+  box.hidden = !p.note;
+  text.textContent = p.note?.text || ""; text.hidden = !p.note?.text;
+  a.hidden = !link;
+  if (link) { a.href = link; a.textContent = link.replace(/^https?:\/\//i, ""); a.title = link; } else a.removeAttribute("href");
+  card.querySelector('[data-op="note"]').textContent = p.note ? "Edit note" : "Add note";
+}
+function wireNote(p, card) {
+  const form = card.querySelector(".note-form"), open = card.querySelector('[data-op="note"]'), err = form.querySelector(".note-error");
+  const show = (on) => {
+    form.hidden = !on; open.setAttribute("aria-expanded", String(on));
+    card.querySelector(".site-note").hidden = on || !p.note; // being edited: the boxes hold it
+    err.hidden = true;
+    if (!on) { open.focus(); return; }
+    form.elements.text.value = p.note?.text || ""; form.elements.link.value = p.note?.link || "";
+    form.elements.text.focus();
+    form.scrollIntoView({ block: "nearest" });
+  };
+  open.addEventListener("click", () => show(form.hidden));
+  form.querySelector('[data-op="note-cancel"]').addEventListener("click", () => show(false));
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); show(false); }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit(); }
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = form.elements.text.value, link = form.elements.link.value;
+    const got = readNote({ text, link });
+    if (got.error) { err.textContent = got.error; err.hidden = false; return; }
+    const same = (got.note?.text || "") === (p.note?.text || "") && (got.note?.link || "") === (p.note?.link || "");
+    if (!same) { if (got.note) p.note = got.note; else delete p.note; }
+    paintNote(p); show(false);
+    if (!same) changed("places");
+  });
 }
 
 function paintOrigin(p, card = p.card) {

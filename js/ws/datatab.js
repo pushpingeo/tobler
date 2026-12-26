@@ -56,5 +56,5 @@ function keptLayers(box, entry) {
 
 /** The data pack for a run, saved as one zip (the head's Download data, on the Data and Report tabs). status(text). */
 export function downloadData(record, status) {
-  return savePack(record, { full: true, asset: (p) => fetch(asset(p)).then((x) => { if (!x.ok) throw new Error(`${p}: ${x.status}`); return x.json(); }), status });
+  return savePack(record, { full: true, note: places.get(record.tobler_run.place_id)?.note || null, asset: (p) => fetch(asset(p)).then((x) => { if (!x.ok) throw new Error(`${p}: ${x.status}`); return x.json(); }), status });
 }

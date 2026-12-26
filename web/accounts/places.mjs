@@ -26,6 +26,7 @@ import { b64url, textId } from "../../js/hashes.js";
 import { deletePlace, restorePlace, deletedForOwner, isTombstone } from "./erase.mjs";
 import { holdsSecured } from "../../js/storedruns.js";
 import { slimRun } from "../../js/share.js";
+import { isNote } from "../../js/sitenote.js";
 
 // A place keeps the id it was made with, so its runs (tobler_run.place_id) still point at it: the page's are UUIDs
 // (js/ws/host.js, Terra Draw), MCP's desk's `m<n>-…`, and new ones made here `pl_…`.
@@ -43,7 +44,9 @@ export const BODY_KEYS = ["id", "name", "alias", "given", "former", "kind", "fea
   "archived_at", "runs_archived",
   // The library (19 Dec, step 4): when the place's newest live screen started, set by the page, so the drawer lists a
   // site's newest screen date from D1 without reading its records.
-  "screened_at"];
+  "screened_at",
+  // The person's note and link on the site (26 Dec; js/sitenote.js).
+  "note"];
 export const TAG_ID = /^t_[A-Za-z0-9_-]{4,40}$/;
 export const SCHEMA = 1;
 
@@ -90,6 +93,7 @@ export function refuseBody(body, id) {
   if (!body.origin || typeof body.origin.method !== "string") return "the place doesn't say how it was made";
   if (body.archived_at !== undefined && (typeof body.archived_at !== "string" || Number.isNaN(Date.parse(body.archived_at)))) return "its archive time isn't a time";
   if (body.screened_at !== undefined && (typeof body.screened_at !== "string" || Number.isNaN(Date.parse(body.screened_at)))) return "its newest screen time isn't a time";
+  if (body.note !== undefined && !isNote(body.note)) return "its note isn't a note and a web address";
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 10 || !body.tags.every((t) => TAG_ID.test(String(t))))) return "its projects aren't project ids";
   if (body.runs_archived !== undefined && (!Array.isArray(body.runs_archived) || !body.runs_archived.every((h) => RUN_HASH.test(String(h))))) return "its archived screens aren't screens";
   // A place from a secured service is kept only with the person's yes, and only as keptSecured leaves it (Rob, 18 Dec

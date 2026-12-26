@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (~07:45): a note and a link on a site (Rob's ask)
+
+Rob makes sites from Energy Consents Unit documents and wants the reference and the address kept with the site, and in any data download. "Add note" on the site's card; `js/sitenote.js` owns what's accepted.
+
+- **It's the site's, not the analysis's** (`note` on the place: text, link, when). So it can be added after a screen, and Download data takes it as it is on the day, wherever it's pressed (`siteNote` in
+  `js/runsource.js` for a report on a page of its own). In the pack: the GeoPackage's site layer (`note`, `link`) and `about` table, `run.json`'s site feature, and the README.
+- **Kept from shared links, the session log and the model** (my call): it's the person's own reference, and may name a client. The card says so. A lookup that fails is said in the pack, not left out silently.
+- **One link, http or https only.** `www.…` gets `https://`. The account refuses a place whose note isn't one.
+- **A new field on a place has three lists to be on:** `PLACE_KEYS`, `applyRestore` and `BODY_KEYS`. `test/sitenote.test.mjs` and `browser-state` S5 hold them.
+- **Known limit until v5:** asktobler.com (v4) shares the account store and doesn't know the field, so a signed-in site changed there loses its note.
+- No prompt, check or source changed: no gate.
 ## 25 Dec 2026 (~23:30): two tabs, and leaving the page (F159, F160; Rob's two choices by card)
 
 - **F159: a page writes only what it changed.** Each site and analysis is compared, inside the transaction that writes, with what storage held when this page last read or

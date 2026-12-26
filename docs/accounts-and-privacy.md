@@ -33,7 +33,7 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      pages open across the deploy; requiring it is a later step. Tests: `test/otheraccount.test.mjs`,
      `scripts/browser-state.mjs` S4.
    - **A page being left** (F160, 25 Dec): signed out, what isn't saved yet stays in this browser as a short-lived note
-     (`js/handover.js`: outlines and names, no analyses), put into its browser project and removed by the next load.
+     (`js/handover.js`: outlines, names and the person's notes, no analyses), put into its browser project and removed by the next load.
      Signed in, no note: it goes to the account at once (`leaveAccount` in `js/ws/accountsync.js`), by the same rules as
      an ordinary save.
    - **Files, either way:** read as little as the job needs; a file's bytes are never stored, only the place made from

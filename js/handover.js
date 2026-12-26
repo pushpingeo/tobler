@@ -5,7 +5,7 @@
 // putting it through twice changes nothing, and something changed elsewhere meanwhile is asked about, never overwritten.
 //
 // The note: { at, project, parts: [{ pid, sites: [{ snap, stored }], deleted: [ids], undone: [ids], counts }] }.
-// `stored` is the print of what storage held when the page read the site (null for a new one). Outlines and names only:
+// `stored` is the print of what storage held when the page read the site (null for a new one). Outlines, names and the person's notes on sites only:
 // analyses are megabytes, so they're saved the moment they land instead. Browser only, like the projects (invariant 7).
 import { createBases } from "./projectmerge.js";
 

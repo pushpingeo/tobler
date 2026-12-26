@@ -28,7 +28,7 @@ Releases are in `docs/releasing.md`.
   workspace) and commit the source, `js/figuresearch.wasm` and `built.sha256` together; `test/figurefast.test.mjs` fails if they don't match. Then score it
   on the real figures (`tobler-skills` `eval/figures/README.md`). `browser-figure-time` places a made-up figure at a phone's size, with real OpenStreetMap
   lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
-- **Kept work, two pages at once** (`scripts/browser-state.mjs`): two tabs, two devices, a page left mid-save, another account signing in under an open page. A step that a
+- **Kept work, two pages at once** (`scripts/browser-state.mjs`): two tabs, two devices, a page left mid-save, another account signing in under an open page, a site's note and link. A step that a
   listed fault breaks today prints `KNOWN` and doesn't fail the check; when the fault is fixed the step fails until it's taken off `KNOWN` in the script. Run it after a change to
   what's saved or who's signed in. It serves the page from a server of its own (HTTPS, a certificate made for the run with `openssl`), so it runs with or without
   `route-local`: a request made as a page unloads never reaches a Playwright route, and looks lost when it wasn't.

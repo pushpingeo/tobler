@@ -10,7 +10,7 @@ import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
 import { splitParts, newPlace, addShape, focusPlace, takeOffPlace } from "./places.js";
 import { host } from "./host.js";
 import { showRun, checkRuns, holdRun, openHeld, takeOffRuns } from "./runcard.js";
-import { paintStatus, refreshCard } from "./cards.js";
+import { paintStatus, paintNote, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
@@ -461,8 +461,9 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
       if (homes?.has(snap.id)) home.set(snap.id, homes.get(snap.id));
       const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });
       Object.assign(p, { alias: snap.alias, edits: snap.edits || [], former: snap.former, scale: snap.scale, scaleFrom: snap.scaleFrom || p.scaleFrom, ...(snap.layers ? { layers: snap.layers } : {}),
-        ...(snap.tags ? { tags: snap.tags } : {}), ...(snap.archived_at ? { archived_at: snap.archived_at } : {}), ...(snap.runs_archived ? { runs_archived: snap.runs_archived } : {}) });
+        ...(snap.tags ? { tags: snap.tags } : {}), ...(snap.archived_at ? { archived_at: snap.archived_at } : {}), ...(snap.runs_archived ? { runs_archived: snap.runs_archived } : {}), ...(snap.note ? { note: snap.note } : {}) });
       paintStatus(p);
+      paintNote(p);
       refreshCard(p);
     }
     for (const [k, v] of Object.entries(saved.counts || {})) counts[k] = Math.max(counts[k] || 0, v || 0);

@@ -6,7 +6,7 @@
 import { paintViews } from "./runnav.js";
 import { seriesLink } from "./share.js";
 import { canBrief } from "./briefable.js";
-import { openRun, pageCode, pageRef } from "./runsource.js";
+import { openRun, pageCode, pageRef, siteNote } from "./runsource.js";
 import { copyRunLink, copyText } from "./copylink.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 
 const DIALOG = `<form method="dialog">
     <h2 id="pack-title">Download data</h2>
-    <p>A zip for your own GIS: a GeoPackage of the site, the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the maps as georeferenced PDFs (made on a computer, not on a phone); the analysis record; and a README.</p>
+    <p>A zip for your own GIS: a GeoPackage of the site (with your note and link, if you added them), the distance bands and the features found, with the checks, findings and sources as tables and CSVs; a QGIS project; the maps as georeferenced PDFs (made on a computer, not on a phone); the analysis record; and a README.</p>
     <p id="pack-partial" class="pack-note" hidden>Opened from a shared link, so only the features the findings cite and those on the site are to hand. Open the analysis in Tobler, where it was made, for everything found.</p>
     <label class="pack-more"><input type="checkbox" id="pack-more"> Also copy layers whose licence isn't confirmed for commercial use. They're marked in the pack; check their terms before any commercial use.</label>
     <p class="pack-small">Otherwise only openly licensed layers are copied; the rest are listed with their service address.</p>
@@ -81,7 +81,8 @@ export function wireActions({ asset, page = {}, current }) {
     try {
       status("Reading the analysis…");
       const { record, full } = await openRun(await pageCode(), pageRef());
-      page.pack = await savePack(record, { full, more: $("pack-more").checked, asset, status });
+      const own = await siteNote({ record, full });
+      page.pack = await savePack(record, { full, note: own.note, noteError: own.error, more: $("pack-more").checked, asset, status });
     } catch (e) {
       page.packError = e.message || String(e);
       status(`The pack couldn't be made: ${e.message || e}`);
@@ -92,7 +93,7 @@ export function wireActions({ asset, page = {}, current }) {
 // The data pack for a run, built in the browser (js/datapack.js) and saved as one zip: the report's and the briefing's
 // Download data, and the workspace's Data tab. asset(path): the page's fetch of a stamped JSON file; status(text): what
 // it's doing, for the person. → the pack's summary, with its size and file name.
-export async function savePack(record, { full = false, more = false, asset, status = () => {} }) {
+export async function savePack(record, { full = false, more = false, note = null, noteError = "", asset, status = () => {} }) {
   const r = record.tobler_run;
   const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
   status("Looking up the publishers' services…");
@@ -105,7 +106,7 @@ export async function savePack(record, { full = false, more = false, asset, stat
   const maps = await packMaps(record, { projector, why, grids, asset, status });
   status("Writing the GeoPackage…");
   const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
-  const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more, maps });
+  const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more, maps, note, noteError });
   // A map is a picture already squeezed (a JPEG in a PDF): squeezing it again only takes time.
   const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : k.endsWith(".pdf") ? [v, { level: 0 }] : v])), { level: 6 });
   const a = document.createElement("a");

@@ -34,6 +34,7 @@ import { analysisName } from "./runname.js";
 export { serviceOf, nativeCode };
 
 export const PACK_VERSION = "1";
+const NOTE_UNREAD = "Your note on this site, if it has one, couldn't be read when this was made.";
 
 // ---- licences -------------------------------------------------------------------------------------------------------
 
@@ -333,9 +334,9 @@ export function sourceTableRows(record, { sources = sourcesOfRun(record), more =
 
 // Everything but the zip itself: { name, files: { path: string|Uint8Array }, summary }.
 // opts: { full, SQL, projector (or null), why_no_projector, grids (catalogue/grids.json), services (Map from
-//   lookUpServices), more, now }
+//   lookUpServices), more, now, note (the person's note on the site as it is now, js/sitenote.js), noteError }
 export function buildPack(record, opts) {
-  const { full = false, SQL, projector = null, grids = null, services = new Map(), more = false, maps = { files: [], plain: [], none: "" }, now = new Date().toISOString() } = opts;
+  const { full = false, SQL, projector = null, grids = null, services = new Map(), more = false, note = null, noteError = "", maps = { files: [], plain: [], none: "" }, now = new Date().toISOString() } = opts;
   const r = record.tobler_run;
   const pc = r.presentation_crs || null;
   const slug = slugOf(r.site?.name);
@@ -360,8 +361,8 @@ export function buildPack(record, opts) {
   const layers = [];
   const add = (table, title, description, kind, fields, rows, topic = null) => { if (rows.length) layers.push({ table, title, description, kind, fields, rows, topic }); };
   if (site?.geometry) add("site", r.site?.role === "search_area" ? "Search area" : "Site", "The site as screened (the person's own outline, or as found).",
-    kindOf(site.geometry), [["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["asset", "TEXT"], ["how_found", "TEXT"], ["area_ha", "REAL"], ["lineage", "TEXT"], ["ai_part", "TEXT"]],
-    [{ geom: proj(site.geometry), props: siteRow(r, now) }]);
+    kindOf(site.geometry), [["name", "TEXT"], ["summary", "TEXT"], ["description", "TEXT"], ["asset", "TEXT"], ["how_found", "TEXT"], ["area_ha", "REAL"], ["lineage", "TEXT"], ["ai_part", "TEXT"], ["note", "TEXT"], ["link", "TEXT"]],
+    [{ geom: proj(site.geometry), props: { ...siteRow(r, now), note: note?.text || "", link: note?.link || "" } }]);
   const bandRows = [];
   if (site?.geometry && kindOf(site.geometry)) {
     let inner = site, from = 0;
@@ -470,6 +471,7 @@ export function buildPack(record, opts) {
     ...(r.screen_config ? [["screen_config", `${r.screen_config.id} ${r.screen_config.version}`]] : []),
     // Which version of Tobler made the run (H6, 14 Dec; js/release.js); a run from before the field has none.
     ...(r.release ? [["release", r.release]] : []),
+    ...(note?.text ? [["site_note", note.text]] : []), ...(note?.link ? [["site_link", note.link]] : []), ...(noteError ? [["site_note", NOTE_UNREAD]] : []),
     ["coordinates", crsLine], ["pack", `Tobler data pack ${PACK_VERSION}, made ${now}`], ["whole_run", full ? "yes" : "no"], ...(partial ? [["partial", partial]] : []),
     ["features_copied", String(copied)], ["features_not_copied", String(notCopied)], ["disclaimer", DISCLAIMER],
   ].map(([key, value]) => ({ key, value: value ?? "" }));
@@ -484,7 +486,8 @@ export function buildPack(record, opts) {
   const gpkg = writeGeoPackage(SQL, { srs: data, layers, tables, now });
   // The run record, with the geometry of layers not copied left out (their properties stay).
   const runJson = JSON.stringify({ type: record.type, disclaimer: DISCLAIMER, ...(partial ? { partial } : {}), ...record,
-    features: (record.features || []).map((f) => (f.properties?.role === "evidence" && !ruleFor(f.properties).copy ? { ...f, geometry: null, properties: { ...f.properties, geometry_left_out: ruleFor(f.properties).why } } : f)) }, null, 1);
+    features: (record.features || []).map((f) => (f.properties?.role === "evidence" && !ruleFor(f.properties).copy ? { ...f, geometry: null, properties: { ...f.properties, geometry_left_out: ruleFor(f.properties).why } }
+      : f === site && note ? { ...f, properties: { ...f.properties, ...(note.text ? { note: note.text } : {}), ...(note.link ? { link: note.link } : {}) } } : f)) }, null, 1);
   // The project opens on everything copied: the box of the layers, its edges taken into the grid.
   const ll = extentOf(layers);
   const extent = ll && grid ? boxInGrid(ll, grid.fwd) : ll;
@@ -493,7 +496,7 @@ export function buildPack(record, opts) {
   // QGIS connection files: every public service the run read, to browse and QC against (js/qgisconnections.js).
   const conns = qgisConnections(sourceRows);
   const osmAsOf = (sourceRows.map((x) => String(x.layer).match(/^OpenStreetMap\b.*?data as of (\d{4}-\d{2}-\d{2})/i)?.[1]).filter(Boolean).sort().pop()) || "";
-  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, maps, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files),
+  const readme = readmeText({ r, name, slug, layers, sourceRows, parts: partRows.length, copied, notCopied, leftOut, crsLine, grid, partial, more, now, note, noteError, wired, maps, connLines: connectionsReadme(conns, { osmAsOf }), connFiles: Object.keys(conns.files),
     lookedUp: [...new Set([...services.values()].map((v) => v.looked_up).filter(Boolean))] });
   return {
     name,
@@ -693,12 +696,18 @@ ${maplayers}
 
 // ---- the README --------------------------------------------------------------------------------------------------
 
-function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, wired, maps = { files: [], plain: [], none: "" }, connLines = [], connFiles = [], lookedUp = [] }) {
+function readmeText({ r, name, slug, layers, sourceRows, parts = 0, copied, notCopied, leftOut, crsLine, grid, partial, more, now, note = null, noteError = "", wired, maps = { files: [], plain: [], none: "" }, connLines = [], connFiles = [], lookedUp = [] }) {
   const L = [];
   L.push(`Tobler data pack: ${analysisName(r)}, ${r.site?.name || "site"}`);
   L.push(`Run ${r.id}, screened ${String(r.finished_at || "").slice(0, 16).replace("T", " ")} UTC. Pack made ${now.slice(0, 16).replace("T", " ")} UTC.`);
   L.push("");
   if (partial) { L.push(`PARTIAL. ${partial}`); L.push(""); }
+  if (note) {
+    L.push("Your note on the site (as it was when this was made; also in the GeoPackage's site layer and run.json)");
+    if (note.text) L.push(...note.text.split("\n").map((x) => `  ${x}`));
+    if (note.link) L.push(`  ${note.link}`);
+    L.push("");
+  } else if (noteError) { L.push(NOTE_UNREAD); L.push(""); }
   L.push("What's in it");
   L.push(`- ${slug}.gpkg: a GeoPackage. Layers: ${layers.map((l) => `${l.table} (${l.rows.length})`).join(", ") || "none"}. Tables: about, checks, findings, sources.`);
   L.push(`- ${slug}.qgs: a QGIS project (QGIS 3). Opens the GeoPackage's layers, styled${wired ? `, with ${wired} publisher's live service${wired === 1 ? "" : "s"} below them, switched off` : ""}${maps.files.length ? ", the maps" : ""} and an OpenStreetMap background, switched off too. Keep it in the same folder as the GeoPackage.`);
