@@ -24,6 +24,30 @@ Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
   tabs with one secured site kept in this browser: the last save wins, as before (`LOCAL` passes no bases). A tab isn't refreshed with the other's changes until it's reloaded.
 - **Not taken from the review:** dropping the plain request past 64 KB. `keepalive` refuses outright past that (0 of 6), and a plain one alone got through (6 of 6).
 - No prompt, check or source changed: no gate.
+## 25 Dec 2026 (night): a map figure goes on the map first, then its site is read or drawn (V1; Rob, 22:03 and 22:12, and four choices by card)
+
+Rob tried seven of his own figures. Most stopped at reading the site's line, and the button that places a figure waited for that, so they never reached the map. His steer: put
+it on the map first, which is worth having alone since the person can draw over it. The figures stay private; what each did is in the project's `claude/figure-tries-2026-12-25.md`.
+
+- **Two steps.** The figure is placed and drawn see-through; then its line is clicked on the map, or the site is drawn by hand over it. A hand-drawn site records what it was drawn
+  over and is held to the figure's accuracy (`drawnOver`).
+- **What isn't certain is shown and asked about** (Rob, by card), a placing or an outline. The site records what the person accepted (`origin.figure.accepted_by_the_person`). The rules
+  that decide what's certain haven't moved.
+- **One panel for every document:** where a GeoPDF's layers are picked, never both open. A PDF of a page or two with no map Tobler can read goes straight there; a longer one is offered,
+  since it's more likely a report (my call).
+- **The scale:** a bare number for the bar is given its unit by the printed scale, or asked about (5 beside a bar in kilometres was taken as 5 metres). A bar and a printed scale more
+  than 8% apart are said to disagree and the person picks; the bar used to win silently. 8% because a screenshot of part of a sheet is often 4 or 5% out and the search covers that.
+- **"Use the middle of the map"** does for a place, where names are common or off the sheet.
+- **Line left out is said** when over 3% of the clicked line isn't in the outline.
+- **Thin lines are read enlarged** (`L.enlarge`; changed and scored in the Python first): under 3 pixels wide and no site, the same rules read the picture at two and three times its size. **What that finds is always
+  asked about, never certain.** First built as certain: the 267 all-round clicks then gave two wrong outlines (Great North Road without its cable routes, Scoop Hill), and the two sizes agreed to
+  0.02% on the wrong one, so agreement couldn't be the test.
+- **One near miss stays, and was there before:** Culham's filled site, clicked at one pixel of 17, comes out 1.4% small with a narrow neck clipped, and is offered as certain (the marker allows 1%).
+  The reader already on the preview gives the same answer; the Python refuses that click.
+- **On a phone, going close aims for the strip between the panel and the sheet.** It had put the line under the panel, where a tap can't reach it.
+- **The picture is redrawn for Web Mercator** in cells: stretched from its corners, a sheet 28 km across was 25 m out in the middle, and a click beside the line reads something else.
+- **A speed fault in the reader:** a click on a colour that's all over the page took 65 s, now under 1 s, with the same answer.
+- **Not changed:** the placing rule, the refusal rule, and what counts as certain.
 
 ## 25 Dec 2026 (~19:30): small open items while Rob is away (U2, U25, H6; no answer changes)
 

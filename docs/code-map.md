@@ -13,8 +13,8 @@ here.*
   `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
   `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
 - **A site from a map figure (V1; a trial on the preview only, 25 Dec; `figureTrial` in `js/config.js`):** the ways in `js/ws/figureentry.js`, the panel
-  `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (outline to the ground, the refusals, the site and what it says of
-  itself). The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
+  `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
+  and its doubts, `offerOf`; the outline to the ground; two scales that disagree; the site and what it says of itself), the figure redrawn for the map `js/figurepicture.js`. The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
   arithmetic, OpenCV's to the pixel), `js/planeshapes.js` (plane geometry on the page). Held to the Python in `tobler-skills` `eval/figures/runner/tracer.py`:
   a rule changes there first. Tests: `test/figuretrace.test.mjs`, `scripts/browser-figure.mjs` (worked by `scripts/figure-panel.mjs`).
 - **Placing a map figure (V1), under it:** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the

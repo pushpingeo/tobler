@@ -310,3 +310,20 @@ export function drawLine(R, N, x0, y0, x1, y1) {
     }
   }
 }
+
+// A picture a whole number of times bigger, by OpenCV's resize with INTER_LINEAR, to the last bit: its fixed-point weights and its
+// two roundings (the outline's tracer reads thin lines from this, and must read what its Python does).
+export function enlarge({ w, h, d }, s) {
+  const W = w * s, H = h * s, clamp = (v, n) => Math.max(0, Math.min(n - 1, v)); // at an edge both ends are the edge's own pixel, weighed as usual
+  const at = (n, N) => Array.from({ length: N }, (_, i) => { const f = (i + 0.5) / s - 0.5, j = Math.floor(f), b = Math.round((f - j) * 2048); return [clamp(j, n), clamp(j + 1, n), 2048 - b, b]; }), X = at(w, W), Y = at(h, H), out = new Uint8ClampedArray(W * H * 4), rows = new Map(), x0 = Int32Array.from(X, (v) => v[0] * 4), x1 = Int32Array.from(X, (v) => v[1] * 4), a = Int32Array.from(X, (v) => v[2]), b = Int32Array.from(X, (v) => v[3]);
+  const row = (y) => { // one row stretched sideways, kept while the rows below still need it
+    let r = rows.get(y);
+    if (!r) { r = new Int32Array(W * 3); const o = y * w * 4; for (let x = 0, q = 0; x < W; x++) for (let c = 0; c < 3; c++) r[q++] = d[o + x0[x] + c] * a[x] + d[o + x1[x] + c] * b[x]; rows.set(y, r); if (rows.size > 3) rows.delete(rows.keys().next().value); }
+    return r;
+  };
+  for (let y = 0, o = 0; y < H; y++) {
+    const [j, k, c, e] = Y[y], p = row(j), q = row(k);
+    for (let x = 0, i = 0; x < W; x++, o += 4) { for (let n = 0; n < 3; n++, i++) out[o + n] = (((c * (p[i] >> 4)) >> 16) + ((e * (q[i] >> 4)) >> 16) + 2) >> 2; out[o + 3] = 255; }
+  }
+  return { w: W, h: H, d: out };
+}

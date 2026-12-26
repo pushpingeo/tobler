@@ -3,12 +3,14 @@
 // and the clicks that must end with no site. Real figures are private and scored there, against the Python.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { labBytes } from "../js/pixels.js";
+import { enlarge, labBytes } from "../js/pixels.js";
 import { close, disc, drawLine, fillRings, gapDistance, open, outlines, parts, spread, thin, wear } from "../js/strokes.js";
 import { areaOf, evenOdd, network, simpler } from "../js/planeshapes.js";
 import { fromPicture, LIMITS, middleOfLine, traceOutline } from "../js/figuretrace.js";
 import { fromVectors, strokesOf } from "../js/figurevectors.js";
-import { detailLines, dpiOf, figurePlace, pixelSize, saidOf, siteOnGround, verdict } from "../js/figuresite.js";
+import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, pixelAt, pixelSize, saidOf, scalesDiffer, siteOnGround, verdict } from "../js/figuresite.js";
+import { lonLatOf, turned } from "../js/figurefit.js";
+import { mapped } from "../js/figurepicture.js";
 import { figureTrial, FIGURES } from "../js/config.js";
 import { siteAccuracy } from "../js/relation.js";
 import { fileOriginText } from "../js/fileimport.js";
@@ -101,7 +103,7 @@ await test("a click that just misses is read from the line's own middle, and nev
 await test("the limits are the Python's, as scored on 25 Dec 2026", () => {
   // Set and scored in tobler-skills eval/figures/runner/tracer.py. One changes there first, is scored, and is then brought here.
   assert.deepEqual({ ...LIMITS }, { colour: 30, thin: 0.55, thick: 1.9, stroke: 8, dash_gap: 8, dash_deg: 25, hidden_gap: 45, facing_deg: 65, facing_sum: 90, seen_gap: 150, seen_support: 0.6, jog_gap: 15, t_join: 8, dangle: 12, dangle_share: 0.2,
-    hidden_share: 0.05, seen_share: 0.35, steady_area_pct: 1, steady_edge: 1, wide: 3, band: 3.5, band_long: 3, touch: 0.15, divides: 25, round: 0.33, frame_page: 0.6, ends: 1500 });
+    hidden_share: 0.05, seen_share: 0.35, steady_area_pct: 1, steady_edge: 1, wide: 3, band: 3.5, band_long: 3, touch: 0.15, divides: 25, round: 0.33, frame_page: 0.6, ends: 1500, enlarge: 3, enlarged_side: 5200 });
 });
 
 // ---- a PDF's own lines
@@ -151,6 +153,51 @@ await test("no site where the match is weak, the page wasn't matched, or the lin
   assert.match(await why({ refused: "nothing on the figure matches the ground here", evidence: {} }), /nothing on the figure matches/);
   assert.match(await why(record({ frame: [700, 30, 960, 690] })), /isn't on the map that was matched/);
   assert.match(await why(record(), { outcome: "open", why: "the line runs off the map" }), /runs off the map/);
+});
+await test("a picture is enlarged as OpenCV enlarges it; a line a pixel and a half wide is read that way, and a wide one never is", () => {
+  const F = JSON.parse(readFileSync(new URL("fixtures/figure-enlarge.json", import.meta.url))), d = new Uint8ClampedArray(F.w * F.h * 4).fill(255);
+  for (let i = 0; i < F.w * F.h; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = F.rgb[i * 3 + c];
+  for (const s of [2, 3]) assert.deepEqual([...enlarge({ w: F.w, h: F.h, d }, s).d].filter((_, i) => i % 4 !== 3), F[s], `times ${s}`);
+  // a red line 1.5 pixels wide on a busy ground: each pixel's red is its share of the line
+  const w = 420, h = 320, ring = [[60.3, 50.2], [350.7, 80.6], [330.4, 260.9], [110.8, 270.1]], px = new Uint8ClampedArray(w * h * 4).fill(255), dist = (x, y) => Math.min(...ring.map((a, i) => { const b = ring[(i + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = Math.max(0, Math.min(1, 1.25 - dist(x, y))), g = (x * 7 + y * 13) % 23 < 3 ? 190 : 245; px.set([g + k * (210 - g), g + k * (30 - g), g + k * (40 - g)], (y * w + x) * 4); }
+  const im = { w, h, d: px }, r = fromPicture(im, [205, 65]); assert.equal(r.outcome, "refused"); assert.equal(r.polygon, null, "never offered as certain"); assert.match(offerOf(r).doubts.join(), /very thin on this picture/); near(areaOf(r.would) / shoelace(ring), 1, 0.01); near(r.width, r.evidence.line_width_px, 0.01);
+  const wide = fromPicture(site(), CLICK); assert.equal(wide.outcome, "site"); assert.equal(wide.evidence.enlarged, undefined);
+});
+await test("the figure goes on the map before any line is read, and a click on the map finds its pixel", async () => {
+  const r = record({ fit: [2, 0.03, 40, -25], refits: [[2, 0.03, 41, -25], [2, 0.03, 39, -25]], turn: [[0.9998, -0.0175, 6], [0.0175, 0.9998, -4]] }), g = await figureOnGround({ record: r, scale: 10000, size: [W, H] });
+  assert.ok(g.ok, g.why.join()); assert.equal(g.corners.length, 4);
+  for (const [i, p] of [[-0.5, -0.5], [W - 0.5, -0.5], [W - 0.5, H - 0.5], [-0.5, H - 0.5]].entries()) pixelAt(r, g.corners[i]).forEach((v, k) => near(v, p[k], 0.01, "back to the pixel"));
+  const doubtful = await figureOnGround({ record: record({ evidence: { ...good, fine: [1.1, 1] } }), scale: 10000, size: [W, H] });
+  assert.equal(doubtful.ok, false); assert.equal(doubtful.corners.length, 4, "a doubtful placing can still be looked at"); assert.match(doubtful.why.join(), /another place/);
+  assert.equal((await figureOnGround({ record: { refused: "nothing matches", evidence: {} }, size: [W, H] })).corners, null);
+});
+await test("a figure redrawn for the map puts every cell where its fit says; stretched from four corners the middle is metres out", async () => {
+  const big = record({ fit: [12, 0.05, 0, 0], size: [2286, 1594], centre: [1143, 797] }), exact = (m, [px, py], cells) => { // where the drawn picture shows this pixel
+    const n = cells + 1, fx = ((px + 0.5) / 2286) * cells, fy = ((py + 0.5) / 1594) * cells, i = Math.min(cells - 1, Math.floor(fx)), j = Math.min(cells - 1, Math.floor(fy)), a = m.nodes[j * n + i], b = m.nodes[j * n + i + 1], c = m.nodes[(j + 1) * n + i], u = fx - i, v = fy - j;
+    return [a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]), a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])]; };
+  const off = (cells) => { const m = mapped(big, [2286, 1594], cells), [x0, y1] = m.corners[0], [x1, y0] = m.corners[2], T = (l) => Math.log(Math.tan(Math.PI / 4 + (l * Math.PI) / 360)); let worst = 0;
+    for (const p of [[1143, 797], [600, 400], [1900, 1300], [333, 1111]]) { const [lon, lat] = lonLatOf(big, turned(big, [p]))[0], q = exact(m, p, cells); worst = Math.max(worst, Math.hypot(q[0] - ((lon - x0) / (x1 - x0)) * m.size[0], q[1] - ((T(y1) - T(lat)) / (T(y1) - T(y0))) * m.size[1])); } return worst; };
+  assert.ok(off(1) > 0.8, `one piece: ${off(1)} pixels`); assert.ok(off(12) < 0.1, `twelve: ${off(12)}`);
+});
+await test("what a refusal had in hand is offered with its reason, never as certain; line left out is said", async () => {
+  assert.deepEqual(offerOf(trace), { polygon: trace.polygon, doubts: [] }); assert.equal(offerOf({ outcome: "open", why: "x", line: [] }), null);
+  const unsure = { ...trace, outcome: "refused", polygon: null, would: trace.polygon, why: "which side is the site isn't clear" };
+  assert.deepEqual(offerOf(unsure).doubts, ["which side is the site isn't clear"]);
+  assert.match(offerOf({ ...trace, evidence: { leads_nowhere_share: 0.096 } }).doubts.join(), /^10% of the line you clicked/); assert.equal(offerOf({ ...trace, evidence: { leads_nowhere_share: 0.01 } }).doubts.length, 0);
+  const g = await siteOnGround({ record: record(), trace: unsure, scale: 10000 }); assert.equal(g.ok, false); assert.ok(g.geometry);
+  const o = figurePlace({ file: "a.png", record: record(), trace: unsure, ground: g, accepted: { placing: [], outline: g.doubts } }).origin;
+  assert.deepEqual(o.figure.accepted_by_the_person, { outline: ["which side is the site isn't clear"] });
+  assert.equal(figurePlace({ file: "a.png", record: record(), trace, ground: g }).origin.figure.accepted_by_the_person, undefined);
+  const d = drawnOver({ file: "a.png", record: record(), ground: { claimed_m: 24 }, accepted: { placing: ["another place fits nearly as well"] } });
+  assert.equal(d.method, "drawn"); assert.equal(siteAccuracy(d).m, 24, "a hand-drawn site is no better than the figure under it"); assert.equal(d.figure.accepted_by_the_person.placing.length, 1);
+});
+await test("a bar and a printed scale that can't both be right are told apart; a bare number takes its unit from the printed scale", () => {
+  const peterhead = { scale: 20000, dpi: dpiOf({ size: [1191, 842], sheet: "A3" }), bar_m: 1000, barPx: 171 };
+  near(scalesDiffer(peterhead).times, 0.83, 0.01); assert.equal(scalesDiffer({ ...peterhead, bar_m: 1200 }), null);
+  assert.equal(scalesDiffer({ scale: 12000, dpi: 200, bar_m: 1000, barPx: 632 }), null, "4% is within what the search covers"); assert.equal(scalesDiffer({ bar_m: 500, barPx: 100 }), null);
+  assert.deepEqual(bareLength(5, { scale: 100000, dpi: dpiOf({ size: [2128, 1508], sheet: "A3" }), barPx: 267 }), { m: 5000, unit: "km", sure: true });
+  assert.deepEqual(bareLength(500), { m: 500, unit: "m", sure: true }); assert.equal(bareLength(10).sure, false);
 });
 await test("a screenshot with no printed scale is judged at the strictest reading and claims the loosest", () => {
   const settled = { accept: false, why: ["x"], spread_m: 14 }, v = verdict(record({ fit: [2, 0, 0, 0] }), settled, {}), loose = verdict(record({ fit: [2, 0, 0, 0] }), settled, { scale: 15748 });
