@@ -5,6 +5,7 @@
 // their confidence is capped. Decided in code from how the place was built, never by the model. No DOM.
 import * as turf from "./vendor/turf.js";
 import * as M from "./measure.js";
+import { areaMetric } from "./units.js";
 
 export const SEARCH_BAND = "in the search area";
 // A finding covering less than this share of a search area is low confidence: a layout could easily avoid it.
@@ -174,11 +175,11 @@ export function applySearchArea(flags, evidenceByFid) {
 // The line the card and the report lead with for a search area.
 export function searchHeadline(site = {}) {
   const km2 = site.area_km2;
-  const size = km2 == null ? "a" : km2 < 1 ? `a ${Math.round(km2 * 100)} ha` : `a ${Math.round(km2 * 10) / 10} km²`;
+  const size = km2 == null ? "a" : `a ${areaMetric(km2)}`;
   return `Screened ${size} search area (${site.role_why || "built from clues"}), because the site's outline wasn't found. Findings inside it say how much of it they cover; none of them is known to be on the site itself.`;
 }
 
-export const SEARCH_NOTE = (km2, why) => `a search area of ${km2 < 1 ? `${Math.round(km2 * 100)} ha` : `${Math.round(km2 * 10) / 10} km²`} (${why}), standing in for an outline that wasn't found`;
+export const SEARCH_NOTE = (km2, why) => `a search area of ${areaMetric(km2)} (${why}), standing in for an outline that wasn't found`;
 
 // Whether two features from different layers are the same feature (Rob, 24 Nov: the same shape, not just a similar
 // box). Polygons: each covers at least 95% of the other, in a local equal-area projection. Lines: every vertex within

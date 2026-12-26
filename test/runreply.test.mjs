@@ -156,7 +156,7 @@ await test("held runs: code asks, with what was found and what will run on a yes
   const c = heldReply(plan);
   clean(c);
   assert.equal(c, ["**Ready to screen Oracle campus, Linlithgow.**",
-    "Site: Oracle campus, Linlithgow, found from Oracle (OpenStreetMap contributors), medium confidence, 12 ha.",
+    "Site: Oracle campus, Linlithgow, found from Oracle (OpenStreetMap contributors), medium confidence, 12.1 ha.",
     "Planned: a solar farm (your words: “solar”).",
     "What happens: A constraints screening: 31 checks against public data. Each looks out its own distance from the site's edge: 250 m to 5 km. 6 of them have no data for this place yet and will be listed as not checked.",
     "Say yes and I'll run it, or tell me what to change."].join("\n\n"));
@@ -167,7 +167,7 @@ await test("held runs: code asks, with what was found and what will run on a yes
   assert.equal(lines.asks, false);
   // Not said: the card asks, and its main button is a general screen; a guess is offered as the button.
   const unsaid = planLines({ ...plan, proposed: false, made: "drawn on the map", planned: { ask: "unsaid" } });
-  assert.deepEqual(unsaid.lines[0], ["Site", "Oracle campus, Linlithgow, drawn on the map, 12 ha."]);
+  assert.deepEqual(unsaid.lines[0], ["Site", "Oracle campus, Linlithgow, drawn on the map, 12.1 ha."]);
   assert.deepEqual(unsaid.lines[1], ["Planned", "not said."]);
   assert.equal(unsaid.go, "Run a general screening");
   assert.equal(unsaid.asks, true);
@@ -196,7 +196,7 @@ await test("held runs: code asks, with what was found and what will run on a yes
   assert.match(st.lines[1][1], /^A contamination desk study: 9 checks of open records, each looking out its own distance from the site's edge \(250 m to 1 km\)\.$/);
   assert.equal(st.go, "Run the study");
   // A building is a few hundred square metres, not "0 ha" (Shell House, Perth, replay 26 Nov).
-  assert.match(planLines({ ...plan, place: "Shell House", anchor: "Shell House", source: null, area_km2: 0.000437 }).lines[0][1], /found from Shell House, medium confidence, 440 m²\./);
+  assert.match(planLines({ ...plan, place: "Shell House", anchor: "Shell House", source: null, area_km2: 0.000437 }).lines[0][1], /found from Shell House, medium confidence, 437 m²\./);
   const w = heldReply({ held: "which_part", place: "Lake Tekapo", kind: "water", what: "a lake or other water body", area_km2: 83, geometry: "Polygon", queued: "a constraints screening for an onshore oil or gas field" });
   clean(w);
   assert.match(w, /^\*\*Lake Tekapo\*\* is a lake or other water body \(83 km²\), so it isn't a site yet\. Which part of it is the site\?/);

@@ -19,7 +19,7 @@ import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
 import { presentationLine, crsDefinition, gridUnits } from "./presentation.js";
 import { CLASSES, inSentence, riskLine } from "./relevance.js";
-import { dist as unitDist, kmMetric as distWords, setMetric } from "./units.js";
+import { dist as unitDist, kmMetric as distWords, setMetric, areaMetric } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
@@ -530,7 +530,7 @@ function siteRow(r, now) {
   const asset = s.asset_label ? `${s.asset_label}${s.asset_assumed ? " (assumed)" : ""}` : "";
   return {
     name: s.name, asset, how_found: how, area_ha: ha,
-    summary: `${s.role === "search_area" ? "Search area" : "Site"}: ${s.name}${asset ? `, ${asset}` : ""}${ha != null ? `, ${ha} ha` : ""}.`,
+    summary: `${s.role === "search_area" ? "Search area" : "Site"}: ${s.name}${asset ? `, ${asset}` : ""}${ha != null ? `, ${areaMetric(s.area_km2)}` : ""}.`,
     description: `${s.name}, screened ${String(r.finished_at || "").slice(0, 10)}${asset ? ` for ${asset}` : ""}. ${s.footprint ? `${s.footprint[0].toUpperCase()}${s.footprint.slice(1)}. ` : ""}How it was made: ${how}.`,
     lineage: `${fromWords ? `Found from the person's words: Tobler's AI searched for the place with Tobler's place tools and the person confirmed it on the map before the analysis ran${s.anchor_source?.title ? `; outline from ${s.anchor_source.title} (${s.anchor_source.publisher || "publisher not recorded"}, ${s.anchor_source.licence || "licence not stated"})` : ""}.` : `Made by the person: ${how}.`} Stored in WGS 84. Area measured by Tobler in an equal-area projection. Copied into this pack ${now}. Analysis ${r.id}.`,
     ai_part: fromWords ? "Which place was meant: Tobler's AI searched and proposed it, and the person confirmed it. The outline and the area are not the AI's." : "None. The person made the outline; the area is measured by Tobler.",

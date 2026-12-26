@@ -391,8 +391,8 @@ export function summaryLine(d, f = METRIC, { withParts = false } = {}) {
 }
 
 export function fmtArea(km2) {
-  if (km2 < 0.01) return `${Math.round(km2 * 1e6).toLocaleString("en-GB")} m²`;
-  if (km2 < 1) return `${round(km2 * 100, 1)} ha`;
+  if (Math.round(km2 * 1e6) < 10000) return `${Math.round(km2 * 1e6).toLocaleString("en-GB")} m²`; // 9,999.7 m² is "1 ha", never "10,000 m²"
+  if (round(km2 * 100, 1) < 100) return `${round(km2 * 100, 1)} ha`; // and 99.96 ha is "1 km²", never "100 ha"
   return `${fmtNum(km2)} km²`;
 }
 export function fmtNum(v) {

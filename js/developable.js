@@ -3,6 +3,8 @@
 // recorded so the card can say what changed. The rules are the skill's; this file only reads and applies them.
 // No DOM, so it runs in the page and the tests.
 
+import { hectares } from "./units.js";
+
 export function budgetRules(skill) {
   const m = String(skill?.body || "").match(/## Rules[\s\S]*?```json\s*\n([\s\S]*?)\n```/);
   if (!m) throw new Error("The developable area method has no rules block.");
@@ -132,7 +134,7 @@ export function netBound(b) {
 
 // The net figure's words, the same for every copy: card, report, map label, data pack, get_run, the reply.
 // ha: how to write hectares (the page passes its units; the default is metric, as the record is).
-const fmtHa = (v) => (v >= 100 ? `${Math.round(v)} ha` : `${v.toFixed(1)} ha`);
+const fmtHa = (v) => hectares(v, "metric");
 const sharePct = (v) => (v >= 0.995 ? "100%" : v > 0 && v < 0.005 ? "under 1%" : `${Math.round(v * 100)}%`);
 const openList = (open) => open.map((o) => `${o.label.toLowerCase()}${o.partly ? ", partly checked" : ""}`).join("; ");
 export function netWords(b, { ha = fmtHa } = {}) {

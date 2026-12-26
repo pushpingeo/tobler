@@ -67,7 +67,7 @@ export function runDiff(oldRec, newRec, { siteChanged = null } = {}) {
   if (newly.length) lines.push(`This analysis also reviewed what you added: ${list(newly)}.`);
   // The result.
   if (a.budget && b.budget) {
-    const fa = netWords(a.budget, { ha: (v) => `${v} ha` }).figure, fb = netWords(b.budget, { ha: (v) => `${v} ha` }).figure;
+    const fa = netWords(a.budget).figure, fb = netWords(b.budget).figure;
     if (fa !== fb) lines.push(`Net area: was ${fa}, now ${fb}.`);
   } else {
     const dv = (r) => r.decision?.value || null;

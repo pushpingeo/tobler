@@ -22,7 +22,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // js/ntrrun.js getRun) as nearest_of_each. A detail from an older engine has none, so it's worked out here as before,
 // by each evidence row's title.
 import { nearestOfEach } from "../js/nearestofeach.js";
-import { setMetric } from "../js/units.js";
+import { setMetric, areaMetric } from "../js/units.js";
 import { releaseWords } from "../js/release.js";
 export { nearestOfEach };
 
@@ -53,7 +53,7 @@ export function screenText(detail, { id = null, base = "", when = null, place = 
   const d = detail || {};
   const L = [];
   const date = when ? new Date(when).toUTCString().slice(5, 16) : null;
-  L.push(`Screened ${d.site}${place?.area_km2 != null && !place?.where ? ` (${place.area_km2} km²)` : ""} for ${d.asset || "a site of unknown type"}${date ? ` on ${date}` : ""}. Scope: ${d.scope}. Distances: ${d.distances}.`);
+  L.push(`Screened ${d.site}${place?.area_km2 != null && !place?.where ? ` (${areaMetric(place.area_km2)})` : ""} for ${d.asset || "a site of unknown type"}${date ? ` on ${date}` : ""}. Scope: ${d.scope}. Distances: ${d.distances}.`);
   if (d.experimental) L.push(d.experimental); // NL, AU and the US (H1): js/countryconfig.js experimentalLine
   if (releaseWords(d.release)) L.push(`Made by ${releaseWords(d.release)}.`); // H6, 14 Dec: js/release.js
   if (place?.where) L.push(`Where: ${place.where}.`);
@@ -124,7 +124,7 @@ export function planText(plan) {
   if (w.unknown) return `The plan for ${p.name} can't be worked out here: ${w.unknown}. screen_place will say why if it can't run.`;
   const listed = Array.isArray(w.list) && w.list.length;
   return [
-    `Plan for ${p.name}${p.where ? ` (${p.where})` : p.area_km2 != null ? ` (${p.area_km2} km²)` : ""}: a constraints screen for ${w.asset_label || "a site of unknown type"}.`,
+    `Plan for ${p.name}${p.where ? ` (${p.where})` : p.area_km2 != null ? ` (${areaMetric(p.area_km2)})` : ""}: a constraints screen for ${w.asset_label || "a site of unknown type"}.`,
     `${plural(w.checks || 0, "check")}, out to ${w.furthest_km} km (${w.range})${w.inside ? ", inside the area only" : ""}${w.offshore ? ", offshore" : ""}.`,
     ...(w.changes?.length ? [`Changed from the defaults, as asked: ${w.changes.join("; ")}. A check that reads the site itself has no distance to change.`] : []),
     ...(listed ? planList(w.list)

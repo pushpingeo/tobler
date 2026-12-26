@@ -106,6 +106,11 @@ export function area(km2, units = current) {
   return units === "imperial" ? `${fmtNum(m2 / M2_PER.mi2)} sq mi` : `${fmtNum(m2 / M2_PER.nmi2)} sq nm`;
 }
 
+// An area in the record's metric words, as kmMetric is for a distance: square metres under a hectare, hectares to one decimal
+// under 1 km², then square kilometres. One area reads the same everywhere (Rob, 26 Dec). The developable area is the one
+// place that keeps to hectares whatever the size (hectares, below), so its rows can be added up.
+export const areaMetric = (v) => area(v, "metric");
+
 export function areaBoth(km2, units = current) {
   if (km2 == null || !Number.isFinite(+km2)) return "";
   const shown = area(km2, units);

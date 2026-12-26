@@ -647,7 +647,7 @@ await test("places are named after what they were built from, not 'Area 1'", () 
   assert.equal(cleanName("Bonga North Oil and Gas Field (Nigeria)"), "Bonga North");
   assert.equal(cleanName("30/2"), "30/2");
   assert.equal(cleanName("M9"), "M9");
-  assert.match(placeName({ shape: "square" }, cand("JACKDAW"), sq), /^Jackdaw \d(\.\d)? km²$/);
+  assert.match(placeName({ shape: "square" }, cand("JACKDAW"), sq), /^Jackdaw \d(\.\d+)? km²$/);
   assert.equal(placeName({ shape: "feature" }, cand("Linlithgow Loch"), sq), "Linlithgow Loch");
   assert.equal(placeName({ shape: "buffer" }, cand("M9"), sq), "M9 corridor");
   assert.equal(placeName({ shape: "square", name: "the Jackdaw box" }, cand("JACKDAW"), sq), "the Jackdaw box");

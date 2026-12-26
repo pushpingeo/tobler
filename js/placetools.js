@@ -610,7 +610,7 @@ export function createPlaceTools(host) {
     a.feature = { type: "Feature", properties: {}, geometry: r.geometry };
     a.outlineDetail = { refetched: true, ...r, geometry: undefined };
     delete a.outlineDetail.geometry;
-    steps.push(`outline fetched again from ${a.cand.source.publisher || "the publisher"} for its own extent (${r.vertices_before} → ${r.vertices_after} vertices${r.area_before_km2 != null ? `, ${r.area_before_km2} → ${r.area_after_km2} km²` : ""})`);
+    steps.push(`outline fetched again from ${a.cand.source.publisher || "the publisher"} for its own extent (${r.vertices_before} → ${r.vertices_after} vertices${r.area_before_km2 != null ? `, ${U.areaMetric(r.area_before_km2)} → ${U.areaMetric(r.area_after_km2)}` : ""})`);
   }
 
   async function searchCatalogue(names, kind, area, nearAt, { maxSpanDeg = null } = {}) {
@@ -867,15 +867,15 @@ export function createPlaceTools(host) {
         if (!cut) throw new Error(`The shape doesn't reach ${i.clip.within_km ? `within ${i.clip.within_km} km of ` : ""}${lim.label}, so clipping would leave nothing.`);
         const before = M.areaKm2(f);
         f = cut;
-        steps.push(`clipped to ${i.clip.within_km ? `within ${i.clip.within_km} km of ${lim.label}` : `the outline of ${lim.label}`} (${round(before, 1)} km² → ${round(M.areaKm2(f), 1)} km²)`);
+        steps.push(`clipped to ${i.clip.within_km ? `within ${i.clip.within_km} km of ${lim.label}` : `the outline of ${lim.label}`} (${U.areaMetric(before)} → ${U.areaMetric(M.areaKm2(f))})`);
       }
       {
         // The map editor can't hold holes. Fill them, and say so with the area it adds, rather than
         // let the analyst swap the publisher's outline for an invented shape (Beatrice, 16 Nov).
         const filled = G.fillHoles(f);
-        if (filled.holes) { f = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} in the outline filled (adds ${round(filled.addedKm2, 2)} km²), because the map can't edit holes yet`); }
+        if (filled.holes) { f = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} in the outline filled (adds ${U.areaMetric(filled.addedKm2)}), because the map can't edit holes yet`); }
         const main = G.largestPart(f);
-        if (main.dropped) { f = main.feature; steps.push(`kept the main part; ${main.dropped} smaller part${main.dropped > 1 ? "s" : ""} (${round(main.droppedKm2, 2)} km², e.g. islands) left out, because the map can't edit multi-part shapes yet`); }
+        if (main.dropped) { f = main.feature; steps.push(`kept the main part; ${main.dropped} smaller part${main.dropped > 1 ? "s" : ""} (${U.areaMetric(main.droppedKm2)}, e.g. islands) left out, because the map can't edit multi-part shapes yet`); }
       }
       if (i.rotation_deg && !["square", "rectangle", "point"].includes(i.shape)) { f = G.rotate(f, i.rotation_deg); steps.push(`rotated ${i.rotation_deg}°`); }
       else if (i.rotation_deg && ["square", "rectangle"].includes(i.shape)) steps.push(`rotated ${i.rotation_deg}°`);
@@ -1394,7 +1394,7 @@ export function placeName(i, a, f) {
   const base = cleanName(a.cand ? a.cand.name || a.cand.type : a.place?.name || a.label);
   if (!base || /^C\d+$/i.test(base)) return null;
   const km2 = M.areaKm2(f);
-  const size = km2 >= 10 ? `${Math.round(km2)} km²` : km2 >= 0.1 ? `${Math.round(km2 * 10) / 10} km²` : null;
+  const size = km2 >= 0.1 ? U.areaMetric(km2) : null;
   switch (i.shape) {
     case "square": case "circle": case "rectangle": return size ? `${base} ${size}` : base;
     case "buffer": return `${base} corridor`;

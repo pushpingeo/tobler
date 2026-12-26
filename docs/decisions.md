@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (~10:15): one way to write an area, as for distances (Rob, 09:16: "so the logic is aligned")
+
+- **The card's rule everywhere** (`area` in `js/units.js`, `areaMetric` for words that are always metric): square metres under a hectare, hectares to one decimal under 1 km², then square kilometres to two
+  decimals under 10 and one under 100. The same site read "12.1 ha" on its card, "12 ha" in the reply that asks to go ahead, "0.121 km²" through MCP and "12.05 ha" in the data pack.
+- **What rounds up takes the next unit:** 9,999.7 m² is "1 ha" and 99.96 ha is "1 km²", as 996 m is "1 km".
+- **This replaces the 25 Nov wording of replies,** which rounded to whole hectares ("Replies round harder than cards"). A building is "437 m²", not "440 m²".
+- **The developable area keeps to hectares whatever the size,** one decimal, so its rows can be added up. Its lines for the model and the comparison of two runs wrote the record's two decimals; they read as the card now.
+- **A size someone asked for stays as asked** ("square of 1.25 km² centred there"). A site named from its size takes the rule: "Jackdaw 3.25 km²".
+- **The map sheet stays metric,** as its grid and scale bar are, whatever the units setting. Exact figures stay in `area_km2` and `area_ha`.
+- `moved` and `length` in the words for a changed outline had missed F157; they take the distance rule now.
+- `test/units.test.mjs` fails if another file writes a rounded area itself. No check, prompt or source changed, and a gate's sites don't reach any of these words: no gate.
 ## 26 Dec 2026 (morning): one way to write a distance (F157; Rob, by card, 25 and 26 Dec)
 
 The same distance read "457 m", "460 m", "1.25 km" or "1.3 km" depending on which part wrote it; one card could say 740 m in a flag and 744 m in its list of checks.

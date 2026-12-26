@@ -125,11 +125,11 @@ export function budgetHeadline(record) {
   const r = record.tobler_run, b = r.budget;
   const nc = [...b.rows, ...b.soft].filter((x) => x.state === "not_checked").map((x) => `${x.label} (${x.why})`);
   const biggest = [...b.rows].sort((x, y) => y.ha - x.ha)[0];
-  const nw = netWords(b, { ha: (v) => `${v} ha` });
+  const nw = netWords(b);
   return {
     run: r.id, site: r.site.name, asset: `${b.asset_label}${b.asset_assumed ? " (assumed: no asset type given)" : ""}`,
     gross_ha: b.gross_ha, net: nw.figure, net_bound: nw.bound, ...(nw.bound === "unknown" ? {} : { net_ha: b.net_ha, net_share: nw.share }), soft_ha: b.soft_ha,
-    budget: budgetLines(b), ...(biggest?.ha > 0 ? { biggest_deduction: `${biggest.label}, ${biggest.ha} ha` } : {}),
+    budget: budgetLines(b), ...(biggest?.ha > 0 ? { biggest_deduction: `${biggest.label}, ${U.hectares(biggest.ha, "metric")}` } : {}),
     not_checked: nc, ...(b.changes.length ? { your_changes: b.changes } : {}),
     ...(b.unknown?.length ? { not_rules: b.unknown } : {}),
     ...(r.replaces ? { replaces: { run: r.replaces.run, why: r.replaces.why } } : {}),

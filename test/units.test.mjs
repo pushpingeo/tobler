@@ -45,6 +45,22 @@ ok("no other file rounds a distance to metres or kilometres its own way (F157)",
   assert.deepEqual(hits, []);
 });
 
+ok("no other file rounds an area its own way (Rob, 26 Dec)", () => {
+  // a rounded figure, or a record's value as it stands, written straight in front of an area's unit
+  const own = /(Math\.round\([^`]*|toFixed\(\d\)|toLocaleString\([^`]*\)|\bround\([^`]*|_km2|_ha|\.ha)\}\s*(km²|ha\b|m²)/, hits = [];
+  const FINE = [/seavalues\.js.*h\/km²/, /square of \$\{round\(area\)\} km² centred there/]; // a size someone set stays as it was set
+  for (const dir of ["js", "js/ws", "js/run", "js/workflows", "mcp"]) for (const f of readdirSync(dir)) {
+    if (!/\.(m?js)$/.test(f) || ["units.js", "reference.js", "client-check.mjs"].includes(f) || /^app-/.test(f)) continue;
+    readFileSync(`${dir}/${f}`, "utf8").split("\n").forEach((line, i) => { if (own.test(line) && !FINE.some((x) => x.test(`${f} ${line}`))) hits.push(`${dir}/${f}:${i + 1}`); });
+  }
+  assert.deepEqual(hits, []);
+});
+
+ok("areas: the card's rule, and no \"10,000 m²\" or \"100 ha\" for what rounds up to the next unit", () => {
+  for (const [km2, said] of [[0.00004, "40 m²"], [0.009999, "9,999 m²"], [0.0099999, "1 ha"], [0.0024, "2,400 m²"], [0.0312, "3.1 ha"], [0.4, "40 ha"], [0.9994, "99.9 ha"], [0.9996, "1 km²"], [1.25, "1.25 km²"], [19.63, "19.6 km²"], [268021, "268,021 km²"]]) assert.equal(U.areaMetric(km2), said);
+  assert.equal(U.hectares(1234.5, "metric"), "1,235 ha", "the developable area keeps to hectares"); assert.equal(U.hectares(7.4, "metric"), "7.4 ha");
+});
+
 ok("a distance someone set is written as it was set, never to the nearest ten (Rob, 26 Dec)", () => {
   for (const [km, said] of [[0.125, "125 m"], [0.333, "333 m"], [0.05, "50 m"], [1, "1 km"], [1.25, "1.25 km"], [1.609, "1.609 km"], [0.9996, "1 km"], [50, "50 km"]]) assert.equal(U.setDist(km, "metric"), said);
   assert.equal(U.setDist(0.125, "nautical"), "125 m"); assert.equal(U.setDist(null, "metric"), "");

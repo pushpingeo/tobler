@@ -15,6 +15,7 @@ import { boundsOf, maxOf } from "./arrays.js";
 import * as M from "./measure.js";
 import { projectionOnly, projectionFor, coordsOf, mapCoords, toWgs84, toWgs84With } from "./nativeread.js";
 import { readPdf } from "./pdfread.js";
+import { areaMetric } from "./units.js";
 
 // A GeoPDF's layers offered as sites (13 Dec): a boundary first, then markers (turbines), then the rest; layers with
 // no meaningful name ("Other 2", "Image") aren't offered. The person picks; nothing is picked for them.
@@ -482,7 +483,7 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
     if (feats.some((f) => f.kind !== "polygon")) steps.push(`${buffer_m} m either side of the ${[...new Set(feats.filter((f) => f.kind !== "polygon").map((f) => f.kind))].join(" and ")}`);
     shape = { type: "Feature", properties: {}, geometry: shape.geometry };
     const filled = G.fillHoles(shape);
-    if (filled.holes) { shape = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} filled (adds ${round(filled.addedKm2 * 100, 2)} ha), because the map can't edit holes yet`); }
+    if (filled.holes) { shape = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} filled (adds ${areaMetric(filled.addedKm2)}), because the map can't edit holes yet`); }
     const n = countVertices(shape.geometry);
     if (n > MAX_VERTICES) {
       let tol = 0.000005, s = shape;

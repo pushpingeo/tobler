@@ -15,6 +15,7 @@ import { isOGL, OGL_LINE } from "./attribution.js";
 import { classifyLicence } from "./licence.js";
 import { cutEdges, OPEN_SIDE } from "./collect.js";
 import { PER_FLAG } from "./maplabels.js";
+import { areaMetric } from "./units.js"; // the sheet is metric throughout, as its grid and scale bar are
 
 // ---- the sheet (millimetres) ----------------------------------------------------------------------------------------
 
@@ -805,7 +806,7 @@ export function sheetInputs(record, { kind = "around", topic = null, printed = n
     // A search area (the site's outline wasn't found): dashed, and named for what it is (20 Nov).
     ...(s.role === "search_area" ? { site_label: "The search area", dashed_site: true } : {}),
     title: `${place}${assetWord}: ${what}`,
-    subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? `${fmtArea(s.area_km2)}` : null].filter(Boolean).join(" · "),
+    subtitle: [s.asset_label ? `${cap(s.asset_label)}${s.asset_assumed ? " (assumed)" : ""}` : null, s.area_km2 ? areaMetric(s.area_km2) : null].filter(Boolean).join(" · "),
     notes,
     small: [`Run ${r.id || "not recorded"}${r.finished_at ? ` · screened ${String(r.finished_at).slice(0, 10)}` : ""} · skill ${skill} · cartography 1.0 · printed ${printed.slice(0, 10)} · A3 · asktobler.com`],
   };
@@ -827,4 +828,3 @@ export function seriesSheets(record) {
   for (const t of land) out.push({ kind: "topic", topic: t, label: topicInfo(t).label });
   return out;
 }
-const fmtArea = (km2) => (km2 >= 1 ? `${km2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²` : `${(km2 * 100).toLocaleString("en-GB", { maximumFractionDigits: 1 })} ha`);

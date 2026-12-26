@@ -2,6 +2,7 @@
 // does geometry in its head. No DOM, so they run in the page and in the tests.
 import * as turf from "./vendor/turf.js";
 import { plane, areaKm2, lengthKm, distanceKm, bearing, translate, circle } from "./measure.js";
+import { kmMetric, areaMetric } from "./units.js";
 
 const clone = (f) => JSON.parse(JSON.stringify(f));
 
@@ -89,13 +90,13 @@ export function describeChange(before, after) {
   const g = after.geometry.type;
   const c0 = anchorOf(before), c1 = anchorOf(after);
   const moved = distanceKm(c0, c1);
-  if (moved > 0.005) out.push(`moved ${fmt(moved)} km ${compass(bearing(c0, c1))}`);
+  if (moved > 0.005) out.push(`moved ${kmMetric(moved)} ${compass(bearing(c0, c1))}`);
   if (g === "Polygon" || g === "MultiPolygon") {
     const a0 = areaKm2(before), a1 = areaKm2(after);
-    if (Math.abs(a1 - a0) / a0 > 0.005) out.push(`area ${fmt(a0)} → ${fmt(a1)} km²`);
+    if (Math.abs(a1 - a0) / a0 > 0.005) out.push(`area ${areaMetric(a0)} → ${areaMetric(a1)}`);
   } else if (g === "LineString" || g === "MultiLineString") {
     const l0 = lengthKm(before), l1 = lengthKm(after);
-    if (Math.abs(l1 - l0) / l0 > 0.005) out.push(`length ${fmt(l0)} → ${fmt(l1)} km`);
+    if (Math.abs(l1 - l0) / l0 > 0.005) out.push(`length ${kmMetric(l0)} → ${kmMetric(l1)}`);
   }
   const v0 = vertexCount(before), v1 = vertexCount(after);
   if (v1 !== v0) {
@@ -114,7 +115,6 @@ export function vertexCount(f) {
   return JSON.stringify(g.coordinates).split("],[").length;
 }
 
-const fmt = (v) => (v >= 100 ? Math.round(v).toString() : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.?0+$/, "");
 export function compass(b) {
   const pts = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
   return pts[Math.round((((b % 360) + 360) % 360) / 45) % 8];

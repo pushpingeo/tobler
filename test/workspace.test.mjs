@@ -48,7 +48,7 @@ await test("circleAround by area", () => {
 await test("describeChange reports moves, area and vertices", () => {
   const sq = G.squareAround([0, 51.5], 1);
   assert.match(G.describeChange(sq, G.move(sq, 2, 90)), /moved 2 km east/);
-  assert.match(G.describeChange(sq, G.resizeTo(sq, 2)), /area 1 → 2 km²/);
+  assert.match(G.describeChange(sq, G.resizeTo(sq, 2)), /area 1 km² → 2 km²/);
   const five = turf.polygon([[...sq.geometry.coordinates[0].slice(0, 4), [0, 51.52], sq.geometry.coordinates[0][0]]]);
   assert.match(G.describeChange(sq, five), /1 vertex added/);
 });
