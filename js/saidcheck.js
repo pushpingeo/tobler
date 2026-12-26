@@ -185,11 +185,16 @@ export function correctSaid(text, checks = [], own = null) {
 }
 
 // "0.19 m from the edge": a kilometre figure written as metres. Tobler never gives part of a metre, so one that is a distance in
-// the record, read as kilometres, is put right; any other is left alone.
+// the record, read as kilometres, is put right; any other is left alone. Peat, floods and surveys are measured in part metres too
+// ("peat deeper than 0.5 m", the cold read before v5), so one decimal, which any feature within 50 m would match, and any figure in a
+// sentence about depth or height, needs the words of a distance after it.
+const AWAY = /^\s*(?:away|from|off\b|outside|beyond|to the (?:north|south|east|west)|(?:north|south|east|west)\w*(?: of)?)\b/i, UPRIGHT = /\b(?:peat|depths?|deep(?:er)?|thick(?:ness)?|high(?:er)?|heights?|levels?|rise|flood(?:s|ed|ing)? (?:of|to)|lidar|resolution|contours?|survey)\b/i;
 const PART_METRE = /(?<![\d.])0?(\.\d+)\s?m\b(?!\s*(?:high|tall|deep|wide|thick|long|above|below|AOD|contour|resolution|[/²]))/g;
 function metresPut(text, checks, changes) {
   const all = checks.flatMap((c) => (c.features || []).map((f) => ({ id: c.id, km: f.distance_km }))).filter((x) => x.km > 0 && x.km < 1);
-  const now = text.replace(PART_METRE, (m, d) => {
+  const now = text.replace(PART_METRE, (m, d, at) => {
+    const before = text.slice(0, at).split(/[.;:!?]\s|\n/).at(-1), after = text.slice(at + m.length), rest = after.split(/[.;:!?](?:\s|$)|\n/)[0];
+    if (!AWAY.test(after) && (d.length < 3 || UPRIGHT.test(`${before} ${rest}`))) return m;
     const v = +`0${d}`, dp = d.length - 1, hit = all.find((x) => Math.abs(+x.km.toFixed(dp) - v) < 1e-9);
     if (!hit) return m;
     const said = kmMetric(v);

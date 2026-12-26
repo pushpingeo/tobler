@@ -12,7 +12,7 @@ import { drawPage, drawPicture, openPdf, startFigure } from "../figureplace.js";
 import { kindsFor } from "../figureground.js";
 import { lonLatOf, turned } from "../figurefit.js";
 import { onMercator } from "../figurepicture.js";
-import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, pixelAt, pixelSize, saidOf, scalesDiffer, SHEETS_MM, siteOnGround } from "../figuresite.js";
+import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, outlineDoubts, pixelAt, pixelSize, saidOf, scalesDiffer, SHEETS_MM, siteOnGround } from "../figuresite.js";
 import { asset, W } from "./state.js";
 import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
@@ -274,7 +274,7 @@ function paintPlaced() {
   q(".fig-doubt").hidden = P.ok; q(".fig-doubt .why").textContent = P.ok ? "" : `${cap(P.why.join("; "))}.`;
   q(".fig-where").textContent = P.ok ? `On the map, ${about}.` : S.accepted ? `On the map; you said it's in the right place. If it is, it's ${about}.` : `Do its roads and rivers lie over the map's? Drag the slider to compare. If they do, it's ${about}.`;
   q(".fig-accept").hidden = site; q(".fig-site").hidden = !site;
-  const said = offer ? saidOf(t, g) : [], doubts = offer?.doubts || [], size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` As a site, the cut-out ground (${U.area(g.cut_out_km2)}) is filled back in, because the map can't hold holes yet.` : "";
+  const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` As a site, the cut-out ground (${U.area(g.cut_out_km2)}) is filled back in, because the map can't hold holes yet.` : "";
   q(".fig-line-said").textContent = S.drawing ? "Draw round the site on the map: click its corners, then the first one again." : S.reading ? "Reading the line…" : !t ? "Click the site's line on the map, away from labels, and I'll try to follow it. Or draw it yourself over the figure." : !offer ? `Couldn't follow the line from there: ${t.why}. Click another part of it, or draw the site yourself.`
     : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? Click the line somewhere else.`;
   q(".fig-line-said").classList.toggle("warn", !!t && !offer && !S.reading && !S.drawing);
@@ -349,7 +349,7 @@ function keep() {
   if (W.busy) { said("Tobler is still working; try again in a moment."); return; }
   if (!roomFor(1)) { said("There's no room for another site until you sign in: see the message in the conversation."); return; }
   const offer = offerOf(S.trace); let made;
-  try { made = host.addPlace({ ...figurePlace({ file: S.name, page: S.isPdf ? S.page : null, record: S.record, trace: S.trace, ground: S.ground, accepted: doubtsTaken(offer.doubts) }), status: "accepted" }); } catch (e) { said(`It couldn't be made a site: ${e.message}`); return; }
+  try { made = host.addPlace({ ...figurePlace({ file: S.name, page: S.isPdf ? S.page : null, record: S.record, trace: S.trace, ground: S.ground, accepted: doubtsTaken(outlineDoubts(offer, S.ground, S.placed.ok ? [] : S.placed.why)) }), status: "accepted" }); } catch (e) { said(`It couldn't be made a site: ${e.message}`); return; }
   const filled = made.origin.steps.filter((t) => /filled|simplified/.test(t));
   done(made, S.ground.claimed_m, filled.length ? ` ${cap(filled.join("; "))}.` : "");
 }

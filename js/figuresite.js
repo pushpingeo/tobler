@@ -67,6 +67,14 @@ export function offerOf(trace) {
   return { polygon, doubts };
 }
 
+// What the person is asked about before an outline is a site: what the tracer wasn't sure of, and what siteOnGround refused on this
+// outline (a line on the page's other map, above all), but for what they've already said yes to with the placing. The cold read
+// before v5 found the second half unread: such a line was "Got it", with nothing said.
+export function outlineDoubts(offer, ground = null, placing = []) {
+  const said = offer?.doubts || [];
+  return [...said, ...(ground?.why || []).filter((w) => !said.includes(w) && !placing.includes(w))];
+}
+
 // siteOnGround({ record, trace, dpi, scale }) → { ok, why: [words], geometry, claimed_m, area_km2, m_per_px, … }.
 export async function siteOnGround({ record, trace, dpi = null, scale = null }) {
   const offer = offerOf(trace);

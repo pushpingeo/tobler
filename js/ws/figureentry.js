@@ -1,4 +1,4 @@
-// The ways into placing a map figure (V1, 25 Dec 2026), a trial on the preview only: a button in the drawing tray, a picture
+// The ways into placing a map figure (V1, 25 Dec 2026), a trial: a button in the drawing tray, a picture
 // dropped or pasted on the map, and a PDF that has no map Tobler can read directly, which goes on to the same panel. The panel itself is
 // js/ws/figurepanel.js, loaded the first time it's opened. Off (js/config.js FIGURES), nothing here shows or listens.
 import { figureTrial } from "../config.js";

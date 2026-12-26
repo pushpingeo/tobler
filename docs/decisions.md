@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (evening): the cold read before v5; the figures go on everywhere
+
+The architect read v5 cold against v4 (release checklist, item 7). Two of its faults were reproduced and fixed before the release; the rest are in `claude/loose-ends.md`.
+
+- **A line on the page's other map was offered as certain.** With two maps on a page (a plan and its inset), a figure placed on one and a click on the other's red line gave "Got it", in the wrong
+  place, with nothing said. `siteOnGround` refused it, and since the map came first (26 Dec) the panel no longer read that. Now what it refuses is asked about, and the site says what was accepted
+  (`outlineDoubts`, `js/figuresite.js`). It can only turn a certain outline into a question. The tracer wasn't touched, and no outline certain in the held-back run was one it refused.
+- **"Peat deeper than 0.5 m" became "500 m"** when anything lay 450 to 550 m off (F141's fix, `metresPut` in `js/saidcheck.js`). One decimal, or a sentence about depth or height, now needs the words
+  of a distance after it ("0.2 m away").
+- **The figure trial is on at asktobler.com from v5** (`FIGURES` in `js/config.js`; Rob, 26 Dec: "ship 5 without fixing peterhead, we can polish georef after v5"), still marked "Trial". It was set to the preview only.
+- **The held-back figures were run once** on `ca668a8`: no wrong outline offered as certain. The score is in `claude/figure-tries-2026-12-25.md`.
 ## 26 Dec 2026 (~11:55): the contamination report says how much it finds (Rob, by card)
 
 The held-back run was done once, on five sites: 4 of the 91 sources the consultants named, 4 of the 8 its data should have shown, nothing raised at the site rated low. With the five development sites, 15 of 154.

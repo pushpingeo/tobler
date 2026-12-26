@@ -103,6 +103,12 @@ test("kilometres written as metres (F141): only a part of a metre that is a dist
   assert.equal(correctSaid("The monument lies 0.19 m from the edge, the bridge at 0.21 m.", c).text, "The monument lies 190 m from the edge, the bridge at 210 m.");
   for (const t of ["Flood depths of 0.3 m are possible.", "It is 0.19 km away.", "A bank 0.19 m high.", "It is 10.19 m away."]) assert.equal(correctSaid(t, c).text, t);
 });
+test("part metres that are a depth, a height or a survey stay as written, whatever lies that many kilometres off (the cold read before v5)", () => {
+  const c = [{ id: "heritage.listed-buildings", state: "found", features: [0.19, 0.25, 0.31, 0.48].map((distance_km) => ({ distance_km })) }];
+  for (const t of ["Peat deeper than 0.5 m is a carbon-rich soil.", "Peat of 0.5 m or more.", "Flood depths of 0.3 m or more are modelled.", "LiDAR at 0.5 m shows ridge and furrow.", "LiDAR at 0.25 m shows banks.", "The peat is 0.25 m.", "Sea level rise of 0.31 m is planned for.", "A 0.5 m LiDAR survey."]) assert.equal(correctSaid(t, c).text, t);
+  assert.equal(correctSaid("A school is about 0.2 m away.", c).text, "A school is about 200 m away.");
+  assert.equal(correctSaid("Peat is likely. The mill is 0.25 m north of the site.", c).text, "Peat is likely. The mill is 250 m north of the site.");
+});
 test("what's on the site and left out of the summary, or named only as nearby, is added from the record (F140)", () => {
   const some = wide.filter((c) => ["heritage.parks-gardens", "bio.ancient-woodland"].includes(c.id));
   assert.deepEqual(leftOut("A conservation area and a registered park, all nearby.\nEight ancient woodlands are on the site.", some).map((x) => x.words), ["Registered parks and gardens (1, 44% of the site)"]);

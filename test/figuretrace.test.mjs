@@ -8,7 +8,7 @@ import { close, disc, drawLine, fillRings, gapDistance, open, outlines, parts, s
 import { areaOf, evenOdd, network, simpler } from "../js/planeshapes.js";
 import { fromPicture, LIMITS, middleOfLine, traceOutline } from "../js/figuretrace.js";
 import { fromVectors, strokesOf } from "../js/figurevectors.js";
-import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, pixelAt, pixelSize, saidOf, scalesDiffer, siteOnGround, verdict } from "../js/figuresite.js";
+import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, outlineDoubts, pixelAt, pixelSize, saidOf, scalesDiffer, siteOnGround, verdict } from "../js/figuresite.js";
 import { lonLatOf, turned } from "../js/figurefit.js";
 import { mapped } from "../js/figurepicture.js";
 import { figureTrial, FIGURES } from "../js/config.js";
@@ -180,6 +180,14 @@ await test("a figure redrawn for the map puts every cell where its fit says; str
     for (const p of [[1143, 797], [600, 400], [1900, 1300], [333, 1111]]) { const [lon, lat] = lonLatOf(big, turned(big, [p]))[0], q = exact(m, p, cells); worst = Math.max(worst, Math.hypot(q[0] - ((lon - x0) / (x1 - x0)) * m.size[0], q[1] - ((T(y1) - T(lat)) / (T(y1) - T(y0))) * m.size[1])); } return worst; };
   assert.ok(off(1) > 0.8, `one piece: ${off(1)} pixels`); assert.ok(off(12) < 0.1, `twelve: ${off(12)}`);
 });
+await test("a line on the page's other map is asked about, and the site says what was accepted (the cold read before v5)", async () => {
+  const off = record(), [x0, y0, x1] = off.frame, far = { ...trace, polygon: trace.polygon.map((p) => p.map((r) => r.map(([x, y]) => [x + 2 * (x1 - x0), y]))) }, g = await siteOnGround({ record: off, trace: far, scale: 10000 });
+  assert.equal(g.on_matched_map, 0); assert.deepEqual(offerOf(far).doubts, []);
+  const doubts = outlineDoubts(offerOf(far), g, []); assert.match(doubts.join(), /isn't on the map that was matched/);
+  assert.match(figurePlace({ file: "a.png", record: off, trace: far, ground: g, accepted: { placing: [], outline: doubts } }).origin.figure.accepted_by_the_person.outline.join(), /isn't on the map/);
+  assert.ok(!outlineDoubts(offerOf(far), { why: ["another place fits nearly as well"] }, ["another place fits nearly as well"]).length, "said once, with the placing");
+  const fine = await siteOnGround({ record: record(), trace, scale: 10000 }); assert.deepEqual(outlineDoubts(offerOf(trace), fine, []), []);
+});
 await test("what a refusal had in hand is offered with its reason, never as certain; line left out is said", async () => {
   assert.deepEqual(offerOf(trace), { polygon: trace.polygon, doubts: [] }); assert.equal(offerOf({ outcome: "open", why: "x", line: [] }), null);
   const unsure = { ...trace, outcome: "refused", polygon: null, would: trace.polygon, why: "which side is the site isn't clear" };
@@ -206,10 +214,11 @@ await test("a screenshot with no printed scale is judged at the strictest readin
   near(pixelSize({ scale: 10000, dpi: 200 }), 1.27, 1e-9); near(pixelSize({ bar_m: 500, barPx: 250, scale: 1, dpi: 1 }), 2, 1e-9); assert.equal(pixelSize({ scale: 10000 }), null);
   near(dpiOf({ size: [3307, 2339], sheet: "A3" }), 200, 0.1); assert.equal(dpiOf({ size: [3307, 2339], dpi: 150 }), 150);
 });
-await test("the details to copy hold no coordinates and no picture; the trial shows on the preview only", () => {
+await test("the details to copy hold no coordinates and no picture; the trial is on everywhere from v5, and one switch takes it away", () => {
   const t = detailLines({ kind: "picture", size: [W, H], click: [120.46, 88], printed: { scale: 10000 }, trace, record: record(), ground: { ok: true, claimed_m: 9 }, ms: 1000, agent: "x" }).join("\n");
   assert.match(t, /accepted, good to about 9 m/); assert.match(t, /clicked at pixel 120\.5, 88$/m); assert.doesNotMatch(t, /55\.97|-3\.6\b/);
-  assert.equal(FIGURES, "preview"); assert.deepEqual(["asktobler.com", "www.asktobler.com", "beta.asktobler.com", "localhost"].map((h) => figureTrial(h)), [false, false, true, true]);
+  assert.equal(FIGURES, "on"); const at = (s) => ["asktobler.com", "www.asktobler.com", "beta.asktobler.com", "localhost"].map((h) => figureTrial(h, s));
+  assert.deepEqual(at(), [true, true, true, true]); assert.deepEqual(at("preview"), [false, false, true, true]); assert.deepEqual(at("off"), [false, false, false, false]);
   assert.ok(simpler([[[[0, 0], [5, 0.1], [10, 0], [10, 10], [0, 0]]]], 0.25)[0][0].length === 4);
   assert.ok(thin(fillRings(new Uint8Array(400), 20, 20, [[[2, 8], [17, 8], [17, 12], [2, 12]]]), 20, 20).reduce((a, b) => a + b) < 20);
 });
