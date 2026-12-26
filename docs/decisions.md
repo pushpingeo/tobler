@@ -15,6 +15,10 @@ The architect read v5 cold against v4 (release checklist, item 7). Two of its fa
   of a distance after it ("0.2 m away").
 - **The figure trial is on at asktobler.com from v5** (`FIGURES` in `js/config.js`; Rob, 26 Dec: "ship 5 without fixing peterhead, we can polish georef after v5"), still marked "Trial". It was set to the preview only.
 - **The held-back figures were run once** on `ca668a8`: no wrong outline offered as certain. The score is in `claude/figure-tries-2026-12-25.md`.
+## 26 Dec 2026 (~20:45): v5 is on asktobler.com (Rob's yes, 20:18)
+
+Tag `v5` in both repos: tobler `abdce97`, tobler-skills `e8a1bc3`. Checked on the live site afterwards, in Chrome: the release tag, OpenStreetMap reads at a place not read lately, a figure from file to outline, a real
+screen (12 flags) and a contamination study with the library's old map pictures, its credit and the link to the sheet. Not tried: Safari, a real phone, a signed-in page.
 ## 26 Dec 2026 (night): v5's gates and checks
 
 - **Gates on `d744378`** (`tobler-skills` `883d285`): UK `v5-uk-2026-12-26`, 65 of 65, no regressions; Australia and the Netherlands, no regressions; US, two regressions, both FEMA's flood zones not answering; those two
