@@ -8,7 +8,7 @@
 // Reading and doing are js/ws/library.js; the rules js/library.js. This file only draws and asks.
 import { sideList, inView, screensOf, whereKept, siteMeta, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch } from "../library.js";
 import { analysisRef } from "../runname.js";
-import { W, places, changed } from "./state.js";
+import { W, asset, places, changed } from "./state.js";
 import { el } from "./chat.js";
 import { setSheet } from "./sheet.js";
 import { onMapSites, showSite, showAnalysis, newSite } from "./runcard.js";
@@ -187,6 +187,14 @@ function projectView() {
   const head = el("div", null, "lib-head");
   const title = el("h3", proj ? proj.name : "No project");
   const acts = el("div", null, "lib-acts");
+  const v = inView(S.view, d);
+  const get = v.sites.length ? button("Download sites", "chip", "lib-download", () => {
+    const gone = d.sites.filter((s) => s.archived_at && (proj ? String(s.project) === String(proj.id) : !d.projects.some((p) => String(p.id) === String(s.project)))).length;
+    say("Reading the sites…");
+    act(() => L.downloadSites(v.sites, { project: proj?.name || "", archived: gone, asset, status: say }));
+  }, `Download ${proj ? `the sites in ${proj.name}` : "the sites in no project"} for a GIS`) : null;
+  if (get) get.title = "A zip for your own GIS: a GeoPackage and a QGIS project with each site's note and link, a CSV and a README";
+  if (!proj && get) acts.append(get);
   if (proj) {
     // "Open all" (Rob's card, 19 Dec ~21:10): every live site of the project not open yet; above three the nudge asks.
     const toOpen = toOpenAll(proj.id, d.sites);
@@ -194,13 +202,12 @@ function projectView() {
       const r = await act(() => L.openAll(toOpen));
       if (r?.ok) { close(); if (phone()) setSheet(false); }
     }, `Open all ${toOpen.length} sites in ${proj.name}`));
-    acts.append(
+    acts.append(...(get ? [get] : []),
       button("Rename", "chip", "lib-rename-project", () => askName(head, proj.name, `New name for ${proj.name}`, (name) => act(() => L.renameProject(proj.id, name))), `Rename ${proj.name}`),
       button("Archive project", "chip", "lib-archive-project", () => act(() => L.archiveProject(proj.id, true, { name: proj.name })), `Archive ${proj.name} and its sites`),
       button("Delete…", "chip danger", "lib-delete-project", () => askDeleteProject(proj, sitesOf(proj.id)), `Delete ${proj.name} and its sites`));
   }
   head.append(title, acts);
-  const v = inView(S.view, d);
   const ul = el("ul", null, "lib-sites");
   if (!v.sites.length) ul.append(el("li", proj ? "No sites in this project yet. Move one here, or make one while it's the project new sites go into." : "Every site is in a project.", "none"));
   for (const s of v.sites) ul.append(siteItem(s));

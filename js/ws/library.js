@@ -346,6 +346,31 @@ export async function deleteProject(id, { name = "the project" } = {}) {
   return done(`Deleted ${name} from this browser.`);
 }
 
+/** Download a project's live sites (or those in no project) for a GIS, with their notes and links (js/sitespack.js; Rob, 26
+ *  Dec). An open site is taken as it is on the page. If one can't be read nothing is saved: a file that quietly lacks a
+ *  site would be believed. rows: the drawer's own rows. asset: the page's fetch of a stamped file. */
+export async function downloadSites(rows, { project = "", archived = 0, asset, status = () => {} }) {
+  const kept = new Map();
+  if (!inAccount()) for (const r of await heldNow()) if (r && !movedOut(r) && r.id !== LOCAL) for (const s of r.places || []) if (!s.moved_at) kept.set(String(s.id), s);
+  const api = inAccount() ? accountApi() : null, out = new Array(rows.length), missing = [];
+  let i = 0, read = 0;
+  const reader = async () => {
+    while (i < rows.length) {
+      const at = i++, id = String(rows[at].id);
+      let s = places.get(id) || places.get(rows[at].id) || kept.get(id);
+      if (!s && api) { const got = await api.get(id).catch(() => null); if (got?.status === 200) s = got.body.body; }
+      if (s?.feature?.geometry) out[at] = s; else missing.push(rows[at].name);
+      if (rows.length > 10) status(`Reading ${++read} of ${rows.length} sites…`);
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, reader));
+  if (missing.length) return no(`Nothing was downloaded: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ` and ${missing.length - 3} more` : ""} couldn't be read just now. Try again in a moment.`);
+  status("Writing the files…");
+  const [{ saveSitesPack }, grids] = await Promise.all([import("../sitespack.js"), fetch(asset("catalogue/grids.json")).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })]);
+  const saved = await saveSitesPack(out, { project, archived, grids });
+  return done(`Saved ${saved.name} (${saved.size}): ${saved.sites} site${saved.sites === 1 ? "" : "s"}. Unzip it, then open the .qgs in QGIS or add the .gpkg in ArcGIS Pro.`);
+}
+
 // ---- signed in: where new sites go (Rob's card, 19 Dec ~21:10) -------------------------------------------------------
 // The project last picked in the drawer, kept in this browser per account (an id only, like the working set signed out),
 // read against the account's projects (W.projects, from the drawer or the load): an archived or deleted one is none.

@@ -194,7 +194,7 @@ export function csv(fields, rows) {
 
 // ---- what goes in: the run read into rows ------------------------------------------------------------------------
 
-const slugOf = (s) => String(s || "run").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 40) || "run";
+export const slugOf = (s) => String(s || "run").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 40) || "run";
 const isoDay = (s) => (s ? String(s).slice(0, 10) : "");
 const km2m = (km) => (km == null || !Number.isFinite(+km) ? null : Math.round(+km * 1000));
 
@@ -627,6 +627,9 @@ function symbol(kind, colour, { fill = true, dash = false, width = 0.5 } = {}) {
   if (kind === "line") return `<symbol type="line" name="0" alpha="1" clip_to_extent="1" force_rhr="0"><layer class="SimpleLine" enabled="1" locked="0" pass="0">${opt({ line_color: rgba(colour), line_width: String(width), line_width_unit: "MM", line_style: dash ? "dash" : "solid", capstyle: "round", joinstyle: "round" })}</layer></symbol>`;
   return `<symbol type="fill" name="0" alpha="1" clip_to_extent="1" force_rhr="0"><layer class="SimpleFill" enabled="1" locked="0" pass="0">${opt({ color: rgba(colour, fill ? 90 : 0), style: fill ? "solid" : "no", outline_color: rgba(colour), outline_width: String(width), outline_width_unit: "MM", outline_style: dash ? "dash" : "solid" })}</layer></symbol>`;
 }
+// Names beside the shapes, never on them (a small site was hidden under its own name), dark on a white halo so they read
+// over any background. QGIS's placements: 6 beside a point, 4 level along a line, 8 outside an area.
+const labelling = (field, kind) => `<labeling type="simple"><settings calloutType="simple"><text-style fieldName="${xml(field)}" isExpression="0" fontFamily="Open Sans" fontSize="10" fontSizeUnit="Point" fontWeight="63" namedStyle="Semibold" textColor="23,33,43,255" textOpacity="1"><text-buffer bufferDraw="1" bufferSize="0.9" bufferSizeUnits="MM" bufferColor="255,255,255,255" bufferOpacity="1" bufferNoFill="1"/></text-style><placement placement="${kind === "point" ? 6 : kind === "line" ? 4 : 8}" dist="1.5" distUnits="MM"/><rendering obstacle="1" drawLabels="1" scaleVisibility="0"/></settings></labeling>`;
 const GEOM = { point: "Point", line: "Line", polygon: "Polygon" };
 const WKB_TYPE = { point: "MultiPoint", line: "MultiLineString", polygon: "MultiPolygon" };
 
@@ -636,12 +639,14 @@ const crsXmlOf = (c) => `<spatialrefsys><wkt>${xml(c.wkt || "")}</wkt>${c.proj4 
 // nothing: until 22 Dec "site_0" and every "service_…" were in the project and missing from the panel. The prefix keeps
 // every id longer than that (checked in QGIS 3.34; test/datapack.test.mjs holds the length).
 const layerId = (s) => `tobler_layer_${s}`;
-export function qgisProject({ name, slug, srs, data = srs, layers, sources, grids = null, extent, title, maps = [] }) {
+export function qgisProject({ name, slug, srs, data = srs, layers, sources, grids = null, extent, title, maps = [], measure = false, background = false }) {
   if (!srs?.units) throw new Error(`The QGIS project's map units weren't given for EPSG:${srs?.id}.`);
   const crsXml = crsXmlOf(srs), dataXml = crsXmlOf(data);
   const entries = [];
   layers.forEach((L, i) => {
     const id = layerId(`${L.table}_${i}`);
+    // A layer that says how it looks (js/sitespack.js): its group, colour, the field to label by and its hover tip.
+    if (L.look) { entries.push({ group: L.look.group, id, name: L.title, kind: L.kind, provider: "ogr", source: `./${slug}.gpkg|layername=${L.table}`, crs: dataXml, style: symbol(L.kind, L.look.colour, { width: 0.8 }), checked: true, label: L.look.label, tip: L.look.tip }); return; }
     const colour = L.table === "site" ? "#d62728" : L.table === "distance_bands" ? "#555555" : L.table === "area_budget" ? "#2ca02c" : topicInfo(L.topic || "context")?.colour || "#444444";
     const style = L.table === "site" ? symbol(L.kind, colour, { fill: false, width: 0.8 }) : L.table === "distance_bands" ? symbol("polygon", colour, { fill: false, dash: true, width: 0.3 }) : symbol(L.kind, colour);
     const tips = L.fields.some(([n]) => n === "description");
@@ -666,16 +671,16 @@ export function qgisProject({ name, slug, srs, data = srs, layers, sources, grid
     if (!provider) return;
     entries.push({ group: "Publishers' services (live; switch on to load)", id: layerId(`service_${i}`), name: `${s.layer} (${s.publisher || "publisher"}, ${s.licence_class === "open" ? "open licence" : s.licence})`, kind: null, provider, source, crs: crsXmlOf(crs), style: "", checked: false });
   });
-  // A background, off, last so it draws under everything: OpenStreetMap's own live tiles, as in the connection files.
+  // A background, off unless asked for (a few small sites on a blank page say nothing about where they are), last so it draws under everything: OpenStreetMap's own live tiles, as in the connection files.
   entries.push({ group: "Background (live)", id: layerId("openstreetmap"), name: "OpenStreetMap (© OpenStreetMap contributors)", kind: null, type: "raster", provider: "wms",
-    source: `type=xyz&url=${OSM_TILES.url}&zmin=${OSM_TILES.zmin}&zmax=${OSM_TILES.zmax}`, crs: crsXmlOf(crsFor(3857, grids)), style: "", checked: false });
+    source: `type=xyz&url=${OSM_TILES.url}&zmin=${OSM_TILES.zmin}&zmax=${OSM_TILES.zmax}`, crs: crsXmlOf(crsFor(3857, grids)), style: "", checked: background });
   const groups = [...new Set(entries.map((e) => e.group))];
   const tree = groups.map((g) => `<layer-tree-group name="${xml(g)}" checked="Qt::Checked" expanded="1">${entries.filter((e) => e.group === g).map((e) =>
     `<layer-tree-layer id="${e.id}" name="${xml(e.name)}" source="${xml(e.source)}" providerKey="${e.provider}" checked="${e.checked ? "Qt::Checked" : "Qt::Unchecked"}" expanded="0"/>`).join("")}</layer-tree-group>`).join("");
-  const maplayers = entries.map((e) => `<maplayer type="${e.type || "vector"}"${e.kind ? ` geometry="${GEOM[e.kind]}" wkbType="${WKB_TYPE[e.kind]}"` : ""} autoRefreshEnabled="0" refreshOnNotifyEnabled="0">
+  const maplayers = entries.map((e) => `<maplayer type="${e.type || "vector"}"${e.kind ? ` geometry="${GEOM[e.kind]}" wkbType="${WKB_TYPE[e.kind]}"` : ""} autoRefreshEnabled="0" refreshOnNotifyEnabled="0"${e.label ? ' labelsEnabled="1"' : ""}>
 <id>${e.id}</id><datasource>${xml(e.source)}</datasource><layername>${xml(e.name)}</layername>${e.crs ? `<srs>${e.crs}</srs>` : ""}<provider encoding="UTF-8">${e.provider}</provider>
 ${e.style ? `<renderer-v2 type="singleSymbol" symbollevels="0" enableorderby="0" forceraster="0"><symbols>${e.style}</symbols></renderer-v2>` : ""}
-${e.tips ? `<previewExpression>"summary"</previewExpression><mapTip>[% "description" %]</mapTip>` : ""}
+${e.tips ? `<previewExpression>"summary"</previewExpression><mapTip>[% "description" %]</mapTip>` : ""}${e.tip ? `<previewExpression>"${e.label}"</previewExpression><mapTip>${xml(e.tip)}</mapTip>` : ""}${e.label ? labelling(e.label, e.kind) : ""}
 </maplayer>`).join("\n");
   const pad = extent ? Math.max(extent[2] - extent[0], extent[3] - extent[1]) * 0.05 : 0;
   const ext = extent ? `<extent><xmin>${extent[0] - pad}</xmin><ymin>${extent[1] - pad}</ymin><xmax>${extent[2] + pad}</xmax><ymax>${extent[3] + pad}</ymax></extent>` : "";
@@ -689,7 +694,7 @@ ${e.tips ? `<previewExpression>"summary"</previewExpression><mapTip>[% "descript
 <projectlayers>
 ${maplayers}
 </projectlayers>
-<properties><Paths><Absolute type="bool">false</Absolute></Paths><SpatialRefSys><ProjectionsEnabled type="int">1</ProjectionsEnabled></SpatialRefSys></properties>
+<properties><Paths><Absolute type="bool">false</Absolute></Paths><SpatialRefSys><ProjectionsEnabled type="int">1</ProjectionsEnabled></SpatialRefSys>${measure ? `<Measure><Ellipsoid type="QString">EPSG:7030</Ellipsoid></Measure><Measurement><DistanceUnits type="QString">meters</DistanceUnits><AreaUnits type="QString">ha</AreaUnits></Measurement>` : ""}</properties>
 </qgis>
 `;
 }

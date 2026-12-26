@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (~09:00): a project's sites as a download (Rob's yes; "a quality data download experience")
+
+A site with no analysis had no way out of Tobler. **Download sites**, on each project in All sites and projects (and on "No project"): a zip with a GeoPackage, a QGIS project, a CSV and a README
+(`js/sitespack.js`, on the analysis pack's own writers; `js/savezip.js` is the one that saves both).
+
+- **Rob, by card: it opens in WGS 84,** so invariant 10 stands as it is (a grid would have been a second place choosing one). QGIS is set to measure on the ellipsoid, in metres and hectares: its areas
+  come out the same as the table's to four decimals (QGIS 3.34). The map looks squashed sideways in the UK; that's the price. **No GeoJSON or shapefile** (his card too).
+- **For the person who gets the file:** labelled, with the note and link on hover, a caution column (suggested, a search area, traced from a figure, a datum not recognised), accuracy blank where nobody stated
+  one rather than Tobler's 2 m default, the credits owed, and every column explained in the README.
+- **Seen in QGIS and changed:** labels on top of small sites hid them, so they go outside; the OpenStreetMap background is on here (it's off in the analysis pack), since specks on white say nothing.
+- **A site that can't be read stops the download and is named.** A file that quietly lacks a site would be believed.
+- Archived sites are left out and counted. An open site goes as it is on the page. Signed out nothing is sent.
+- No prompt, check or source changed: no gate.
 ## 26 Dec 2026 (morning): a site changed on another device (F161; Rob's three choices by card)
 
 - **The fault was wider than written.** Any save on one device moved the site's version, so an analysis made on one made a mere rename on the other fail too.

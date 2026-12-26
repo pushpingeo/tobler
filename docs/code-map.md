@@ -59,7 +59,7 @@ here.*
   it).
 - **The tabs (design §6, §8 test 6):** which tabs a run has and which run they show, `js/tabrules.js`; the strip and
   views `js/ws/tabs.js`; the Data tab `js/ws/datatab.js` (rows from `checkTableRows` and `sourceTableRows` in
-  `js/datapack.js`; download `savePack` in `js/runbar.js`); `canBrief` in `js/briefable.js`. The Report tab is
+  `js/datapack.js`; download `savePack` in `js/runbar.js`; a project's sites alone `js/sitespack.js`; both saved by `js/savezip.js`); `canBrief` in `js/briefable.js`. The Report tab is
   `report.html?embed=1` (`html.embed` in `css/report.css`), reading the whole record from `window.__toblerRunFor`. A
   run's pages by place: `pageRef`, `fromWorkspace`, `fromBrowser`, `fromAccount` in `js/runsource.js`; `askForMap` by
   place in `js/runnav.js`, answered by `answerViews` and `?place=` in `js/ws/projects.js`. Signed in, the account

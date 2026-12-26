@@ -9,6 +9,7 @@ import { canBrief } from "./briefable.js";
 import { openRun, pageCode, pageRef, siteNote } from "./runsource.js";
 import { copyRunLink, copyText } from "./copylink.js";
 import { projectorFor } from "./presentation.js";
+import { saveZip } from "./savezip.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
 
 const $ = (id) => document.getElementById(id);
@@ -95,7 +96,7 @@ export function wireActions({ asset, page = {}, current }) {
 // it's doing, for the person. → the pack's summary, with its size and file name.
 export async function savePack(record, { full = false, more = false, note = null, noteError = "", asset, status = () => {} }) {
   const r = record.tobler_run;
-  const [{ initSqlJs, zipSync, strToU8 }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
+  const [{ initSqlJs }, D, grids] = await Promise.all([import("./vendor/datapack.js"), import("./datapack.js"), asset("catalogue/grids.json")]);
   status("Looking up the publishers' services…");
   const services = await D.lookUpServices(D.sourcesOfRun(record), atlasViaWorker, { layers: r.layers || null });
   let projector = null, why = "";
@@ -107,16 +108,9 @@ export async function savePack(record, { full = false, more = false, note = null
   status("Writing the GeoPackage…");
   const SQL = await initSqlJs({ locateFile: () => new URL("./vendor/sql-wasm.wasm", import.meta.url).href });
   const pack = D.buildPack(record, { full, SQL, projector, why_no_projector: why, grids, services, more, maps, note, noteError });
-  // A map is a picture already squeezed (a JPEG in a PDF): squeezing it again only takes time.
-  const zip = zipSync(Object.fromEntries(Object.entries(pack.files).map(([k, v]) => [k, typeof v === "string" ? strToU8(v) : k.endsWith(".pdf") ? [v, { level: 0 }] : v])), { level: 6 });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-  a.download = `${pack.name}.zip`;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  const kb = Math.max(1, Math.round(zip.length / 1024));
-  status(`Saved ${a.download} (${kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${maps.files.length ? ` ${maps.files.length} map${maps.files.length === 1 ? "" : "s"}${maps.plain.length ? `, ${maps.plain.length} without a basemap` : ""}.` : maps.none ? ` No maps: ${maps.none}.` : ""}${full ? "" : " Partial: from a shared link."}`);
-  return { ...pack.summary, bytes: zip.length, name: a.download };
+  const saved = await saveZip(pack.name, pack.files);
+  status(`Saved ${saved.name} (${saved.size}): ${pack.summary.copied} feature${pack.summary.copied === 1 ? "" : "s"} copied${pack.summary.notCopied ? `, ${pack.summary.notCopied} as links only` : ""}.${maps.files.length ? ` ${maps.files.length} map${maps.files.length === 1 ? "" : "s"}${maps.plain.length ? `, ${maps.plain.length} without a basemap` : ""}.` : maps.none ? ` No maps: ${maps.none}.` : ""}${full ? "" : " Partial: from a shared link."}`);
+  return { ...pack.summary, bytes: saved.bytes, name: saved.name };
 }
 
 // The pack's maps (js/mapfiles.js), or why there are none: a map that can't be made never costs the person their data.

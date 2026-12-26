@@ -7,6 +7,8 @@
 //     restore brings back only what was archived with the project), New project, Delete (20 Dec: sites and projects,
 //     live or archived, the card's bin too; a plain confirm for a site, the name typed for a project with sites; signed in
 //     erased from the account now, the analyst's removals soft; signed out a stale save can't bring one back);
+//   - Download sites (26 Dec): a project's sites as a zip, open and closed ones alike, with their notes; signed in, a site that
+//     can't be read means no file, and it's said;
 //   - an archived screen doesn't come onto the page when its site opens; restoring it brings it back;
 //   - signed out nothing is sent; signed in the account changes and the browser's projects aren't listed.
 // The page is served as https://beta.asktobler.com from the repo; /auth, /places and /working-set answered by tobler-web's
@@ -118,7 +120,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const A = uuid(1), B = uuid(2), C = uuid(3);
   const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
   await page.evaluate(async ({ list }) => { const S = await import("/js/projectstore.js"); for (const p of list) await S.saveProject(p); localStorage.setItem("tobler.project", "p1"); localStorage.setItem("tobler.working-set", JSON.stringify([list[0].places[0].id])); },
-    { list: [{ id: "p1", name: "Alpha", created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(A, 1, "Alpha"), snap(B, 2, "Beta")], runs: [runOn(A, "R1", 1, T1)] },
+    { list: [{ id: "p1", name: "Alpha", created_at: T1, updated_at: T1, counts: { Area: 2 }, places: [snap(A, 1, "Alpha"), { ...snap(B, 2, "Beta"), note: { text: "ECU00004736", link: "https://example.org/a" } }], runs: [runOn(A, "R1", 1, T1)] },
       { id: "p2", name: "Gamma", created_at: T2, updated_at: T2, counts: { Area: 1 }, places: [snap(C, 3, "Gamma")], runs: [runOn(C, "R1", 3, T1), runOn(C, "R2", 3, T2)] }] });
   await page.reload();
   await ready();
@@ -131,6 +133,21 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(L.shown && /this browser only: 2 of 5 projects, up to 5 sites each/.test(L.where) && L.side.join() === "Gamma:1,Alpha:2,Archive:0" && L.title === "Alpha" && [...L.sites].sort().join() === "Alpha(open),Beta",
     `${label}, signed out: the drawer says where it's kept, lists projects with counts and the archive, and opens on the focused site's project (${L.side.join(" ")}; ${L.sites.join(", ")})`);
   await page.screenshot({ path: `/tmp/library-${label}-out.png` });
+
+  // Download sites: Alpha as it is on the page (a note not saved yet), Beta from what's kept.
+  const { unzipSync, strFromU8 } = await import("fflate");
+  const download = async () => {
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.locator("#library [data-op='lib-download']").click()]);
+    const z = unzipSync(new Uint8Array(await readFile(await dl.path())));
+    const text = (end) => strFromU8(z[Object.keys(z).find((k) => k.endsWith(end))]);
+    await settle();
+    return { name: dl.suggestedFilename(), files: Object.keys(z).map((k) => k.split("/")[1]).sort().join(), csv: text(".csv"), readme: text("README.txt"), said: (await lib()).status };
+  };
+  await page.evaluate(() => { [...window.__ws.places.values()].find((p) => p.name === "Alpha").note = { text: "Typed just now" }; });
+  let got = await download();
+  check(got.name === "tobler-alpha-sites.zip" && got.files === "README.txt,alpha.csv,alpha.gpkg,alpha.qgs" && /Alpha,Typed just now/.test(got.csv) && /Beta,ECU00004736,https:\/\/example.org\/a,Alpha/.test(got.csv) && /2 sites, as they were/.test(got.readme) && /^Saved tobler-alpha-sites\.zip/.test(got.said) && !sent.length,
+    `${label}, signed out: Download sites saves the project's open and closed sites with their notes, and nothing is sent (${got.name}: ${got.files}; "${got.said}")`);
+  await page.screenshot({ path: `/tmp/library-${label}-download.png` });
 
   // Rename a project; it keeps its name through a later save.
   await pick("Gamma");
@@ -300,6 +317,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check((await tagOf("none")) === "new sites go here" && !(await tagOf(farms)), `${label}, signed in: until a project is picked, new sites go into "Not in a project"`);
   await page.screenshot({ path: `/tmp/library-${label}-in.png` });
   const body = (id) => JSON.parse(objects.get(sql.prepare("SELECT body_key FROM places WHERE id = ?").get(id).body_key));
+  // Download sites: a closed site is read from the account; one that can't be read means no file at all, and it's said.
+  got = await download();
+  check(got.name === "tobler-farms-sites.zip" && /\nNorth,/.test(got.csv) && /\nWest,/.test(got.csv) && !/South/.test(got.csv), `${label}, signed in: Download sites has Farms' open and closed sites and no other (${got.name}; "${got.said}")`);
+  await page.route(`**/places/${ids.West}`, (r) => r.fulfill({ status: 503, body: "{}" }));
+  let saved = 0; const count = () => { saved++; }; page.on("download", count);
+  await page.locator("#library [data-op='lib-download']").click();
+  await page.waitForFunction(() => /Nothing was downloaded: West couldn't be read/.test(document.querySelector("#library .lib-status").textContent), null, { timeout: 15000 }).catch(() => {});
+  check(/Nothing was downloaded: West couldn't be read/.test((await lib()).status) && saved === 0, `${label}, signed in: a site that can't be read stops the download and is named ("${(await lib()).status}")`);
+  page.off("download", count); await page.unroute(`**/places/${ids.West}`);
   // Move South into Farms; rename West (closed); archive West's R1.
   await pick("No project");
   await site("South").locator(".lib-move").selectOption({ label: "Farms" });
