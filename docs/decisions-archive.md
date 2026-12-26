@@ -1,6 +1,319 @@
-# Decisions log: archive (before 18 Dec 2026)
+# Decisions log: archive (before 19 Dec 2026)
 
-Older entries moved out of [`docs/decisions.md`](decisions.md) on 8 Dec 2026 (before 1 Dec), 14 Dec 2026 (1 to 9 Dec) 16 Dec 2026 (10 to 13 Dec), 21 Dec 2026 (14 Dec), 22 Dec 2026 (15 Dec, up to 08:10) and 25 Dec 2026 (15 Dec evening to 17 Dec), unchanged, newest first. Work package R (30 Nov) stays in `decisions.md` because code points to it.
+Older entries moved out of [`docs/decisions.md`](decisions.md) on 8 Dec 2026 (before 1 Dec), 14 Dec 2026 (1 to 9 Dec) 16 Dec 2026 (10 to 13 Dec), 21 Dec 2026 (14 Dec), 22 Dec 2026 (15 Dec, up to 08:10) 25 Dec 2026 (15 Dec evening to 17 Dec) and 26 Dec 2026 (18 Dec), unchanged, newest first. Work package R (30 Nov) stays in `decisions.md` because code points to it.
+
+## 18 Dec 2026 (~22:30): slim-first on open (Rob's choices, ~21:30)
+
+- **Rob's choices:** the screens the map shows open full, the rest slim; the slim copy saved beside the full record;
+  only the shown screens get cards now, the rest are listed under Sites and screens until picked; the account only
+  (browser projects unchanged; a separate cap for them, loose-ends H28).
+- **Server** (`web/accounts/places.mjs`): `putRun` also keeps `p/<place>/runs/<hash>.slim.json` (`js/share.js`
+  `slimRun`, the link's form: the flags' features, simplified). `GET /places?open=1&slim=1[&full=<id>]`: full records
+  for the newest place that has screens (the page shows its last screen) and for `full` (`?place=`); the rest slim,
+  each line marked `slim: true`. A run kept before today gets its slim copy on first open, then stored. A record that
+  can't be slimmed (a link's, already slim) goes full. Without `slim=1`, as before.
+- **Page:** a slim record is held without a card (`holdRun`, `ws/runcard.js`) and never reaches the map, a tab, the
+  session or the account. Picking it (Sites and screens, the tabs' screen picker, a `?place=` from a report) fetches the
+  full record (`fullRun`, `ws/accountsync.js`), then shows it as any screen. Before a screen, study or budget runs on a
+  place, its held screens are made full (`guardScreening`), because a run is compared with the last one and carries its
+  brought-in layers (`carried`, `linkPrevious` in `js/run/session.js`): a slim record there could change an answer.
+  The session reserves a held screen's id (`reserve`, new, additive) so a new run never reuses it. Sync sends a slim
+  record's hash and never the record. "Picked up where you left off" says how many earlier screens are under Sites and
+  screens. Also fixed: signed in, Sites and screens said "Kept in this browser only"; it now says "Kept in your
+  account."
+- **Measured** (`scripts/measure-account-open.mjs`, new `--slim-first`; 20 places, one real UK screen each, phone, CPU
+  4×, this machine): before 44.6 s in all (29.6 s on the wire at slow 4G, 15 s in the page), longest task 8.1 s, 14.2 s
+  blocked, 316 MB heap; after 9.5 s (5.5 s wire, 4 s page), longest task 2.6 s, 6.6 s blocked, 71 MB.
+- **Tested:** `test/placestore.test.mjs` (new: slim copies, which lines are full, a copy made on first open, `full=`,
+  the old form unchanged), `npm test` 129 of 129, web tests; `browser-signin` 116 of 116, desktop and phone (new: the
+  slim request, an older screen held without a card and said, picking it fetches the full record and builds its card,
+  nothing sent back, the tree's footer), `browser-tabs` 47 of 47, `browser-run-card`, `browser-outofdate` 50 of 50,
+  `browser-panel` 28 of 28. **No replay gate run:** the gate's path (`js/core.js`, the stages) doesn't change; the only
+  run-side change is `reserve`, which the gate never calls. The next release's gate covers these commits. **Not
+  tested:** a real account on beta, a real phone, re-running a held screen's site from the chat (the guard is in place
+  and the re-run card path passes; the analyst's tool path to a held place isn't scripted).
+
+## 18 Dec 2026 (~21:15): F102 fixed: a place made through MCP opens on the web page (Rob's yes, 20:59)
+
+- **Reproduced** with `scripts/measure-account-open.mjs` (`ID_STYLE=desk`, 3 places): 0 sites and 3 screens on the
+  page, while the note said "3 sites". Terra Draw's default id rule accepts only 36-character ids, so MCP desk ids
+  (`m<n>-…`) and the store's `pl_…` were refused and `applyRestore` skipped them quietly.
+- **Now:** one id rule, `js/placeid.js` (`PLACE_ID`, moved from `web/accounts/places.mjs`, which re-exports it), given
+  to Terra Draw as its `idStrategy` in `ws/map.js`: it still makes UUIDs and accepts any place id. A place that still
+  can't go on the map is said in a note with its reason, not skipped quietly, and "Picked up where you left off" counts
+  only the sites shown.
+- **Side effect worth knowing:** Settings → Account → Delete counts the page's sites, so before this fix it undercounted
+  an account holding MCP-made places (the deletion itself is server-side and was always whole).
+- **Tested:** `test/placeid.test.mjs` (new), `npm test` 129 of 129, web tests;
+  `browser-signin` 104 of 104, desktop and phone (new: a desk-made place in the account opens on the page; on the old
+  code it fails, 100 of 104), `browser-draw`, `browser-tabs` 47 of 47. **Not tested:** a real MCP key's place on beta.
+
+## 18 Dec 2026 (~17:30): the tabs follow the site; the briefing plays in its tab (Rob's feedback 16:13, yes 16:19)
+
+- **Fault, reproduced:** screen Area 1, open its Report, draw Area 2: the tabs stayed on Area 1's report (desktop and
+  phone), and Clear on the key didn't change it. Cause: `runForTabs`' last fallback, "the newest finished run of any
+  site". **Now** (`js/tabrules.js`): only the run on the map, and only while its site is the one in focus (the site the
+  chat is about, `W.focusName`); a re-run being judged keeps its site's last screen. A new site leaves only Map (an open
+  view goes back to Map and says "Report closed: Area 2 hasn't been screened yet"); Clear leaves only Map; choosing a
+  screen's card (`showRunOnMap`) puts its site in focus without scrolling the chat, so its tabs come back. Not moved by
+  a run landing, a restore or a bring-in (`keepFocus`), so drawing Area 2 while Area 1 is judged isn't undone.
+  Judgement call: a site's card alone doesn't bring back its last screen's tabs; the map would still show the other
+  screen, and the tabs follow what's on the map.
+- **Briefing in its tab** (Rob: a new browser tab was "a very ugly user experience"): `video.html?embed=1` in a frame,
+  like the Report: the whole record from the workspace, its own brand and views hidden, "Open as a page" beside it,
+  paused when the tab is left. **Isolation:** the workspace now sends `COOP: same-origin` and
+  `COEP: credentialless` (`web/_headers`), so the briefing inside it is isolated and the voice gets threads. Why
+  credentialless and not require-corp (the architect's worry, design section 6): outside files load as before, minus
+  cookies, and need no header of their own; tiles and publishers are CORS reads already. The popups it cuts off
+  already had a second way back: ArcGIS sign-in (`oauth.html`) and "Open as a page" (`js/runnav.js`) both use a
+  BroadcastChannel. Safari ignores credentialless: one thread there, as before.
+- **Tested:** `test/tabrules.test.mjs` (new, 5), `test/voice.test.mjs` (isolation rule updated), `npm test`, web tests;
+  `browser-tabs` 47 of 47, desktop and phone (new: the briefing in its tab, isolated, paused on leaving; a second
+  site; the card bringing tabs back; Clear); every browser check on the branch in Actions (`browser-nightly`, run
+  50343215522). **Not tested:** a real phone, Safari, Firefox, the ArcGIS sign-in popup against the real arcgis.com
+  under the new headers (its BroadcastChannel path is the one the check covers), the voice actually playing with
+  threads inside the tab (the checks don't fetch the voice files there).
+- **Found while measuring (not fixed here):** a place whose id isn't a UUID (MCP desk ids `m<n>-…`, new `pl_…`) is
+  dropped when the page opens the account: Terra Draw refuses the id (`addShape` → `continue` in
+  `applyRestore`), with no message. Its runs still load. Loose-ends F102.
+- **Corrected measurement:** the 15:45 entry's "1.09 MB raw, 75 KB gzipped" came from a replay file whose features
+  carry no geometry. A real full UK record (`test/fixtures/runs/granary-wind-farm.json`, 1.4 MB) is about 290 KB
+  gzipped. `scripts/measure-account-open.mjs` (new): 20 places, one UK screen each, phone, CPU 4×: full records 27.8 MB
+  raw, 5.9 MB on the wire (about 30 s on slow 4G), 17 s to put them in the page, an 11 s freeze, 299 MB of heap;
+  slimmed, 4.2 MB, 0.8 MB (4 s), 12 s, a 7 s freeze, 98 MB. Slim-first is next.
+## 18 Dec 2026 (~17:20): popups, the pointer over a finding and the topic's swatch (Rob, 17:07)
+
+- **Pointer:** the hover pointer over findings (`ws/map.js`, since 8 Dec) never showed: Terra Draw's select mode
+  clears the canvas's own cursor on every move. It's now a class on the map's container (`over-finding`), which the
+  canvas inherits; a drawing mode's cursor on the canvas still wins, and a drag still shows the grab hand. Cost: one
+  class toggle when the answer changes; the hit test on each move was already there.
+- **Swatch:** the popup's heading starts with the topic's swatch, the same 12 px square as the map key and the run
+  card's flags (`topicInfo(theme).colour`), so colour reads the same in all three. Hidden from screen readers; the
+  topic is still said in words on the next line (colour never carries meaning alone).
+- **Tested:** `browser-popups` (cursor on and off, swatch colour, size and match with the key; desktop and phone; the
+  old code fails both), `browser-draw`, `browser-cluster`, `browser-run-card`, `npm test`.
+- **Not changed:** the site-file picker's own pointer (`ws/map.js`, `sitefile-*` layers) still sets the canvas's
+  cursor, so it may have the same fault; not checked.
+
+## 18 Dec 2026 (~15:45): the shell, step 1: the tabs beside the map (Rob's go, 14:21)
+
+- **What:** Map | Report | Briefing | Data | Answers beside the map (`claude/place-model-design-2026-12-17.md`, section
+  6), each shown once it has something. `js/tabrules.js` decides which tabs a run has and which run they show (the
+  one on the map; else the newest finished run of its place; else the newest); `js/ws/tabs.js` draws them;
+  `js/ws/datatab.js` is the Data tab, loaded the first time it opens.
+- **What "has something" means:** Map always (a strip of Map alone isn't drawn); Report, a finished run (not the early
+  card); Briefing, a finished run that `canBrief` (now `js/briefable.js`, so the workspace doesn't load the briefing's
+  writer); Data, a finished run that read at least one layer; Answers, a pinned answer, and nothing can be pinned until
+  ad-hoc questions exist, so it isn't shown (Rob's choice offered: hidden). No tab is ever shown empty; a tab whose
+  run goes goes back to Map and says why once.
+- **Report:** `report.html?embed=1` in an iframe. The page asks the workspace for the whole record
+  (`window.__toblerRunFor`, `fromWorkspace` in `js/runsource.js`), so it shows everything found, signed in or out; its
+  own Map · Report · Briefing and brand are hidden, and it doesn't make the voice ahead (an iframe can't be cross-origin
+  isolated unless the workspace is). Its link (Copy link) drops `embed` and `place`. A record changed in place (out of
+  date, re-assessed) changes only the # part, which doesn't reload a page, so the tab reloads it. "Open as a page"
+  opens it on its own (for printing on a phone, where Save as PDF is hidden inside the tab). The card's Open report
+  opens the tab now, not a new browser tab.
+- **Briefing:** keeps its own page (design, section 6), opened in a new browser tab on the same run and place.
+- **Data:** the data pack's own rows: `checkTableRows` and `sourceTableRows` were taken out of `buildPack` unchanged
+  (`test/datapack.test.mjs` and `gridlabels` pass), so the tab, `checks.csv` and `sources.csv` can't differ. Download
+  data is `savePack` from `js/runbar.js` (taken out of the report's dialog, unchanged). No count of layers in its
+  intro: the card's "Sources read" counts reads and this table layers, and two different numbers would look wrong.
+- **Out of date:** a strip at the top of the Report and Data views with the run card's words (`outOfDateText`) and the
+  card's own re-run (or "Show R2" when replaced). The report inside keeps its own note for print but hides it on
+  screen, so it isn't said twice. (I'd said the printed PDF would leave it out; it already printed it, which is right:
+  the record carries `out_of_date`.) Proposal changes and newer data wait (F17; a later step).
+- **Phone:** the tabs across the top of the screen (short labels, Brief for Briefing); a view fills the screen above the
+  chat sheet, which drops to its lowest height and returns to the height it had when Map is pressed. Key and hint move
+  down under the strip.
+- **By place, not project:** a run's pages carry `?place=<id>` (was `?p=<project>`; older links still work). The full
+  record is found from the workspace, then any browser project holding that run, then the account once `/auth/me` says
+  signed in, so signed out the only request is `/auth/me`, which carries no place. The Map tab of a page asks the
+  workspace tabs by place over the BroadcastChannel; the one that answers shows the place; otherwise
+  `/?place=<id>` opens it (from the account signed in, from the browser project holding it signed out). Judgement call:
+  the place id travels in the query string as the project id did, so tobler-web sees a random id in a page request; it
+  carries nothing of the place. Moving it into the # part would change every link builder; not done.
+- **Opening the account in one request** (Rob, 14:21: full on open, slim-first waits on measurements): `GET
+  /places?open=1` (`openLines` in `web/accounts/places.mjs`) streams the newest 50 places with their full runs as lines
+  of JSON, records copied as stored, never parsed, a few read at once. Replaces 1 + 50 + one request per run. Sent as
+  `text/plain`: Cloudflare compresses that and `application/json`, not `application/x-ndjson`.
+  **Measured, not in a browser:** a UK screen's full record (replay R1, 9 Dec) is 1.09 MB raw, 75 KB gzipped; its
+  slimmed copy 214 KB, 26 KB gzipped. So an account of 50 screened places is about 54 MB of records to parse and
+  about 3.7 MB on the wire, in one request. Before this change it was the same bytes in about 101 requests. Not
+  measured: the open on a real phone. It's why slim-first may come back sooner than "if it's slow".
+- **Bundle:** the workspace's first load is 1,593,508 bytes in 9 files (was 1,582,676 in 8): +11 KB for the tabs.
+- **Tested:** `test/placestore.test.mjs` (+1: one request, newest first, each run after its place, a missing run left
+  out, signed out 401), `test/runnav.test.mjs` (+1), `npm test`, `web/` tests; browser checks, desktop and phone:
+  `browser-tabs` (new, 37 of 37; also against the built bundles), `browser-signin` (100 of 100: the reload opens the
+  account with one request; signed in, the Report tab shows the account's screen with the whole run),
+  `browser-outofdate`, `browser-run-card` (Open as a page and the PDF from it), `browser-budget`,
+  `browser-search-area`, `browser-study` (all read the report from the tab now; `scripts/report-tab.mjs`).
+  Test 6 of section 8 (`browser-tabs`): the workspace's tiles never answer; the report was drawn in 0.3 s (desktop) and
+  0.5 s (phone) with the map still loading tiles. **Not tested:** a real phone; Safari; printing from inside the tab;
+  the open against the real D1 and R2 with a big account.
+
+## 18 Dec 2026 (~12:00): accounts, step 7: deleting an account; the browser's moved copies deleted once read back (Rob's yes, 11:02)
+
+- **The browser's moved copies** (Rob, 10:28): on every signed-in load, after the account's places open,
+  `cleanMovedCopies` (`js/ws/accountsync.js`) runs `cleanMoved` (`js/browsermove.js`) over the projects this account
+  moved. A moved place, and its screens, leave the marked copy only when the account answers for the place and lists
+  every screen's fingerprint (the page works it out as the server does: SHA-256 of the record's text, first 16 bytes)
+  and each record loads. Moved "to the browser" (secured, no yes) and secured screens leave only when `account-local`
+  holds an identical copy. Not moved, or not confirmed: stays. A project with nothing left is deleted; one whose
+  marked places have all gone is an ordinary project again (openable signed out, offered in from Settings). Quiet:
+  nothing is said on the page; the console says what was kept and why. Signed out it never runs.
+- **Fixed first (step 5's found fault):** `syncOnce` now starts each place's screen list from what the account already
+  lists and only adds, so a restore that stopped part-way can't drop a screen from the account. The page has no way to
+  remove a screen, so nothing is lost by only adding. Mattered now because the browser copy may be gone.
+- **Deleting an account:** Settings → Account → Delete my account… opens a dialog that says what goes (counts from
+  `GET /account/summary`), what can't be traced (web links before today), that logs follow within days, and asks for
+  the email typed. Immediate (Rob's yes): no grace period, no emailed confirmation. `POST /account/delete`
+  (`web/accounts/deleteaccount.mjs`, same origin, session) clears the cookie.
+- **A job that picks up where it stopped:** `account_deletions` (D1; the random id, the keys' names, the logs' state;
+  no email) is written first, then the user is marked deleted (`can()`, `whichKey` and sign-in refuse it at once) and
+  its sessions end. Each step is safe twice. One request spends up to 600 storage calls; the rest, and anything that
+  failed, is finished by tobler-web-beta's new daily cron (03:41 UTC, `finishPending`; free).
+- **What goes:** every R2 object under each owned place's `p/<id>/` (bodies, bodies left behind, run records;
+  soft-deleted places too), then the row, then its tuples (a place with no row is nothing to `can()`, so a stop
+  between leaves nothing reachable). A place another account also owns: only this account's tuple (none today). Its
+  viewer or editor tuples on others' places. Share links in the new `share_links` table, unless another account noted
+  the same link (a run's link is its own hash). Older links its MCP keys made, found by listing `mcp/` in tobler-runs
+  for the key's name in R2's metadata (only names no other key has). Each key's old desk and `desk_copies` row; the
+  key row becomes a revoked marker (hash only, no account, no name), because `mcp/keys.json` still answers for a key D1
+  doesn't know. Sessions, sign-in tokens for its email, the `users` row (the email can sign up again as a new account).
+- **Share links noted from now on:** tobler-web's `POST /runs` signed in, and tobler-mcp's stored runs and map pictures
+  for a key on an account, insert into `share_links`. A failure there never stops the link. **Web links made before
+  today, or signed out, can't be traced** to anyone: they expire 90 days after they were made; the dialog says so.
+- **Session logs wait for the next release.** The release's log store (v2) has no `forget()`, so `forgetAccountLogs`
+  fails there; the deletion records `logs = 'waiting'` and keeps only the account's `log_days` rows and its deletion
+  row (the random id). The daily run tries again; after the release it deletes the entries (they carry the id in their
+  body) and those last rows.
+- **Left on purpose:** MCP's day ledgers (Durable Objects, not D1 or R2) keep their counts under `user:<id>`, a random
+  id that names no one once the account is gone. A key's MCP answer is now "This Tobler key doesn't work: it isn't
+  known, has been turned off, or its account was deleted".
+- **The browser afterwards:** this account's "asked about" marks come off every project; a copy it moved but never
+  confirmed is unmarked (an ordinary project again); `account-local` becomes "Kept from your deleted account", an
+  ordinary project, unless the person ticked the box (unticked by default, Rob's yes). The page reloads signed out and
+  says once that the account was deleted.
+- **Judgement calls:** the danger button is a dark red in the dialog only (not the map, where red is the site's).
+  Places the account views but doesn't own lose only its tuple; places others view lose the viewer when the owner
+  deletes (the sharing step must warn an owner first). Older MCP links are matched by key name only when the name is
+  unique among keys.
+- **Tested:** `test/accountdelete.test.mjs` (4: nothing of the user left in D1 or R2 but log days and the deletion row
+  while logs wait, then nothing at all; another account's places, links, key, session and logs untouched; a stopped
+  deletion carried on and run twice; the email signs up again as a new account; `/account` same-origin, signed in,
+  typed email, cookie cleared), `test/browsermove.test.mjs` (+1, the cleanup's rules), `scripts/browser-signin.mjs`
+  96 of 96 on desktop and phone (the moved copy deleted only after read-back, an unconfirmed site and a site missing a
+  screen kept, `account-local` untouched; the delete dialog, sign-out, nothing left, a reload signed out with nothing
+  from the account, the browser's own copy kept as an ordinary project), `browser-outofdate`, `browser-fixtures`,
+  `npm test` 127 of 127, `web/` tests, the web Worker's dry run.
+- **Live on beta (12:20), a throwaway account** made by `accounts-setup.yml` `test-account` (`delete-check+…@example.invalid`,
+  a session whose token only the check held): through the live preview it kept 2 places (one then soft-deleted: 3 R2
+  objects), a screen, a stored-run link (noted in `share_links`) and a log entry. `POST /account/delete` answered
+  `{ deleted, finished, logs: "waiting" }` and cleared the cookie; the old cookie then read signed out and `/places`
+  401; the link 404. `test-count` afterwards: D1 users 0, sessions 0, tuples 0, places 0, share_links 0; R2 objects
+  under both places 0, the link 0; only `log_days` 1 and the deletion row (`waiting`) left, as designed. The first try
+  refused the right email: the test row's email wasn't lower-cased (sign-in always lower-cases), so the comparison
+  now normalises both sides (`feaeb40`). The daily cron is in the deploy (`41 3 * * *`); not yet seen firing.
+  Not tested live: the page's dialog against the real Worker (the browser check uses tobler-web's own code on a local
+  D1), a key on a deleted account through MCP, older MCP links by key name in real R2 metadata.
+
+## 18 Dec 2026 (~09:00): accounts, step 6: the browser's projects offered into the account (Rob's go, 08:09)
+
+- **When:** on a signed-in load, after the account's places open, one card lists the browser projects this account
+  hasn't been asked about (`toAsk` in `js/browsermove.js`; `offerMove` in `js/ws/accountsync.js`). It goes first in
+  the conversation, as "Pick up where you left off?" does. Each project has a tick, all ticked; one yes moves the
+  ticked ones, and the page reloads so everything shown comes from the account. Signed out, nothing here runs.
+- **What the browser keeps:** the project, unchanged except for marks: each moved place `moved_at` and `moved_to`, the
+  project `moved: { at, account, places, stayed }` (or `partly_moved` while some places couldn't move), and
+  `offered[<account>]`. Nothing is deleted (Rob: ask first). A moved or partly moved project is never opened from the
+  browser again: signed out it isn't offered back, the page starts a new project, and Sites and screens lists it as
+  "In your account since …; sign in to open it", not clickable. That is "never both live".
+- **A "no"** is recorded per account on each project (`offered[user:<id>]`) and not asked again; a project made later
+  is new and is asked at the next sign-in. Settings → Account shows "N projects in this browser aren't in your
+  account" with **Move them in…**, which asks again for every project not moved. Another account on the same browser
+  is asked afresh. For this, `/auth/me` now also returns the account's random id.
+- **Secured-service places:** each is its own line in the card with its own tick, unticked by default, in step 5's
+  words. With a yes it moves as `keptSecured` leaves it (`kept_yes_at` set to the move's time). Without one it goes to
+  the signed-in page's browser store (`account-local`) with its screens, and is marked in its project as
+  `moved_to: "browser"`. A screen that read a secured layer always goes to `account-local`.
+- **A place id the account already has:** the same name and outline count as moved before (a move cut short); only the
+  missing screens are added. Anything else, including another account's place (the store's 409), isn't moved: it
+  stays in its project, which is then partly moved, and the card's result says why. Ids are never changed, because
+  the run records name them and are immutable.
+- **`account-local`** is never offered and never listed or offered back signed out (`listProjects` leaves it out); it
+  belongs to the signed-in page.
+- **Judgement calls:** the project becomes a tag on each place (`tags: ["<project name>"]`, plain strings; design
+  section 2, "project is a tag"). A short name the account's places already use ("Area 1") takes the next free number,
+  across all projects moved at once, so the analyst's "Area 1" means one site. A moved place's `created_at` in D1 is
+  the move's time, not when it was drawn. Runs whose place isn't in the project (none seen) aren't moved and stay in
+  the marked copy. A browser place with no `origin.method` (from before invariant 5) is refused by the store and
+  stays, with the store's reason.
+- **Found, not fixed (step 5's, no answer changes):** `syncOnce` sends a place's run list from what's on the page, so a
+  page whose restore stopped part-way would save a place with fewer screens than the account holds (seen once here
+  when a test place was malformed). And it rewrites `account-local` only when something is local, so deleting the
+  last such place on the page doesn't remove it there.
+- **Tested:** `test/browsermove.test.mjs` (5, against the real store through the page's client), `test/auth.test.mjs`
+  (13; `/auth/me` names the id), `scripts/browser-signin.mjs` 76 of 76 on desktop and phone: signed out, no request
+  carries a place; the card on sign-in; "no" sends nothing naming the place, keeps the project whole, isn't asked
+  again after a reload; Settings asks again, with the secured place unticked; the yes moves it and after a reload it
+  opens from the account with its screen; the browser keeps it marked; the secured place stays in the browser;
+  signed out it's listed as in the account and not opened. `npm test`, `web/` tests.
+  Not tested: against the real D1 and R2 before the deploy, a real browser with Rob's own earlier projects, many
+  projects at once (the card lists them all; not tried past three).
+
+## 18 Dec 2026 (~08:00): accounts, step 5: the place store under accounts (Rob's yeses 06:42 and 06:44)
+
+- **LOG_SALT is live on the preview** (06:40). `worker-secrets-check.yml` read 20 secrets and named LOG_SALT 21st, so
+  it could never show it; it now reads every name it lists. `worker-deploy.yml` dispatched by hand: tobler-api-beta's
+  version 7784f353 loaded LOG_SALT and serves. asktobler.com keeps the plain hash until the next release. Not read
+  back: a stored log entry's hash (that needs the log-reading key, an Actions secret).
+- **Storage** (Rob's yes to a new bucket, 06:42): D1 `places` is the index (now with `body_key`) and `tuples` the
+  owner (`user:<id>`); R2 `tobler-places` (WEUR, no expiry, `r2-places-setup.yml`) holds `p/<place>/v<n>-<rand>.json`
+  (the body) and `p/<place>/runs/<hash>.json` (full run records, immutable). Not `tobler-runs`: its 90-day rule covers
+  the whole bucket, which would break invariant 7. One module, `web/accounts/places.mjs`, for the web and MCP.
+- **Compare-and-set:** the body goes to a new object, then one `UPDATE … WHERE version = ?` moves D1 on; the loser's
+  object is removed and it gets 409 with the current version. Each object name is new (the random part), so two
+  writers never overwrite each other's object before D1 decides. The replaced body is removed (no version history
+  kept; nobody asked for it yet). A new place: the place row first, then its owner tuple, so an owner tuple is never
+  written for someone else's place.
+- **Ids:** a place keeps the id it was made with (the page's UUIDs, the desk's `m<n>-…`, new `pl_…`), so its runs'
+  `place_id` still point at it. A desk id already taken by another place gets a new `pl_` id when copied.
+- **The page** (`js/ws/accountsync.js`, `js/accountplaces.js`): signed in, places and runs save to the account and the
+  browser project isn't saved (never both live); on load the account's newest 50 places and their runs open at once,
+  with a line saying so; opening writes nothing back (a baseline is taken after the restore). Work from before
+  signing in stays in the browser, not shown, for step 6. Signing out reloads the page, so the account's places
+  don't stay on it. A save that meets a newer version is refused, said on the page, and that place stops saving
+  until a reload (nothing merges). A proposed place nobody took up isn't saved, as before signed out; the last site
+  deleted now reaches the account (`paintTree` saves on an empty tree when signed in only, so the signed-out "Pick
+  up where you left off?" offer isn't disturbed). Deleting a place on the page is a soft delete (`deleted_at`); its
+  objects stay until account deletion (step 7) erases them.
+- **Secured-service places** (Rob, 06:44, invariant 7 reworded in `CLAUDE.md`): kept only after a yes asked once on
+  the page (`origin.service.kept_yes_at`), and only the layer's name, kind, licence, dates and wkid of the service
+  (`keptSecured`): never its address, host, layer number or feature ids. Judgement call: `origin.features`' labels
+  (the picked features' names, like the place's own name) are kept as part of how it was made. Without the yes the
+  place and its runs stay in this browser, in a project of their own (`account-local`). A run with secured data
+  always stays in the browser; the server refuses it whatever the page sends.
+- **MCP** (`mcp/accountdesk.mjs`): a key on an account has the account's newest 50 places as its desk; candidates,
+  counters and a waiting file stay on the key's own R2 desk. The old desk is copied in once (D1 `desk_copies`),
+  with a Worker log line and a session-log entry. Only new or changed places are written, with compare-and-set; a
+  stale one fails the call with words saying why. Nothing is deleted from the account, and the engine's 50-site and
+  90-day trims are skipped for account desks (`desk.account`). Keys with no account are as before.
+- **Limits:** a body up to 10 MB, a run record up to 25 MB, 2,000 places an account. Picked, not measured.
+- **Tested:** `test/placestore.test.mjs` (10), `mcp/test/accountdesk.test.mjs` (6), `scripts/browser-signin.mjs`
+  54 of 54 (desktop and phone; the new checks in 2c and 4), `browser-outofdate`, `browser-sheet`, `browser-fixtures`,
+  `npm test`, `web/` tests, the web Worker's dry-run bundle (PLACES bound) and an esbuild bundle of the MCP side.
+  Not tested: against the real D1 and R2 before deploy (after: below), a real MCP key on an account.
+
+## 18 Dec 2026 (~06:15): the visitor id is keyed with a secret salt (Rob's yes, 06:02)
+
+- tobler-api's visitor id (counters and session logs) is now HMAC-SHA256 of the IP keyed with `LOG_SALT`, first 12
+  bytes, instead of a plain SHA-256: a plain hash of an IPv4 address is undone by hashing all 4.3 billion. One fixed
+  salt, not a daily one, so the digest can still tell a visitor across days (Rob: "we want it to be useful"). Without
+  the secret the Worker falls back to the plain hash (local tests; or before the secret is set).
+- `LOG_SALT` is a GitHub secret loaded by `worker-deploy.yml` and `release.yml` with the others, and listed in
+  `worker-secrets-check.yml`. Rob sets it (this workspace can't write Actions secrets). Ids before and after the switch
+  don't match, and each visitor's day counters start again once, on the preview now and on asktobler.com at the next
+  release (Rob: no need to wait for midnight).
 
 ## 17 Dec 2026 (~23:30): accounts, step 4: keys in D1, limits per account; the API binding; session logs as invariant 7 says
 
