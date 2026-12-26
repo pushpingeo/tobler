@@ -88,7 +88,7 @@ export async function reassess({ record, km, skill, callClaude: call, now = () =
   if (traced.not_raised.length) run.not_raised = traced.not_raised; else delete run.not_raised;
   run.summary = searchArea ? reword(parsed.summary) : parsed.summary;
   // The review's words held against the record, as a first screen's are (js/ntrrun.js settleRecord).
-  const said = settleSaid(run, searchArea ? [] : run.checks || []);
+  const said = settleSaid(run, searchArea ? [] : run.checks || [], { screen: byRelevance });
   Object.assign(run, { summary: said.summary, data_gaps: said.data_gaps, flags: said.flags });
   if (said.changed.length) run.said_corrected = said.changed; else delete run.said_corrected;
   if (legacy) run.distances = d;

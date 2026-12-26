@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (~11:00): wrong sentences in the AI review, fixed in code (F139, F140, F141, F111; v5 step 5)
+
+Read first over 138 stored screens (skills 4.8 and 4.9, Haiku), then built, then run over the same 138.
+
+- **The commonest "part written as the whole" was Tobler's own line, not the model's.** The Flow Country World Heritage Site covers 42% of Kirkton, and the check said "a wide area it lies within", so the review said
+  "the site lies within". A very large area counts as "around the site" only when it holds all of the site now; one over part of it is on the site, with its share, as any other feature is (`aroundSiteKm2`,
+  `js/datatools.js`; F111). It changes that check's count and a flag's class, so it's gated.
+- **The corrector knows the other words reviews use:** "lies in", "is in", "the whole site", "most of the site", and "the designation covers the site" in a flag about one check. Counts too for ancient woodland,
+  watercourses and water bodies, where the review is shown three rows and wrote "three". A count that was a word stays a word.
+- **What's on the site and unsaid is added, not argued with.** A screen's summary that leaves out a designation, flood zone, green belt or coal area on the site, or names it only as nearby, gets one line from
+  the record: "Also on the site, from the checks: …" (`leftOut`). It's the record's, so adding it where the summary did say so in words code can't read does no harm. It would have been on 54 of the 138.
+- **Named distances needed no fix:** 136 of 136 agreed with the record. The six that seemed not to were a town's distance, and the record held a conservation area of the same name; a rule there would have made
+  right sentences wrong. Only a kilometre figure written as metres ("0.19 m") is put right.
+- **Not fixed:** a true finding doubted in words ("the entries may be wrong", 1 of 138); a count with a list or a bracket after it.
 ## 26 Dec 2026 (~10:15): one way to write an area, as for distances (Rob, 09:16: "so the logic is aligned")
 
 - **The card's rule everywhere** (`area` in `js/units.js`, `areaMetric` for words that are always metric): square metres under a hectare, hectares to one decimal under 1 km², then square kilometres to two

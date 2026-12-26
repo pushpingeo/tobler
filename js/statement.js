@@ -500,7 +500,7 @@ export function shareOnSite(c) {
   if (c.capped || c.on_site_unclear) return null;
   const on = (c.features || []).filter((f) => f.around || meetsSite(f));
   if (!on.length) return null;
-  // A wide area round the site (a World Heritage Site, a sea) is recorded without its share: Kirkton is 42% in one.
+  // A wide area round the site carries no share. Since F111 (26 Dec) it holds all of the site; in an older record it may not.
   if (on.some((f) => f.around)) return null;
   if (on.some((f) => !Number.isFinite(f.site_share))) return null;
   return Math.min(1, on.reduce((n, f) => n + f.site_share, 0));

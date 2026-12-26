@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import * as turf from "../js/vendor/turf.js";
 import * as R from "../js/reference.js";
 import { createPlaceTools } from "../js/placetools.js";
-import { keyAttributes, geometryDistanceKm } from "../js/datatools.js";
+import { keyAttributes, geometryDistanceKm, aroundSiteKm2 } from "../js/datatools.js";
 import { rateConfidence } from "../js/confidence.js";
 import * as G from "../js/geometry.js";
 import { readCatalogue } from "./catalogue.mjs";
@@ -830,5 +830,17 @@ await test("get_data: name_suffix says what a bare name is, once", async () => {
   const names = kept.map((c) => c.name).sort();
   assert.ok(names.includes("Chapel Allerton Green Belt"), names.join(" | "));
   assert.ok(names.includes("South West Hampshire Green Belt"), "not doubled when the name already ends with it");
+});
+await test("a very large designation over part of the site is on the site with its share, not a wide area around it (F111)", async () => {
+  const { relationFields } = await import("../js/relation.js");
+  const box = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+  const site = box(-3.94, 58.5, -3.9, 58.52), half = box(-5, 58, -3.92, 59), whole = box(-5, 58, -3, 59), beside = box(-5, 58, -3.94, 59);
+  const km2 = M.areaKm2({ type: "Feature", properties: {}, geometry: site });
+  const read = (g) => { const r = relationFields(site, g, 0); return [r, aroundSiteKm2(km2, g, 0, r.relation === "adjacent" ? 0 : r.site_share)]; };
+  const [h, hAround] = read(half), [, wAround] = read(whole), [b, bAround] = read(beside);
+  assert.equal(h.relation, "crosses"); assert.ok(Math.abs(h.site_share - 0.5) < 0.01); assert.equal(hAround, 0);
+  assert.ok(wAround > 1000, "the whole site in it: around, as before");
+  assert.ok(!(b.site_share > 0.01)); assert.equal(bAround, 0, "one that only touches the edge isn't around it");
+  assert.ok(aroundSiteKm2(km2, half, 0) > 1000, "no share known (a point site): as before");
 });
 console.log(`${passed} data tests passed`);

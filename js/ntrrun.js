@@ -271,7 +271,7 @@ export function openRun({ host, site, inputs, asset, said = { search: [], protec
   const capture = (list, meta = {}) => {
     const q = meta.query || null;
     for (const c of list) {
-      const around = c.around_site ? c.area_km2 : aroundSiteKm2(siteKm2, c.geometry, c.distance_km);
+      const around = c.around_site ? c.area_km2 : aroundSiteKm2(siteKm2, c.geometry, c.distance_km, c.relation === "adjacent" ? 0 : c.site_share);
       const dataset = c.source?.title || meta.dataset || "";
       // A point's position is part of it: SEPA's water records are named by activity, so two septic tanks on one site
       // are both "Sewage (Private) Primary" at 0 km and must stay two points (tidy 1a, 7 Dec). The same record twice
@@ -979,7 +979,7 @@ export async function settleRecord(run) {
   }
   // The review's words held against the record (V3, 22 Dec; js/saidcheck.js): a count that isn't the check's, or a site
   // said to be inside what touches a sliver of it, is put right here and the change is recorded.
-  const said = settleSaid({ summary: parsed.summary, data_gaps: Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : [], flags }, searchArea ? [] : checkResults);
+  const said = settleSaid({ summary: parsed.summary, data_gaps: Array.isArray(parsed.json?.data_gaps) ? parsed.json.data_gaps.map(String) : [], flags }, searchArea ? [] : checkResults, { screen: byRelevance });
   parsed.summary = said.summary;
   flags = said.flags;
   const siteFeature = { type: "Feature", geometry: fp.feature.geometry, properties: { role: "site", name: site.name, run: runId } };
