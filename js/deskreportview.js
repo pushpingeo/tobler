@@ -46,7 +46,7 @@ export function drawDeskReport(record, kit) {
     el("p", [area || null, s.nearest_town ? `near ${s.nearest_town.name}` : null, kit.queried ? `data read ${kit.queried}` : null].filter(Boolean).join(" · "), "meta"));
   mast.append(left, ...(kit.brand ? [kit.brand] : []));
   const lead = el("p", null, "lead"); lead.append(el("strong", o.lead), document.createTextNode(` ${U.localise(o.text)}`));
-  const answer = sec("answer", mast, ...kit.notes, lead);
+  const answer = sec("answer", mast, ...kit.notes, lead, el("p", D.TESTED, "tested"));
   if (links.length) {
     const list = el("ol", null, "linkages");
     for (const l of links) {

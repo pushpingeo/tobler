@@ -4,6 +4,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (~11:55): the contamination report says how much it finds (Rob, by card)
+
+The held-back run was done once, on five sites: 4 of the 91 sources the consultants named, 4 of the 8 its data should have shown, nothing raised at the site rated low. With the five development sites, 15 of 154.
+Rob: it goes out in v5, marked early, with the score said. One paragraph on the report's first page (`TESTED`, `js/deskreport.js`) and on `help/contamination.html`. The counts are written by hand from the two runs and
+change only with a run on new sites: the held-back set is spent. No check, prompt or answer changed: no gate.
 ## 26 Dec 2026 (~11:00): wrong sentences in the AI review, fixed in code (F139, F140, F141, F111; v5 step 5)
 
 Read first over 138 stored screens (skills 4.8 and 4.9, Haiku), then built, then run over the same 138.

@@ -15,6 +15,11 @@ import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const low = (s) => (s && /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s || "");
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+// How much of what a consultant's own study finds this one found: ten sites in Great Britain with a published Phase 1 report, five
+// used while it was built (11 of 63) and five kept back and run once (4 of 91), 26 Dec 2026. Said on the report's first page and on
+// help/contamination.html (Rob, 26 Dec). The counts change only with a new run on sites not used before.
+export const TESTED = "Early version. We tried it on ten sites in Great Britain where a consultant's own desk study is published. It found 15 of the 154 possible sources of contamination they named. Most of the rest come from later maps, commercial databases or a site visit, which it doesn't have. Use it as a first look, not in place of a desk study.";
+
 export const countWords = (n, one, many = one && `${one}s`) => `${NUMBERS[n] || n} ${n === 1 ? one : many}`;
 export const listWords = andList;
 
