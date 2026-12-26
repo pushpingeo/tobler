@@ -22,10 +22,14 @@ import { newSitesProject } from "./library.js";
 import { mergeProject } from "../projectmerge.js";
 import { holdsSecured } from "../storedruns.js";
 import { W, $, places, runs } from "./state.js";
-import { el, note } from "./chat.js";
+import { el, note, activity } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { sayUnsaved } from "./keptwork.js";
 import { itselfPrint } from "../sitejoin.js";
+import { restPrint, takeShapes, putShapesBack } from "../shapesaway.js";
+import { analysisRef } from "../runname.js";
+import { currentSite } from "./places.js";
+import { onPhone } from "./device.js";
 
 export const DESK = 50; // the newest places opened, as MCP's desk
 const LOCAL = MOVE_LOCAL; // this browser's project for what a signed-in page keeps here (secured, no yes)
@@ -51,24 +55,66 @@ const tellOnce = (k, text) => { if (!told.has(k)) { told.add(k); note(text); } }
 // place with screens, and the place asked for). The others arrive slim (js/share.js slimRun: the flags' features,
 // simplified) and are held without a card. A slim record is never shown on the map, opened in a tab, read by a re-run
 // or saved back: fullRun() fetches the full record first. slimOf: record → { place, hash }.
+//
+// The other kind of not-whole record (H36, 26 Dec; js/shapesaway.js): on a phone, an analysis that isn't the current site's
+// has its shapes away. It's the full record otherwise, with its card. One register for both, so whatever asks isSlim before
+// drawing, re-running or saving is right for either; isAway tells them apart. slimOf: … { away: true, print }.
 const slimOf = new WeakMap();
 export const isSlim = (record) => slimOf.has(record);
+export const isAway = (record) => !!slimOf.get(record)?.away;
 /** A slim screen's hash as the account names it (the library's screen archive, 19 Dec); null for a full record. */
 export const heldHash = (record) => slimOf.get(record)?.hash || null;
 const fetching = new Map(); // hash → promise of the full record
-/** The full record for a slim one (the same record back if it isn't slim). Throws if the account doesn't answer. */
+/** The full record for a slim one (the same record back if it isn't slim, or once its shapes are back). Throws if the
+ *  account doesn't answer. */
 export function fullRun(record) {
   const s = slimOf.get(record);
   if (!s) return Promise.resolve(record);
   if (!fetching.has(s.hash)) {
     fetching.set(s.hash, (async () => {
       const r = await api.getRun(s.place, s.hash);
+      if ([404, 410].includes(r.status)) throw new Error("it isn't in your account any more");
       if (r.status !== 200 || !r.body?.tobler_run) throw new Error(r.body?.error || `the analysis didn't load (error ${r.status})`);
+      if (s.away) {
+        if (!putShapesBack(record, r.body)) throw new Error("your account's copy lists other features");
+        slimOf.delete(record);
+        onWhole?.(record);
+        return record;
+      }
       T.runSent(r.body, s.hash);
       return r.body;
     })().finally(() => fetching.delete(s.hash)));
   }
   return fetching.get(s.hash);
+}
+let onWhole = null; // (record) → its shapes are back (js/ws/runcard.js makes its share link again)
+export const whenWhole = (fn) => { onWhole = fn; };
+const opening = new Map(); // record → promise
+/** An analysis's shapes back before it's drawn, said while it's fetched. → whether they are; if not, it says why. */
+export function openShapes(record) {
+  if (!isAway(record)) return Promise.resolve(true);
+  if (!opening.has(record)) {
+    activity(`Opening ${analysisRef(record.tobler_run)} of ${record.tobler_run.site.name} from your account…`, true, "pulse");
+    opening.set(record, fullRun(record).then(() => { activity(""); return true; }, (e) => {
+      activity("");
+      note(`${analysisRef(record.tobler_run)} of ${record.tobler_run.site.name} didn't open from your account: ${e instanceof TypeError ? "it couldn't be reached" : e.message}. The map is as it was.`); // a TypeError is the browser's "no connection"
+      return false;
+    }).finally(() => opening.delete(record)));
+  }
+  return opening.get(record);
+}
+const keptAs = new WeakMap(); // record → { hash, print }: what the account holds it as, and all but its shapes as that was saved
+/** After a save, on a phone: the shapes of every analysis but the current site's go. Only one the account holds exactly as it
+ *  is here, and nothing while a turn or an analysis is running: anything else stays whole, and is looked at after the next save. */
+function letShapesGo() {
+  if (!onPhone() || W.busy || W.interim) return;
+  const here = new Set([currentSite()?.id, W.shownRun ? runs.get(W.shownRun)?.record.tobler_run.place_id : null]);
+  for (const e of runs.values()) {
+    const rec = e.record, id = rec.tobler_run.place_id, k = keptAs.get(rec);
+    if (!k || !e.card || isSlim(rec) || here.has(id) || !T.lastRuns(id).includes(k.hash) || restPrint(rec) !== k.print) continue;
+    takeShapes(rec);
+    slimOf.set(rec, { place: id, hash: k.hash, away: true, print: k.print });
+  }
 }
 let onFull = null; // (entry, full) → the page swaps it in (js/ws/runcard.js upgradeHeld)
 export const whenFull = (fn) => { onFull = fn; };
@@ -100,7 +146,7 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
   // One request (tobler-web's openLines): the newest DESK places, newest first, each followed by its full runs. The
   // page puts places back oldest first, as before.
   const got = [];
-  let cur = null;
+  let cur = null, whole = null;
   for await (const line of api.open({ slim: true, full, ids })) {
     if (line.total != null) { out.total = line.total; continue; }
     if (line.place) {
@@ -116,7 +162,15 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
       // A slim copy is a share link's shape, which leaves out the site's id: the page's copy gets it back, so the screen is
       // known by its site and number (js/runkey.js) like its full record. Never saved back (slim, above).
       if (line.run.slim) { slimOf.set(line.record, { place: line.run.place, hash: line.run.hash }); if (line.record.tobler_run && line.record.tobler_run.place_id == null) line.record.tobler_run.place_id = line.run.place; }
-      else T.runSent(line.record, line.run.hash);
+      else {
+        T.runSent(line.record, line.run.hash);
+        // On a phone only the analysis about to be shown is held whole: the first site's that has one, as the page picks it
+        // (js/ws/projects.js applyRestore), or the site asked for.
+        if (onPhone() && cur.snap.id !== full && whole !== null && whole !== cur.snap.id) {
+          slimOf.set(line.record, { place: cur.snap.id, hash: line.run.hash, away: true, print: restPrint(line.record) });
+          takeShapes(line.record);
+        } else whole ??= cur.snap.id;
+      }
       cur.runs.push(line.record);
     }
   }
@@ -232,10 +286,17 @@ async function syncOnce() {
     // grows (step 7, 18 Dec: once moved copies leave the browser, a dropped screen would be lost for good).
     const hashes = [...T.lastRuns(p.id)], had = hashes.length;
     for (const rec of byPlace.get(p.id) || []) {
+      // Changed while its shapes were away (marked out of date, an offer answered): they come back first, then it's saved whole.
+      if (isAway(rec) && restPrint(rec) !== slimOf.get(rec).print) {
+        try { await fullRun(rec); }
+        catch (e) { if (e instanceof NotThisAccount) throw e; failed.add(p.id); stuck.add(p.id); continue; }
+      }
       // A slim screen is already in the account under its hash; it's never sent back (only the full record is kept).
       if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `An analysis of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
+      const print = onPhone() ? restPrint(rec) : null;
       const h = await T.saveRun(api, p.id, rec);
+      if (h && print) keptAs.set(rec, { hash: h, print });
       if (!h) { failed.add(p.id); stuck.add(p.id); }
       if (h && !hashes.includes(h)) hashes.push(h);
     }
@@ -393,7 +454,7 @@ export function syncAccount() {
   if (halted) return Promise.resolve();
   if (busy) { again = true; return busy; }
   busy = (async () => {
-    try { syncFailed = false; await syncOnce(); backAsThem(); }
+    try { syncFailed = false; await syncOnce(); backAsThem(); letShapesGo(); }
     catch (e) {
       syncFailed = true;
       if (e instanceof NotThisAccount) { notThem(e.reason); return; }

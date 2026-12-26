@@ -1311,6 +1311,7 @@ export function createPlaceTools(host) {
     const r = rec.tobler_run;
     const p = (r.place_id != null && host.places().find((x) => x.id === r.place_id)) || host.findPlace(r.site.name);
     if (!p) return { run: r.id, not_available: `${r.site.name}, the site ${r.id} ran on, isn't on the map any more, so there's nothing to bring layers in for.` };
+    await host.wholeRun?.(rec); // on a phone its shapes may be away (js/shapesaway.js): what comes in is added to the whole of it
     const out = await bringIn(rec, Array.isArray(layers) ? layers : [layers].filter(Boolean), {
       get: (i) => data.get_data(i), keep: (d) => data.keepDataset(d), keptOf: async (aid) => (await keptRecordFor(host, aid)) || (host.atlas ? keepOf({ id: aid, ...(await host.atlas("get_dataset", { id: aid })) }, new Date().toISOString().slice(0, 10)) : null), placeName: p.name, placeIsPoint: p.feature.geometry.type === "Point", now: host.now,
     });

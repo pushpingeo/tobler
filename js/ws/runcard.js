@@ -42,7 +42,7 @@ import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
 import { setSheet } from "./sheet.js";
-import { fullRun, whenFull, isSlim } from "./accountsync.js";
+import { fullRun, whenFull, whenWhole, isSlim, isAway } from "./accountsync.js";
 import { newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
 
@@ -169,6 +169,7 @@ export function upgradeHeld(entry, full) {
 /** On load (js/workspace.js): a held screen made full elsewhere comes to this file (invariant 16: nothing runs on import). */
 export function initRunCards() {
   whenFull(upgradeHeld);
+  whenWhole((record) => { const e = runs.get(runKey(record)); if (e?.record === record) prepShare(e); });
   onRepaint("cards", paintShownCard); // the ringed card follows the run on the map (ws/state.js)
   onRepaint("tree", paintTree); // the site header follows focus and the run on the map (ws/state.js)
 }
@@ -313,6 +314,7 @@ export function showRun(record, { interim = false } = {}) {
     activity(`Re-assessing ${r.site.name} ${entry.km === 0 && entry.area ? "inside the area" : `within ${U.setDist(entry.km)}`}…`, true);
     const t0 = Date.now(), u0 = { ...(r.usage || {}) };
     try {
+      await fullRun(record); // its shapes, if they're away (a phone, js/shapesaway.js)
       await reassess({ record, km: entry.km, skill: screenSkill(), callClaude });
       // Its tokens, in a turn's shape (the session log had none for a re-assessment; found 13 Dec).
       const usage = { input_tokens: (r.usage?.input_tokens || 0) - (u0.input_tokens || 0), output_tokens: (r.usage?.output_tokens || 0) - (u0.output_tokens || 0) };
@@ -356,7 +358,7 @@ export function showRun(record, { interim = false } = {}) {
   if (interim) return;
   // Its findings may already be on the map from before the judgement (ws/progress.js showInterim): then the view the
   // person has moved to in the meantime is left alone.
-  showRunOnMap(record, { fit: !W.interim || runKey(W.interim.record) !== runKey(record), keepFocus: true });
+  if (!isAway(record)) showRunOnMap(record, { fit: !W.interim || runKey(W.interim.record) !== runKey(record), keepFocus: true });
   // Older cards step back when a run lands (the cold UX review, 1 Dec; Rob: yes): the place's earlier run cards and
   // its own card fold to their header and one line. Nothing is removed, and a tap on the header opens one again.
   for (const e of runs.values()) if (e !== entry && e.card && e.record.tobler_run.place_id === r.place_id) setFold(e.card, true);
@@ -457,6 +459,7 @@ async function rerun(entry) {
 // The run's report link (js/share.js), made as soon as the card is drawn and again after a re-assessment, so the
 // Report and Copy share link buttons don't have to wait inside the click.
 function prepShare(entry) {
+  if (isAway(entry.record)) return; // made when its shapes are back (whenWhole)
   entry.shareReady = null;
   const p = shareCode(entry.record);
   entry.share = p;
@@ -466,6 +469,7 @@ function prepShare(entry) {
  *  link says so; on tobler-web the run is stored and a short link copied (B5), elsewhere or if that fails the long one.
  *  Logged for the session either way. Returns copyRunLink's answer with `long`, or { tooLong: true }. */
 export async function shareRunLink(entry, page = "report") {
+  await fullRun(entry.record);
   const s = entry.shareReady || await entry.share;
   if (s.tooLong) return { tooLong: true };
   const r = entry.record.tobler_run;

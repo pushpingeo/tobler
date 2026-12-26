@@ -32,6 +32,7 @@ import { startViewFor, browserTimeZone, startZoom } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
 import { siteRing, readyRings } from "../rings.js";
+import { isAway, openShapes } from "./accountsync.js";
 import { BASEMAPS, workspaceBasemap } from "../basemap.js";
 
 // The workspace's basemap: VersaTiles by default since 19 Dec (Rob), OpenFreeMap by choice (`?basemap=openfreemap`, or
@@ -701,6 +702,7 @@ export function clearCandidateFindings() {
   if (any) drawFindings();
 }
 export function clearFindings() {
+  asked++; // one still being opened isn't put on the map after this
   stopBuild();
   pickOut(null);
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
@@ -947,6 +949,7 @@ export function pickOut(ids, owner = null) {
 // Outline a set of findings on the map (a check's, or a key row's) and fit to them with the site. A wide area the
 // site merely lies within (a zone round it, a sea) is left out of the fit, so the map doesn't zoom out to it.
 export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = {}) {
+  if (whenShown(record, () => showFeatureSet(record, idsOrFids, { fit, ids }))) return;
   if (record) chooseRun(record, { fit: false });
   const keys = ids ? idsOrFids : idsOrFids.map((fid) => `${runKey(record)}:${fid}`);
   const feats = keys.map((k) => findings.get(k)).filter(Boolean);
@@ -959,6 +962,7 @@ export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = 
 // One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
 function flyToFinding(id, record) {
   if (!id) return;
+  if (whenShown(record, () => flyToFinding(id, record))) return;
   if (record) chooseRun(record, { fit: false });
   const f = findings.get(id);
   if (!f) return;
@@ -998,7 +1002,20 @@ export function chooseRun(record, opts = {}) {
 }
 // keepFocus: put on the map without moving the site in focus (a run landing, a project restored, a layer brought in):
 // only a person choosing a screen moves it.
-export function showRunOnMap(record, { fit = true, instant = false, staged = false, keepFocus = false, by = "person" } = {}) {
+// Something picked in an analysis whose shapes are away: it's opened and shown first, then the pick is done. → was it so?
+function whenShown(record, then) {
+  if (!record || !isAway(record)) return false;
+  chooseRun(record, { fit: false });
+  openShapes(record).then((ok) => { if (ok && W.shownRun === runKey(record)) then(); });
+  return true;
+}
+let asked = 0; // each asking, so of two taps the later one's analysis is shown whichever arrives first
+export function showRunOnMap(record, opts = {}) {
+  const mine = ++asked, touches = W.touches;
+  // On a phone another site's analysis has its shapes away (js/shapesaway.js): they come back first, and until then, or if they
+  // can't, the map stays as it was. Not shown after all if another analysis or site was chosen meanwhile.
+  if (isAway(record)) { openShapes(record).then((ok) => { if (ok && mine === asked && touches === W.touches) showRunOnMap(record, opts); }); return; }
+  const { fit = true, instant = false, staged = false, keepFocus = false, by = "person" } = opts;
   const r = record.tobler_run;
   const key = runKey(record);
   if (W.shownRun !== key) pickOut(null);
@@ -1080,6 +1097,7 @@ function maskOutside(site) {
 }
 
 export function highlight(record, fids) {
+  if (whenShown(record, () => highlight(record, fids))) return;
   const want = new Set(fids || []);
   const feats = evidenceOf(record).filter((f) => want.has(f.properties.fid));
   setHl(feats.map((f) => ({ ...f, properties: { ...f.properties, id: `${runKey(record)}:${f.properties.fid}`, run: runKey(record) } })));

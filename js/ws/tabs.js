@@ -32,6 +32,7 @@ import { el, note } from "./chat.js";
 import { openHeld, revealRunCard, shareRunLink } from "./runcard.js";
 import { runPageUrl } from "../runnav.js";
 import { onPhone } from "./device.js";
+import { isAway } from "./accountsync.js";
 
 const phone = () => innerWidth <= 720;
 const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {}, frameRun: {} };
@@ -333,7 +334,7 @@ export function initTabs() {
   });
   // The embedded report asks for the run's whole record by the link's run (js/runsource.js fromWorkspace).
   // A held screen (slim-first) isn't offered: its record here is slim, so the page reads the full one from the account.
-  window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && sameRun(e.record, linked)) return e.record; return null; };
+  window.__toblerRunFor = (linked) => { for (const e of runs.values()) if (e.card && !isAway(e.record) && sameRun(e.record, linked)) return e.record; return null; };
   window.__toblerTabs = { state: () => ({ ...T, shownId: T.shown ? runs.get(T.shown)?.record.tobler_run.id ?? null : null, share: !shareBtn.hidden, visible: [...strip.querySelectorAll("[data-tab]:not([hidden])")].map((b) => b.dataset.tab), stripHidden: strip.hidden }), open: openTab,
     // The figures page inside its tab says how its drawing is going here, under the head (js/seriespage.js).
     status: (from, text, error = false) => { if (T.current === from) say(text, error); } };

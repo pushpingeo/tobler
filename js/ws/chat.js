@@ -29,6 +29,7 @@ import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo } from "./map.js";
 import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
+import { fullRun } from "./accountsync.js";
 import { host, assetPicks, tools, conversationSkills } from "./host.js";
 import { openServicePanel } from "./servicepanel.js";
 import { stopProgress } from "./progress.js";
@@ -768,6 +769,7 @@ export function initChat() {
     fillFor((x) => `Screen ${x.name} for environmental constraints`);
   });
   host.onRunChanged = runChanged;
+  host.wholeRun = fullRun;
   watchSaid();
   const Speech = speechApi();
   if (Speech) {

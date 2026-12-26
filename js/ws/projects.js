@@ -15,7 +15,7 @@ import { el, note } from "./chat.js";
 import { expandSheet, openSettings } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
 import { accountState, signedIn, accountsHere } from "./account.js";
-import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, readLibrary, sentWorkingSet, flushAccount, accountSaved, accountWhy, keepMine, takeSaved } from "./accountsync.js";
+import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, isAway, readLibrary, sentWorkingSet, flushAccount, accountSaved, accountWhy, keepMine, takeSaved } from "./accountsync.js";
 import { startSet, savedHere } from "./workingset.js";
 import { sayUnsaved, replayNotes, afterSave } from "./keptwork.js";
 import { runHash } from "../browsermove.js";
@@ -80,7 +80,7 @@ function showCapCard(c, adding) {
 export function fillLayers(records) {
   let any = false;
   for (const rec of records) {
-    if (!rec?.tobler_run || isSlim(rec)) continue;
+    if (!rec?.tobler_run || (isSlim(rec) && !isAway(rec))) continue;
     if (mergeLayers(places.get(rec.tobler_run.place_id), rec)) any = true;
   }
   return any;
@@ -483,7 +483,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
       // screen saved again (the same start time) replaces its older copy.
       const had = runs.get(runKey(record));
       if (had && had.record !== record && sameKeyKind(had.record, record) === "clash") { clashes.push(record); continue; }
-      if (isSlim(record)) { host.screening.reserve(record.tobler_run.id); holdRun(record); held++; continue; }
+      if (isSlim(record) && !isAway(record)) { host.screening.reserve(record.tobler_run.id); holdRun(record); held++; continue; }
       host.screening.restore(record);
       showRun(record);
     }
@@ -507,7 +507,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     }
     // Back to where they were: the newest screen on the map, or the last site, once the map has settled.
     // A held (slim) screen is never shown on the map: the newest full one is (the health review, 19 Dec).
-    const last = [...runs.values()].filter((e) => !e.held).at(-1);
+    const last = [...runs.values()].filter((e) => !e.held && !isAway(e.record)).at(-1);
     const lastPlace = [...places.values()].at(-1);
     const back = () => {
       if (project.openPlace && showPlace(project.openPlace, { instant: true })) return;

@@ -10,6 +10,7 @@
 import { accountFetch } from "./accountfetch.js";
 import { joinSite, itselfPrint, FILED } from "./sitejoin.js";
 import { textId } from "./hashes.js";
+import { shapesAway } from "./shapesaway.js";
 
 const J = { "content-type": "application/json" };
 
@@ -146,6 +147,7 @@ export function createTracker() {
     hold(id) { const s = seen.get(id); return () => { if (s) seen.set(id, s); else seen.delete(id); }; },
     /** Keep a run record for a place; the same record text twice is sent once. → hash or null. */
     async saveRun(api, id, record) {
+      if (shapesAway(record)) return null; // never kept as an analysis without its shapes
       const text = JSON.stringify(record); // as it is now: it may change while the rest is waited for
       await noting;
       const own = await textId(text);

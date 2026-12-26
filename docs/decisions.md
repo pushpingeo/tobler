@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (~00:45): on a phone, only the current site's analysis is held with its shapes (Rob, by card; H36)
+
+- Every open site's newest analysis was held whole, 3 to 16 MB each, nine tenths of it shapes, though the map draws one. On a phone, signed in, the others now keep everything but the shapes, which are fetched again when the
+  analysis is shown (`js/shapesaway.js`; design and review: the project's `claude/one-analysis-design-2026-12-26.md`). Phones only and signed in first, by Rob's cards; no limit on open sites.
+- **The architect changed the design before it was built.** Opening the other sites as slim copies would have hidden their analyses from the analyst on a phone, so it could have answered "compare A with B" differently. Every
+  analysis is fetched as before and only its shapes go: `get_run` reads the same to the character (`browser-state`, S6).
+- **Nothing without its shapes can be saved:** the page won't send it and the account refuses it (`putRun`). One changed meanwhile (marked out of date) gets its shapes back first and is saved whole.
+- **What it costs:** going back to a site fetches its analysis again, and with no connection it can't be shown (the map stays as it was, and the page says so). The first opening downloads as much as before.
+- **Script memory, before and after, middle of three runs** (headless Chrome; not a phone): three made-up sites open, 74 MB to 39 (130 on v5); three real ones, 46 to 31 (83 on v5). Page load with three made-up sites freezes for 1.7 s
+  at most, from 4.1. Going to another made-up site went up, 0.4 s to 1.1, for reading its analysis again. The whole page's memory is noisier: back on the map after the tabs it was 362 MB in the last fix's runs and 448 in this
+  one's, against 613 on v5. Every limit in `browser-realsize` is met, with nothing on `KNOWN`.
+- `browser-state`'s phone steps now run on a touch screen, as a phone is; before, they had a phone's width and a mouse.
 ## 27 Dec 2026 (just after midnight): on a phone, a tab's page is let go when it's left (Rob, by card; H36)
 
 - Report, Figures and Briefing are each a second page with its own map, and stayed loaded behind the map. On a phone each now goes as soon as its tab is left (`unload`, `js/ws/tabs.js`), so coming back draws it again: a

@@ -232,6 +232,8 @@ export async function putRun({ db, bucket }, subject, id, text) {
   // A slim copy (or a share link's record, which is slim) is never kept as the record (the health review, 19 Dec): only
   // the page's WeakMap stopped it before.
   if (record.tobler_run?.shared) return { ok: false, status: 400, error: "That's a shortened copy of a run, not the run itself.", reason: "slim" };
+  // Nor one whose shapes were set aside on a phone (js/shapesaway.js).
+  if (record.tobler_run?.shapes_away) return { ok: false, status: 400, error: "That's an analysis without its shapes, not the analysis itself.", reason: "slim" };
   const hash = await runHashOf(text);
   const key = runKey(id, hash);
   if (!(await bucket.head?.(key))) await bucket.put(key, text, { httpMetadata: { contentType: "application/json" } });

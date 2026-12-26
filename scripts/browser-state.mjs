@@ -12,6 +12,10 @@
 //       says so, and signing back in saves it.
 //   S5. A note and a link on a site (js/sitenote.js), written on its card: kept signed out and signed in, through a reload and a
 //       second tab, and in Download data from the Data tab and from the report as a page of its own; not in Copy link's page.
+//   S6. Signed in with three sites: on a phone only the current site's analysis is held with its shapes (js/shapesaway.js), on a
+//       desktop all are. What the analyst reads is the same either way. A site renamed and redrawn while its analysis's
+//       shapes are away is kept, and marked out of date, whole; an account that doesn't answer leaves the map as it was; of
+//       two taps the later is shown; a units switch, an archived analysis and a layer to add all cope.
 // KNOWN holds the steps that fail today because of a fault that's listed and not fixed yet. They print as KNOWN and don't
 // fail the check; one that starts passing does, so the list can only shrink with the fix. (Test runners call this xfail.)
 // The page is served as https://beta.asktobler.com from the repo, by a server here; /auth, /places, /projects and /working-set answered by
@@ -108,7 +112,8 @@ const T1 = "2026-12-18T10:00:00.000Z", T2 = "2026-12-18T11:00:00.000Z";
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", `--host-resolver-rules=MAP beta.asktobler.com:443 127.0.0.1:${server.address().port}`, "--ignore-certificate-errors", "--no-proxy-server"] });
 const errors = [];
 async function device(viewport, who = null) {
-  const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: true });
+  // A touch screen at phone size, as a phone is: what a phone can't hold depends on it (js/ws/device.js; S6).
+  const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: true, ...(viewport.width < 720 ? { isMobile: true, hasTouch: true, screen: viewport } : {}) });
   await ctx.route(/openfreemap|nominatim|wikidata|overpass|tobler-api|noaa|emodnet|versatiles/, (r) => r.abort());
   if (who) await ctx.addCookies([who.cookie]);
   return ctx;
@@ -549,6 +554,82 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     check(await until(() => bodyOf(id).note?.link === LINK), `${label}, S5: signed in, the account keeps it`);
     await a.reload(); await ready(a, 1);
     check(await has(a, "North"), `${label}, S5: signed in, it's there after a reload`);
+    await ctx.close();
+  }
+
+  if (run("S6")) {
+    const phone = label === "phone", who = account(`una${label}`), ids = [uuid(++made), uuid(++made), uuid(++made)], names3 = ["One", "Two", "Three"];
+    const { putRun } = await import("../web/accounts/places.mjs");
+    const texts = [];
+    for (const [k, id] of ids.entries()) {
+      const at = `2026-12-18T1${k}:00:00.000Z`, rec = runOn(id, "R1", 10 + k, at);
+      rec.tobler_run.site.name = names3[k];
+      texts.push(JSON.stringify(rec));
+      const body = snap(id, 10 + k, names3[k]);
+      await putPlace({ db, bucket }, who.subject, id, { version: 0, body: { ...body, runs: [] } });
+      const { hash } = await putRun({ db, bucket }, who.subject, id, texts[k]);
+      await putPlace({ db, bucket }, who.subject, id, { version: 1, body: { ...body, runs: [hash] } });
+      await new Promise((ok) => setTimeout(ok, 5));
+    }
+    await putWorkingSet({ db }, who.subject, [...ids].reverse());
+    const ctx = await device(viewport, who);
+    const p = await open(ctx, 3);
+    const whole = () => p.evaluate(() => [...window.__ws.runs.values()].filter((e) => e.record.features.every((f) => f.geometry)).map((e) => e.record.tobler_run.site.name).sort().join());
+    const onMap = () => p.evaluate(() => window.__ws.runs.get(window.__ws.shownRun())?.record.tobler_run.site.name ?? null);
+    const show = (name) => p.evaluate(async (n) => { const e = [...window.__ws.runs.values()].find((x) => x.record.tobler_run.site.name === n); (await import("/js/ws/map.js")).showRunOnMap(e.record); }, name);
+    const kept = (id) => bodyOf(id).runs.map((h) => objects.get(`p/${id}/runs/${h}.json`));
+    const all = "One,Three,Two";
+    check(await until(async () => (await whole()) === (phone ? "Three" : all)), `${label}, S6: ${phone ? "only the current site's analysis is held with its shapes" : "every analysis is held whole, as before"} (${await whole()})`);
+    check(await p.evaluate(() => document.querySelectorAll("#conversation .run").length) === 3, `${label}, S6: each site has its analysis's card`);
+
+    // What the analyst reads of an analysis that isn't on the map: exactly what the whole record gives.
+    const reads = await p.evaluate(async ([text, id]) => {
+      const { host } = window.__ws, got = host.screening.getRun("R1", { placeId: id });
+      host.screening.forgetRun(id, "R1"); host.screening.restore(JSON.parse(text));
+      const want = host.screening.getRun("R1", { placeId: id });
+      host.screening.forgetRun(id, "R1"); host.screening.restore([...window.__ws.runs.values()].find((e) => e.record.tobler_run.place_id === id).record);
+      return { same: JSON.stringify(got) === JSON.stringify(want), size: JSON.stringify(want).length };
+    }, [texts[0], ids[0]]);
+    check(reads.same && reads.size > 500, `${label}, S6: the analyst reads the same of it (${reads.size} characters)`);
+
+    await p.evaluate(async () => { const M = await import("/js/ws/map.js"); M.applyUnits("imperial"); M.applyUnits("metric"); });
+    check((await whole()) === (phone ? "Three" : all), `${label}, S6: switching units there and back fetches nothing`);
+
+    // The account doesn't answer: the map stays, and the page says so.
+    if (phone) {
+      await ctx.route(/\/places\/[^/]+\/runs\//, (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"it is busy"}' }));
+      await show("One");
+      check(await until(async () => /R1 of One didn't open from your account: it is busy\. The map is as it was/.test(await said(p))) && (await onMap()) === "Three", `${label}, S6: when the account doesn't answer, the map stays on Three and the page says why`);
+      await ctx.unroute(/\/places\/[^/]+\/runs\//);
+      // Two taps: One is slow to come, Two is quick. Two is what's shown, and stays shown.
+      let let1; const slow = new Promise((ok) => { let1 = ok; });
+      await ctx.route(new RegExp(`/places/${ids[0]}/runs/`), async (r) => { await slow; await r.continue(); });
+      await show("One"); await show("Two");
+      check(await until(async () => (await onMap()) === "Two"), `${label}, S6: of two taps the later is shown`);
+      let1(); await p.waitForTimeout(1500);
+      check((await onMap()) === "Two", `${label}, S6: and the earlier, arriving late, doesn't take its place`);
+      await ctx.unroute(new RegExp(`/places/${ids[0]}/runs/`));
+    } else { await show("Two"); await until(async () => (await onMap()) === "Two"); }
+    check(await until(async () => (await whole()) === (phone ? "Two" : all), 15000), `${label}, S6: then ${phone ? "only Two's is held whole" : "all are"} (${await whole()})`);
+
+    // Renamed and redrawn while its analysis's shapes are away.
+    const from = kept(ids[0]).length;
+    await rename(p, "One", "One again"); await reshape(p, "One again", 14);
+    const marked = () => kept(ids[0]).map((t) => JSON.parse(t)).find((r) => r.tobler_run.out_of_date);
+    check(await until(() => !!marked(), 15000), `${label}, S6: a site redrawn while its analysis isn't the one on the map: the analysis is marked out of date in the account`);
+    const m = marked(), was = JSON.parse(texts[0]);
+    check(!!m && JSON.stringify(m.features) === JSON.stringify(was.features) && !m.tobler_run.shapes_away && kept(ids[0]).length === from + 1, `${label}, S6: whole, with every shape it had, once (${kept(ids[0]).length} kept)`);
+    check(await until(async () => (await whole()) === (phone ? "One,Two" : all) || (await whole()) === (phone ? "Two" : all) || (await whole()) === (phone ? "One" : all), 8000), `${label}, S6: and the page is as it should be (${await whole()})`);
+    await p.reload(); await ready(p, 3);
+    check((await p.evaluate(() => [...window.__ws.places.values()].map((x) => x.name).sort().join())) === "One again,Three,Two" && await p.evaluate(() => /out of date/i.test([...document.querySelectorAll(".outdated")].filter((x) => !x.hidden).map((x) => x.innerText).join())), `${label}, S6: after a reload the name, the outline and the mark are there`);
+
+    // Added to, and archived, while its shapes are away.
+    const added = await p.evaluate(async (id) => { const e = [...window.__ws.runs.values()].find((x) => x.record.tobler_run.place_id === id); await window.__ws.host.wholeRun(e.record); return e.record.features.every((f) => f.geometry) && !e.record.tobler_run.shapes_away; }, ids[1]);
+    check(added, `${label}, S6: asked for whole before a layer is added, it is`);
+    const gone = await p.evaluate(async (id) => { const L = await import("/js/ws/library.js"), { heldHash } = await import("/js/ws/accountsync.js"), { runHash } = await import("/js/browsermove.js"); const e = [...window.__ws.runs.values()].find((x) => x.record.tobler_run.place_id === id), hash = heldHash(e.record) || await runHash(e.record); await L.archiveScreen({ id, name: "One again", open: true }, { id: "R1", hash, kind: "ntr-screen", what: "Constraints screening" }, true); return ![...window.__ws.runs.values()].some((x) => x.record.tobler_run.place_id === id); }, ids[0]);
+    check(gone, `${label}, S6: archived, its card leaves the page`);
+    check(![...objects].some(([k, v]) => /\/runs\//.test(k) && /"shapes_away"/.test(v)), `${label}, S6: and nothing without its shapes was ever kept`);
+    await p.screenshot({ path: `/tmp/state-${label}-one-whole.png` });
     await ctx.close();
   }
 }

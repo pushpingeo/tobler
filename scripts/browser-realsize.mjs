@@ -46,7 +46,7 @@ const LIMITS = {
 };
 // Over its limit today for a fault that's listed and being fixed (H36): said, and not a failure. Taken off as each is fixed,
 // and one that's back within its limit fails the check until it is.
-const KNOWN = new Set(["held: three sites open"]);
+const KNOWN = new Set([]);
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm" };
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -141,7 +141,11 @@ async function once() {
   const inTab = (cls, ready) => page.waitForFunction(([c, r]) => { const w = document.querySelector(`iframe.${c}`)?.contentWindow; return !!(w && w[r]?.ready); }, [cls, ready], long);
   const cited = (i) => JSON.parse(recs[i]).features.filter((f) => f.properties.role === "evidence").length;
   const shows = (i) => page.waitForFunction((k) => { const w = window.__ws, e = w.runs.get(w.shownRun()); return e?.card && e.record.tobler_run.site.name === `Site ${k}`; }, i + 1, long);
-  const count = () => page.evaluate(() => { const w = window.__ws, e = w.runs.get(w.shownRun()); return e ? e.record.features.filter((f) => f.properties.role === "evidence").length : 0; });
+  const count = () => page.evaluate(() => { const w = window.__ws, e = w.runs.get(w.shownRun()); return e ? e.record.features.filter((f) => f.properties.role === "evidence" && f.geometry).length : 0; });
+  // Which sites' analyses the page holds with their shapes.
+  const whole = () => page.evaluate(() => [...window.__ws.runs.values()].filter((e) => e.card && e.record.features.every((f) => f.geometry)).map((e) => e.record.tobler_run.site.name).sort().join());
+  const settled = async (want) => { for (let i = 0; i < 40 && await whole() !== want; i++) await page.waitForTimeout(250); return whole(); };
+  const sheet = () => page.evaluate(() => document.querySelector("iframe.tv-report").contentWindow.document.querySelector("main").innerText.replace(/\s+/g, " ").replace(/\d{1,2} \w+ \d{4},? \d{2}:\d{2}/g, ""));
   // As a person does on a phone: All sites and projects, On the map, then the site's own button.
   const onTheMap = async (i, op) => {
     await page.evaluate(() => { document.querySelector(".ws-nudge [data-op='nudge-keep']")?.click(); document.querySelector("#sitetree .sw-trigger").click(); });
@@ -161,10 +165,15 @@ async function once() {
     await show(1); await shows(1); await quiet();
     check(await count() === cited(1), `and the second with all ${cited(1)}`);
     await freeze("showing a site seen before", () => show(2), () => shows(2));
+    check(await count() === cited(2), "and the third, gone back to, with all of its own");
+    const only = await settled("Site 3");
+    check(only === "Site 3", `on a phone only the current site's analysis is held with its shapes (${only || "none"})`);
+    check(await page.evaluate(() => document.querySelectorAll("#conversation .run").length) === N, "and every site keeps its analysis's card");
     await held("three sites open");
     await freeze("opening Report", () => tab("report"), () => inTab("tv-report", "__report"));
     const report = await page.evaluate(() => { const w = document.querySelector("iframe.tv-report").contentWindow.__report; return { engine: w.engine, maps: w.plans?.length || 0, full: w.full }; });
     check(report.engine === "engine" && report.full && report.maps > 3, `the report is drawn whole, with its ${report.maps} maps`);
+    const before = await sheet();
     await freeze("opening Figures", () => tab("figures"), () => inTab("tv-figures", "__series"));
     const sheets = await page.evaluate(() => { const w = document.querySelector("iframe.tv-figures").contentWindow.__series; return { n: w.sheets.length, error: w.error }; });
     check(sheets.n > 3 && !sheets.error, `and Figures, with its ${sheets.n} sheets${sheets.error ? ` (${sheets.error})` : ""}`);
@@ -174,6 +183,21 @@ async function once() {
     check(left === 0, `on a phone no tab's page stays loaded once it's left (${left})`);
     await held("back on the map after the tabs");
     await page.screenshot({ path: `${process.env.SHOTS || "/tmp"}/realsize-map.png` });
+    // Away to another site and back: the report says what it said, though its shapes have gone and come back.
+    await show(0); await shows(0); await settled("Site 1"); await show(2); await shows(2); await settled("Site 3");
+    await tab("report"); await inTab("tv-report", "__report");
+    const after = await sheet();
+    check(before.length > 2000 && after === before, `a report gone back to says exactly what it said (${before.length} and ${after.length} characters)`);
+    // A site renamed, then its analysis changed, while the shapes are away: both saved, and the account still holds it whole.
+    await tab("map");
+    await page.evaluate(() => { const e = [...window.__ws.runs.values()].find((x) => x.record.tobler_run.site.name === "Site 1"); e.record.tobler_run.out_of_date = { noted_at: "2026-12-26T00:00:00.000Z", change: "edited" }; window.__ws.changed("runs"); });
+    const saved = async () => [...objects].filter(([k]) => /\/runs\/[\w-]+\.json$/.test(k)).map(([, v]) => JSON.parse(v)).find((r) => r.tobler_run.out_of_date);
+    for (let i = 0; i < 80 && !(await saved()); i++) await page.waitForTimeout(250);
+    const kept = await saved();
+    check(!!kept && kept.features.length === JSON.parse(recs[0]).features.length && JSON.stringify(kept.features) === JSON.stringify(JSON.parse(recs[0]).features) && !kept.tobler_run.shapes_away, "an analysis changed while its shapes are away is saved whole, every shape as it was");
+    for (const k of [...objects.keys()]) if (/\/runs\//.test(k) && !keptBefore.includes(k)) objects.delete(k);
+    writes -= 1; // that one
+    check(await settled("Site 3") === "Site 3", "and they go again once it's saved");
     // Closed as a person closes one. The site on show stays.
     for (const [left, i] of [[2, 0], [1, 1]]) { await onTheMap(i, "lib-put-away"); await page.waitForFunction((n) => window.__ws.places.size === n, left, long); await page.keyboard.press("Escape"); await quiet(); }
     await held("two of the three closed");
