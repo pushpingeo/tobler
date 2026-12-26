@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (late): the page no longer keeps the text of every analysis (H36)
+
+- Signed in, the page remembered which analyses the account already holds by their **whole text**, up to 16 MB each, and went on doing so after a site was closed. Now by the id of that text (SHA-256, `textId`), as the
+  account names it. The trial's home-made fingerprint wasn't used: two analyses with one print would have meant the second was quietly never saved.
+- **Script memory, middle of three runs, before and after** (headless Chrome; not a phone): three made-up sites open, 131 MB to 74; two of them closed, 127 to 70. Three real ones, 84 to 46; two closed, 73 to 35. The rest of what stays is the
+  tabs' pages, next.
+- `browser-state` (194) and `browser-signin` (142) pass, each run alone. The proof that nothing is sent twice or lost: `test/runssent.test.mjs`.
 ## 26 Dec 2026 (late): each distance ring made once, and one at a time (H36)
 
 - **Measured first.** `browser-realsize` (three made-up analyses of 9.5 MB) failed seven of its nine limits on v5's code. The rings round a detailed outline take about 3 s together, and were made again for every map in a

@@ -9,6 +9,7 @@
 
 import { accountFetch } from "./accountfetch.js";
 import { joinSite, itselfPrint, FILED } from "./sitejoin.js";
+import { textId } from "./hashes.js";
 
 const J = { "content-type": "application/json" };
 
@@ -77,7 +78,11 @@ export function createTracker() {
   // place id → { version, held (the account's body, as text), was (the page's at its last save, as text), agreed
   // (itselfPrint of the account's when the two last agreed), tried (the last text settled), out (what came of it) }
   const seen = new Map();
-  const runsSent = new Map(); // record text → hash
+  // What the account holds of analyses, by each one's own id: the id of the record's text here (js/hashes.js textId, as the
+  // account names it) → the name the account gave. Never the text itself: the page went on holding every analysis it had
+  // loaded or saved, up to 16 MB each, closed sites' too (H36, 26 Dec).
+  const runsSent = new Map();
+  let noting = Promise.resolve(); // an id takes a moment to work out, so a save waits for those still being noted
   const flying = new Map(); // place id → the save on its way, so two never name the same version
   const parse = (t) => (t == null ? null : JSON.parse(t));
 
@@ -141,14 +146,20 @@ export function createTracker() {
     hold(id) { const s = seen.get(id); return () => { if (s) seen.set(id, s); else seen.delete(id); }; },
     /** Keep a run record for a place; the same record text twice is sent once. → hash or null. */
     async saveRun(api, id, record) {
-      const text = JSON.stringify(record);
-      if (runsSent.has(text)) return runsSent.get(text);
+      const text = JSON.stringify(record); // as it is now: it may change while the rest is waited for
+      await noting;
+      const own = await textId(text);
+      if (runsSent.has(own)) return runsSent.get(own);
       const { status, body } = await api.putRun(id, text);
       if (status !== 200) return null;
-      runsSent.set(text, body.hash);
+      runsSent.set(own, body.hash);
       return body.hash;
     },
-    runSent(record, hash) { runsSent.set(JSON.stringify(record), hash); },
+    /** The account holds this record, under this name (it was just loaded from there). */
+    runSent(record, hash) {
+      const own = textId(JSON.stringify(record)); // the text is taken now, before the page changes the record
+      noting = Promise.all([noting, own.then((t) => runsSent.set(t, hash), () => {})]); // not noted: sent once more, under the same name
+    },
     forget(id) { seen.delete(id); },
   };
 }
