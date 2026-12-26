@@ -113,7 +113,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(200);
   let s = await strip();
-  check(s.shown && /^Out of date: the site's outline has changed from the one this analysis used \(moved 0\.6 km east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
+  check(s.shown && /^Out of date: the site's outline has changed from the one this analysis used \(moved 600 m east\)/.test(s.text) && s.dim, `${label}: edited → out of date, with what changed, flags dimmed (${s.text.slice(0, 80)})`);
   check(s.btn === "Re-run on the edited site", `${label}: a re-run button`);
   await page.screenshot({ path: `/tmp/outofdate-${label}-card.png` });
   // Moved back where it was: current again.
@@ -128,7 +128,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.click("#ask button[type=submit]");
   await page.waitForFunction(() => !document.querySelector("#ask.busy"), null, { timeout: 20000 });
   await open();
-  check(/Screening runs:.*R1 of Area 1: .*OUT OF DATE: moved 0\.6 km east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
+  check(/Screening runs:.*R1 of Area 1: .*OUT OF DATE: moved 600 m east/.test(asked.at(-1) || ""), `${label}: the analyst's project summary says R1 is out of date`);
   // The report made now says so.
   // And that a newer Tobler made it than the page it's opened in (H6): the run says v99, the report's page says v4.
   await page.evaluate(() => { window.__ws.runById("R1").record.tobler_run.release = "v99"; });
@@ -136,7 +136,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const rp = await openReport(page); // the Report tab (18 Dec): the report's page inside the workspace
   await rp.waitForFunction(() => window.__report?.ready, null, { timeout: 40000 });
   const note = await rp.evaluate(() => document.querySelector(".outdated-note")?.textContent || "");
-  check(/^Out of date: the site's outline has changed from the one this analysis used \(moved 0\.6 km east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
+  check(/^Out of date: the site's outline has changed from the one this analysis used \(moved 600 m east\)/.test(note), `${label}: the report says it's out of date (${note.slice(0, 60)})`);
   const newer = await rp.evaluate(() => { const n = document.querySelector(".newer-note"), b = n?.getBoundingClientRect(); return { text: n?.textContent || "", seen: !!b && b.width > 100 && b.height > 10, foot: document.querySelector("footer .made")?.textContent || "" }; });
   check(newer.seen && /^Made with Tobler v99, which is newer than this page \(Tobler v4\)/.test(newer.text), `${label}: the report says a newer Tobler made it (${newer.text.slice(0, 70)})`);
   check(/from Constraints screening · R1, /.test(newer.foot), `${label}: the report's foot names the analysis by its kind, then its number (${newer.foot.slice(-60)})`);
@@ -154,7 +154,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       r2: r2 && { replaces: r2.replaces, stage: r2.site.stage, asset: r2.site.asset_type, same: r2.place_geometry_at_run === JSON.stringify(window.__ws.places.values().next().value.feature.geometry) } };
   });
   check(after.ids.join() === "R1,R2", `${label}: the re-run is a new card, R2, beside R1 (${after.ids.join()})`);
-  check(after.r2?.replaces?.run === "R1" && /moved 0\.6 km east/.test(after.r2.replaces.why) && after.r2.stage === "concept" && after.r2.asset === "solar" && after.r2.same, `${label}: R2 replaces R1, same asset and stage, on the edited outline`);
+  check(after.r2?.replaces?.run === "R1" && /moved 600 m east/.test(after.r2.replaces.why) && after.r2.stage === "concept" && after.r2.asset === "solar" && after.r2.same, `${label}: R2 replaces R1, same asset and stage, on the edited outline`);
   // The reply is written from the record, as for any run, and says what changed from R1 and why (25 Nov).
   // Both runs are screens from after package E: no decision word, so the change is the site and the flags.
   check(/^Compared with R1: The site changed: /.test(after.reply) && !/Constraints screening of Area 1/.test(after.reply) && !/progress|major issue/i.test(after.reply), `${label}: under the new card the reply says only what changed from R1 (${after.reply.slice(0, 400)})`);
