@@ -34,7 +34,7 @@ import { runPageUrl } from "../runnav.js";
 import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js";
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs, onRepaint, changed } from "./state.js";
-import { phone, drawFindings, featureList, pickOut, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings, forgetReaches } from "./map.js";
+import { phone, drawFindings, featureList, pickOut, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings } from "./map.js";
 import { withExtras, focusPlace } from "./places.js";
 import { fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
@@ -131,7 +131,7 @@ export function showAnalysis(key) {
 export { newSite };
 
 // ---- put away (the working set, 19 Dec) ---------------------------------------------------------------------------
-/** A site's screens leave the page: their cards (and an early one), the session's copies, their reach shapes and offer
+/** A site's screens leave the page: their cards (and an early one), the session's copies, their offer
  *  cards, and the map if one of them is on it. Nothing is deleted: the caller has saved first. */
 export function takeOffRuns(placeId, only = null) {
   const keys = [];
@@ -145,7 +145,6 @@ export function takeOffRuns(placeId, only = null) {
   if (!only && W.interim && W.interim.record.tobler_run.place_id === placeId) { keys.push(runKey(W.interim.record)); W.interim = null; }
   for (const c of $("conversation").querySelectorAll(".run.interim")) if (keys.includes(c.dataset.key)) c.remove();
   if (!only) host.screening.forgetPlace(placeId);
-  forgetReaches(keys);
   dropOffers(keys);
   if (W.shownRun && keys.includes(W.shownRun)) clearFindings();
   return keys.length;

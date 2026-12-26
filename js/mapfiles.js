@@ -7,7 +7,7 @@
 // sharp and georeferenced, Save as PDF is the one to read and print.
 import * as turf from "./vendor/turf.js";
 import { ownGeographic } from "./presentation.js";
-import { planSheet, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./mapsheet.js";
+import { planSheets, sheetInputs, sheetSvg, frameBox, seriesSheets } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { BASEMAP, BASEMAP_CREDIT } from "./basemap.js";
 import { fontCssFromPage, geoOf, rasterise, sheetsPdf } from "./sheetpdf.js";
@@ -18,7 +18,9 @@ export async function planSeries(record, { projector, asset, printed = new Date(
   const countries = await asset("data/ref/countries.json").catch(() => null);
   const centre = site ? turf.centroid(site) : null;
   const locator = countries && centre ? countries.features.find((c) => { try { return turf.booleanPointInPolygon(centre, c); } catch { return false; } }) || null : null;
-  return seriesSheets(record).map((s) => ({ ...s, plan: planSheet(sheetInputs(record, { kind: s.kind, topic: s.topic, locator, printed }), projector) }));
+  const sheets = seriesSheets(record);
+  const plans = await planSheets(sheets.map((s) => sheetInputs(record, { kind: s.kind, topic: s.topic, locator, printed })), projector);
+  return sheets.map((s, i) => ({ ...s, plan: plans[i] }));
 }
 
 const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

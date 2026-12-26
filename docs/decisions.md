@@ -4,6 +4,16 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (late): each distance ring made once, and one at a time (H36)
+
+- **Measured first.** `browser-realsize` (three made-up analyses of 9.5 MB) failed seven of its nine limits on v5's code. The rings round a detailed outline take about 3 s together, and were made again for every map in a
+  report and every time an analysis was shown.
+- **One maker for drawing, `js/rings.js`.** It remembers what `js/measure.js` made, by outline, distance and number of steps. The map asks for 32 steps (16 to fit the view), the report's live maps 48, the sheets 96 (64 for
+  the frame), and those are kept apart: every shape is exactly `M.buffer`'s, held by `test/rings.test.mjs`. Report and Figures are pages of their own, so a ring is made once a page, not once in all. It replaces the
+  map's own store of grown shapes, which was kept by analysis. Checks still measure for themselves.
+- **One at a time.** Made once was still 8.5 s in one go for a report. The rings, and the sheets after them, are now made one by one with the page free in between (`readyRings`, `planSheets`). Same plans, same order.
+- **Longest single freeze, middle of three runs, before and after** (headless Chrome, software graphics; not a phone): a real site with a 1,318-corner outline, Report 30.4 s to 1.8 s, Figures 30.5 to 2.7, page load 7.0 to
+  2.0, going back to it 3.5 to 0.3. Made-up: Report 20.5 to 1.2, Figures 21.8 to 1.5, page load 16.5 to 4.6. No answer changes: nothing a check reads was touched.
 ## 26 Dec 2026 (evening): the cold read before v5; the figures go on everywhere
 
 The architect read v5 cold against v4 (release checklist, item 7). Two of its faults were reproduced and fixed before the release; the rest are in `claude/loose-ends.md`.

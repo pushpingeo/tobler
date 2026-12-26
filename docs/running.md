@@ -12,7 +12,7 @@ Releases are in `docs/releasing.md`.
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 57; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 58; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
@@ -32,6 +32,9 @@ Releases are in `docs/releasing.md`.
   listed fault breaks today prints `KNOWN` and doesn't fail the check; when the fault is fixed the step fails until it's taken off `KNOWN` in the script. Run it after a change to
   what's saved or who's signed in. It serves the page from a server of its own (HTTPS, a certificate made for the run with `openssl`), so it runs with or without
   `route-local`: a request made as a page unloads never reaches a Playwright route, and looks lost when it wasn't.
+- **Speed and memory on real-size analyses** (`scripts/browser-realsize.mjs`): three made-up analyses of about 10 MB (`test/fixtures/realsize-record.mjs`), signed in, at a
+  phone's size, held to limits on the longest freeze and on script memory; why each limit is what it is stands beside it. The other checks' fixtures are 0.04 to 1.8 MB. Run it, **alone**, after a change
+  to what's drawn, saved or held; `--runs=3 --measure` for figures before and after. A limit over for a listed fault prints `KNOWN`. Headless Chrome with software graphics: not a phone's timings.
 - **A site from a figure, through the panel** (`scripts/browser-figure.mjs`): a made-up figure from real OpenStreetMap lines, as a PDF, a screenshot on its side
   and one whose scale bar has to be clicked, desktop and phone, with the refusals; needs the network. `--base=https://beta.asktobler.com/` runs it on the preview.
   After any change to `js/figuretrace.js`, `js/figurevectors.js` or what they use, score the real figures too, `wobble.py` above all (`tobler-skills`

@@ -10,7 +10,7 @@ import { topicOf, topicInfo } from "./findings.js";
 import { presentationLine, gridLabel, gridUnits, groupMetres } from "./presentation.js";
 import { riskLine } from "./relevance.js";
 import { boundsOf as pointBounds } from "./arrays.js";
-import * as M from "./measure.js";
+import { siteRing, readyRings, breathe } from "./rings.js";
 import { isOGL, OGL_LINE } from "./attribution.js";
 import { classifyLicence } from "./licence.js";
 import { cutEdges, OPEN_SIDE } from "./collect.js";
@@ -318,6 +318,19 @@ function lineTries(a, w, h) {
 // inputs: { site (WGS 84 feature), evidence ([features] with theme, dataset, name), rings_km ([…]),
 //   extent_km (grow the site by this for the frame; 0 = the site), title, subtitle, pc (presentation_crs),
 //   small (lines), locator (country feature or null), paper }
+const FRAME_STEPS = 64, RING_STEPS = 96; // how smooth the grown site that sets the frame is, and the rings drawn
+/** Several sheets planned one after another, the page free between them and between the rings each needs (H36, 26 Dec: a
+ *  report's seven maps were one freeze). The same plans, in the same order, as planSheet gives for each. */
+export async function planSheets(list, projector) {
+  const plans = [];
+  for (const inputs of list) {
+    if (inputs.extent_km > 0) await readyRings(inputs.site, [inputs.extent_km], { steps: FRAME_STEPS });
+    await readyRings(inputs.site, inputs.rings_km || [], { steps: RING_STEPS });
+    plans.push(planSheet(inputs, projector));
+    await breathe();
+  }
+  return plans;
+}
 export function planSheet(inputs, projector) {
   const { site, evidence = [], rings_km = [], extent_km = 0, paper = "A3" } = inputs;
   if (!site?.geometry) throw new Error("A sheet needs the site's outline.");
@@ -325,7 +338,7 @@ export function planSheet(inputs, projector) {
   // A report map (inputs.frame) is the map face alone, sized for an A4 page; a sheet's frame leaves room for the panel.
   const frame = inputs.frame || frameBox(paper);
   // The extent: the site grown by the extent distance (a true buffer), in the grid.
-  const grown = extent_km > 0 ? M.buffer(site, extent_km, { steps: 64 }) : site;
+  const grown = extent_km > 0 ? siteRing(site, extent_km, { steps: FRAME_STEPS }) : site;
   const gb = boundsOf([projectGeometry(grown.geometry, fwd)]);
   const pad = extent_km > 0 ? 1 : 1.15; // a site map leaves the site a little room
   const wM = Math.max(gb.x1 - gb.x0, 1) * pad, hM = Math.max(gb.y1 - gb.y0, 1) * pad;
@@ -348,7 +361,7 @@ export function planSheet(inputs, projector) {
     const { real, cut } = cutEdges(f.geometry, f.properties.cut_box);
     return { outline: real ? mmOf(real).lines : [], cutLines: cut ? mmOf(cut).lines : [] };
   };
-  const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(M.buffer(site, km, { steps: 96 }).geometry) }))
+  const rings = rings_km.filter((v) => v > 0).map((km) => ({ km, mm: mmOf(siteRing(site, km, { steps: RING_STEPS }).geometry) }))
     .map((r) => ({ ...r, draws: drawsIn(r.mm, frame) }));
   // Rings closer than 3 mm on paper (to the next ring out, or to the site for the innermost) read as one thick line
   // at small scales (Rob, 29 Nov: "the buffers don't show well" on a wide overview). Keep the outer ones, drop the

@@ -31,6 +31,7 @@ import { mapCredits } from "../attribution.js";
 import { startViewFor, browserTimeZone, startZoom } from "../startview.js";
 import { shapeMeasure, measureText, labelAt } from "../measures.js";
 import * as M from "../measure.js";
+import { siteRing, readyRings } from "../rings.js";
 import { BASEMAPS, workspaceBasemap } from "../basemap.js";
 
 // The workspace's basemap: VersaTiles by default since 19 Dec (Rob), OpenFreeMap by choice (`?basemap=openfreemap`, or
@@ -680,8 +681,11 @@ async function drawRings(place, kms = null) {
   ringsAround = key;
   let offshore = false;
   if (!kms) { try { offshore = !!(await R.describe(ref, place)).offshore; } catch { /* reference not loaded */ } }
-  const rings = (kms || ringDistances(offshore)).map((km) => {
-    const b = M.buffer(place, km, { steps: 32 });
+  const far = kms || ringDistances(offshore);
+  await readyRings(place, far, { steps: 32 });
+  if (ringsAround !== key) return; // another site's, other distances or none were asked for meanwhile
+  const rings = far.map((km) => {
+    const b = siteRing(place, km, { steps: 32 });
     const line = turf.polygonToLine(b);
     const f = line.type === "FeatureCollection" ? line.features[0] : line;
     f.properties = { label: U.ringText(km) };
@@ -1043,7 +1047,7 @@ export function fitRun(record, { instant = false } = {}) {
   const inside = r.extent === "inside" || W.findingLimit === 0 || !!r.budget;
   // Fit to the middle of the reach (an old run's close band), not the furthest ring: a wind farm's 45 km would lose the site.
   const fitKm = isLegacy(r) ? r.distances.close : Math.min(runFurthest(r), 5);
-  fitAroundSite(turf.bbox(inside ? site : M.buffer(site, Math.max(fitKm, 1), { steps: 16 })), site, { maxZoom: 13, instant });
+  fitAroundSite(turf.bbox(inside ? site : siteRing(site, Math.max(fitKm, 1), { steps: 16 })), site, { maxZoom: 13, instant });
 }
 
 // Distance rings for a run: none when it's looking inside the area only.
@@ -1061,24 +1065,10 @@ export function paintMask() {
   // buffer the rings are drawn from, so the dimming starts on a ring.
   const r = e?.record.tobler_run;
   const part = !!(e && site && !on && r.extent !== "inside" && !r.budget && e.km > 0 && e.km < (sliderSteps(r, true, U.getUnits()).at(-1) ?? 0) - 1e-9); // the slider's own last stop, so miles work too
-  map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(reachShape(runKey(e.record), site, e.km)) : turf.featureCollection([]));
+  map.getSource("mask")?.setData(on ? maskOutside(site) : part ? maskOutside(siteRing(site, e.km, { steps: 32 })) : turf.featureCollection([]));
   if (!e || !site) return;
   if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
   else { const kms = ringsFor(e.record.tobler_run); drawRings(site, build ? kms.filter((k) => k <= build.kms[build.i] + 1e-9) : kms); }
-}
-// The site grown by a distance, kept per run and distance so dragging the slider back and forth buffers each step once.
-// By run key, then distance (the key is opaque: js/runkey.js).
-const reachShapes = new Map();
-let reachCount = 0;
-function reachShape(id, site, km) {
-  let byKm = reachShapes.get(id);
-  if (!byKm) reachShapes.set(id, (byKm = new Map()));
-  if (!byKm.has(km)) { if (reachCount > 60) { reachShapes.clear(); reachCount = 0; reachShapes.set(id, byKm = new Map()); } byKm.set(km, M.buffer(site, km, { steps: 32 })); reachCount++; }
-  return byKm.get(km);
-}
-/** A site put away (the working set): its screens' grown shapes leave the cache. keys: run keys (js/runkey.js). */
-export function forgetReaches(keys) {
-  for (const k of keys) { reachCount -= reachShapes.get(k)?.size || 0; reachShapes.delete(k); }
 }
 // The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.
 function maskOutside(site) {

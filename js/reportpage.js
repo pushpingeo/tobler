@@ -22,10 +22,10 @@ import { presentationLine } from "./presentation.js";
 import { openRun, pageCode, pageRef } from "./runsource.js";
 import { projectorFor } from "./presentation.js";
 import { epsgViaWorker, atlasViaWorker } from "./atlasclient.js";
-import { planSheet, sheetInputs, reportMapSvg } from "./mapsheet.js";
+import { planSheets, sheetInputs, reportMapSvg } from "./mapsheet.js";
 import { drawBasemap, basemapRenderer } from "./basemapwarp.js";
 import { attributionLines, lookUpAttributions, BASEMAP_LINE } from "./attribution.js";
-import * as M from "./measure.js";
+import { siteRing } from "./rings.js";
 import { isDeskStudy } from "./deskreport.js";
 import { drawDeskReport } from "./deskreportview.js";
 import { oldMapPictures } from "./config.js";
@@ -726,8 +726,9 @@ async function reportMaps(record, p1, topics, { site, evid, searchArea }) {
   }
   timing.projector = Math.round(performance.now() - t0);
   const printed = new Date().toISOString();
-  const list = [{ fig: p1, plan: planSheet({ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1, label_mm: P1_LABEL_MM }, projector) },
-    ...topics.map((t) => ({ fig: t.fig, plan: planSheet({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }, projector) }))];
+  const plans = await planSheets([{ ...sheetInputs(record, { kind: "around", printed }), frame: FRAME_P1, label_mm: P1_LABEL_MM },
+    ...topics.map((t) => ({ ...sheetInputs(record, { kind: "topic", topic: t.topic, printed }), frame: FRAME_TOPIC }))], projector);
+  const list = [p1, ...topics.map((t) => t.fig)].map((fig, i) => ({ fig, plan: plans[i] }));
   for (const m of list) if (m.plan.open_sides) { m.fig.caption += ` ${OPEN_SIDE}`; m.fig.fig.querySelector("figcaption").textContent = m.fig.caption; }
   list.forEach((m, i) => { m.fig.box.innerHTML = reportMapSvg(m.plan, { id: `m${i}` }); keyFrom(m.plan, m.fig.key, i === 0 ? { run: r } : {}); });
   window.__report.engine = "engine";
@@ -822,7 +823,7 @@ function drawMap(f, { site, rings, evidence, labels, searchArea = false, budget 
     let started = false;
     const start = () => {
       if (started) return; started = true;
-      const ringFs = rings.filter((v) => v > 0).map((v) => { const b = M.buffer(site, v, { steps: 48 }); return b; });
+      const ringFs = rings.filter((v) => v > 0).map((v) => siteRing(site, v, { steps: 48 }));
       const colour = colourExpression();
       map.addSource("ev", { type: "geojson", data: turf.featureCollection(withOutlines(evidence)) });
       map.addLayer({ id: "ev-fill", type: "fill", source: "ev", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": colour, "fill-opacity": ["case", ["==", ["get", "surrounds"], true], 0.03, 0.14] } });
