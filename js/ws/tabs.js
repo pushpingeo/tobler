@@ -31,6 +31,7 @@ import { showRunOnMap, chooseRun } from "./map.js";
 import { el, note } from "./chat.js";
 import { openHeld, revealRunCard, shareRunLink } from "./runcard.js";
 import { runPageUrl } from "../runnav.js";
+import { onPhone } from "./device.js";
 
 const phone = () => innerWidth <= 720;
 const T = { current: "map", shown: null, dataKey: "", headKey: "", keys: {}, frameRun: {} };
@@ -179,15 +180,19 @@ function paintHead(entry) {
 
 // A hidden tab's page that shows another analysis is unloaded (the health review, 19 Dec): a report, briefing or
 // figures page holds its whole record and maps, and there's no reason to keep one for a run that's no longer shown.
-// A page for the run on show stays loaded, so switching back to its tab is instant.
+// A page for the run on show stays loaded, so switching back to its tab is instant (not on a phone: choose, below).
 function unloadStale(entry) {
   const now = entry ? runKey(entry.record) : null;
   for (const [id, F] of Object.entries(FRAMES)) {
     if (id === T.current || !T.keys[id] || T.frameRun[id] === now) continue;
-    T.keys[id] = ""; T.frameRun[id] = null;
-    F.el.removeAttribute("src");
-    F.el.src = "about:blank";
+    unload(id);
   }
+}
+function unload(id) {
+  const f = FRAMES[id].el;
+  T.keys[id] = ""; T.frameRun[id] = null;
+  f.removeAttribute("src");
+  f.src = "about:blank";
 }
 
 // The site's kept layers are drawn above the Data tab's tables (js/ws/datatab.js), so a change to them redraws a view.
@@ -206,6 +211,7 @@ async function paintView(entry) {
     T.frameRun[tab] = runKey(entry.record);
     try {
       const url = await pageUrl(entry, { embed: true, page: FRAMES[tab].page });
+      if (T.keys[tab] !== key) return; // left, or another analysis asked for, while its link was being made
       const was = f.getAttribute("src") || "";
       f.src = url;
       // Only the # part changed (the same run, re-assessed or now out of date): that alone doesn't reload a page.
@@ -237,6 +243,9 @@ function choose(id) {
   const from = T.current;
   // A briefing left playing behind another view would go on talking: leaving its tab pauses it.
   if (from === "briefing" && id !== "briefing") { try { FRAMES.briefing.el.contentWindow?.__video?.pause?.(); } catch { /* not loaded */ } }
+  // On a phone a page is let go as soon as its tab is left (Rob, 26 Dec, H36): each is a second page with its own map, and
+  // three of them held more than the sites did. Coming back draws it again. On a desktop it stays, and is there at once.
+  if (from !== id && FRAMES[from] && T.keys[from] && onPhone()) unload(from);
   T.current = id;
   if (from !== id) say("");
   document.body.classList.toggle("tab-open", id !== "map");

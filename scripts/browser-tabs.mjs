@@ -13,7 +13,7 @@
 //   5. Briefing plays inside its tab (video.html?embed=1; Rob, 18 Dec ~16:13), reading the whole run from the workspace,
 //      without its own brand or views; leaving the tab pauses it. The workspace is cross-origin isolated (web/_headers:
 //      credentialless), so the briefing inside it is too, and its voice can use threads. U7 (19 Dec): no bar inside the
-//      tab (no Map series, Copy link or Download data).
+//      tab (no Map series, Copy link or Download data). On a phone a tab's page is let go when it's left (H36, 26 Dec).
 //   6. Out of date: after the site is edited the Report and Data tabs say so at the top, with the card's words and a
 //      re-run; the report inside says so too (for print).
 //  5b. Figures (U8, 19 Dec): series.html?embed=1 in its tab, the whole run from the workspace, only Save as PDF in its
@@ -301,10 +301,15 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(400);
   await page.click('#tabs [data-tab="data"]');
   await page.waitForTimeout(300);
-  const t1 = await bf.evaluate(() => window.__video.time?.() ?? -1);
-  await page.waitForTimeout(800);
-  const t2 = await bf.evaluate(() => window.__video.time?.() ?? -1);
-  check(t1 >= 0 && t2 === t1, `${label}: leaving the Briefing tab pauses it (at ${t1.toFixed?.(2)} s, then ${t2.toFixed?.(2)} s)`);
+  if (label === "phone") { // its page is let go (H36, 26 Dec), so nothing of it can go on talking or holding memory; Report's went when it was left
+    const gone = await page.evaluate(() => [...document.querySelectorAll("#tabview iframe")].map((f) => f.contentWindow.location.href));
+    check(gone.length === 3 && gone.every((h) => h === "about:blank"), `${label}: leaving the Briefing tab lets its page go, and no tab's page is loaded behind the Data tab (${gone.join(", ")})`);
+  } else {
+    const t1 = await bf.evaluate(() => window.__video.time?.() ?? -1);
+    await page.waitForTimeout(800);
+    const t2 = await bf.evaluate(() => window.__video.time?.() ?? -1);
+    check(t1 >= 0 && t2 === t1, `${label}: leaving the Briefing tab pauses it (at ${t1.toFixed?.(2)} s, then ${t2.toFixed?.(2)} s)`);
+  }
 
   // 5b. Figures (U8): the run's map sheets inside their tab, read from the workspace; only Save as PDF in its bar.
   await page.click('#tabs [data-tab="figures"]');

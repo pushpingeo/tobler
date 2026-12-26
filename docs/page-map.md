@@ -11,7 +11,7 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   Report tab is `report.html?embed=1`, which asks the workspace for the whole record (`window.__toblerRunFor`); a run's
   pages are found by its place (`?place=`, `js/runsource.js`: the workspace, this browser's projects, then the account
   once `/auth/me` says signed in), older `?p=` links still work. Figures is `series.html?embed=1` the same way (19 Dec, U8), and Share beside the strip copies the open tab's link (U9). The Briefing tab is `video.html?embed=1` the same way (18 Dec ~16:30; was a new browser
-  tab), paused when the tab is left; the workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
+  tab), paused when the tab is left. On a phone (`onPhone`, `ws/device.js`) the page in a tab is let go when the tab is left, and drawn again on coming back; on a desktop it stays. The workspace is cross-origin isolated with `credentialless` (`web/_headers`) so
   the voice inside it gets threads (Safari ignores it: one thread, as always there). **The page opens only the working set** (19 Dec; `js/workingset.js` the rules,
   `ws/workingset.js` the list, Put away, Open, the nudge above three and the analyst's "also kept" line; the site header in
   the panel is `js/sitetree.js`, one button that opens the library drawer (20 Dec; its "On the map" view switches between

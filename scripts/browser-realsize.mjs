@@ -46,7 +46,7 @@ const LIMITS = {
 };
 // Over its limit today for a fault that's listed and being fixed (H36): said, and not a failure. Taken off as each is fixed,
 // and one that's back within its limit fails the check until it is.
-const KNOWN = new Set(["held: three sites open", "held: back on the map after the tabs", "held: two of the three closed"]);
+const KNOWN = new Set(["held: three sites open"]);
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm" };
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -170,6 +170,8 @@ async function once() {
     check(sheets.n > 3 && !sheets.error, `and Figures, with its ${sheets.n} sheets${sheets.error ? ` (${sheets.error})` : ""}`);
     await freeze("opening Briefing", () => tab("briefing"), () => page.waitForFunction(() => !!document.querySelector("iframe.tv-briefing")?.contentWindow?.__video, null, long));
     await tab("map"); await quiet();
+    const left = await page.evaluate(() => [...document.querySelectorAll("#tabview iframe")].filter((f) => f.contentWindow.location.href !== "about:blank").length);
+    check(left === 0, `on a phone no tab's page stays loaded once it's left (${left})`);
     await held("back on the map after the tabs");
     await page.screenshot({ path: `${process.env.SHOTS || "/tmp"}/realsize-map.png` });
     // Closed as a person closes one. The site on show stays.

@@ -301,18 +301,18 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "a32c88dbbe29",
+        "js/ws/": "3b2a2a5f2ed0",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
         "test/invariants.test.mjs": "c550f126071d"
       },
-      "reviewed": "2026-12-25"
+      "reviewed": "2026-12-26"
     },
     "docs/page-map.md": {
       "sources": {
-        "js/ws/": "a32c88dbbe29"
+        "js/ws/": "3b2a2a5f2ed0"
       },
-      "reviewed": "2026-12-25"
+      "reviewed": "2026-12-26"
     },
     "docs/configuration.md": {
       "sources": {

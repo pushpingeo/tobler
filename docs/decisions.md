@@ -4,6 +4,13 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (just after midnight): on a phone, a tab's page is let go when it's left (Rob, by card; H36)
+
+- Report, Figures and Briefing are each a second page with its own map, and stayed loaded behind the map. On a phone each now goes as soon as its tab is left (`unload`, `js/ws/tabs.js`), so coming back draws it again: a
+  wait, and a report opens at its top. On a desktop nothing changes.
+- **A phone** is a touch screen whose short side is 720 px or less (`js/ws/device.js`), so turning it on its side doesn't make it a desktop. The layout's own 720 px width test is a different question and stays.
+- **Before and after, middle of three runs** (headless Chrome, software graphics; not a phone): the whole page's memory back on the map after all three tabs, one real site, 613 MB to 362, about what it held before they were
+  opened. Script memory with three made-up sites, 108 MB to 74; two of them closed, 70 to 37.
 ## 26 Dec 2026 (late): the page no longer keeps the text of every analysis (H36)
 
 - Signed in, the page remembered which analyses the account already holds by their **whole text**, up to 16 MB each, and went on doing so after a site was closed. Now by the id of that text (SHA-256, `textId`), as the
