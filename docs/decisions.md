@@ -4,6 +4,20 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 18 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22 and 25 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 26 Dec 2026 (morning): one way to write a distance (F157; Rob, by card, 25 and 26 Dec)
+
+The same distance read "457 m", "460 m", "1.25 km" or "1.3 km" depending on which part wrote it; one card could say 740 m in a flag and 744 m in its list of checks.
+
+- **A measured distance takes the card's rule everywhere,** `dist` in `js/units.js` (`kmMetric` for words that are always metric): metres to the nearest one under 100 and the nearest ten
+  above, kilometres to two decimals under 10 and one under 100; 996 m is "1 km", not "1,000 m". Exact metres stay in the data pack's `distance_m` and MCP's `distance_km`.
+- **A distance someone set, or how far a check looked, is never rounded to the nearest ten:** `setDist`, `setMetric` and `setBoth` in the same file. Rob asked whether 125 m became "130 m"; it
+  did, and "none found within 130 m" claimed 5 m more than was checked. The card did this before the branch too. Band edges are settings and use it.
+- **In feet,** a round number of feet is given back from the record's whole metres (46 m is "150 ft"); past 1,000 ft a set distance still reads in miles to two decimals.
+- **The desk report says "3 m" for 3 m.** The first try at this changed the default in `js/deskreport.js` and missed the page's own copy of the rule in `js/deskreportview.js`, so the page still said
+  "10 m". Found by drawing the page. Rare: all 17 stored distances under 10 m already read "within 50 m" or "along the boundary".
+- **Stored runs** keep any words saved as text; anything built from values reads the new way.
+- **Not changed:** areas (next, on their own), and the kilometre values the model is given as numbers.
+- `test/units.test.mjs` fails if another file starts rounding a distance itself, or lifts a short one.
 ## 26 Dec 2026 (~09:00): a project's sites as a download (Rob's yes; "a quality data download experience")
 
 A site with no analysis had no way out of Tobler. **Download sites**, on each project in All sites and projects (and on "No project"): a zip with a GeoPackage, a QGIS project, a CSV and a README

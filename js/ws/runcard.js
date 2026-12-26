@@ -304,14 +304,14 @@ export function showRun(record, { interim = false } = {}) {
   const one = steps.length < 2; // nowhere to slide to
   slider.hidden = one; card.querySelector(".reach-ends").hidden = one;
   card.querySelector(".reach-ends .lo").textContent = r.site.role === "search_area" ? "In the search area" : "On site";
-  card.querySelector(".reach-ends .hi").textContent = U.dist(steps.at(-1) ?? 0);
+  card.querySelector(".reach-ends .hi").textContent = U.setDist(steps.at(-1) ?? 0);
   card.querySelector('[data-op="reassess"]').addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     if (btn.disabled) return;
     btn.disabled = true;
     const was = btn.textContent;
     btn.textContent = "Re-assessing…";
-    activity(`Re-assessing ${r.site.name} ${entry.km === 0 && entry.area ? "inside the area" : `within ${U.dist(entry.km)}`}…`, true);
+    activity(`Re-assessing ${r.site.name} ${entry.km === 0 && entry.area ? "inside the area" : `within ${U.setDist(entry.km)}`}…`, true);
     const t0 = Date.now(), u0 = { ...(r.usage || {}) };
     try {
       await reassess({ record, km: entry.km, skill: screenSkill(), callClaude });
@@ -594,7 +594,7 @@ export function paintRun(entry) {
   // Where the distances came from (opens under the line): the scale and why, the asset's extensions with their sources.
   const why = r.reach
     ? U.localise([`Screened at ${r.reach.scale} scale: ${r.reach.scale_why}.`,
-      r.reach.extended?.length ? `Extended for ${r.reach.asset.label}: ${r.reach.extended.map((e) => `${e.label} to ${U.dist(e.to_km)} (was ${U.dist(e.from_km)})`).join("; ")}. Why: ${[...new Set(r.reach.extended.map((e) => e.why))].join("; ")}.` : ""].filter(Boolean).join(" "))
+      r.reach.extended?.length ? `Extended for ${r.reach.asset.label}: ${r.reach.extended.map((e) => `${e.label} to ${U.setDist(e.to_km)} (was ${U.setDist(e.from_km)})`).join("; ")}. Why: ${[...new Set(r.reach.extended.map((e) => e.why))].join("; ")}.` : ""].filter(Boolean).join(" "))
     : r.distances?.reasons?.length ? U.localise(`Why: ${r.distances.reasons.slice(0, 2).join("; ")}.`) : "";
   const areaOnly = r.extent === "inside" || (entry.area && r.assessed_within_km === 0);
   dists.textContent = r.extent === "inside"
@@ -807,7 +807,7 @@ function paintReach(entry) {
   // Rows sharing any entity are one line, as the link and re-assess count them (js/lines.js lineKeys).
   const lines = (fs) => ((keys) => new Set(fs.map((f) => keys.get(f.properties))).size)(lineKeys(fs.map((f) => f.properties)));
   const n = lines(found);
-  const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.dist(km);
+  const where = km === 0 ? (r.extent === "inside" && entry.area ? (r.site.role === "search_area" ? "inside the search area or touching its edge" : "inside the area or touching its edge") : here) : U.setDist(km);
   const line = card.querySelector(".reach-line");
   // No count of features on the card (U14, Rob 19 Dec): the line says how far the map shows, and the Data tab and the
   // map key hold the counts. Zero is still said, as none in what was read.
@@ -823,17 +823,17 @@ function paintReach(entry) {
     if (!f) return;
     const beyond = flagBeyond(f, km);
     li.classList.toggle("beyond", beyond);
-    li.title = beyond ? (inside ? "All of this flag's evidence is outside the area" : `All of this flag's evidence is beyond ${U.dist(km)}`) : "";
+    li.title = beyond ? (inside ? "All of this flag's evidence is outside the area" : `All of this flag's evidence is beyond ${U.setDist(km)}`) : "";
   });
   const stale = card.querySelector(".stale");
   const differs = Math.abs(km - r.assessed_within_km) > 1e-9;
   stale.hidden = !differs || !!r.study; // a study is judged once from its checks; the slider only shows more or less of them
   if (differs) {
-    const was = r.assessed_within_km === 0 && entry.area ? "inside the area only" : `findings up to ${U.dist(r.assessed_within_km)}`;
+    const was = r.assessed_within_km === 0 && entry.area ? "inside the area only" : `findings up to ${U.setDist(r.assessed_within_km)}`;
     // Greyed flags get their reason in words, not only a tooltip (Rob, 2 Dec: "greyed out for some reason").
     const dim = card.querySelectorAll(".flag.beyond").length;
-    const greyed = dim ? ` ${dim === 1 ? "1 is" : `${dim} are`} greyed: ${dim === 1 ? "its" : "their"} evidence is all ${inside ? "outside the area" : `beyond ${U.dist(km)}`}.` : "";
+    const greyed = dim ? ` ${dim === 1 ? "1 is" : `${dim} are`} greyed: ${dim === 1 ? "its" : "their"} evidence is all ${inside ? "outside the area" : `beyond ${U.setDist(km)}`}.` : "";
     stale.querySelector("span").textContent = `The flags were written for ${was}.${greyed}`;
-    stale.querySelector("button").textContent = inside ? "Re-assess inside the area" : `Re-assess at ${U.dist(km)}`;
+    stale.querySelector("button").textContent = inside ? "Re-assess inside the area" : `Re-assess at ${U.setDist(km)}`;
   }
 }

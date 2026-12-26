@@ -9,7 +9,7 @@ import { PAGE_DPI } from "./figureread.js";
 import { simpler, walk } from "./planeshapes.js";
 import { placesFromFile } from "./fileimport.js";
 import { areaKm2, distanceKm } from "./measure.js";
-import { M_PER } from "./units.js";
+import { M_PER, kmMetric } from "./units.js";
 import { TRACE_VERSION } from "./figuretrace.js";
 import { RULE_VERSION } from "./figurerule.js";
 
@@ -93,7 +93,7 @@ export function drawnOver({ file, page = null, record, ground, accepted = null, 
 export function saidOf({ said, polygon, would }, ground = null) {
   polygon ||= would;
   if (!said || !polygon) return [];
-  const out = [], len = (px) => (ground ? `${Math.round(px * ground.m_per_px).toLocaleString("en-GB")} m` : null), share = (px) => { const n = (100 * px) / Math.max(1, polygon.flat().reduce((s, r) => s + walkLength(r), 0)); return n < 1 ? "under 1%" : `${Math.round(n)}%`; };
+  const out = [], len = (px) => (ground ? kmMetric((px * ground.m_per_px) / 1000) : null), share = (px) => { const n = (100 * px) / Math.max(1, polygon.flat().reduce((s, r) => s + walkLength(r), 0)); return n < 1 ? "under 1%" : `${Math.round(n)}%`; };
   if (said.pieces > 1) out.push(`${said.pieces} separate pieces drawn with the same line`);
   if (said.cut_out) out.push(`${said.cut_out} area${said.cut_out > 1 ? "s" : ""} inside it cut out`);
   if (!share(said.joined_hidden_px + said.joined_seen_px).startsWith("under")) out.push(`${share(said.joined_hidden_px + said.joined_seen_px)} of the line${ground ? ` (${len(said.joined_hidden_px + said.joined_seen_px)})` : ""} was hidden under other drawing and joined across`);

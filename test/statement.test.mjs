@@ -279,7 +279,7 @@ await t("a counted network (building footprints, 22 Dec, H19): how many on the s
   assert.equal(line(statementOf(c())), "14 on the site (under 1% of it); 230 at 0–100 m and 1,339 at 100–250 m. Buildings in OpenStreetMap are footprints of any use, so this isn't a count of homes.");
   assert.match(line(statementOf(c()), { units: "imperial" }), /189 at 0–300 ft and 1,380 at 300–1,000 ft/);
   // None on the site: the nearest is said. Nothing off it: said as an absence, out to the reach.
-  assert.match(line(statementOf(c({ on_site: false, on_site_count: 0, site_share: undefined, nearest_km: 0.143 }))), /^none on the site; 230 at 0–100 m and 1,339 at 100–250 m; nearest 143 m\. Buildings/);
+  assert.match(line(statementOf(c({ on_site: false, on_site_count: 0, site_share: undefined, nearest_km: 0.143 }))), /^none on the site; 230 at 0–100 m and 1,339 at 100–250 m; nearest 140 m\. Buildings/);
   assert.match(line(statementOf(c({ off_site: false, off_site_count: 0, nearest_km: null, bands: [], bands_imperial: [] }))), /^14 on the site \(under 1% of it\); none elsewhere within 500 m\. Buildings/);
   // From a sample (a dense town past the copy's limit): every figure is "at least", and no absence is claimed.
   const sample = line(statementOf(c({ at_least: true })));

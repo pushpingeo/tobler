@@ -8,7 +8,7 @@
 
 import { bandLabel } from "./reach.js";
 import { andList } from "./words.js";
-import { dist as uDist, distBoth, localise, shareWords, kmMetric } from "./units.js";
+import { dist as uDist, distBoth, localise, shareWords, kmMetric, setMetric, setBoth, setDist } from "./units.js";
 import { whereWords, distanceWords, isOnSite, meetsSite } from "./relation.js";
 import { checkCompleteness, layerRead } from "./query.js";
 import { readingOf } from "./oldmaps.js";
@@ -93,15 +93,16 @@ export function statementOf(r = {}) {
 // A network layer present (the statement step, Rob's wording of 7 Dec): "on the site (18% of it), and present out to
 // 5 km. Natuurnetwerk Nederland is a network of parcels, so it isn't counted." / "none on the site; present within
 // 5 km, nearest 1.2 km. …". short: the clause after a count ("also Natuurnetwerk Nederland present, nearest 0.4 km").
-function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
+// km writes a measured distance, far how far something was looked for (a setting, so exact: js/units.js setDist).
+function presenceWords(p, st, km, { short = false, units = "metric", far = setMetric } = {}) {
   const share = p.site_share != null ? ` (${p.at_least ? "at least " : ""}${p.site_share >= 0.995 ? "all" : shareWords(p.site_share)} of it)` : "";
   // From a sample, the nearest is the nearest that came back, not a backed nearest (invariant 12). A patch's distance
   // under its layer's precision reads "within 50 m" (Rob, 8 Dec).
   const nearKm = p.nearest_km > 0 ? distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, km) : "at the edge";
   const near = p.nearest_km != null ? `nearest${nearFromSample(p) ? " in the sample" : ""} ${nearKm}${p.nearest_name ? ` (${p.nearest_name})` : ""}` : "";
   // The bands it's present in (Rob, 8 Dec: present or absent per band, never "out to"); a run before 8 Dec has none.
-  const bands = presentBands(p, units, st.reach_km, km);
-  const sample = !p.at_least ? "" : p.whole_within_km != null ? `; beyond ${km(p.whole_within_km)} only a sample came back` : " in the sample that came back";
+  const bands = presentBands(p, units, st.reach_km, far);
+  const sample = !p.at_least ? "" : p.whole_within_km != null ? `; beyond ${far(p.whole_within_km)} only a sample came back` : " in the sample that came back";
   // A counted network (building footprints, 22 Dec): how many on the site and in each band off it. The footprints are
   // of any use, so the sentence says what the count isn't.
   if (p.counted) {
@@ -113,7 +114,7 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
     const on = p.on_site_count ? `${least}${p.on_site_count.toLocaleString("en-GB")} ${where}${share}` : `none ${where}${p.at_least && !p.site_clear ? " in the sample that came back" : ""}`;
     if (short) return `${p.name}: ${on}${offWords ? `; ${offWords}` : ""}`;
     const tail = `${p.name} ${p.why}, so this isn't a count of homes.`;
-    const beyond = p.at_least ? "" : st.reach_km > 0 ? `none elsewhere within ${km(st.reach_km)}` : "";
+    const beyond = p.at_least ? "" : st.reach_km > 0 ? `none elsewhere within ${far(st.reach_km)}` : "";
     return `${on}; ${offWords || beyond}${!p.on_site_count && near ? `; ${near}` : ""}${sample}. ${tail}`.replace("; .", ".");
   }
   if (short) {
@@ -124,7 +125,7 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
   }
   const are = /^[^(,]*\b(areas|zones|sites|parcels|patches)\b/i.test(p.name) ? "are" : "is";
   const why = `${p.name} ${p.why.replace(/^is /, `${are} `)}, so ${are === "are" ? "they aren't" : "it isn't"} counted.`;
-  const reach = st.reach_km > 0 ? km(st.reach_km) : null;
+  const reach = st.reach_km > 0 ? far(st.reach_km) : null;
   const onSite = st.search_area ? "in the search area" : "on the site";
   if (Array.isArray(p.bands) && !p.bands.length && p.on_site) {
     // On the site and nowhere else in reach: an absence only where the answer was whole that far.
@@ -142,7 +143,7 @@ function presenceWords(p, st, km, { short = false, units = "metric" } = {}) {
 
 // The bands a network is present in, in the reader's units: "at 0–100 m, 250–500 m and 1–2 km", or "in every band out
 // to 2 km" when there's no gap (the consultant, 8 Dec). Null for a run before 8 Dec (no bands recorded) or none.
-function presentBands(p, units = "metric", reachKm = null, km = kmMetric) {
+function presentBands(p, units = "metric", reachKm = null, km = setMetric) {
   const list = units === "imperial" && p.bands_imperial ? p.bands_imperial : p.bands;
   if (!list?.length) return null;
   if (p.bands_of && p.bands.length === p.bands_of && p.bands.length > 2 && reachKm) return `in every band out to ${km(reachKm)}`;
@@ -165,7 +166,7 @@ export function nearestOf(c = {}) {
 
 // Why a sample isn't a none, from the check's values (sampled, none_within_km, reach_km), in the reader's units.
 // The record also keeps these words in metric (why), for readers of old runs.
-export function sampledWords(sampled, closeKm = null, reachKm = null, km = kmMetric) {
+export function sampledWords(sampled, closeKm = null, reachKm = null, km = setMetric) {
   const first = sampled.more ? `${sampled.dataset} and ${sampled.more} more` : sampled.dataset;
   const lim = sampled.limit ? ` (its first ${sampled.limit})` : "";
   // Asked again close in and whole there (Rob, 8 Dec): say how far Tobler could see, then why it isn't a none.
@@ -183,8 +184,8 @@ export function sampledWords(sampled, closeKm = null, reachKm = null, km = kmMet
 // Why a check wasn't checked, in the reader's units: a sample's words from its values; any other reason as stored,
 // its distances put in the reader's units (old runs keep metric words in why).
 export function whyOf(st, { units = "metric", both = false } = {}) {
-  const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
-  if (st.sampled) return sampledWords(st.sampled, st.none_within_km ?? null, st.reach_km ?? null, km);
+  const far = units === "metric" ? setMetric : both ? (v) => setBoth(v, units) : (v) => setDist(v, units);
+  if (st.sampled) return sampledWords(st.sampled, st.none_within_km ?? null, st.reach_km ?? null, far);
   return units === "metric" ? st.why : localise(st.why);
 }
 
@@ -204,13 +205,14 @@ export function line(st, { caveat = false, ...opts } = {}) {
 }
 function lineOnly(st, { nearest: withNearest = true, units = "metric", both = false } = {}) {
   const km = units === "metric" ? kmMetric : both ? (v) => distBoth(v, units) : (v) => uDist(v, units);
+  const far = units === "metric" ? setMetric : both ? (v) => setBoth(v, units) : (v) => setDist(v, units);
   // A sample asked again close in and whole there (Rob, 8 Dec ~17:50: no new state): "not checked beyond 100 m: none
   // within 100 m (complete data); …". Still not checked: a must topic can't be called clear on it.
-  if (st.kind === "not_checked") return `not checked${st.sampled && st.none_within_km != null ? ` beyond ${km(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}`;
+  if (st.kind === "not_checked") return `not checked${st.sampled && st.none_within_km != null ? ` beyond ${far(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}`;
   if (st.kind === "value") return st.text;
   if (st.kind === "classes") {
     const where = st.search_area ? "in the search area" : "on the site";
-    if (st.none) return `none ${st.reach_km > 0 ? `within ${km(st.reach_km)}` : where}`;
+    if (st.none) return `none ${st.reach_km > 0 ? `within ${far(st.reach_km)}` : where}`;
     const on = st.on.map((c) => `${c.label}${c.coverage ? ` (${coverWords(c.coverage)})` : ""}`);
     // A sampled class on the site (the consultant, 8 Dec): "not checked", not "not clear"; nearby distances from the
     // sample say so. The check's state is unchanged: it found classes nearby.
@@ -222,7 +224,7 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
     if (!st.inside) return "the site isn't in a risk zone";
     return st.consult.length ? `inside a risk zone; consult Natural England for: ${st.consult.join(", ")}` : "inside a risk zone; no consultation needed for this kind of development";
   }
-  const where = st.reach_km === 0 ? `inside or touching the ${st.search_area ? "search area" : "site"}` : `within ${km(st.reach_km)}${st.reach_wanted_km ? ` (of ${km(st.reach_wanted_km)}: the tools fetch to ${km(st.reach_km)})` : ""}`;
+  const where = st.reach_km === 0 ? `inside or touching the ${st.search_area ? "search area" : "site"}` : `within ${far(st.reach_km)}${st.reach_wanted_km ? ` (of ${far(st.reach_wanted_km)}: the tools fetch to ${far(st.reach_km)})` : ""}`;
   if (st.kind === "inside") {
     // A none from policy, not from a layer (Green Belt in Wales and Northern Ireland): the policy's own words.
     if (!st.inside && st.policy?.length) return st.policy.join("; ");
@@ -234,12 +236,12 @@ function lineOnly(st, { nearest: withNearest = true, units = "metric", both = fa
   // Network layers present: alone, Rob's sentence; beside a count, a clause after it.
   if (st.presence?.length && !st.count) {
     // The counted layers' own answer, after the network's: a sample or partial records are never a quiet none.
-    const rest = st.sampled ? ` Other sites: not checked${st.none_within_km != null ? ` beyond ${km(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}.`
+    const rest = st.sampled ? ` Other sites: not checked${st.none_within_km != null ? ` beyond ${far(st.none_within_km)}` : ""}: ${whyOf(st, { units, both })}.`
       : st.partly ? ` Other sites: not checked (${st.partly}).`
       : st.partial ? ` Other sites: none found in the records read (partial records: ${st.partial}).` : "";
-    return `${st.presence.map((p) => presenceWords(p, st, km, { units })).join(" ")}${rest}`;
+    return `${st.presence.map((p) => presenceWords(p, st, km, { units, far })).join(" ")}${rest}`;
   }
-  const also = st.presence?.length ? `; also ${st.presence.map((p) => presenceWords(p, st, km, { short: true, units })).join("; also ")}` : "";
+  const also = st.presence?.length ? `; also ${st.presence.map((p) => presenceWords(p, st, km, { short: true, units, far })).join("; also ")}` : "";
   // A none from policy (14 Dec: national sites in the Netherlands): nothing of the kind is designated here, said in the
   // policy's own words rather than as a search that came back empty.
   if (st.none && st.policy?.length) return `none: ${st.policy.join("; ")}`;
@@ -274,6 +276,7 @@ function onNames(st) {
 }
 
 export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {}) {
+  const far = (v) => setDist(v, units);
   const checks = Array.isArray(run?.checks) ? run.checks : [];
   const onSite = [], bands = new Map(), notChecked = [];
   let nothing = 0;
@@ -292,7 +295,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
   for (const c of checks) {
     const st = statementOf(c);
     const base = { topic: c.topic, label: c.label };
-    if (st.kind === "not_checked") { notChecked.push({ ...base, why: `${st.sampled && st.none_within_km != null ? `beyond ${km(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must }); continue; }
+    if (st.kind === "not_checked") { notChecked.push({ ...base, why: `${st.sampled && st.none_within_km != null ? `beyond ${far(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must }); continue; }
     if (st.state === "none") { nothing++; continue; }
     if (st.kind === "value") { if (c.text) onSite.push({ ...base, line: st.text }); continue; }
     if (st.kind === "irz") { if (st.inside) onSite.push({ ...base, line: line(st, { units }) }); continue; }
@@ -327,7 +330,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
     if (st.on_edge && !st.search_area) onSite.push({ ...base, line: `not clear: ${edgeCount(st.on_edge)}` });
     // A network layer present: on the site with its share, or "present" in its nearest's band (Rob, 7 Dec).
     for (const p of st.presence) {
-      if (p.on_site || (p.on_edge && !st.search_area)) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true, units }) });
+      if (p.on_site || (p.on_edge && !st.search_area)) onSite.push({ ...base, line: presenceWords(p, st, km, { short: true, units, far }) });
       const nearW = p.nearest_km > 0 ? distanceWords({ distance_km: p.nearest_km, precision_m: p.precision_m }, km) : "at the edge";
       const beyondClose = (b) => p.at_least && (p.whole_within_km == null || b.from_km >= p.whole_within_km - 1e-9);
       // Present in every band it's in (Rob, 8 Dec), its nearest in the nearest's band; a run before 8 Dec, the nearest's.
@@ -339,7 +342,7 @@ export function pageOneOf(run, { km = (v) => `${v} km`, units = "metric" } = {})
       } else if (!p.on_site && p.nearest_km != null) into(...bandOf(p.nearest_km), { ...base, line: `present${p.at_least ? " (only a sample came back)" : ""}: ${p.name}, nearest${p.at_least ? " in the sample" : ""} ${nearW}`, nearest_km: p.nearest_km });
     }
     // The counted layers sent only a sample (a network beside them is present): they're in the not-checked list too.
-    if (st.sampled) notChecked.push({ ...base, why: `${st.none_within_km != null ? `beyond ${km(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must });
+    if (st.sampled) notChecked.push({ ...base, why: `${st.none_within_km != null ? `beyond ${far(st.none_within_km)}: ` : ""}${pageWhy(st)}`, must: st.must });
     else if (st.partly && !st.count && st.presence.length) notChecked.push({ ...base, why: st.partly, must: st.must });
   }
   const around = [...bands.values()].sort((a, b) => a.from_km - b.from_km || a.to_km - b.to_km)
@@ -401,8 +404,8 @@ export function sameAnswer(a, b) {
 export function readWhy(r = {}) {
   const k = r.none_within_km;
   if (r.because === "no_data") return `No data from ${r.authorities.join(", ")} in this layer.`;
-  if (r.because === "wide_failed") return k != null ? `None within ${kmMetric(k)} (complete data); beyond that the service didn't answer.` : "The service didn't answer for the full reach, and asked closer in it sent only part, so this isn't a clear none.";
-  if (r.because === "capped") return k != null ? `None within ${kmMetric(k)} (complete data); beyond that only a sample came back.` : `${r.capped} None of what came back is within reach, so this isn't a clear none.`;
+  if (r.because === "wide_failed") return k != null ? `None within ${setMetric(k)} (complete data); beyond that the service didn't answer.` : "The service didn't answer for the full reach, and asked closer in it sent only part, so this isn't a clear none.";
+  if (r.because === "capped") return k != null ? `None within ${setMetric(k)} (complete data); beyond that only a sample came back.` : `${r.capped} None of what came back is within reach, so this isn't a clear none.`;
   return r.why;
 }
 export function layerReadResult(out = {}) {
@@ -455,7 +458,7 @@ export function broughtLine(b = {}, near = []) {
   // A sample: its nearest is the nearest that came back, unless the close-in answer was whole out past it.
   const w = b.whole_within_km;
   const backed = w != null && near.length && near[0].distance_km <= w + 1e-9;
-  return `${head}${b.count}+ within ${reach} km (only a sample came back${w != null ? `; whole within ${kmMetric(w)}` : ""}); nearest${backed ? "" : " in the sample"} ${near.map((n) => n.label).join("; ")}`;
+  return `${head}${b.count}+ within ${reach} km (only a sample came back${w != null ? `; whole within ${setMetric(w)}` : ""}); nearest${backed ? "" : " in the sample"} ${near.map((n) => n.label).join("; ")}`;
 }
 
 // ---- a check's count and share as numbers, for holding the AI review's words against (js/saidcheck.js, V3, 22 Dec) ----

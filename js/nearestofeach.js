@@ -7,6 +7,7 @@
 // is its title, as before. What the host reads is the kind's name, from the title, either way.
 import { distanceWords, meetsSite } from "./relation.js";
 import { runJoins } from "./joins.js";
+import { kmMetric } from "./units.js";
 export const kindOf = (ds) => String(ds || "").split(";")[0].replace(/^OpenStreetMap:\s*/, "").replace(/\s*\(.*$/, "").replace(/,.*$/, "").trim();
 const COUNT_LINE = /:\s*(\d+ within|on the site:|none )/;
 // A flag cites only some features, so a kind's nearest cited feature isn't always its nearest: a count line from one
@@ -36,7 +37,7 @@ export function nearestOfEach(flag, { groupOf = null, dist = null } = {}) {
   }
   if (best.size < 2) return "";
   // dist: the reader's units (the page's card); without it, metric as MCP says it.
-  const fmt = dist || ((d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${Math.round(d * 100) / 100} km`));
+  const fmt = dist || kmMetric;
   // A layer whose positions are only good to precision_m (old maps' labels, 150 m) reads "within 150 m" when nearer
   // than that, as its check line and the flag's own line do (F82, 14 Dec): the words are js/relation.js's.
   const km = (e) => (meetsSite(e) ? "on or touching the site" : distanceWords(e, fmt));

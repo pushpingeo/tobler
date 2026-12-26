@@ -10,6 +10,7 @@ import { geometryDistanceKm } from "./datatools.js";
 import { relationFields, relationPart, isOnSite, combinedAccuracy, siteAccuracy, whereWords, distanceWords } from "./relation.js";
 import { pickName, tidyName } from "./atlasfeatures.js";
 import * as M from "./measure.js";
+import { kmMetric as metres } from "./units.js";
 import { fetchLayer, seedOf } from "./nativefeatures.js";
 import { fetchedAccuracy } from "./relation.js";
 
@@ -358,7 +359,6 @@ export async function bringIn(record, ids, { get, keep, keptOf = async () => nul
 
 // Where a nearest feature is, in words (H4, 14 Dec): on the site, along or touching its edge, or how far away, from
 // js/relation.js (a feature touching the edge at 0 km read "on the site" here).
-const metres = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km * 10) / 10} km`);
 const where = (n = {}) => {
   if (isOnSite(n)) return "on the site";
   const w = whereWords(n, metres);

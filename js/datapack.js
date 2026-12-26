@@ -19,7 +19,7 @@ import { checksView } from "./checks.js";
 import { runRings } from "./reach.js";
 import { presentationLine, crsDefinition, gridUnits } from "./presentation.js";
 import { CLASSES, inSentence, riskLine } from "./relevance.js";
-import { dist as unitDist } from "./units.js";
+import { dist as unitDist, kmMetric as distWords, setMetric } from "./units.js";
 // A finding's line as printed, in metres as the pack records: the place words are code's, the rest the analyst's.
 const findingLine = (fl) => riskLine(fl, (km) => unitDist(km, "metric"));
 import { whereWords, isOnSite } from "./relation.js";
@@ -375,7 +375,7 @@ export function buildPack(record, opts) {
           bandRows.push({ geom: proj(ring.geometry), props: { band, from_m: km2m(from), to_m: km2m(km),
             summary: `Distance band ${band} from the site's edge.`,
             description: `The ${band} reporting band round ${r.site?.name || "the site"}: features whose measured distance from the site's edge falls in this range are reported in it. Bands are for reporting only, not a measure of risk.`,
-            lineage: `Built by Tobler's code ${now} from the site's outline: a buffer of ${distWords(km)} (buffered on the WGS 84 ellipsoid, 64 steps; drawn here, the distances themselves are measured per feature, along geodesics)${from > 0 ? `, less the ${distWords(from)} buffer` : ""}. The ladder of bands is Tobler's own. Run ${r.id}.`,
+            lineage: `Built by Tobler's code ${now} from the site's outline: a buffer of ${setMetric(km)} (buffered on the WGS 84 ellipsoid, 64 steps; drawn here, the distances themselves are measured per feature, along geodesics)${from > 0 ? `, less the ${distWords(from)} buffer` : ""}. The ladder of bands is Tobler's own. Run ${r.id}.`,
             ai_part: "None. Built by Tobler." } });
         }
         inner = outer; from = km;
@@ -509,7 +509,6 @@ export function buildPack(record, opts) {
   };
 }
 
-const distWords = (km) => (km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(km < 10 ? 2 : 1)} km`);
 const SETTER = { asset: "extended for the asset type", person: "set by the person" };
 // Who set a check's reach, in words (step 1b, 6 Dec: practice names its countries, "UK practice").
 const SHORT = { "United Kingdom": "UK" };
@@ -575,7 +574,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
   const summary = `${p.name}: ${sameName ? "" : `${kindWord}${grade}, `}${where || "position not measured"}${p.band && km > 0 ? ` (${p.band} band)` : ""}.${fl.length ? ` Cited by ${fl.map((x) => x.id).join(", ")}.` : ""}`;
   const description = [
     `${p.name}${sameName ? "" : ` (${kindWord}${grade})`}: ${km > 0 && !onSite ? `${distWords(km)} from the site's edge, in the ${p.band} band` : where || "distance not measured"}.`,
-    c ? `Found by the check "${c.label}", which ${reachKm ? `looked out to ${distWords(reachKm)}` : "looked at the site itself"}${reachBy ? ` (${reachBy})` : ""}.` : "Added to the analysis from a layer no standard check reads.",
+    c ? `Found by the check "${c.label}", which ${reachKm ? `looked out to ${setMetric(reachKm)}` : "looked at the site itself"}${reachBy ? ` (${reachBy})` : ""}.` : "Added to the analysis from a layer no standard check reads.",
     fl.length ? `Cited by ${fl.map((x) => `${x.id}${clsOf(x) ? own(x) ? `, whose class (${clsOf(x).badge.toLowerCase()}: ${clsOf(x).words}) comes from this feature` : `, whose class (${clsOf(x).badge.toLowerCase()}) comes from its closest evidence, ${x.relevance.ref || "another feature"}` : ""}`).join("; ")}.` : "Not cited by a finding.",
     `Source: ${p.dataset || "not recorded"}${p.publisher && !String(p.dataset).includes(p.publisher) ? `, ${p.publisher}` : ""}; ${p.licence || "licence not stated"}; queried ${isoDay(p.checked_at) || "on an unrecorded date"}.`,
     "Distance and position measured by Tobler; nothing in this description is written by the AI.",
@@ -601,7 +600,7 @@ function featureRow(f, { r, lr, topic, topicLabel, cited, checkOf, flagsById, se
 }
 
 function bandText(from, to) {
-  const m = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(1)} km`);
+  const m = setMetric; // an edge is a setting, not a measurement
   return from > 0 ? `${m(from)}–${m(to)}` : `0–${m(to)}`;
 }
 // A lon/lat box's edges, sampled, in the grid: the grid box that holds it.

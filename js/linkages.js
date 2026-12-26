@@ -9,7 +9,8 @@
 // it's within open_km as measured; a weak one never does alone. Records of one kind are one linkage. A strong source on the
 // site or within next_to_km of it makes a likely one. An area the site lies in (a coal mining zone) is medium.
 import { isOnSite } from "./relation.js";
-import { withinReach, kmText } from "./reach.js";
+import { withinReach } from "./reach.js";
+import { kmMetric } from "./units.js";
 import { kindWords } from "./kindwords.js";
 import { topicOf } from "./findings.js";
 
@@ -60,7 +61,7 @@ export function openLinkages({ study, checks = [], rows = new Map(), searchArea 
 }
 const kindOfCheck = (c) => String(c.label || c.id).split(/:| \(/)[0].replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase());
 
-const said = (m) => `${m.fid ? `${m.fid} ` : `[${m.check}] `}${m.name} ${m.area ? "(the site lies in it)" : `${m.on_site ? "on the site" : kmText(m.km)}${m.accuracy ? `, position good to about ${Math.round(m.accuracy * 1000)} m` : ""}`}${[m.years, m.status].filter(Boolean).map((x) => `, ${x}`).join("")}`;
+const said = (m) => `${m.fid ? `${m.fid} ` : `[${m.check}] `}${m.name} ${m.area ? "(the site lies in it)" : `${m.on_site ? "on the site" : kmMetric(m.km)}${m.accuracy ? `, position good to about ${Math.round(m.accuracy * 1000)} m` : ""}`}${[m.years, m.status].filter(Boolean).map((x) => `, ${x}`).join("")}`;
 const some = (ms, n) => `${ms.slice(0, n).map(said).join("; ")}${ms.length > n ? `; and ${ms.length - n} more of this kind` : ""}`;
 // What the AI review is told: every linkage to write up, by id, and what was recorded without opening one.
 export function linkageLines(L) {

@@ -31,6 +31,7 @@ import * as G from "../js/geometry.js";
 import * as turf from "../js/vendor/turf.js";
 import * as M from "../js/measure.js";
 import { checkedRelease, LOCAL } from "../js/release.js";
+import { kmMetric } from "../js/units.js";
 import { onSiteNotFlagged } from "../js/relevance.js";
 import { liveLayers, layersForMcp } from "../js/placelayers.js";
 
@@ -51,7 +52,7 @@ export const PLACES_KEPT = 50;
 const withRelease = (detail, record) => {
   const r = record?.tobler_run;
   // What the checks found on the site that no flag drew on (F60, 22 Dec): radon and farmland grade could be left out.
-  const on = r?.checks?.length && !r.budget ? onSiteNotFlagged(r, { dist: (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${+km.toFixed(1)} km`) }).map((x) => `${x.label}: ${x.line}`) : [];
+  const on = r?.checks?.length && !r.budget ? onSiteNotFlagged(r, { dist: kmMetric }).map((x) => `${x.label}: ${x.line}`) : [];
   return { ...detail, ...(on.length ? { on_site_not_flagged: on } : {}), ...(r?.release ? { release: r.release } : {}) };
 };
 

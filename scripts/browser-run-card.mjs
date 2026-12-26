@@ -284,7 +284,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     `${label}: one button per layer offered, and No thanks (${offer.buttons.join("|")})`);
   check(offer.afterReply && /Bring it in\? Use the buttons below/.test(offer.replyText) && /Nothing is added unless you say so/.test(offer.replyText), `${label}: the offer sits under the reply that asks (${offer.replyText.slice(-120)})`);
   const wreckLooks = atlasLog.slice(log0).filter((a) => a.tool === "fetch_features" && a.args.id === "wreck").length;
-  check(wreckLooks === 1 && /: 2 within 50 km, nearest Troldfos \(Possibly\), 2 km away/.test(offer.replyText), `${label}: the wreck layer was looked at once before it was offered, and the offer says what it holds (${wreckLooks})`);
+  check(wreckLooks === 1 && /: 2 within 50 km, nearest Troldfos \(Possibly\), 2\.01 km away/.test(offer.replyText), `${label}: the wreck layer was looked at once before it was offered, and the offer says what it holds (${wreckLooks})`);
   const nConv = calls.conversation.length;
   await page.click(".layer-offer button");
   await page.waitForFunction(() => /Brought in for R1/.test(document.querySelector("#conversation .msg.analyst:last-of-type")?.textContent || "") || [...document.querySelectorAll("#conversation .msg.analyst")].some((m) => /Brought in for R1/.test(m.textContent)), null, { timeout: 20000 });
@@ -468,7 +468,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(ck && ck.lines.some((l) => /^Special Areas of Conservation\s*must: 1 within 50 km .*nearest Wyville Thomson Ridge/.test(l.text) && /found/.test(l.cls))
     && ck.lines.some((l) => /^Special Protection Areas \(birds\)\s*must: not checked: NatureScot didn't answer \(none in the others\)$/.test(l.text) && /\bnc\b/.test(l.cls))
     && ck.lines.some((l) => /^MARPOL special areas: the site is inside North West European waters/.test(l.text) && /found/.test(l.cls))
-    && ck.lines.some((l) => /^Subsea pipelines.*1 on site.*nearest Rosebank 9 inch Production flowline 1 \(crosses the site's edge, 5 km of it on site\)/.test(l.text))
+    && ck.lines.some((l) => /^Subsea pipelines.*1 on site.*nearest Rosebank 9 inch Production flowline 1 \(crosses the site's edge, 5\.01 km of it on site\)/.test(l.text))
     && ck.lines.some((l) => /^Water depth: about 120 m/.test(l.text))
     && ck.lines.some((l) => /none found within/.test(l.text) && /\bnone\b/.test(l.cls)), `${label}: one check of each state (${ck?.lines.map((l) => l.text.slice(0, 40)).join(" | ")})`);
   check(ck && ck.nocheckShown && /^\d+ themes have no standard check yet$/.test(ck.nocheck), `${label}: themes with no check in one summary line (${ck?.nocheck})`);
