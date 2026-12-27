@@ -4,6 +4,11 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (~09:40): v5.1 is on asktobler.com (Rob, by card: "review, then v5.1")
+
+Tag `v5.1`, tobler `b1d31ce`, with v5's tobler-skills (`e8a1bc3`). Cut from `release/v5`, which is main as it stood: everything since v5 is H36, the review's fixes and the ringed cards. Gate `v5-1-uk-2026-12-27`: 65 of 65, no
+regressions. Tests 172 of 172. Checked on the live site afterwards, in Chrome at phone size, signed out, with a made-up 9.5 MB analysis and the real basemap: longest freeze 1.0 s opening Report, 1.5 s Figures; no tab's page left
+loaded; no errors. Rob tried the four fixes on his iPhone on beta before the review's fixes went in. Not tried: Safari or a phone since those, a signed-in page on the live site.
 ## 27 Dec 2026 (~09:00): one site's cards are ringed, never two sites' (Rob, on asktobler.com)
 
 A new site drawn beside an analysis still on the map left both cards ringed: the new site's, and the other site's analysis. The buttons under the conversation were about the new site, but nothing said so. An analysis's card is
