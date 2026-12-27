@@ -4,6 +4,18 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (morning): the architect reads H36's finished code; two faults fixed before v5.1
+
+Rob tried the four fixes on his iPhone ("tested and seems to work well") and chose, by card: a review of the code, then v5.1; signed-out phones not now. The review found no way to lose or damage a saved analysis. What it did find:
+
+- **A data pack could come out with nothing in it, and not say so.** On a phone, signed in: press Download data, open another site, and a save let the first one's shapes go before the pack was written. Reproduced in the app: 0
+  of 488 findings. Anything that reads shapes over a wait now holds them until it's done (`withShapes`: the data pack, the share link, a re-assessment), and `buildPack` refuses a record without its shapes.
+- **On a phone, Back went through every tab ever opened** before leaving Tobler: 2 steps became 9 in one pass. A frame sent to a blank page leaves a step; a new frame doesn't, so it's swapped (`unload`, `js/ws/tabs.js`).
+- Smaller: what's remembered of an analysis while its shapes are away is a SHA-256 id, not a 32-bit print (a chance match would have meant a change never saved: the argument used against the trial's fingerprint two entries
+  down); a report opened behind another tab no longer waits a second for each ring (`breathe`).
+- **A test for the next person who forgets:** `browser-state` S6 makes each shape that's away say who looked at it, and fails if anyone does without asking.
+- **Not done, its longer-term advice:** one owner for shapes with a cache in the browser, so going back to a site downloads nothing (a change to what's kept in the browser: invariant 7, Rob's call); one name each for
+  `isSlim`'s two meanings.
 ## 27 Dec 2026 (~00:45): on a phone, only the current site's analysis is held with its shapes (Rob, by card; H36)
 
 - Every open site's newest analysis was held whole, 3 to 16 MB each, nine tenths of it shapes, though the map draws one. On a phone, signed in, the others now keep everything but the shapes, which are fetched again when the

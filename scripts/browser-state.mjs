@@ -564,6 +564,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     for (const [k, id] of ids.entries()) {
       const at = `2026-12-18T1${k}:00:00.000Z`, rec = runOn(id, "R1", 10 + k, at);
       rec.tobler_run.site.name = names3[k];
+      delete rec.tobler_run.presentation_crs; // older than recorded grid units, which a data pack needs
       texts.push(JSON.stringify(rec));
       const body = snap(id, 10 + k, names3[k]);
       await putPlace({ db, bucket }, who.subject, id, { version: 0, body: { ...body, runs: [] } });
@@ -595,6 +596,34 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
     await p.evaluate(async () => { const M = await import("/js/ws/map.js"); M.applyUnits("imperial"); M.applyUnits("metric"); });
     check((await whole()) === (phone ? "Three" : all), `${label}, S6: switching units there and back fetches nothing`);
 
+    // Nothing reads a shape that's away without asking for it first: each one that is says who looked at it. If this fails, the
+    // code named reads a finding's `geometry` from an analysis that may not be on the map: wrap it in withShapes
+    // (js/ws/accountsync.js). Reading the whole of it to save or compare is allowed (restText, JSON).
+    if (phone) {
+      const looked = await p.evaluate(async () => {
+        const seen = new Set();
+        for (const e of window.__ws.runs.values()) for (const f of e.record.features) if (f.geometry === null) Object.defineProperty(f, "geometry", { configurable: true, enumerable: true,
+          get() { const at = new Error().stack; if (!/restText|JSON\.stringify/.test(at)) seen.add(at.split("\n").slice(2, 5).map((l) => l.trim().replace(/https?:\/\/[^/]+/, "")).join(" < ")); return null; },
+          set(v) { Object.defineProperty(f, "geometry", { value: v, configurable: true, enumerable: true, writable: true }); } });
+        window.__looked = seen;
+        const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), press = (q) => document.querySelector(q)?.click();
+        const M = await import("/js/ws/map.js"), D = await import("/js/ws/datatab.js"), R = await import("/js/ws/runcard.js"), P = await import("/js/ws/places.js");
+        const at = (n) => [...window.__ws.runs.values()].find((x) => x.record.tobler_run.site.name === n);
+        M.applyUnits("imperial"); M.applyUnits("metric");
+        for (const t of ["report", "data", "figures", "map"]) { press(`#tabs [data-tab="${t}"]`); await wait(1500); }
+        await D.downloadData(at("Three").record, () => {});
+        await R.shareRunLink(at("Three")).catch(() => {});
+        for (const n of ["One", "Two", "Three"]) { P.focusPlace([...window.__ws.places.values()].find((x) => x.name === n)); await wait(300); window.__ws.host.screening.getRun("R1", { placeId: at(n).record.tobler_run.place_id }); }
+        R.checkRuns(); R.onMapSites(); window.__ws.summary();
+        press("#sitetree .sw-trigger"); await wait(1500); press("#library .lib-pick[data-view='on-map']"); await wait(500); window.__toblerLibrary.close();
+        for (const c of document.querySelectorAll("#conversation .run")) for (const d of c.querySelectorAll(".checks > summary")) d.click();
+        window.__ws.changed("runs"); await wait(3000);
+        return [...seen];
+      });
+      check(!looked.length, `${label}, S6: nothing reads a shape that's away without asking for it (${looked.slice(0, 3).join(" | ") || "none"})`);
+      check((await whole()) === "Three", `${label}, S6: and none of it brought another's back (${await whole()})`);
+    }
+
     // The account doesn't answer: the map stays, and the page says so.
     if (phone) {
       await ctx.route(/\/places\/[^/]+\/runs\//, (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"it is busy"}' }));
@@ -611,6 +640,21 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       await ctx.unroute(new RegExp(`/places/${ids[0]}/runs/`));
     } else { await show("Two"); await until(async () => (await onMap()) === "Two"); }
     check(await until(async () => (await whole()) === (phone ? "Two" : all), 15000), `${label}, S6: then ${phone ? "only Two's is held whole" : "all are"} (${await whole()})`);
+
+    // Download data begun, then another site opened before it's written: the pack still has everything (the architect, 27 Dec:
+    // it came out with no findings in it, and didn't say so).
+    let letGrids; const grids = new Promise((ok) => { letGrids = ok; });
+    await ctx.route(/\/catalogue\/grids\.json/, async (r) => { await grids; await r.continue(); });
+    await p.evaluate(async () => { const D = await import("/js/ws/datatab.js"), e = window.__ws.runs.get(window.__ws.shownRun()); window.__pack = D.downloadData(e.record, () => {}).then((x) => x, (x) => ({ error: x.message })); });
+    await show("Three"); await until(async () => (await onMap()) === "Three");
+    await p.waitForTimeout(4000); // a save, and what follows it
+    letGrids();
+    const pack = await p.evaluate(() => window.__pack);
+    const found = JSON.parse(texts[1]).features.filter((f) => f.properties.role === "evidence").length;
+    check(!pack.error && pack.copied + pack.notCopied === found, `${label}, S6: data asked for, then another site opened: the pack has all ${found} findings (${pack.error || `${pack.copied} and ${pack.notCopied} as links`})`);
+    await ctx.unroute(/\/catalogue\/grids\.json/);
+    await show("Two"); await until(async () => (await onMap()) === "Two");
+    check(await until(async () => (await whole()) === (phone ? "Two" : all), 15000), `${label}, S6: and once it's written the rest let go as usual (${await whole()})`);
 
     // Renamed and redrawn while its analysis's shapes are away.
     const from = kept(ids[0]).length;

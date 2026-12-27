@@ -8,18 +8,20 @@
 // (null), so the shapes put back give the same text, and the account knows it as the same analysis. While they're away the
 // record says so (`shapes_away`), and a record that says so is never kept as an analysis (js/accountplaces.js,
 // web/accounts/places.mjs). No DOM, no network.
-import { hash8 } from "./hashes.js";
+import { textId } from "./hashes.js";
 
 // The site's own outline stays, and an area budget's shapes: the card counts them.
 const stays = (f) => ["site", "budget"].includes(f?.properties?.role);
 
-/** Everything about an analysis but the shapes that go, as a short print: the same before they go, while they're away, and
- *  after, unless something in the analysis changed. */
-export function restPrint(record) {
+/** Everything about an analysis but the shapes that go, as text: the same before they go, while they're away, and after,
+ *  unless something in the analysis changed. */
+export function restText(record) {
   const { shapes_away: _, ...run } = record.tobler_run;
-  const text = JSON.stringify({ ...record, tobler_run: run, features: record.features.map((f) => (stays(f) ? f : { ...f, geometry: null })) });
-  return `${text.length}:${hash8(text)}`;
+  return JSON.stringify({ ...record, tobler_run: run, features: record.features.map((f) => (stays(f) ? f : { ...f, geometry: null })) });
 }
+/** That text's id (SHA-256): what's remembered of it while the shapes are away. Not a shorter print: two that matched by chance
+ *  would mean a change never saved. */
+export const restId = (record) => textId(restText(record));
 export const shapesAway = (record) => !!record?.tobler_run?.shapes_away;
 
 /** Take its shapes off. */

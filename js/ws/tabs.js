@@ -189,12 +189,16 @@ function unloadStale(entry) {
     unload(id);
   }
 }
+// The frame is swapped for a new one, not sent to a blank page: every page a frame goes on to is a step in the browser's Back,
+// and a phone's Back went through each tab ever opened before it left Tobler (27 Dec). A new frame's first page isn't one.
 function unload(id) {
-  const f = FRAMES[id].el;
+  const F = FRAMES[id];
   T.keys[id] = ""; T.frameRun[id] = null;
-  f.removeAttribute("src");
-  f.src = "about:blank";
+  const fresh = newFrame(F);
+  F.el.replaceWith(fresh);
+  F.el = fresh;
 }
+const newFrame = (F) => Object.assign(document.createElement("iframe"), { className: F.cls, title: F.title, hidden: true });
 
 // The site's kept layers are drawn above the Data tab's tables (js/ws/datatab.js), so a change to them redraws a view.
 const keptKey = (entry) => (places.get(entry.record.tobler_run.place_id)?.layers || []).map((l) => `${l.atlas_id}${l.removed_at ? "-" : ""}`).join(",");
@@ -205,7 +209,7 @@ async function paintView(entry) {
   for (const [id, F] of Object.entries(FRAMES)) F.el.hidden = T.current !== id;
   dataBox.hidden = T.current !== "data";
   if (FRAMES[T.current]) {
-    const tab = T.current, f = FRAMES[tab].el;
+    const tab = T.current;
     const key = `${viewKey(entry)}|${U.getUnits()}|${keptKey(entry)}`;
     if (key === T.keys[tab]) return;
     T.keys[tab] = key;
@@ -213,7 +217,10 @@ async function paintView(entry) {
     try {
       const url = await pageUrl(entry, { embed: true, page: FRAMES[tab].page });
       if (T.keys[tab] !== key) return; // left, or another analysis asked for, while its link was being made
-      const was = f.getAttribute("src") || "";
+      const was = FRAMES[tab].el.getAttribute("src") || "";
+      // Another page in it: a new frame, for the browser's Back (unload, above).
+      if (was && was.split("#")[0] !== url.split("#")[0]) { unload(tab); T.keys[tab] = key; T.frameRun[tab] = runKey(entry.record); FRAMES[tab].el.hidden = false; }
+      const f = FRAMES[tab].el;
       f.src = url;
       // Only the # part changed (the same run, re-assessed or now out of date): that alone doesn't reload a page.
       if (was && was.split("#")[0] === url.split("#")[0]) f.contentWindow?.location.reload();
@@ -304,7 +311,7 @@ export function initTabs() {
   dataBox.classList.add("dt-view"); // the tables' own rules (css/datatables.css), shared with the Data page
   for (const F of Object.values(FRAMES)) {
     F.el = view.querySelector(`.${F.cls}`);
-    if (!F.el) { F.el = Object.assign(document.createElement("iframe"), { className: F.cls, title: F.title, hidden: true }); dataBox.before(F.el); }
+    if (!F.el) { F.el = newFrame(F); dataBox.before(F.el); }
   }
   // The strip holds the tab list (the pill) and Share beside it (mock-up B): the list is the tablist.
   list = el("div", null, "tabs-list");

@@ -117,6 +117,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await raise();
 
   // 2. The tabs a finished screen has.
+  const atFirst = await page.evaluate(() => history.length);
   t = await tabs();
   check(!t.stripHidden && t.visible.join() === "map,report,briefing,data,figures" && t.share, `${label}: after a screen: Map, Report, Briefing, Data and Figures, and Share; no Answers (${t.visible.join()})`);
   const box = await page.locator("#tabs").boundingBox();
@@ -364,6 +365,12 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-3d-shared.png` });
   await page.evaluate(() => { delete navigator.share; });
 
+  // 5d. The browser's Back leaves Tobler, as it did before any tab was opened: a tab's page adds nothing to it (27 Dec).
+  const steps = await page.evaluate(() => history.length);
+  for (const t of ["report", "data", "figures", "data"]) { await page.click(`#tabs [data-tab="${t}"]`); await page.waitForTimeout(1500); }
+  check(steps === atFirst && await page.evaluate(() => history.length) === atFirst, `${label}: opening and leaving the tabs adds nothing to the browser's Back (${atFirst} to ${await page.evaluate(() => history.length)})`);
+  await page.click('#tabs [data-tab="data"]');
+
   // 6. Out of date.
   await page.evaluate((f) => window.__ws.host.updatePlace("Area 1", f, "moved 0.6 km east"), shift(SITE, 0.6, 90));
   await page.waitForTimeout(300);
@@ -442,7 +449,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const said = await page.evaluate(() => [...document.querySelectorAll("#conversation .note")].map((n) => n.textContent).filter((x) => /closed:/.test(x)).at(-1) || "");
   check(t.stripHidden && t.visible.join() === "map" && t.current === "map" && /Report closed: Area 2 hasn't been screened yet/.test(said),
     `${label}: drawing a second site leaves only Map, and the open report goes back to the map saying why (${t.visible.join()}; ${said.slice(0, 60)})`);
-  const frameSrc = await page.evaluate(() => document.querySelector("#tabview .tv-report")?.getAttribute("src") || "");
+  const frameSrc = await page.evaluate(() => document.querySelector("#tabview .tv-report")?.contentWindow.location.href || "");
   check(frameSrc === "about:blank", `${label}: the first site's report page is unloaded once it isn't the analysis on show (health review, 19 Dec) (${frameSrc.slice(0, 40)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-6-second-site.png` });
   await raise();

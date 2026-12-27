@@ -338,6 +338,8 @@ export function sourceTableRows(record, { sources = sourcesOfRun(record), more =
 export function buildPack(record, opts) {
   const { full = false, SQL, projector = null, grids = null, services = new Map(), more = false, note = null, noteError = "", maps = { files: [], plain: [], none: "" }, now = new Date().toISOString() } = opts;
   const r = record.tobler_run;
+  // Never a pack that looks whole and has no findings in it (invariant 4; js/shapesaway.js).
+  if (r.shapes_away) throw new Error("this analysis's shapes aren't loaded just now. Show it on the map, then try again");
   const pc = r.presentation_crs || null;
   const slug = slugOf(r.site?.name);
   const name = `tobler-${r.id}-${slug}-data`;

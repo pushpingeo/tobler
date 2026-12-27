@@ -42,8 +42,13 @@ export async function readyRings(site, kms, { steps }) {
     if (performance.now() - t > 50) { await breathe(); t = performance.now(); } // already kept, or a simple outline: no wait
   }
 }
-/** Let the page do what's waiting before going on. */
-export const breathe = () => new Promise((ok) => setTimeout(ok, 0));
+/** Let the page do what's waiting before going on. By a message, not a timer: a tab out of sight has its timers held to one a
+ *  second, and a report opened behind another tab would take that long over each ring. */
+export const breathe = () => new Promise((ok) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); ok(); };
+  port2.postMessage(0);
+});
 
 /** How many are kept, of how many outlines (for the tests). */
 export const ringsKept = () => ({ rings: kept, outlines: outlines.size });

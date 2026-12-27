@@ -26,10 +26,11 @@ import { el, note, activity } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import { sayUnsaved } from "./keptwork.js";
 import { itselfPrint } from "../sitejoin.js";
-import { restPrint, takeShapes, putShapesBack } from "../shapesaway.js";
+import { restText, restId, takeShapes, putShapesBack } from "../shapesaway.js";
 import { analysisRef } from "../runname.js";
 import { currentSite } from "./places.js";
 import { onPhone } from "./device.js";
+import { textId } from "../hashes.js";
 
 export const DESK = 50; // the newest places opened, as MCP's desk
 const LOCAL = MOVE_LOCAL; // this browser's project for what a signed-in page keeps here (secured, no yes)
@@ -58,7 +59,7 @@ const tellOnce = (k, text) => { if (!told.has(k)) { told.add(k); note(text); } }
 //
 // The other kind of not-whole record (H36, 26 Dec; js/shapesaway.js): on a phone, an analysis that isn't the current site's
 // has its shapes away. It's the full record otherwise, with its card. One register for both, so whatever asks isSlim before
-// drawing, re-running or saving is right for either; isAway tells them apart. slimOf: … { away: true, print }.
+// drawing, re-running or saving is right for either; isAway tells them apart. slimOf: … { away: true, rest }: rest is the id of everything but its shapes.
 const slimOf = new WeakMap();
 export const isSlim = (record) => slimOf.has(record);
 export const isAway = (record) => !!slimOf.get(record)?.away;
@@ -103,17 +104,31 @@ export function openShapes(record) {
   }
   return opening.get(record);
 }
-const keptAs = new WeakMap(); // record → { hash, print }: what the account holds it as, and all but its shapes as that was saved
+// record → { hash, rest }: what this save left the account holding it as, and all but its shapes as that was sent (text, and
+// its id). Filled by one save and emptied once letShapesGo has looked.
+const keptAs = new Map();
+const lent = new Map(); // record → how many are reading its shapes now
+/** Read an analysis's shapes over something that waits (a data pack, a share link, a re-assessment): they're back first if they
+ *  were away, and don't go until it's done, wherever the person goes meanwhile. Without it a data pack begun on one site and
+ *  finished on another had no findings in it (the architect, 27 Dec). */
+export function withShapes(record, read) {
+  lent.set(record, (lent.get(record) || 0) + 1);
+  const back = () => { const n = lent.get(record) - 1; if (n) lent.set(record, n); else lent.delete(record); };
+  // Read at once where they're here, as nearly always: a copy to the clipboard has to start inside the click.
+  return (isAway(record) ? fullRun(record).then(() => read(record)) : (async () => read(record))()).finally(back);
+}
 /** After a save, on a phone: the shapes of every analysis but the current site's go. Only one the account holds exactly as it
  *  is here, and nothing while a turn or an analysis is running: anything else stays whole, and is looked at after the next save. */
 function letShapesGo() {
+  const kept = new Map(keptAs);
+  keptAs.clear();
   if (!onPhone() || W.busy || W.interim) return;
   const here = new Set([currentSite()?.id, W.shownRun ? runs.get(W.shownRun)?.record.tobler_run.place_id : null]);
   for (const e of runs.values()) {
-    const rec = e.record, id = rec.tobler_run.place_id, k = keptAs.get(rec);
-    if (!k || !e.card || isSlim(rec) || here.has(id) || !T.lastRuns(id).includes(k.hash) || restPrint(rec) !== k.print) continue;
+    const rec = e.record, id = rec.tobler_run.place_id, k = kept.get(rec);
+    if (!k || !e.card || isSlim(rec) || lent.has(rec) || here.has(id) || !T.lastRuns(id).includes(k.hash) || restText(rec) !== k.text) continue;
     takeShapes(rec);
-    slimOf.set(rec, { place: id, hash: k.hash, away: true, print: k.print });
+    slimOf.set(rec, { place: id, hash: k.hash, away: true, rest: k.rest });
   }
 }
 let onFull = null; // (entry, full) → the page swaps it in (js/ws/runcard.js upgradeHeld)
@@ -167,7 +182,7 @@ export async function restoreAccount({ full = null, ids = null, local = true } =
         // On a phone only the analysis about to be shown is held whole: the first site's that has one, as the page picks it
         // (js/ws/projects.js applyRestore), or the site asked for.
         if (onPhone() && cur.snap.id !== full && whole !== null && whole !== cur.snap.id) {
-          slimOf.set(line.record, { place: cur.snap.id, hash: line.run.hash, away: true, print: restPrint(line.record) });
+          slimOf.set(line.record, { place: cur.snap.id, hash: line.run.hash, away: true, rest: await restId(line.record) });
           takeShapes(line.record);
         } else whole ??= cur.snap.id;
       }
@@ -287,16 +302,16 @@ async function syncOnce() {
     const hashes = [...T.lastRuns(p.id)], had = hashes.length;
     for (const rec of byPlace.get(p.id) || []) {
       // Changed while its shapes were away (marked out of date, an offer answered): they come back first, then it's saved whole.
-      if (isAway(rec) && restPrint(rec) !== slimOf.get(rec).print) {
+      if (isAway(rec) && await restId(rec) !== slimOf.get(rec)?.rest) {
         try { await fullRun(rec); }
         catch (e) { if (e instanceof NotThisAccount) throw e; failed.add(p.id); stuck.add(p.id); continue; }
       }
       // A slim screen is already in the account under its hash; it's never sent back (only the full record is kept).
       if (isSlim(rec)) { const h = slimOf.get(rec).hash; if (!hashes.includes(h)) hashes.push(h); continue; }
       if (holdsSecured(rec)) { local.runs.push(rec); tellOnce(`run-secured:${p.id}`, `An analysis of ${p.name} read a secured layer, so it stays in this browser, not in your account.`); continue; }
-      const print = onPhone() ? restPrint(rec) : null;
+      const text = onPhone() ? restText(rec) : null;
       const h = await T.saveRun(api, p.id, rec);
-      if (h && print) keptAs.set(rec, { hash: h, print });
+      if (h && text) keptAs.set(rec, { hash: h, text, rest: await textId(text) });
       if (!h) { failed.add(p.id); stuck.add(p.id); }
       if (h && !hashes.includes(h)) hashes.push(h);
     }

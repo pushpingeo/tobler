@@ -6,6 +6,7 @@
 import { asset, places, changed } from "./state.js";
 import { dataTables } from "../datatables.js";
 import { savePack } from "../runbar.js";
+import { withShapes } from "./accountsync.js";
 import { removeLayer, restoreLayer } from "../placelayers.js";
 import { note } from "./chat.js";
 
@@ -56,5 +57,5 @@ function keptLayers(box, entry) {
 
 /** The data pack for a run, saved as one zip (the head's Download data, on the Data and Report tabs). status(text). */
 export function downloadData(record, status) {
-  return savePack(record, { full: true, note: places.get(record.tobler_run.place_id)?.note || null, asset: (p) => fetch(asset(p)).then((x) => { if (!x.ok) throw new Error(`${p}: ${x.status}`); return x.json(); }), status });
+  return withShapes(record, () => savePack(record, { full: true, note: places.get(record.tobler_run.place_id)?.note || null, asset: (p) => fetch(asset(p)).then((x) => { if (!x.ok) throw new Error(`${p}: ${x.status}`); return x.json(); }), status }));
 }

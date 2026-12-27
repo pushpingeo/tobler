@@ -98,3 +98,5 @@ An OpenStreetMap row read from Tobler's copy also has `via: "copy"`, `data_as_of
 release folder, e.g. `2026-12-09`), so a record says which release it read (invariant 15 phase 3, 16 Dec); all three
 travel in the share link.
 `interimRecord` settles a copy of the run with no judgement, for the page's early draw.
+`tobler_run.shapes_away` (27 Dec) is on a record only while the page holds it without the shapes of what it found (a phone, `js/shapesaway.js`). It's never stored: the page doesn't send such a record and the account
+refuses it.

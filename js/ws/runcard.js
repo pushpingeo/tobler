@@ -42,7 +42,7 @@ import { host, screenSkill } from "./host.js";
 import { stopProgress } from "./progress.js";
 import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, askAssetType, wireFold, setFold, note, dropOffers } from "./chat.js";
 import { setSheet } from "./sheet.js";
-import { fullRun, whenFull, whenWhole, isSlim, isAway } from "./accountsync.js";
+import { fullRun, withShapes, whenFull, whenWhole, isSlim, isAway } from "./accountsync.js";
 import { newSite, keptSites } from "./workingset.js";
 import * as M from "../measure.js";
 
@@ -314,8 +314,7 @@ export function showRun(record, { interim = false } = {}) {
     activity(`Re-assessing ${r.site.name} ${entry.km === 0 && entry.area ? "inside the area" : `within ${U.setDist(entry.km)}`}…`, true);
     const t0 = Date.now(), u0 = { ...(r.usage || {}) };
     try {
-      await fullRun(record); // its shapes, if they're away (a phone, js/shapesaway.js)
-      await reassess({ record, km: entry.km, skill: screenSkill(), callClaude });
+      await withShapes(record, () => reassess({ record, km: entry.km, skill: screenSkill(), callClaude })); // its shapes may be away (a phone, js/shapesaway.js)
       // Its tokens, in a turn's shape (the session log had none for a re-assessment; found 13 Dec).
       const usage = { input_tokens: (r.usage?.input_tokens || 0) - (u0.input_tokens || 0), output_tokens: (r.usage?.output_tokens || 0) - (u0.output_tokens || 0) };
       const done = { at: new Date().toISOString(), reassess: r.id, place: r.place_id ?? null, within_km: entry.km, ms: Date.now() - t0, flags: r.flags.length, usage };
@@ -461,7 +460,7 @@ async function rerun(entry) {
 function prepShare(entry) {
   if (isAway(entry.record)) return; // made when its shapes are back (whenWhole)
   entry.shareReady = null;
-  const p = shareCode(entry.record);
+  const p = withShapes(entry.record, shareCode);
   entry.share = p;
   p.then((s) => { if (entry.share === p) entry.shareReady = s; }).catch(() => {});
 }
@@ -469,7 +468,9 @@ function prepShare(entry) {
  *  link says so; on tobler-web the run is stored and a short link copied (B5), elsewhere or if that fails the long one.
  *  Logged for the session either way. Returns copyRunLink's answer with `long`, or { tooLong: true }. */
 export async function shareRunLink(entry, page = "report") {
-  await fullRun(entry.record);
+  return withShapes(entry.record, () => shareLink(entry, page));
+}
+async function shareLink(entry, page) {
   const s = entry.shareReady || await entry.share;
   if (s.tooLong) return { tooLong: true };
   const r = entry.record.tobler_run;

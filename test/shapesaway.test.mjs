@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { takeShapes, putShapesBack, restPrint, shapesAway } from "../js/shapesaway.js";
+import { takeShapes, putShapesBack, restText, restId, shapesAway } from "../js/shapesaway.js";
 import { createTracker } from "../js/accountplaces.js";
 import { putPlace, putRun } from "../web/accounts/places.mjs";
 import { realSizeRecord } from "./fixtures/realsize-record.mjs";
@@ -30,12 +30,14 @@ await test("the site's outline and an area budget's shapes stay; every count, di
   assert.equal(JSON.stringify(r.features.map((f) => f.properties)), props);
   assert.equal(JSON.stringify({ ...r.tobler_run, shapes_away: undefined }), run);
 });
-await test("the print is the same whole or away, and any change shows in it", () => {
-  const r = made(), whole = restPrint(r);
+await test("what's remembered of it is the same whole or away, and any change shows in it", async () => {
+  const r = made(), whole = restText(r), id = await restId(r);
   takeShapes(r);
-  assert.equal(restPrint(r), whole);
+  assert.equal(restText(r), whole);
+  assert.equal(await restId(r), id);
   r.tobler_run.out_of_date = { change: "edited" };
-  assert.notEqual(restPrint(r), whole);
+  assert.notEqual(restText(r), whole);
+  assert.notEqual(await restId(r), id);
 });
 await test("a change made while they're away is still there once they're back", () => {
   const r = made(), account = structuredClone(r);
@@ -70,5 +72,11 @@ await test("without its shapes it's never kept: the page doesn't send it, and th
   const out = await putRun({ db, bucket }, "user:u_away", id, JSON.stringify(r));
   assert.ok(!out.ok && out.status === 400 && /without its shapes/.test(out.error), JSON.stringify(out));
   assert.ok(![...kept.keys()].some((k) => /\/runs\//.test(k)));
+});
+await test("a data pack is refused rather than made with no findings in it", async () => {
+  const { buildPack } = await import("../js/datapack.js");
+  const r = made();
+  takeShapes(r);
+  assert.throws(() => buildPack(r, {}), /shapes aren't loaded/);
 });
 console.log(`${n} shapes-away tests passed`);

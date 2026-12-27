@@ -29,9 +29,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   record in R2), held without a card (`holdRun` in `ws/runcard.js`) and fetched in full before they're shown, opened in a
   tab or re-run (`fullRun`, `guardScreening` in `ws/accountsync.js`); a slim record is never saved back.
 - **On a phone, signed in, only the current site's analysis is held with its shapes** (`js/shapesaway.js`; the design is the project's `claude/one-analysis-design-2026-12-26.md`). The others keep their card and
-  everything but the `geometry` of what they found. `letShapesGo` (`ws/accountsync.js`) takes them off as the account's analyses arrive and after a save, only where the account holds exactly that text; `fullRun` puts them
-  back. `isSlim` is true of both kinds of not-whole record and `isAway` of this one. `showRunOnMap`, `highlight`, `showFeatureSet` and `flyToFinding` (`ws/map.js`) wait for them by themselves; anything else that reads a
-  finding's `geometry` from an analysis that may not be on the map calls `fullRun` first (`host.wholeRun` for the tools).
+  everything but the `geometry` of what they found. `restoreAccount` takes them off as the account's analyses arrive and `letShapesGo` after a save (`ws/accountsync.js`), only where the account holds exactly that text; `fullRun` puts them
+  back, and `withShapes` holds them while something that waits is reading. `isSlim` is true of both kinds of not-whole record and `isAway` of this one. `showRunOnMap`, `highlight`, `showFeatureSet` and `flyToFinding` (`ws/map.js`) wait for them by themselves; anything else that reads a
+  finding's `geometry` from an analysis that may not be on the map goes through `withShapes` (`host.wholeRun` for the tools). `browser-state` S6 fails on code that forgets.
 - **A site from a map figure** (25 Dec; a trial on the preview): `ws/figureentry.js` listens for a dropped or pasted picture, shows the tray's button, and takes a PDF
   of a page or two with no map Tobler can read (a longer one is offered); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
   of the two is ever open. It holds the figure in its own `S`, never in `W`. Two steps: the figure is placed and drawn see-through (`showFigurePicture` in `ws/map.js`, redrawn for
