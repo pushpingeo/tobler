@@ -449,6 +449,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const said = await page.evaluate(() => [...document.querySelectorAll("#conversation .note")].map((n) => n.textContent).filter((x) => /closed:/.test(x)).at(-1) || "");
   check(t.stripHidden && t.visible.join() === "map" && t.current === "map" && /Report closed: Area 2 hasn't been screened yet/.test(said),
     `${label}: drawing a second site leaves only Map, and the open report goes back to the map saying why (${t.visible.join()}; ${said.slice(0, 60)})`);
+  const rings = await page.evaluate(() => [...document.querySelectorAll("#conversation .shape.active, #conversation .run.shown")].map((c) => c.querySelector(".name, .site")?.textContent));
+  check(rings.join() === "Area 2" && await page.evaluate(() => !document.querySelector('#conversation .run[aria-current="true"]')), `${label}: and only the new site's card is ringed, not the first site's analysis as well (${rings.join()})`);
   const frameSrc = await page.evaluate(() => document.querySelector("#tabview .tv-report")?.contentWindow.location.href || "");
   check(frameSrc === "about:blank", `${label}: the first site's report page is unloaded once it isn't the analysis on show (health review, 19 Dec) (${frameSrc.slice(0, 40)})`);
   await page.screenshot({ path: `${SHOTS}/tabs-${label}-6-second-site.png` });

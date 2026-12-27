@@ -35,7 +35,7 @@ import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs, onRepaint, changed } from "./state.js";
 import { phone, drawFindings, featureList, pickOut, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings } from "./map.js";
-import { withExtras, focusPlace } from "./places.js";
+import { withExtras, focusPlace, currentSite } from "./places.js";
 import { fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
@@ -180,7 +180,10 @@ function paintShownCard() {
     card.classList.toggle("shown", on);
     if (on) card.setAttribute("aria-current", "true"); else card.removeAttribute("aria-current");
   };
-  for (const [k, e] of runs) if (e.card) mark(e.card, k === W.shownRun);
+  // Only while its site is the one in focus, as the tabs do: a new site drawn beside an analysis still on the map left two
+  // cards ringed, for two different sites, and it wasn't clear which one the buttons below were about (Rob, 27 Dec).
+  const here = currentSite()?.id, ours = (e) => here == null || e.record.tobler_run.place_id == null || e.record.tobler_run.place_id === here;
+  for (const [k, e] of runs) if (e.card) mark(e.card, k === W.shownRun && ours(e));
   for (const c of $("conversation").querySelectorAll(".run.interim")) mark(c, c.dataset.key === W.shownRun);
 }
 /** An analysis chosen away from the conversation (a tab's picker): its card is opened and brought into sight. */

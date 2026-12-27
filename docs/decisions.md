@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (~09:00): one site's cards are ringed, never two sites' (Rob, on asktobler.com)
+
+A new site drawn beside an analysis still on the map left both cards ringed: the new site's, and the other site's analysis. The buttons under the conversation were about the new site, but nothing said so. An analysis's card is
+ringed only while its site is the one in focus, as the tabs already worked (`paintShownCard`, `js/ws/runcard.js`). What's on the map doesn't change.
 ## 27 Dec 2026 (morning): the architect reads H36's finished code; two faults fixed before v5.1
 
 Rob tried the four fixes on his iPhone ("tested and seems to work well") and chose, by card: a review of the code, then v5.1; signed-out phones not now. The review found no way to lose or damage a saved analysis. What it did find:
