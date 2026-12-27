@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=55355096">
+<link rel="stylesheet" href="css/workspace.css?v=837269dc">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -75,6 +75,7 @@
   "./js/filedrop.js": "./js/filedrop.js?v=57c4c487",
   "./js/fileimport.js": "./js/fileimport.js?v=5574a332",
   "./js/filepick.js": "./js/filepick.js?v=f4b82ec7",
+  "./js/findingparts.js": "./js/findingparts.js?v=bdcc4798",
   "./js/findings.js": "./js/findings.js?v=fdb22604",
   "./js/g2p.js": "./js/g2p.js?v=08308af6",
   "./js/gaps.js": "./js/gaps.js?v=990d0b65",
@@ -193,8 +194,8 @@
   "./js/ws/account.js": "./js/ws/account.js?v=ba814698",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=9f7b428c",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=5d11b2fd",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=8a39a390",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=18c4c8b9",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=0fbd6a94",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=26fd9884",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=b6a33743",
   "./js/ws/device.js": "./js/ws/device.js?v=3110141d",
@@ -203,20 +204,20 @@
   "./js/ws/figurepanel.js": "./js/ws/figurepanel.js?v=f1569d29",
   "./js/ws/find.js": "./js/ws/find.js?v=c055cbbf",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
-  "./js/ws/host.js": "./js/ws/host.js?v=2dd9e778",
+  "./js/ws/host.js": "./js/ws/host.js?v=45124768",
   "./js/ws/keptwork.js": "./js/ws/keptwork.js?v=5bf6782e",
   "./js/ws/library.js": "./js/ws/library.js?v=df96f004",
   "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=31563278",
-  "./js/ws/map.js": "./js/ws/map.js?v=e42f82d7",
-  "./js/ws/places.js": "./js/ws/places.js?v=164ed874",
+  "./js/ws/map.js": "./js/ws/map.js?v=e5df912d",
+  "./js/ws/places.js": "./js/ws/places.js?v=36dc1b9d",
   "./js/ws/progress.js": "./js/ws/progress.js?v=37c097b1",
   "./js/ws/projects.js": "./js/ws/projects.js?v=58177901",
-  "./js/ws/runcard.js": "./js/ws/runcard.js?v=836c9403",
+  "./js/ws/runcard.js": "./js/ws/runcard.js?v=131199c1",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=8a02f2d4",
   "./js/ws/state.js": "./js/ws/state.js?v=780c7a86",
-  "./js/ws/tabs.js": "./js/ws/tabs.js?v=587013a6",
+  "./js/ws/tabs.js": "./js/ws/tabs.js?v=1a4ae5bd",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=cb7509b5",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
   "./js/ws/workingset.js": "./js/ws/workingset.js?v=cbb66605",
@@ -555,6 +556,13 @@
         <button type="button" data-op="accept" class="primary">Yes, screen it</button>
         <button type="button" data-op="asset" hidden>Change what's planned</button>
         <button type="button" data-op="revise">No, try again</button>
+      </div>
+      <!-- A site with no analysis yet (U26, 27 Dec): the first analysis on offer, and the rest behind "Other analyses". The list
+           is the profile's (js/ws/chat.js analysesFor); js/ws/cards.js paintAnalyse shows and hides it. -->
+      <div class="analyse" hidden>
+        <button type="button" data-op="screen" class="primary">Screen it</button>
+        <button type="button" data-op="others" aria-expanded="false" hidden>Other analyses</button>
+        <div class="others" hidden></div>
       </div>
       <div class="place-tools">
         <button type="button" data-op="adjust" aria-expanded="false">Edit shape</button>

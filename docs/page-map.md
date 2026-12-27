@@ -32,6 +32,12 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   everything but the `geometry` of what they found. `restoreAccount` takes them off as the account's analyses arrive and `letShapesGo` after a save (`ws/accountsync.js`), only where the account holds exactly that text; `fullRun` puts them
   back, and `withShapes` holds them while something that waits is reading. `isSlim` is true of both kinds of not-whole record and `isAway` of this one. `showRunOnMap`, `highlight`, `showFeatureSet` and `flyToFinding` (`ws/map.js`) wait for them by themselves; anything else that reads a
   finding's `geometry` from an analysis that may not be on the map goes through `withShapes` (`host.wholeRun` for the tools). `browser-state` S6 fails on code that forgets.
+- **An opened finding** (27 Dec, U25): `js/findingparts.js` works out what it shows from the record (its features, the checks it cites whole, how far they looked, what was cited with no answer, every source in full), with no DOM;
+  `findingBody` in `ws/runcard.js` draws it. Its rows are `featureList` in `ws/map.js`, the same as the Checks list's and the key's, so the map move and the shapes-away wait have one owner. On a phone a tapped row brings a strip over
+  the map (`showSteps`), in place of the popup, on the lowered sheet. `browser-finding`.
+- **A new site beside an old analysis** (27 Dec, U26): `putAside` in `ws/map.js` takes the old analysis's findings off the map when a site is made by hand (`onFinish`, `host.addPlace`) or, for one made in a turn, once the turn is
+  over (`followTurn`); `bringBack`, from `focusPlace`, returns them when that site is chosen. Neither touches what a search found. A site's card offers its first analysis until it has one (`paintAnalyse` in `ws/cards.js`), and
+  `analysesFor` in `ws/chat.js` is the one list of what's on offer for a site, from the profile's `skills_offered`.
 - **A site from a map figure** (25 Dec; a trial on the preview): `ws/figureentry.js` listens for a dropped or pasted picture, shows the tray's button, and takes a PDF
   of a page or two with no map Tobler can read (a longer one is offered); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
   of the two is ever open. It holds the figure in its own `S`, never in `W`. Two steps: the figure is placed and drawn see-through (`showFigurePicture` in `ws/map.js`, redrawn for

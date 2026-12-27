@@ -3,11 +3,11 @@ import * as G from "../geometry.js";
 import * as R from "../reference.js";
 import * as U from "../units.js";
 import { placeRole } from "../siterole.js";
-import { W, $, ref, places, changed } from "./state.js";
+import { W, $, ref, places, runs, changed } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
 import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
-import { el, activity, activityAbout, send, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
+import { el, activity, activityAbout, send, analysesFor, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
 import * as M from "../measure.js";
 import { readNote } from "../sitenote.js";
@@ -80,6 +80,7 @@ export function makeCard(p) {
     const before = p.kind === "Area" ? M.areaKm2(p.feature) : M.lengthKm(p.feature);
     applyGeometry(p, G.resizeTo(p.feature, v), `resized from ${R.fmtNum(before)} to ${R.fmtNum(v)} ${p.kind === "Area" ? "km²" : "km"}`);
   });
+  wireAnalyse(p, card);
   // The answer buttons count as a reply in the conversation.
   card.querySelector('[data-op="accept"]').addEventListener("click", () => {
     if (W.busy) return;
@@ -177,6 +178,41 @@ export function paintStatus(p, card = p.card) {
   if (accept) accept.textContent = held?.held === "which_part" ? "Use all of it" : held ? "Yes, go ahead" : "Yes, screen it";
   const asset = card.querySelector('[data-op="asset"]');
   if (asset) asset.hidden = true; // what's planned is changed on the plan card now
+}
+
+// A site's own way to its first analysis (U26; Rob, by card, 27 Dec: on the card until it's analysed, with room for other
+// kinds). The screen starts in code, as "Yes, screen it" does; the others as their buttons elsewhere do.
+function wireAnalyse(p, card) {
+  const others = card.querySelector(".others"), more = card.querySelector('[data-op="others"]');
+  card.querySelector('[data-op="screen"]').addEventListener("click", () => {
+    if (W.busy || !places.has(p.id)) return;
+    focusPlace(p, { scroll: false });
+    const t = `Screen ${p.name} for environmental constraints`;
+    send(t, t, { name: "screen_site", input: { place: p.name } });
+  });
+  more.addEventListener("click", () => {
+    others.hidden = !others.hidden;
+    more.setAttribute("aria-expanded", String(!others.hidden));
+    // Read when it's opened: the profile, the site's name or its role may have changed since the card was made.
+    if (!others.hidden) others.replaceChildren(...analysesFor(p).filter((a) => a.id !== "screen").map((a) => {
+      const b = el("button", a.label);
+      b.type = "button";
+      if (!a.ready) b.append(el("span", "soon", "soon-tag"));
+      b.addEventListener("click", () => { if (!W.busy && places.has(p.id)) { focusPlace(p, { scroll: false }); a.start(); } });
+      return b;
+    }));
+  });
+}
+/** The repaint's: the button is there while a site has no analysis and its card isn't already asking about it. */
+export function paintAnalyse() {
+  const done = new Set([...runs.values()].map((e) => e.record.tobler_run.place_id));
+  if (W.interim) done.add(W.interim.record.tobler_run.place_id);
+  for (const p of places.values()) {
+    const box = p.card?.querySelector(".analyse");
+    if (!box) continue;
+    box.hidden = done.has(p.id) || p.status === "proposed" || p.status === "revising" || !W.profile;
+    if (!box.hidden) box.querySelector('[data-op="others"]').hidden = analysesFor(p).length < 2;
+  }
 }
 
 /** The person's note and link on a site (js/sitenote.js), as kept. */

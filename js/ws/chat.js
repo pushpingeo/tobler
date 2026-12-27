@@ -26,7 +26,7 @@ import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo, putAside } from "./map.js";
 import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
 import { fullRun } from "./accountsync.js";
@@ -296,6 +296,8 @@ export async function send(text, forModel = text, direct = null) {
 // failed turn. Its newest analysis comes with it, as when a site is opened, unless the turn drew something of its own
 // that this would wipe.
 const DRAWS = new Set(["find_features_near", "get_data", "measure", "show_on_map", "bring_in_layers"]);
+const MAKES = ["make_place", "use_file_features"];
+const siteRuns = (id) => [...runs.values()].filter((e) => e.record.tobler_run.place_id === id);
 function followTurn(turnLog, touches) {
   if (W.touches !== touches) return;
   const siteOfRun = (run, site) => host.screening?.resolve(run, { site: site || null, write: true })?.record?.tobler_run.place_id ?? null;
@@ -305,6 +307,8 @@ function followTurn(turnLog, touches) {
     ...(/Polygon/.test(x.feature.geometry.type) ? { km2: () => M.areaKm2(x.feature) } : /LineString/.test(x.feature.geometry.type) ? { km: () => M.lengthKm(x.feature) } : {}) }));
   const p = places.get(siteAfterTurn(turnLog.events, { find: placeNamed, siteOfRun, reply: turnLog.reply, sites }));
   const was = currentSite();
+  // A site this turn made: another site's findings leave the map now the turn is over (U26; by hand, as it's made).
+  if (was && MAKES.some((t) => turnLog.events.some((e) => e.tool === t && !e.error)) && (!p || p === was) && !siteRuns(was.id).length) putAside(was);
   if (!p || p === was) return;
   focusPlace(p, { scroll: false, by: "code" });
   // by: what moved it, so the weekly read of the logs can count moves made from a reply's words apart.
@@ -467,6 +471,20 @@ function skillSoon(s) {
   expandSheet();
 }
 
+/** The analyses on offer for a site, from the profile's list (skills_offered), so a new kind of analysis shows wherever this
+ *  is read: the "What would you like…" card and a new site's own card (U26). → [{ id, label, ready, start() }] */
+export function analysesFor(p) {
+  const { role } = placeRole(p.origin || {}, p.feature.geometry);
+  return (W.profile?.skills_offered || []).filter((s) => !s.roles || s.roles.includes(role)).map((s) => ({
+    id: s.id, ready: s.status === "ready",
+    label: s.id === "screen" ? W.profile.wording?.screen_chip || "Screen for environmental constraints" : s.label,
+    start: () => {
+      if (W.busy) return;
+      if (s.status !== "ready") skillSoon(s);
+      else send(s.id === "screen" ? `Screen ${p.name} for environmental constraints.` : `Run the ${s.label.toLowerCase()} for ${p.name}.`);
+    },
+  }));
+}
 // "What would you like for <place>?": the profile's skills as buttons, when the person hasn't said which analysis
 // (Rob, 24 Nov). A ready skill sends its request as the person's next message; a "soon" one says what it will do.
 export function offerSkills(name) {
@@ -475,19 +493,15 @@ export function offerSkills(name) {
   const card = el("div", null, "msg analyst skill-pick");
   card.append(el("p", `What would you like for ${p.name}?`));
   const row = el("div", null, "picks");
-  const offered = (W.profile?.skills_offered || []).filter((s) => !s.roles || s.roles.includes(placeRole(p.origin || {}, p.feature.geometry).role));
+  const offered = analysesFor(p);
   for (const s of offered) {
-    const ready = s.status === "ready";
-    const label = s.id === "screen" ? (W.profile.wording?.screen_chip || "Screen for environmental constraints") : s.label;
-    const b = el("button", label, ready ? "chip" : "chip soon");
+    const b = el("button", s.label, s.ready ? "chip" : "chip soon");
     b.type = "button";
-    if (!ready) b.append(el("span", "soon", "soon-tag"));
+    if (!s.ready) b.append(el("span", "soon", "soon-tag"));
     b.addEventListener("click", () => {
       if (W.busy) return;
-      if (!ready) { skillSoon(s); return; }
-      card.classList.add("done");
-      card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
-      send(s.id === "screen" ? `Screen ${p.name} for environmental constraints.` : `Run the ${s.label.toLowerCase()} for ${p.name}.`);
+      if (s.ready) { card.classList.add("done"); card.querySelectorAll("button").forEach((x) => { x.disabled = true; }); }
+      s.start();
     });
     row.append(b);
   }
@@ -496,7 +510,7 @@ export function offerSkills(name) {
   else $("conversation").append(card);
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   expandSheet();
-  return { place: p.name, offered: offered.map((s) => `${s.label || "screen"}${s.status === "ready" ? "" : " (not built yet)"}`) };
+  return { place: p.name, offered: offered.map((s) => `${s.id === "screen" ? "screen" : s.label}${s.ready ? "" : " (not built yet)"}`) };
 }
 
 // Layers offered after a run (plan item 1, 26 Nov; js/bringin.js): one button per layer, all of them, or no. A tap runs

@@ -704,7 +704,7 @@ export function clearCandidateFindings() {
 export function clearFindings() {
   asked++; // one still being opened isn't put on the map after this
   stopBuild();
-  pickOut(null);
+  pickOut(null); hideSteps(); popup?.remove();
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
   // The tabs aren't painted here: the repaint setShownRun asks for does it, at the end of the task. A view left open
   // with nothing to show closes with a note (ws/tabs.js), and that note is about the page as the task left it: when
@@ -713,6 +713,31 @@ export function clearFindings() {
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
   drawFindings();
+}
+// A new site is made while another site's analysis is on the map: that analysis's findings, rings and place in the key leave
+// (U26; Rob, by card, 27 Dec: the map and its key are about the site being worked on), and come back when its site is chosen
+// again (bringBack, from focusPlace). Nothing is deleted, and what a search in the conversation found stays. Not while an
+// analysis is running: its findings are still arriving, and it puts itself on the map when it lands.
+const aside = new Map(); // a site's id → the key of its analysis that was on the map
+export function putAside(p) {
+  const e = shownEntry(), old = e?.record.tobler_run.place_id;
+  if (!p || !e || W.interim || old == null || old === p.id) return;
+  aside.set(old, W.shownRun);
+  stopBuild(); pickOut(null); hideSteps(); popup?.remove();
+  for (const [id, f] of findings) if (f.properties.run) findings.delete(id);
+  ringsAround = null; W.findingLimit = Infinity;
+  setShownRun(null); paintMask();
+  setHl([]);
+  for (const src of ["rings", "budget"]) map.getSource(src)?.setData(turf.featureCollection([]));
+  drawFindings();
+}
+/** A site is chosen: the analysis put aside for a new site comes back with it, and the one it replaces waits its turn. */
+export function bringBack(p) {
+  const key = aside.get(p.id), e = key && runs.get(key), now = shownEntry(), other = now?.record.tobler_run.place_id;
+  if (!key || W.interim) return;
+  if (!e?.card || other === p.id) { aside.delete(p.id); return; }
+  if (other != null) aside.set(other, W.shownRun);
+  showRunOnMap(e.record, { fit: false, keepFocus: true, keepFound: true });
 }
 export function showFindings(ids) {
   const feats = ids?.length ? ids.map((id) => findings.get(String(id).toUpperCase())).filter(Boolean) : [...findings.values()];
@@ -867,19 +892,28 @@ export function groupParts(items) {
   }
   return rows;
 }
-export function featureList(rawItems, { record = null, label = "" } = {}) {
+// all: whether it ends with "Show these on the map" (a finding's own rows are outlined already). step: on a phone, a tapped
+// row can be followed by the next from a strip over the map; the words that say which list it's stepping through.
+export function featureList(rawItems, { record = null, label = "", all: withAll = true, step = "" } = {}) {
   const box = el("div", null, "feat-list");
   const items = groupParts(rawItems);
   // One layer for the whole list: name it once above the rows instead of on each.
   const layers = [...new Set(items.map(layerTitle).filter(Boolean))];
   const one = layers.length === 1 ? (rawItems.find((f) => f.dataset || f.publisher)?.dataset || rawItems.find((f) => f.publisher)?.publisher) : null;
   const ol = el("ol");
+  const rowOf = new Map();
+  // The row the map is on is lit, here and when the strip moves on.
+  const go = (i) => {
+    for (const [f, b] of rowOf) if (f === items[i]) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    const strip = step && showSteps(items, i, { record, step, go });
+    flyToFinding(items[i].id, record, { pop: !strip });
+  };
   const row = (f) => {
     const li = el("li");
     const b = el("button", null, "feat");
     b.type = "button";
     // Short words for a narrow list (Rob, 27 Nov: the key was too wordy); the card's check lines keep the long form.
-    const where = (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (isOnSite(f) ? "on site" : U.dist(f.distance_km)))
+    const where = f.where ?? (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (isOnSite(f) ? "on site" : U.dist(f.distance_km)))
       .replace("next to the site (touching its edge)", "touching the site");
     const layer = layerTitle(f);
     // A feature named only by its layer (unnamed flood areas carry the layer's title) when the list already says
@@ -892,7 +926,10 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     head.append(...(where ? [el("strong", where, "feat-dist")] : []), ...(name ? [el("span", name, "feat-name")] : []));
     b.append(head, ...(meta ? [el("span", meta, "feat-meta")] : []));
     if (!f.id) { b.disabled = true; b.title = "Not on the map in this view"; }
-    b.addEventListener("click", (e) => { e.stopPropagation(); flyToFinding(f.id, record); });
+    if (where.length > 16) b.classList.add("long-where");
+    f.said = where; // for the strip, which names a row the way the list does
+    b.addEventListener("click", (e) => { e.stopPropagation(); go(items.indexOf(f)); });
+    rowOf.set(f, b);
     li.append(b);
     return li;
   };
@@ -915,9 +952,31 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     pickOut(ids, box);
   });
   box.setAttribute("aria-label", label ? `${label}: features by distance from the site` : "Features by distance from the site");
-  box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, onMap);
+  box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, ...(withAll ? [onMap] : []));
   paint();
   return box;
+}
+// On a phone the sheet drops when a feature is tapped, so its list is out of reach: a strip over the map steps to the next
+// one (U25; Rob, by card, 27 Dec). It sits on the lowered sheet and goes when the sheet is raised (css .steps), when another
+// analysis is shown or when the map is cleared. It stands in for the popup, which covered the ground between a feature and
+// the site; tapping the name opens it. → is it up?
+let steps = null;
+function hideSteps() { steps?.remove(); steps = null; }
+function showSteps(items, at, { record, step, go }) {
+  hideSteps();
+  const can = items.map((f, i) => (f.id ? i : -1)).filter((i) => i >= 0), n = can.indexOf(at);
+  if (!phone || can.length < 2 || n < 0) return false;
+  const f = items[at];
+  steps = el("div", null, "steps");
+  steps.setAttribute("role", "group"); steps.setAttribute("aria-label", `Features of ${step}`);
+  const arrow = (words, sign, to) => { const b = el("button", sign, "step"); b.type = "button"; b.setAttribute("aria-label", words); b.disabled = to == null; b.addEventListener("click", () => go(to)); return b; };
+  const mid = el("button", null, "step-name");
+  mid.type = "button"; mid.title = "Its details"; mid.setAttribute("aria-live", "polite");
+  mid.append(el("b", f.name || "Unnamed"), el("span", [f.said, `${n + 1} of ${can.length}`, step].filter(Boolean).join(" · ")));
+  mid.addEventListener("click", () => flyToFinding(f.id, record));
+  steps.append(arrow("Previous feature", "‹", can[n - 1]), mid, arrow("Next feature", "›", can[n + 1]));
+  $("panel")?.append(steps);
+  return true;
 }
 // "Show these on the map" (Rob, 24 Nov: it seemed to do nothing, as the set was already on the map): only the set at
 // full strength, every other finding faded, until "Show all findings" or the list closes. focus: finding ids.
@@ -960,9 +1019,9 @@ export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = 
   moveMap().fitBounds(turf.bbox(turf.featureCollection([...(near.length ? near : feats), ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15 });
 }
 // One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
-function flyToFinding(id, record) {
+function flyToFinding(id, record, { pop = true } = {}) {
   if (!id) return;
-  if (whenShown(record, () => flyToFinding(id, record))) return;
+  if (whenShown(record, () => flyToFinding(id, record, { pop }))) return;
   if (record) chooseRun(record, { fit: false });
   const f = findings.get(id);
   if (!f) return;
@@ -975,7 +1034,7 @@ function flyToFinding(id, record) {
   const site = (record || (W.shownRun ? runs.get(W.shownRun)?.record : null))?.features.find((x) => x.properties.role === "site");
   if (f.properties.surrounds) moveMap().flyTo({ center: at, zoom: Math.max(map.getZoom(), 8) });
   else moveMap().fitBounds(turf.bbox(turf.featureCollection([f, ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15, duration: 600 });
-  openPopup(f.properties, at);
+  if (pop) openPopup(f.properties, at); else popup?.remove();
 }
 // Which check's list is open on a run card (one at a time).
 export function paintChecksOpen(card, entry) {
@@ -1015,11 +1074,14 @@ export function showRunOnMap(record, opts = {}) {
   // On a phone another site's analysis has its shapes away (js/shapesaway.js): they come back first, and until then, or if they
   // can't, the map stays as it was. Not shown after all if another analysis or site was chosen meanwhile.
   if (isAway(record)) { openShapes(record).then((ok) => { if (ok && mine === asked && touches === W.touches) showRunOnMap(record, opts); }); return; }
-  const { fit = true, instant = false, staged = false, keepFocus = false, by = "person" } = opts;
+  const { fit = true, instant = false, staged = false, keepFocus = false, keepFound = false, by = "person" } = opts;
   const r = record.tobler_run;
   const key = runKey(record);
-  if (W.shownRun !== key) pickOut(null);
-  findings.clear(); hiddenThemes.clear();
+  aside.delete(r.place_id); // on the map again, however it was asked for
+  if (W.shownRun !== key) { pickOut(null); hideSteps(); }
+  // keepFound: what a search in the conversation found stays beside it (bringBack: the person only chose a site).
+  if (keepFound) { for (const [id, f] of findings) if (f.properties.run) findings.delete(id); } else findings.clear();
+  hiddenThemes.clear();
   // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
   const facts = labelFacts(record);
   const siteOnly = siteOnlyFids(record);

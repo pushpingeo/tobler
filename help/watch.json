@@ -322,11 +322,11 @@
     },
     "docs/running.md": {
       "sources": {
-        "scripts/browser-*.mjs": "deaf34f076a8",
+        "scripts/browser-*.mjs": "c1579818927e",
         ".github/workflows/": "1ec28f22bbac",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2026-12-27"
     },
     "docs/releasing.md": {
       "sources": {

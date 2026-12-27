@@ -82,7 +82,7 @@ export function paintTabs() {
     const was = TABS.find((t) => t.id === T.current)?.label;
     choose("map");
     const site = currentSite();
-    note(`${was} closed: ${entry ? "this analysis has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
+    note(`${was} closed: ${entry ? "this analysis has none" : site && ![...runs.values()].some((e) => e.record.tobler_run.place_id === site.id) ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
     return;
   }
   T.shown = entry ? runKey(entry.record) : null;

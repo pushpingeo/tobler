@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 27 Dec 2026 (late evening): an opened finding shows its features first (U25), and a new site clears the old one's findings (U26)
+
+Rob's picks by card, from a mock-up made of real findings on the real page. No answer changes: this is what's shown. The report, the data pack, MCP and the words they share weren't touched.
+- **A finding.** Each feature it cites is a row that takes the map to it; a check it cites whole keeps its own line and lists what's behind it; then why and the next step; every source with its publisher, licence and date one tap
+  away. An F-08 went from 105 words to about 50. On a phone, a strip over the map steps to the next feature, in place of the popup, which covered the ground between a feature and the site.
+- **"Traced to the data" is gone, and what it hid is said.** `js/run/trace.js` takes an untraced item off a finding's evidence, so every line always said "traced" (3,650 stored findings, no exception), and nothing on the card said that 43
+  of them had also cited a check that came back not checked or none found. Now it does: "not checked" in the gap colour, "none found" apart from it, in the check's own words.
+- **Opening a finding that rests only on a check's count outlines what's behind the count** (745 of those 3,650 outlined nothing).
+- **The consultant's read changed it:** how far each check looked stays in view, each row says its kind when a finding mixes kinds, OpenStreetMap's caveat stays in view, and the card says when the rows are only the ones AI review
+  picked out. Its points about AI review's own wording (judgements that are the consultant's to make, an evidence id in the words) aren't in this: they'd change what the model writes.
+- **A new site.** The old analysis's findings, rings and key leave the map, and come back when its site is chosen. What a search in the conversation found stays. While an analysis is running nothing leaves. A site made in words clears
+  them at the end of the turn, so nothing goes from under the analyst mid-turn. "Show everything on the map" then has only the new site's to show.
+- **The new site's card** has "Screen it" until it has an analysis, and "Other analyses" beside it, read from the profile's list, so a new kind of analysis appears there by itself.
 ## 27 Dec 2026 (~09:40): v5.1 is on asktobler.com (Rob, by card: "review, then v5.1")
 
 Tag `v5.1`, tobler `b1d31ce`, with v5's tobler-skills (`e8a1bc3`). Cut from `release/v5`, which is main as it stood: everything since v5 is H36, the review's fixes and the ringed cards. Gate `v5-1-uk-2026-12-27`: 65 of 65, no

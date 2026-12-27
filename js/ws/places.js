@@ -10,7 +10,7 @@ import { deleteSiteWords } from "../library.js";
 import { placeSnapshot } from "../projectstore.js";
 import { signedIn } from "./account.js";
 import { endFind } from "./find.js";
-import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
+import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo, putAside, bringBack } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
@@ -222,6 +222,7 @@ export function focusPlace(p, { scroll = true, by = "person" } = {}) {
   // The chips, the tabs and the site header follow by themselves (ws/state.js: one repaint at the end of this task).
   // A place already in focus still asks for it, as this always repainted the chips.
   if (!setFocus(p.name, { by })) changed("focus");
+  bringBack(p); // its analysis, if a new site had put it aside (U26)
   places.forEach((q) => q.card.classList.toggle("active", q === p));
   if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -251,6 +252,7 @@ export function onFinish(id, ctx) {
     const p = newPlace(id, feature, W.drawnOver ? { origin: W.drawnOver() } : {});
     setMode("select");
     focusPlace(p);
+    putAside(p); // another site's findings leave the map (U26)
     setMeasured(p.id, { hold: true }); // its size shows under its name until the next click on the map
     nameFromSettlement(p);
     W.drawnOver?.done?.(p);

@@ -108,7 +108,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const card = await page.evaluate(() => ({
     note: document.querySelector(".run .search-note").hidden ? "" : document.querySelector(".run .search-note").textContent,
     setup: document.querySelector(".run .setup").textContent,
-    flags: [...document.querySelectorAll(".run .flag")].map((li) => ({ risk: li.querySelector(".risk").textContent, conf: li.dataset.conf, sev: li.querySelector(".sev")?.textContent || "", cw: li.querySelector(".cw")?.textContent || "", rel: li.dataset.rel || "", badge: li.querySelector(".rel")?.textContent || "", rl: li.querySelector(".rl")?.textContent || "", src: li.querySelector(".srcnote")?.textContent || "", dist: li.querySelector(".dist").textContent, why: li.querySelector(".why").textContent, ev: li.querySelector(".ev li").textContent })),
+    flags: [...document.querySelectorAll(".run .flag")].map((li) => ({ risk: li.querySelector(".risk").textContent, conf: li.dataset.conf, sev: li.querySelector(".sev")?.textContent || "", cw: li.querySelector(".cw")?.textContent || "", rel: li.dataset.rel || "", badge: li.querySelector(".rel")?.textContent || "", rl: li.querySelector(".rl")?.textContent || "", src: li.querySelector(".srcnote")?.textContent || "", dist: li.querySelector(".dist").textContent, why: li.querySelector(".why").textContent, ev: [...li.querySelectorAll(".body > .feat-list .feat-dist, .count-line")].map((x) => x.textContent).join(" ") })),
     sea: document.querySelector(".run .sea").hidden ? "" : document.querySelector(".run .sea").textContent,
     body: document.querySelector(".run").textContent,
   }));

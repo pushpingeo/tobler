@@ -9,7 +9,7 @@ import { offerSummary } from "../bringin.js";
 import { callClaude, LimitReached } from "../claude.js";
 import { topicInfo } from "../findings.js";
 import { isArea } from "../ntrrun.js";
-import { evidenceWithin, flagBeyond, reassess } from "../run/reassess.js";
+import { evidenceOf, evidenceWithin, flagBeyond, reassess } from "../run/reassess.js";
 import { lineKeys } from "../lines.js";
 import { distanceNote, netWords } from "../developable.js";
 import { gapSummary, GAP_GROUPS } from "../gaps.js";
@@ -19,8 +19,8 @@ import * as U from "../units.js";
 import { experimentalLine } from "../countryconfig.js";
 import { newerThanPage, pageRelease } from "../release.js";
 import { whereWords } from "../relation.js";
-import { CLASSES as REL, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
-import { nearestOfEach, layerGroups } from "../nearestofeach.js";
+import { CLASSES as REL, checkMaps, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
+import { findingParts, fidsBehind } from "../findingparts.js";
 import { runDistancesLine, reachShort, sliderSteps, changesLine } from "../reach.js";
 import { DISCLAIMER, DISCLAIMER_SHORT } from "../disclaimer.js";
 import { seaShort, seaMatters } from "../seavalues.js";
@@ -44,6 +44,7 @@ import { el, activity, remember, renderText, sessionLog, sharer, paintAdded, ask
 import { setSheet } from "./sheet.js";
 import { fullRun, withShapes, whenFull, whenWhole, isSlim, isAway } from "./accountsync.js";
 import { newSite, keptSites } from "./workingset.js";
+import { paintAnalyse } from "./cards.js";
 import * as M from "../measure.js";
 
 // ---- run cards: a screening run, flags first --------------------------------------------------
@@ -185,6 +186,7 @@ function paintShownCard() {
   const here = currentSite()?.id, ours = (e) => here == null || e.record.tobler_run.place_id == null || e.record.tobler_run.place_id === here;
   for (const [k, e] of runs) if (e.card) mark(e.card, k === W.shownRun && ours(e));
   for (const c of $("conversation").querySelectorAll(".run.interim")) mark(c, c.dataset.key === W.shownRun);
+  paintAnalyse(); // and a site's own card offers its first analysis until it has one (U26)
 }
 /** An analysis chosen away from the conversation (a tab's picker): its card is opened and brought into sight. */
 export function revealRunCard(key) {
@@ -487,13 +489,75 @@ function ncWords(node, text) {
   String(text).split(/(\d+ (?:checks? )?not checked)/).forEach((part) => span.append(/^\d+ (?:checks? )?not checked$/.test(part) ? el("span", part, "nc-count qual q-nc") : document.createTextNode(part)));
   node.replaceChildren(span);
 }
+// An opened finding (U25, Rob's pick by card, 27 Dec): what it rests on first, each feature a row that takes the map to it;
+// then why, and the next step; its sources, licences and dates one tap away. What it cited with no answer behind it is said
+// in view: until then the card left it out. The rows are the Checks list's own (featureList, ws/map.js), so an analysis
+// whose shapes are away on a phone gets them back the same way.
+function findingBody(entry, f, parts) {
+  const { record } = entry, key = runKey(record), rel = f.relevance || null;
+  const body = el("div", null, "body");
+  const onMap = (x) => ({ ...x, run: key, id: x.fid ? `${key}:${x.fid}` : null });
+  const named = `${f.id || ""} ${f.what || ""}`.trim();
+  if (parts.rows.length) body.append(featureList(parts.rows.map((e) => onMap({ ...e, dataset: "", publisher: "", detail: e.kind, ...(e.in_search_area ? { where: whereText(e) } : {}) })),
+    { record, label: named, all: false, step: f.id || "" }));
+  for (const c of parts.counts) {
+    body.append(el("p", c.line, "count-line"));
+    if (!c.features.length) continue;
+    const b = el("button", null, "open-list");
+    b.type = "button";
+    const ids = c.features.flatMap((x) => [x.fid, ...(x.part_fids || [])]).filter(Boolean);
+    // One thing in many parts (footprints, flood zones) has no list worth reading: the map shows it.
+    if (c.whole) { b.textContent = "Show on the map"; b.addEventListener("click", () => { if (phone) setSheet(false); showFeatureSet(record, ids); }); body.append(b); continue; }
+    const words = c.features.length === 1 ? "Show it" : `List the ${c.features.length}`;
+    b.textContent = words; b.setAttribute("aria-expanded", "false");
+    let box = null;
+    b.addEventListener("click", () => {
+      if (!box) { box = featureList(c.features.map((x) => onMap({ ...x, dataset: "", publisher: "" })), { record, label: c.line.split(":")[0], step: f.id || "" }); box.hidden = true; b.after(box); }
+      box.hidden = !box.hidden;
+      b.setAttribute("aria-expanded", String(!box.hidden));
+      b.textContent = box.hidden ? words : "Close the list";
+    });
+    body.append(b);
+  }
+  if (parts.untraced.length) {
+    const ul = el("ul", null, "ev");
+    for (const e of parts.untraced) { const li = el("li"); li.append(el("b", e.name || "Unnamed"), document.createTextNode(` · ${e.distance_km == null ? "distance not given" : fmtKm(e.distance_km)} `), el("span", "· not traced to fetched data", "untraced")); ul.append(li); }
+    body.append(ul);
+  }
+  if (!f.evidence.length) body.append(el("p", "No evidence items given.", "note"));
+  if (parts.looked) body.append(el("p", parts.looked, "looked"));
+  for (const g of parts.gaps) { const p = el("p", null, "gap-note"); p.append(el("b", g.text), document.createTextNode(" AI review cited it for this finding. The reason is under What still needs checking.")); body.append(p); }
+  for (const n of parts.none) body.append(el("p", `Also cited. ${n.text}.`, "looked"));
+  // A search area's caveat stays in view: nothing here is known to be on the site.
+  if (rel?.class === "in_search_area") { const src = sourceNote(f); if (src) body.append(el("p", src, "srcnote")); }
+  body.append(el("p", rel ? f.why || "" : `${topicInfo(f.theme).label}.${f.severity ? ` Severity ${f.severity}, confidence ${f.confidence}.` : ""} ${f.why || ""}${f.confidence_capped ? ` (Confidence ${f.confidence_capped}.)` : ""}`, "why"));
+  // A contaminant linkage (the desk study): source, pathway and receptor; which it is and its rating are code's (js/linkages.js).
+  if (f.linkage) {
+    const lk = el("p", null, "linkage");
+    [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
+      .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
+    body.append(lk);
+  }
+  if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); body.append(nx); }
+  if (parts.sources.length || rel) {
+    const d = el("details", null, "sources"), n = parts.sources.length;
+    d.append(el("summary", n > 1 ? `${n} sources: licences and dates` : n ? "Source, licence and date" : "Why it was flagged"));
+    if (rel) { const w = el("p", null, "where"); w.append(el("span", relevanceLine(rel, U.dist), "rl")); d.append(w); }
+    for (const s of parts.sources) d.append(el("p", s, "src"));
+    body.append(d);
+  }
+  return body;
+}
 export function paintRun(entry) {
   const { record, card } = entry;
   const r = record.tobler_run;
   // An early card isn't shared or reported: the link would hold a run with no judgement.
   if (!r.interim) prepShare(entry);
   const list = card.querySelector(".flags");
-  let groupOf = null;
+  // What every finding's body reads from the record, made once and only if there's a finding.
+  let shared = null;
+  const behind = () => (shared ||= { far: U.setDist, searchArea: r.site.role === "search_area", maps: checkMaps(r.checks || [], evidenceOf(record)),
+    lines: new Map((checksView(r, U.getUnits())?.groups || []).flatMap((g) => g.items.map((c) => [c.id, c.line]))) });
   list.replaceChildren(...r.flags.map((f) => {
     const li = el("li", null, "flag");
     // A screen's badge is its relevance class, set in code from how the evidence sits against the site (package E,
@@ -530,38 +594,15 @@ export function paintRun(entry) {
     if (f.next_step) { const nl = el("span", null, "next-line"); nl.append(el("b", "Next: "), document.createTextNode(f.next_step)); risk.append(nl); }
     s.append(sw, risk, el("span", null, "chev"));
     s.title = rel ? `${REL[rel.class]?.badge}: ${REL[rel.class]?.words}` : `${f.severity ? `Severity ${f.severity}, ` : ""}confidence ${f.confidence}`;
-    const body = el("div", null, "body");
-    if (rel) {
-      const where = el("p", null, "where"); where.append(el("span", relevanceLine(rel, U.dist), "rl")); body.append(where);
-      body.append(el("p", f.why || "", "why"));
-      // A flag that joins several kinds has one "nearest" in its line; each kind's own is said here (F58), as MCP does.
-      const each = nearestOfEach(f, { groupOf: (groupOf ||= layerGroups(entry.record)), dist: U.dist });
-      if (each) body.append(el("p", `Nearest of each: ${each}.`, "why each"));
-      const src = sourceNote(f);
-      if (src) body.append(el("p", src, "srcnote"));
-    } else body.append(el("p", `${topicInfo(f.theme).label}.${f.severity ? ` Severity ${f.severity}, confidence ${f.confidence}.` : ""} ${f.why || ""}${f.confidence_capped ? ` (Confidence ${f.confidence_capped}.)` : ""}`, "why"));
-    // A contaminant linkage (the desk study): source, pathway and receptor; which it is and its rating are code's (js/linkages.js).
-    if (f.linkage) {
-      const lk = el("p", null, "linkage");
-      [["Source", f.linkage.source], ["Pathway", f.linkage.pathway], ["Receptor", f.linkage.receptor]].filter(([, v]) => v)
-        .forEach(([k, v], i) => { if (i) lk.append(document.createTextNode(" → ")); lk.append(el("b", `${k}: `), document.createTextNode(v)); });
-      body.append(lk);
-    }
-    if (f.next_step) { const nx = el("p", null, "next"); nx.append(el("b", "Next step: "), document.createTextNode(f.next_step)); body.append(nx); }
-    const ev = el("ul", null, "ev");
-    for (const e of f.evidence) {
-      const item = el("li");
-      // A check's line already says its nearest and how far ("…; nearest Calderwood, 1.9 km"): no second distance.
-      if (e.check) item.append(el("b", e.name || "Unnamed"), document.createTextNode(" "));
-      else item.append(el("b", e.name || "Unnamed"), document.createTextNode(` · ${e.band === "around the site" ? "around the site (a wide area it lies within)" : e.band === SEARCH_BAND ? whereText(e) : e.distance_km == null ? "distance not given" : whereWords(e, U.dist) || `${fmtKm(e.distance_km)}${e.band && e.band !== "on site" ? ` (${e.band})` : ""}`} `));
-      item.append(el("span", `· ${[e.dataset, e.publisher && `(${e.publisher})`].filter(Boolean).join(" ")}${e.licence ? `, ${e.licence}` : ""}${e.checked ? `, checked ${String(e.checked).slice(0, 10)}` : ""} `, "src"));
-      item.append(e.traced ? el("span", "· traced to the data", "src") : el("span", "· not traced to fetched data", "untraced"));
-      ev.append(item);
-    }
-    body.append(ev);
-    if (!f.evidence.length) body.append(el("p", "No evidence items given.", "note"));
+    const parts = findingParts(f, behind());
+    const body = findingBody(entry, f, parts);
     d.append(s, body);
-    d.addEventListener("toggle", () => { if (d.open) { chooseRun(record, { fit: false }); highlight(record, f.fids); } });
+    d.addEventListener("toggle", () => { if (!d.open) return;
+      chooseRun(record, { fit: false });
+      // One that rests on a check's count outlines what's behind it, as opening the check does (it outlined nothing: U25).
+      if (parts.counts.length) showFeatureSet(record, fidsBehind(f, parts), { fit: !phone });
+      else highlight(record, f.fids);
+    });
     li.append(d);
     return li;
   }));
@@ -672,7 +713,7 @@ export function paintRun(entry) {
           };
           line.addEventListener("click", toggle);
           line.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-          item.append(featureList(feats.map((f) => ({ ...f, run: runKey(record), id: f.fid ? `${runKey(record)}:${f.fid}` : null })), { record, label: c.label }));
+          item.append(featureList(feats.map((f) => ({ ...f, run: runKey(record), id: f.fid ? `${runKey(record)}:${f.fid}` : null })), { record, label: c.label, step: c.label }));
           item.dataset.check = c.id;
         }
         return item;
