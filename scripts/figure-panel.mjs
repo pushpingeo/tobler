@@ -63,13 +63,13 @@ export async function run(page, { file, buffer, place, scale, sheet, bar, click,
   out.onMap = await page.locator("#figure .fig-placed").isVisible();
   const copied = () => details(page, '#figure [data-op="copy"]');
   if (!out.onMap) return { ...out, said: await text(page, "#figure .fig-form .fig-problem"), details: await copied() };
-  out.sure = !(await page.locator("#figure .fig-doubt").isVisible()); out.said = await text(page, "#figure .fig-where"); out.doubt = out.sure ? "" : await text(page, "#figure .fig-doubt .why");
+  out.sure = !(await page.locator("#figure .fig-doubt").isVisible()); out.said = await text(page, "#figure .fig-where"); out.doubt = out.sure ? "" : await text(page, "#figure .fig-doubt .why"); out.check = out.sure ? "" : await text(page, "#figure .fig-check");
   await page.waitForTimeout(1500);
   if (shot) await page.screenshot({ path: `${shot}-2.png` });
   if (!out.sure) { if (!accept) return { ...out, details: await copied() }; await page.click('#figure [data-op="accept"]'); }
   if (!click) return { ...out, details: await copied() };
   await clickOnMap(page, click);
-  await page.waitForFunction(() => !/Reading|reading it enlarged|Now click|Click the site/.test(document.querySelector("#figure .fig-line-said").textContent), null, { timeout: 120000 });
+  await page.waitForFunction(() => !/Reading|reading it enlarged|Now click|Click the site/.test(document.querySelector("#figure .fig-line-said").textContent), null, { timeout: 300000 });
   out.line = await text(page, "#figure .fig-line-said"); out.unsure = await page.locator("#figure .fig-line-doubt").isVisible() ? await text(page, "#figure .fig-line-doubt") : "";
   out.placed = await page.locator('#figure [data-op="figure-keep"]').isVisible();
   await page.waitForTimeout(1200);

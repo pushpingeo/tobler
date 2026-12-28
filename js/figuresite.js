@@ -9,7 +9,7 @@ import { PAGE_DPI } from "./figureread.js";
 import { simpler, walk } from "./planeshapes.js";
 import { placesFromFile } from "./fileimport.js";
 import { areaKm2, distanceKm } from "./measure.js";
-import { M_PER, kmMetric } from "./units.js";
+import { M_PER, dist, kmMetric } from "./units.js";
 import { TRACE_VERSION } from "./figuretrace.js";
 import { RULE_VERSION } from "./figurerule.js";
 
@@ -47,25 +47,45 @@ export function bareLength(n, { scale = null, dpi = null, barPx = null } = {}) {
   return { m: n, unit: "m", sure: n >= 50 };
 }
 
-// The figure put on the map before any line is read (Rob, 25 Dec: the map first): { ok, why, corners, claimed_m, … }. Judged over the whole of
-// the map that was matched. corners: the given picture's own, top left first and clockwise, for drawing it.
+// Of the rule's four tests, the most a placing may fail and still be shown and asked about (F171; Rob, 28 Dec, by card). On the
+// development figures' must-refuse cases, 54 of the 58 that failed three or four were in the wrong place, three partly right and one right.
+export const MOST_FAILED = 2;
+// The figure put on the map before any line is read (Rob, 25 Dec: the map first): { ok, why, corners, claimed_m, looked_m, … }. Judged over the
+// whole of the map that was matched. corners: the given picture's own, top left first and clockwise, for drawing it; null when it isn't
+// offered: nothing fitted, too many tests failed, or nothing says how good it is (a site from it would be held to 2 m, js/relation.js).
+// looked_m: how far from the starting place the middle of the map was looked for.
 export async function figureOnGround({ record, dpi = null, scale = null, size }) {
   if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"], corners: null };
-  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: overFrame(record), scale: s0 }), { dpi, scale }), [w, h] = size;
-  return { ok: v.accept, why: v.why, corners: lonLatOf(record, turned(record, [[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]])), claimed_m: v.claimed_m && Math.ceil(v.claimed_m), spread_m: v.spread_m, evidence: v.evidence, m_per_px: record.fit[0] };
+  const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: overFrame(record), scale: s0 }), { dpi, scale }), [w, h] = size, offered = v.accept || (v.spread_m != null && v.failed.length <= MOST_FAILED);
+  return { ok: v.accept, why: v.why, failed: v.failed, looked_m: record.evidence.reach_m ?? null, corners: offered && lonLatOf(record, turned(record, [[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]])) || null, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), spread_m: v.spread_m, evidence: v.evidence, m_per_px: record.fit[0] };
+}
+// What to check when a placing is in doubt or wasn't offered (F170; Rob's words, 28 Dec, by card): { doubt, refused }. The distance is the
+// one that was looked for this figure.
+export function whatToCheck({ looked_m = null, why = [], failed = null } = {}) {
+  const within = looked_m ? `within about ${dist(looked_m / 1000)} of the middle of the figure's map` : "on the figure's map, or close to it";
+  return {
+    doubt: `Not in the right place? Check the scale, and that your place is ${within}.${looked_m ? " That's as far as Tobler looked." : ""}`,
+    refused: failed ? `It couldn't be put on the map: ${failed.length > MOST_FAILED ? "nowhere near that place clearly fits" : why.join("; ")}. Check:\n• the scale. For a bar, give its full length, with any part left of zero.\n• the place. It should be ${within}.`
+      : `It couldn't be put on the map: ${why.join("; ")}. Check the place and the scale, or try a figure with more roads or streams on it.`,
+  };
 }
 export const pixelAt = (record, lonlat) => pixelsOf(record, [lonlat])[0];
 
 // What a reading has to offer: { polygon, doubts: [words] }, or null. A site the reader is sure of has no doubts, unless a real length of the
-// clicked line isn't part of it (an access road drawn as one band: Mount Owen, 25 Dec). What a refusal had in hand is offered with its reason.
+// clicked line isn't part of it (an access road drawn as one band: Mount Owen, 25 Dec). What a refusal had in hand is offered with its reason,
+// unless most of the line isn't in it: that's a scrap of the line, not a site (F169, 28 Dec; every such outline on the development figures was wrong).
 export const LEFT_OUT = 0.03; // share of the clicked line outside the outline before it's said
+export const MOST_LEFT_OUT = 0.5; // over this nothing is offered
 export function offerOf(trace) {
   const polygon = trace?.polygon || trace?.would, doubts = [], left = trace?.evidence?.leads_nowhere_share || 0;
-  if (!polygon?.length) return null;
+  if (!polygon?.length || left > MOST_LEFT_OUT) return null;
   if (trace.outcome !== "site") doubts.push(trace.why);
   if (left > LEFT_OUT) doubts.push(`${Math.round(100 * left)}% of the line you clicked isn't in this outline: it could be an access road, or a part that didn't close`);
   return { polygon, doubts };
 }
+
+// Why a reading has nothing to offer, in words.
+export const whyNoOffer = (trace) => trace?.why || "most of that line isn't part of a closed shape";
 
 // What the person is asked about before an outline is a site: what the tracer wasn't sure of, and what siteOnGround refused on this
 // outline (a line on the page's other map, above all), but for what they've already said yes to with the placing. The cold read
@@ -78,7 +98,7 @@ export function outlineDoubts(offer, ground = null, placing = []) {
 // siteOnGround({ record, trace, dpi, scale }) → { ok, why: [words], geometry, claimed_m, area_km2, m_per_px, … }.
 export async function siteOnGround({ record, trace, dpi = null, scale = null }) {
   const offer = offerOf(trace);
-  if (!offer) return { ok: false, why: [trace.why] };
+  if (!offer) return { ok: false, why: [whyNoOffer(trace)] };
   if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"] };
   const shape = simpler(offer.polygon, 0.25), pts = turned(record, walk(offer.polygon, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
   const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: some, scale: s0 }), { dpi, scale }), why = [...v.why, ...(trace.outcome === "site" ? [] : [trace.why])];
@@ -124,7 +144,7 @@ export function figurePlace({ file, page = null, name = null, record, trace, gro
   return built;
 }
 
-// What happened, as lines to copy: for telling Tobler what a figure did. No picture and no coordinates.
+// What happened, as lines to copy: for telling Tobler what a figure did. No picture, and no coordinates but any the person typed as the place.
 export function detailLines({ kind, size, dpi, turn, click, printed, trace, record, ground, ms, agent }) {
   const n = (v, d = 2) => (typeof v === "number" ? +v.toFixed(d) : v), j = (o) => JSON.stringify(o, (_, v) => (typeof v === "number" ? n(v, 3) : v));
   const e = record?.evidence;

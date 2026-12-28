@@ -47,6 +47,9 @@ await test("the refusal rule is version 1, with the limits Rob fixed on 24 Dec 2
   assert.match(decide({ ...good, halves: { left: [1, 90], right: null } }, 10000).why.join(), /too little/);
   for (const k of ["coarse", "fine", "spread_m", "halves"]) assert.ok(!decide({ ...good, [k]: null }, 10000).accept, `accepted with no ${k}`);
   assert.ok(!decide(good, null).accept, "accepted with no scale to judge it by");
+  assert.deepEqual(d.failed, []); const two = decide({ ...good, coarse: [0.3, 0.26], fine: [1, 0.9] }, 10000);
+  assert.deepEqual([two.failed, two.why.length], [["rough", "fine"], 1], "two tests share one reason: the count is of tests");
+  assert.match(decide({ ...good, spread_m: null }, 10000).why.join(), /too little to match to check how good/, "it never moved: it couldn't be fitted again");
   assert.deepEqual([positionFrom(4.9, 10000).from, positionFrom(5.1, 10000).from, positionFrom(null, 10000).from], ["grid", "match", "match"]);
 });
 

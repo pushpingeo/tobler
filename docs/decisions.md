@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 28 Dec 2026: a map figure: no scrap offered as the site, no weak placing offered at all, and what to check is said (F169, F170, F171)
+
+Rob's four choices by card. Reproduced first, on development figures only: the held-back set is spent, and its one 10 km miss was read from its stored record, not tuned to.
+- **No outline when more than half of the clicked line isn't in it** (`MOST_LEFT_OUT`, `offerOf`). Over 243 clicks round the development figures and 30 must-refuse cases, all 58 such outlines were wrong; no right one had more
+  than 1% left out. The tracer wasn't touched: only what its refusals offer. Right outlines offered: 118 before and after.
+- **A placing that fails three or four of the rule's four tests isn't offered** (`MOST_FAILED`, `figureOnGround`). Of the 58 must-refuse cases that did, 54 were in the wrong place, three partly right, one right (a made-up page of two
+  maps: that one is lost, knowingly). With one or two failed it's shown and asked about as before, but neither button is put forward: 27 of those 45 were wrong too. `decide` names the tests that `failed`, since two share one reason.
+- **The rule itself hasn't moved:** same limits, same version, the same verdict and accuracy on all 198 stored placings.
+- **A placing that couldn't be fitted again isn't offered.** It said the position "moves too much" (it was never tried), then "about 0 m" and "null m", and its site, with no accuracy recorded, was held to Tobler's 2 m default in a
+  screening (`siteAccuracy`). Seen with a made-up record only; none of the stored placings did it. `js/relation.js` wasn't touched.
+- **What to check is said** (`whatToCheck`), with how far this figure was looked for. The copied details carry the place as typed; the session log doesn't.
+- **No gate:** no check, source, prompt or run code changed. What can become a site from a figure did.
+
 ## 27 Dec 2026 (late evening): an opened finding shows its features first (U25), and a new site clears the old one's findings (U26)
 
 Rob's picks by card, from a mock-up made of real findings on the real page. No answer changes: this is what's shown. The report, the data pack, MCP and the words they share weren't touched.

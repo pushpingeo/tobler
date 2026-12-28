@@ -12,7 +12,7 @@ import { drawPage, drawPicture, openPdf, startFigure } from "../figureplace.js";
 import { kindsFor } from "../figureground.js";
 import { lonLatOf, turned } from "../figurefit.js";
 import { onMercator } from "../figurepicture.js";
-import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, outlineDoubts, pixelAt, pixelSize, saidOf, scalesDiffer, SHEETS_MM, siteOnGround } from "../figuresite.js";
+import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, outlineDoubts, pixelAt, pixelSize, saidOf, scalesDiffer, SHEETS_MM, siteOnGround, whatToCheck, whyNoOffer } from "../figuresite.js";
 import { asset, W } from "./state.js";
 import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
@@ -64,9 +64,10 @@ function build() {
     </div>
     <div class="fig-placed" hidden>
       <p class="fp-rec fig-doubt" hidden><span class="badge">Not sure</span> <span class="why"></span></p>
+      <p class="quiet fig-check" hidden></p>
       <p class="fp-size fig-where"></p>
       <label class="fig-fade">How solid <input type="range" min="0" max="100" value="70" aria-label="How solid the figure is on the map"></label>
-      <div class="pick fig-accept" hidden><button type="button" class="primary" data-op="accept">It's in the right place</button><button type="button" data-op="again">Change the place or scale</button></div>
+      <div class="pick fig-accept" hidden><button type="button" data-op="accept">It's in the right place</button><button type="button" data-op="again">Change the place or scale</button></div>
       <div class="fig-site" hidden>
         <p class="fig-step">Now the site</p>
         <p class="fig-line-said" role="status"></p>
@@ -97,7 +98,7 @@ function build() {
   q("#fig-bar").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(barTyped, 400); });
   q("#fig-bar").addEventListener("change", () => { clearTimeout(wait); barTyped(); });
   let asking = null;
-  q("#fig-place").addEventListener("input", () => { S.start = null; clearTimeout(asking); asking = setTimeout(findPlace, 280); paint(); });
+  q("#fig-place").addEventListener("input", () => { S.start = null; S.typed = q("#fig-place").value.trim(); clearTimeout(asking); asking = setTimeout(findPlace, 280); paint(); });
   q("#fig-place").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const b = q(".fig-found button"); if (b) b.click(); else { clearTimeout(asking); findPlace({ first: true }); } });
   q(".fig-view").addEventListener("click", clicked);
 }
@@ -207,7 +208,7 @@ async function findPlace({ first = false } = {}) {
 function useMiddle() {
   const v = viewCentre();
   if (!v || v.zoom < 9) { placeSaid("Move the map to roughly where the figure is first, close enough to see its roads, then press it again."); return; }
-  Object.assign(S, { start: v.lonlat, asked: (S.asked || 0) + 1 }); q("#fig-place").value = "The middle of the map"; q(".fig-found").hidden = true; placeSaid(""); paint();
+  Object.assign(S, { start: v.lonlat, typed: null, asked: (S.asked || 0) + 1 }); q("#fig-place").value = "The middle of the map"; q(".fig-found").hidden = true; placeSaid(""); paint();
 }
 function changedScale() { S.trust = null; if (S.bar_m && !S.bar && !S.ends.length && !S.looking) S.mode = byScale() ? "line" : "bar"; barTyped({ again: true }); paint(); }
 const byScale = () => pixelSize({ scale: S.scale, dpi: S.size && dpiOf(S) });
@@ -272,10 +273,11 @@ function paint() {
 function paintPlaced() {
   const P = S.placed, t = S.trace, offer = offerOf(t), g = S.ground, site = P.ok || S.accepted, about = P.claimed_m ? `good to about ${U.dist(P.claimed_m / 1000)}` : "how good isn't known";
   q(".fig-doubt").hidden = P.ok; q(".fig-doubt .why").textContent = P.ok ? "" : `${cap(P.why.join("; "))}.`;
+  q(".fig-check").hidden = site; q(".fig-check").textContent = site ? "" : whatToCheck(P).doubt;
   q(".fig-where").textContent = P.ok ? `On the map, ${about}.` : S.accepted ? `On the map; you said it's in the right place. If it is, it's ${about}.` : `Do its roads and rivers lie over the map's? Drag the slider to compare. If they do, it's ${about}.`;
   q(".fig-accept").hidden = site; q(".fig-site").hidden = !site;
   const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` As a site, the cut-out ground (${U.area(g.cut_out_km2)}) is filled back in, because the map can't hold holes yet.` : "";
-  q(".fig-line-said").textContent = S.drawing ? "Draw round the site on the map: click its corners, then the first one again." : S.reading ? "Reading the line…" : !t ? "Click the site's line on the map, away from labels, and I'll try to follow it. Or draw it yourself over the figure." : !offer ? `Couldn't follow the line from there: ${t.why}. Click another part of it, or draw the site yourself.`
+  q(".fig-line-said").textContent = S.drawing ? "Draw round the site on the map: click its corners, then the first one again." : S.reading ? "Reading the line…" : !t ? "Click the site's line on the map, away from labels, and I'll try to follow it. Or draw it yourself over the figure." : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. Click another part of it, or draw the site yourself.`
     : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? Click the line somewhere else.`;
   q(".fig-line-said").classList.toggle("warn", !!t && !offer && !S.reading && !S.drawing);
   const d = q(".fig-line-doubt"); d.hidden = !doubts.length || S.reading || S.drawing; d.textContent = doubts.length ? `Not sure, because: ${[...doubts, ...said].join("; ")}. You can adjust it once it's a site.` : "";
@@ -302,6 +304,7 @@ async function place() {
   const g = given(), bar = mine.trust === "printed" ? null : mine.bar, dpi = g.dpi, m = pixelSize(bar ? g : { scale: g.scale, dpi }), about = mine.scale || (m * 96 * 1000) / 25.4;
   mine.placing = true; problem(""); paint();
   let record = { evidence: {} }, placed;
+  mine.from = { picked: q("#fig-place").value.trim(), typed: mine.typed };
   try {
     const pins = pinnedOsm(host.pins ? host : { ...host, pins: await (await fetch(asset("catalogue/pins.json"))).json() });
     record = await mine.worker.place({ printed: { scale: mine.scale, dpi, bar_m: bar && !bar.clicked ? mine.bar_m : null, m_per_px: bar ? mine.bar_m / bar.px : null }, start: mine.start, near: false, market: CONFIG.osmSnapshotMarkets, pins, kinds: kindsFor(about) },
@@ -311,7 +314,7 @@ async function place() {
   if (S !== mine || mine.seq !== seq) return;
   Object.assign(mine, { placing: false, record, dpi_used: dpi, trace: null, click: null, ground: null, accepted: false, drawing: false, ms: performance.now() - t0 });
   log(placed.ok ? "placed" : placed.corners ? "doubtful" : "refused", placed);
-  if (!placed.corners) { mine.placed = null; mine.failed = placed; problem(`It couldn't be put on the map: ${placed.why.join("; ")}. Check the place and the scale, or try a figure with more roads or streams on it.`); paint(); return; }
+  if (!placed.corners) { mine.placed = null; mine.failed = placed; problem(whatToCheck(placed).refused); paint(); return; }
   const flat = onMercator(q("canvas"), record), blob = await new Promise((ok) => flat.canvas.toBlob(ok, "image/webp", 0.9)); // see-through round the edge, so not a JPEG; Safari makes a PNG of it
   flat.canvas.width = flat.canvas.height = 0;
   if (S !== mine || mine.seq !== seq) return;
@@ -371,7 +374,7 @@ function drawIt() {
 // The log keeps what happened, never the figure (invariant 7): the outcome, the reasons and the time.
 function log(outcome, { why = [], claimed_m = null } = {}) { sessionLog.push({ at: new Date().toISOString(), user: "[placed a map figure]", events: [{ figure: { outcome, why, kind: S.isPdf ? "pdf" : "picture", route: S.trace?.route, claimed_m, seconds: Math.round(S.ms / 1000) } }], reply: `[${outcome}]` }); }
 async function copy(e) {
-  const b = e.currentTarget, ground = S.ground || (S.placed ? { ...S.placed } : S.failed || null), text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, click: S.click, printed: { scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null, trust: S.trust || undefined }, trace: S.trace, record: S.record, ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
+  const b = e.currentTarget, ground = S.ground || (S.placed ? { ...S.placed } : S.failed || null), text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, click: S.click, printed: { place: S.from?.typed || S.from?.picked, ...(S.from?.typed && S.from.typed !== S.from.picked ? { place_picked: S.from.picked } : {}), scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null, trust: S.trust || undefined }, trace: S.trace, record: S.record, ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
   try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Couldn't copy"; }
   setTimeout(() => { b.textContent = was; }, 1500);
 }

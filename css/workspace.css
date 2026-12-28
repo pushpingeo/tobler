@@ -1284,6 +1284,7 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .fig-ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .fig-ask .on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .figure .warn, .figure .fig-problem { color: #9a3412; }
+.figure .fig-problem { white-space: pre-line; }
 .fig-found { border: 1px solid var(--rule); border-radius: 8px; margin-top: 4px; overflow: hidden; }
 .fig-found button { display: block; width: 100%; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .fig-found button:last-child { border-bottom: 0; }

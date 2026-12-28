@@ -22,10 +22,11 @@ async function made(page) {
     const g = await readGround({ start: WHERE, half_m: 2700, kinds: ["roads", "water"], market: "uk", pins: pinnedOsm({ pins: await (await fetch("catalogue/pins.json")).json() }) });
     if (g.why) throw new Error(g.why);
     const cos = Math.cos(turn) / m, sin = Math.sin(turn) / m, at = (x, y) => [mid[0] + x * cos + y * sin, mid[1] + x * sin - y * cos], back = ([px, py]) => { const u = (px - mid[0]) * m, v = (py - mid[1]) * m; return inv([u * Math.cos(turn) + v * Math.sin(turn), u * Math.sin(turn) - v * Math.cos(turn)]); };
-    const draw = ({ line = true, bar = true, off = false } = {}) => {
+    const draw = ({ line = true, bar = true, off = false, half = false } = {}) => {
       const c = document.createElement("canvas"), k = c.getContext("2d"); [c.width, c.height] = SIZE;
       k.fillStyle = "#fff"; k.fillRect(0, 0, ...SIZE); k.save(); k.beginPath(); k.rect(FRAME[0], FRAME[1], FRAME[2] - FRAME[0], FRAME[3] - FRAME[1]); k.clip(); k.lineJoin = "round";
       for (const { kind, xy } of g.lines) { k.beginPath(); for (let i = 0; i < xy.length; i += 2) k[i ? "lineTo" : "moveTo"](...at(xy[i], xy[i + 1])); k.strokeStyle = kind === "roads" ? "#8a8a86" : "#6aa5cd"; k.lineWidth = kind === "roads" ? 4 : 2; k.stroke(); }
+      if (half) { k.fillStyle = "#fff"; k.fillRect(FRAME[0], FRAME[1], (FRAME[2] - FRAME[0]) * 0.48, FRAME[3] - FRAME[1]); } // nothing of the map left on one side: one test of the four fails
       if (line) { k.strokeStyle = "#d3202a"; k.lineWidth = 5; k.beginPath(); (off ? [[60, 500], [900, 480], [1200, 900], [60, 1200]] : SITE).forEach((p, i) => k[i ? "lineTo" : "moveTo"](...p)); if (!off) k.closePath(); k.stroke(); }
       k.restore(); k.strokeStyle = "#17212b"; k.lineWidth = 3; k.strokeRect(FRAME[0], FRAME[1], FRAME[2] - FRAME[0], FRAME[3] - FRAME[1]);
       k.fillStyle = "#17212b"; k.font = "30px sans-serif"; ["A made-up site", "Figure 1"].forEach((t, i) => k.fillText(t, 1660, 900 + i * 50));
@@ -35,7 +36,7 @@ async function made(page) {
     };
     const url = (c) => c.toDataURL("image/png"), full = draw(), side = document.createElement("canvas"); // on its side: a quarter turn clockwise puts it right
     [side.width, side.height] = [SIZE[1], SIZE[0]]; const s = side.getContext("2d"); s.translate(0, SIZE[0]); s.rotate(-Math.PI / 2); s.drawImage(full, 0, 0);
-    return { full: url(full), bare: url(draw({ line: false })), side: url(side), nobar: url(draw({ bar: false })), off: url(draw({ off: true })), truth: SITE.map(back), bar_px: 500 / m, m };
+    return { full: url(full), bare: url(draw({ line: false })), side: url(side), nobar: url(draw({ bar: false })), off: url(draw({ off: true })), half: url(draw({ half: true })), truth: SITE.map(back), bar_px: 500 / m, m };
   }, { SITE, SIZE, FRAME, SCALE, WHERE });
 }
 const png = (name, url) => ({ name, mimeType: "image/png", buffer: Buffer.from(url.split(",")[1], "base64") });
@@ -118,7 +119,11 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
       const d = await byHand(page, F), off = d && out_m(d.geometry, F.truth);
       check(d?.origin.method === "drawn" && d.origin.figure?.read_from === "drawn by hand over it" && d.origin.crs.accuracy_m > 5 && off < d.origin.crs.accuracy_m, `desktop: drawn by hand over the figure instead: a site ${off?.toFixed(1)} m out at worst, held to the figure's ${d?.origin.crs.accuracy_m} m`);
       check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), "desktop: and the figure is let go");
-      r = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, shot: `${OUT}/doubtful`, accept: false }); check(!r.sure && !(await page.locator('[data-hint="cancel"]').isVisible()), `desktop: the wrong place is never certain (${r.doubt || r.said})`);
+      r = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, shot: `${OUT}/doubtful`, accept: false }); await page.screenshot({ path: `${OUT}/refused.png` }); check(!r.sure && !(await page.locator('[data-hint="cancel"]').isVisible()), `desktop: the wrong place is never certain (${r.doubt || r.said})`);
+      check(r.onMap ? /That's as far as Tobler looked/.test(r.check) : /Check:\n• the scale.*\n• the place\. It should be within about [\d.]+ km/.test(r.said), `desktop: and what to check is said, with how far was looked (${r.said})`); check(/"place":"57\.2, -4\.6"/.test(r.details), "desktop: the details to copy say the place typed");
+      if (!r.onMap) await page.click('#figure [data-op="close"]');
+      r = await run(page, { buffer: png("half.png", F.half), place: START, bar: "500 m", click: CLICK, shot: `${OUT}/doubtful-half`, accept: false }); check(r.onMap && !r.sure && /within about [\d.]+ km of the middle/.test(r.check), `desktop: a doubtful one is shown, with what to check (${r.doubt} ${r.check})`);
+      check(!(await page.locator('#figure .fig-accept .primary').count()), "desktop: neither button is put forward");
       if (r.onMap) { await page.click('#figure [data-op="accept"]'); await clickOnMap(page, CLICK); await page.locator('#figure [data-op="figure-keep"]').waitFor({ timeout: 60000 }); await page.click('#figure [data-op="figure-keep"]'); await page.waitForTimeout(600); const p = await outline(page); check(p.origin.figure.accepted_by_the_person?.placing?.length > 0, "desktop: accepted all the same, the site says the person accepted it, and what was in doubt"); } else await page.click('#figure [data-op="close"]');
       // one document in hand at a time, in one place on the page
       await openPanel(page); await page.setInputFiles("#site-file", { name: "two.geojson", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ type: "FeatureCollection", features: [0, 0.02].map((x) => ({ type: "Feature", properties: { name: `f${x}` }, geometry: { type: "Polygon", coordinates: [[[-3.6 + x, 55.97], [-3.59 + x, 55.97], [-3.59 + x, 55.98], [-3.6 + x, 55.97]]] } })) })) });
@@ -128,6 +133,9 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
       await hurried(page, png("hurry.png", F.full));
     } else {
       const y = 1106, ends = [share([1660, y]), share([1660 + F.bar_px, y])], r = await run(page, { buffer: png("nobar.png", F.nobar), place: START, bar: "500 m", ends, click: CLICK, shot }); check(/Couldn't find the bar/.test(r.bar), "phone: a bar that can't be found is asked for"); await keep(r, "a screenshot by two taps on its bar");
+      const seen = (sel) => page.evaluate((q) => { const b = document.querySelector(q).getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight; }, sel);
+      const d = await run(page, { buffer: png("half.png", F.half), place: START, bar: "500 m", click: CLICK, shot: `${OUT}/phone-doubtful`, accept: false }); check(d.onMap && !d.sure && await seen("#figure .fig-check") && await seen('#figure [data-op="accept"]') && await wide(), `phone: a doubtful one says what to check, on the screen with both buttons (${d.check})`); await page.click('#figure [data-op="close"]');
+      const w = await run(page, { buffer: png("wrong.png", F.full), place: "57.2, -4.6", bar: "500 m", click: CLICK, accept: false }); await page.screenshot({ path: `${OUT}/phone-refused.png` }); check(!w.onMap && await seen("#figure .fig-form .fig-problem") && await wide(), `phone: one that isn't offered says what to check, on the screen (${w.said})`); await page.click('#figure [data-op="close"]');
     }
     const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })); check(!/data:image|base64|iVBOR/.test(kept), `${label}: the browser kept no picture`);
     check(!sent.some((s) => /data:image|iVBOR|%PDF/.test(s.body) || s.body.length > 50000), `${label}: nothing of the figure was sent (${sent.length} posts)`);

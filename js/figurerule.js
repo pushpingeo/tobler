@@ -20,14 +20,15 @@ export function evidence({ coarse, fine, spread_m, halves }, scale) {
   };
 }
 
-// { accept, why: [words], claimed_m, evidence, version }
+// { accept, why: [words], failed: [the tests that failed, by name], claimed_m, evidence, version }. Two tests share one reason, so count failed, not why.
 export function decide(ev, scale) {
-  const e = evidence(ev, scale), why = [];
-  if (e.rough == null || e.rough < LIMITS.rough || e.fine == null || e.fine < LIMITS.fine) why.push("another place fits nearly as well");
-  if (e.steady == null || e.steady > LIMITS.steady) why.push("the position moves too much when it's fitted again on half the lines");
+  const e = evidence(ev, scale), why = [], failed = Object.keys(LIMITS).filter((k) => e[k] == null || (k === "steady" ? e[k] > LIMITS[k] : e[k] < LIMITS[k]));
+  if (failed.includes("rough") || failed.includes("fine")) why.push("another place fits nearly as well");
+  if (e.steady == null) why.push("there's too little to match to check how good the position is");
+  else if (e.steady > LIMITS.steady) why.push("the position moves too much when it's fitted again on half the lines");
   if (e.halves == null) why.push("too little to match in part of the map to check it");
   else if (e.halves < LIMITS.halves) why.push("part of the map doesn't match: two maps on the page, or a map drawn over");
-  return { accept: !why.length, why, claimed_m: ev.spread_m == null || !scale ? null : passMark(scale) + 2 * ev.spread_m, evidence: e, version: RULE_VERSION };
+  return { accept: !failed.length, why, failed, claimed_m: ev.spread_m == null || !scale ? null : passMark(scale) + 2 * ev.spread_m, evidence: e, version: RULE_VERSION };
 }
 
 // What sets the final position (Rob, 24 Dec): the printed grid where one was found and it agrees with the match to within
