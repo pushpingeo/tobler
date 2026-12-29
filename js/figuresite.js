@@ -53,9 +53,9 @@ export const MOST_FAILED = 2;
 // The figure put on the map before any line is read (Rob, 25 Dec: the map first): { ok, why, corners, claimed_m, looked_m, … }. Judged over the
 // whole of the map that was matched. corners: the given picture's own, top left first and clockwise, for drawing it; null when it isn't
 // offered: nothing fitted, too many tests failed, or nothing says how good it is (a site from it would be held to 2 m, js/relation.js).
-// looked_m: how far from the starting place the middle of the map was looked for.
+// looked_m: how far from the starting place the middle of the map was looked for; null when the map lines were never read (an outage isn't a look).
 export async function figureOnGround({ record, dpi = null, scale = null, size }) {
-  if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"], corners: null };
+  if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"], corners: null, looked_m: (record.evidence?.osm && record.evidence.reach_m) || null };
   const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: overFrame(record), scale: s0 }), { dpi, scale }), [w, h] = size, offered = v.accept || (v.spread_m != null && v.failed.length <= MOST_FAILED);
   return { ok: v.accept, why: v.why, failed: v.failed, looked_m: record.evidence.reach_m ?? null, corners: offered && lonLatOf(record, turned(record, [[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]])) || null, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), spread_m: v.spread_m, evidence: v.evidence, m_per_px: record.fit[0] };
 }
@@ -66,7 +66,7 @@ export function whatToCheck({ looked_m = null, why = [], failed = null } = {}) {
   return {
     doubt: `Not in the right place? Check the scale, and that your place is ${within}.${looked_m ? " That's as far as Tobler looked." : ""}`,
     refused: failed ? `It couldn't be put on the map: ${failed.length > MOST_FAILED ? "nowhere near that place clearly fits" : why.join("; ")}. Check:\n• the scale. For a bar, give its full length, with any part left of zero.\n• the place. It should be ${within}.`
-      : `It couldn't be put on the map: ${why.join("; ")}. Check the place and the scale, or try a figure with more roads or streams on it.`,
+      : `It couldn't be put on the map: ${why.join("; ")}. Check the place and the scale, or try a figure with more roads or streams on it.${looked_m ? ` Your place should be ${within}: that's as far as Tobler looked.` : ""}`,
   };
 }
 export const pixelAt = (record, lonlat) => pixelsOf(record, [lonlat])[0];

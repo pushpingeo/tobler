@@ -215,6 +215,11 @@ await test("a placing that fails three of the four tests, or that nothing says t
   assert.match(whatToCheck(three).refused, /nowhere near that place clearly fits\. Check:\n• the scale\. .*left of zero\.\n• the place\. .*within about 1\.5 km/);
   assert.match(whatToCheck(none).refused, /too little to match to check how good/); assert.doesNotMatch(JSON.stringify([whatToCheck(none), whatToCheck({ why: ["x"] })]), /null|undefined|about 0 m/);
 });
+await test("a figure that matched nothing says how far was looked, but only where the map was read (F180)", async () => {
+  const none = (evidence, refused) => figureOnGround({ record: { refused, evidence }, size: [1000, 800] }), osm = { name: "OpenStreetMap, Tobler's copy" };
+  assert.match(whatToCheck(await none({ reach_m: 1500, osm }, "nothing on the figure matches the ground here")).refused, /within about 1\.5 km of the middle of the figure's map: that's as far as Tobler looked\.$/);
+  for (const r of [await none({ reach_m: 1500, osm: null }, "Tobler's copy of OpenStreetMap couldn't be read, so the figure wasn't matched"), await none({}, "no scale could be read off the figure"), { why: ["something went wrong (x)"] }]) assert.doesNotMatch(whatToCheck(r).refused, /looked|null|undefined/);
+});
 await test("a bar and a printed scale that can't both be right are told apart; a bare number takes its unit from the printed scale", () => {
   const peterhead = { scale: 20000, dpi: dpiOf({ size: [1191, 842], sheet: "A3" }), bar_m: 1000, barPx: 171 };
   near(scalesDiffer(peterhead).times, 0.83, 0.01); assert.equal(scalesDiffer({ ...peterhead, bar_m: 1200 }), null);

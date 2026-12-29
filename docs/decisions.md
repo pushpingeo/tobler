@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 29 Dec 2026: what the check of F169 to F171 left (F180)
+
+Rob's yes, 29 Dec. The work of 28 Dec was checked against the project's guidance; its figures and behaviour stand. Four small things:
+- **A figure that matched nothing at all says how far was looked too,** in the same words. Only where OpenStreetMap was read (`evidence.osm`): an outage isn't a look.
+- **The offers scorer keeps "not judged" apart from "wrong".** Three screenshots have no true line and nobody has said what's right on them. So of the outlines still offered, 28 are known to be wrong and 24 aren't judged, not 52
+  wrong; of the 58 taken away, 40 were known to be wrong and 18 not judged (most of those a few hundred pixels at most, the largest 14,133).
+- **The Python rule gives the reason the page gives** when a placing couldn't be fitted again. No limit or verdict moved.
+- **No gate:** words on the panel, a scorer and docs.
+
 ## 28 Dec 2026: a map figure: no scrap offered as the site, no weak placing offered at all, and what to check is said (F169, F170, F171)
 
 Rob's four choices by card. Reproduced first, on development figures only: the held-back set is spent, and its one 10 km miss was read from its stored record, not tuned to.
