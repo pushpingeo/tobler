@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 30 Dec 2026: the card where the AI copies what's printed on a figure: designed and measured, not built (V1)
+
+Rob's four choices by card, 30 Dec: yes to the design and to the new wording of invariants 3 and 7 (it goes in with the build); the coordinate system and grid numbers left out, as nothing uses them; a copied scale with nothing
+to check it against is marked "not checked" and can still be placed; asktobler.com only after ten new figures. No page or Worker code changed. The design is in the claude.ai project; the measure and trials are in the private repo.
+- **Measured before it was designed.** 23 development figures, two trials of 161 Haiku calls ($0.21 in all, on the evaluation key). On clean copies the paper size, bar, postcode, centre and grid reference were never wrong; one figure's scale was.
+- **Agreement is the check, not the model's confidence.** Copied bar and copied scale agreeing: right 124 times in 124. The one wrong scale came back the same way three times out of three, "sure" each time.
+- **A misread scale is caught or corrected by the placing.** 17% too small or 25% too big on 15 figures: 22 of 30 landed within 1.2 m of the right fit, 8 were refused, none was accepted in the wrong place (from the right start and frame).
+- **Not a new route for the general proxy:** its own Worker route, so `/v1/messages` never takes pictures.
+
 ## 29 Dec 2026: what the check of F169 to F171 left (F180)
 
 Rob's yes, 29 Dec. The work of 28 Dec was checked against the project's guidance; its figures and behaviour stand. Four small things:
