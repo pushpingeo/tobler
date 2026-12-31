@@ -15,8 +15,9 @@ const RETRY_AFTER_MS = 1500;
 // for an answer that says nothing itself.
 const WORDS = { dropped: (e) => e, timedOut: (_, ms) => modelTimeout(ms), failed: (status) => `The AI's answer didn't come (${status}).` };
 
+// retry: false where what's sent may go only once for each yes (a figure's picture): a drop can come after it arrived.
 // askClaude({ proxyUrl, path, body, … }) → the reply's JSON, or throws. Only a dropped connection is tried again: a timeout or a refusal isn't.
-export async function askClaude({ proxyUrl, path, body, ownKey = null, timeoutMs, fetchFn = globalThis.fetch, words = {}, retryAfterMs = RETRY_AFTER_MS }) {
+export async function askClaude({ proxyUrl, path, body, ownKey = null, timeoutMs, fetchFn = globalThis.fetch, words = {}, retry = true, retryAfterMs = RETRY_AFTER_MS }) {
   const say = { ...WORDS, ...words };
   const once = async () => {
     try {
@@ -34,6 +35,7 @@ export async function askClaude({ proxyUrl, path, body, ownKey = null, timeoutMs
   try { return await once(); }
   catch (e) {
     if (!(e instanceof TypeError)) throw e;
+    if (!retry) throw say.dropped(e);
     await new Promise((ok) => setTimeout(ok, retryAfterMs));
     try { return await once(); }
     catch (e2) { throw e2 instanceof TypeError ? say.dropped(e2) : e2; }

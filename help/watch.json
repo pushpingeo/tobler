@@ -35,8 +35,8 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "9bca2771242d",
-        "js/figurecopy.js#askForCopy": "2680e025810a",
+        "test/invariants.test.mjs": "cf657a39fe38",
+        "js/figurecopy.js#askForCopy": "a80422e908b9",
         "js/run/trace.js#traceResult": "119abacff939",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -305,7 +305,7 @@
         "js/ws/": "3b2a2a5f2ed0",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "test/invariants.test.mjs": "9bca2771242d"
+        "test/invariants.test.mjs": "cf657a39fe38"
       },
       "reviewed": "2026-12-31"
     },

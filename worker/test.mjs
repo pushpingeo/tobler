@@ -469,7 +469,7 @@ try {
     const before = upstreamCalls.claude.length, png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0]).toString("base64"), pdf = Buffer.from("%PDF-1.7 and more").toString("base64");
     for (const picture of [undefined, null, "", png, pdf, `data:image/jpeg;base64,${JPEG}`, [JPEG, JPEG], { data: JPEG }, `${JPEG.slice(0, 40)} ${JPEG.slice(41)}`, "/9j/<script>"]) assert.equal((await post("/v1/figure", { picture }, { ip: "8.8.5.2" })).status, 400, String(picture).slice(0, 30));
     assert.equal((await post("/v1/figure", { picture: `/9j/${"A".repeat(2_000_000)}` }, { ip: "8.8.5.2" })).status, 413);
-    const stream = new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(500_000).fill(65)); } }); // never says how big it is, and never ends
+    let left = 6; const stream = new ReadableStream({ pull(c) { if (left--) c.enqueue(new Uint8Array(500_000).fill(65)); else c.close(); } }); // 3 MB, and never says how big it is
     assert.equal((await mf.dispatchFetch("https://tobler-api.example/v1/figure", { method: "POST", duplex: "half", body: stream, headers: { "content-type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": "8.8.5.2" } })).status, 413);
     assert.equal((await post("/v1/figure", { picture: JPEG }, { ip: "8.8.5.2", origin: "https://evil.example" })).status, 403);
     assert.equal(upstreamCalls.claude.length, before);
@@ -489,8 +489,10 @@ try {
   });
   await t("/v1/messages never takes a picture, by whatever door", async () => {
     const before = upstreamCalls.claude.length, image = { type: "image", source: { type: "base64", media_type: "image/jpeg", data: JPEG } };
-    for (const body of [msg({ messages: [{ role: "user", content: [image] }] }), msg({ messages: [{ role: "user", content: [{ type: "document", source: { type: "text", data: "x" } }] }] }), msg({ messages: [{ role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: [image] }] }] }), { prompt: { kind: "figure" }, picture: JPEG, messages: [] }]) assert.equal((await post("/v1/messages", { ...body, own_key: OWN }, { ip: "8.8.5.4" })).status, 400);
+    for (const body of [msg({ messages: [{ role: "user", content: [image] }] }), msg({ messages: [{ role: "user", content: [{ type: "document", source: { type: "text", data: "x" } }] }] }), msg({ messages: [{ role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: [image] }] }] }), msg({ messages: [{ role: "user", content: image }] }), msg({ messages: [{ role: "user", content: [{ type: "search_result", content: [] }] }] }), { prompt: { kind: "figure" }, picture: JPEG, messages: [] }]) assert.equal((await post("/v1/messages", { ...body, own_key: OWN }, { ip: "8.8.5.4" })).status, 400);
     assert.equal(upstreamCalls.claude.length, before);
+    const turn = msg({ messages: [{ role: "user", content: "hi" }, { role: "assistant", content: [{ type: "text", text: "a" }, { type: "tool_use", id: "a", name: "t", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: [{ type: "text", text: "x" }] }, { type: "tool_result", tool_use_id: "b", content: "y" }] }] });
+    assert.equal((await post("/v1/messages", { ...turn, own_key: OWN }, { ip: "8.8.5.4" })).status, 200, "an ordinary turn with tools still goes");
   });
 
   // The deploy's live check (H6 step 3), against this Worker on a real local address: it passes when every reply comes

@@ -10,8 +10,8 @@ const t = async (name, fn) => { await fn(); passed++; console.log("ok", name); }
 const bar = (labels, unit = null) => C.barOf({ labels, unit }), says = (text, sure = true) => ({ text, sure });
 
 await t("a scale is read however it's printed, and nothing else is", () => {
-  for (const [s, n] of [["1:25,000", 25000], ["1:25.000", 25000], ["1 : 2 500", 2500], ["1:1250 @ A1", 1250], ["Scale 1:10000 at A3", 10000], ["1/5000", 5000], ["1 in 2500", 2500]]) assert.equal(C.ratioOf(s), n, s);
-  for (const s of ["", null, "NTS", "1:3", "11:25", "1 inch = 2000 feet", "As shown"]) assert.equal(C.ratioOf(s), null, String(s));
+  for (const [s, n] of [["1:25,000", 25000], ["1:25.000", 25000], ["1 : 2 500", 2500], ["1:1250 @ A1", 1250], ["Scale 1:10000 at A3", 10000], ["1/5000", 5000], ["1 in 2500", 2500], ["1:1,250.00", 1250], ["1:500 0 50m", 500], ["1:2500 (1:2,500)", 2500]]) assert.equal(C.ratioOf(s), n, s);
+  for (const s of ["", null, "NTS", "1:3", "11:25", "1 inch = 2000 feet", "As shown", "1:2500 1:1250"]) assert.equal(C.ratioOf(s), null, String(s));
   assert.deepEqual(["A3", "a1 landscape", "11X17", '11" x 17"', "17x11", "Letter", "B1"].map(C.paperOf), ["A3", "A1", "11x17", "11x17", "11x17", null, null]);
   assert.deepEqual([420.1, 1189, 431.8, 400].map(C.paperAt), ["A3", "A0", "11x17", null]);
 });
@@ -69,9 +69,10 @@ await t("names agree where two different ones lie together, and nowhere else has
   assert.equal(C.widthOf(2, 3000), 6000); assert.equal(C.widthOf(0.1, 3000), C.NEAR_M); assert.equal(C.widthOf(null, 3000), 30000);
 });
 await t("a printed position comes first, but not against another one or against the names", () => {
-  const ref = { what: "grid reference", said: "NT 0012 7734", lonlat: [-3.6, 55.98], sure: true }, centre = { what: "map centre", said: "300100, 677300", lonlat: [-3.601, 55.98], sure: true };
+  const ref = { what: "grid reference", said: "NT 0012 7734", lonlat: [-3.6, 55.98], system: "letters", sure: true }, centre = { what: "map centre", said: "300100, 677300", lonlat: [-3.601, 55.98], system: "numbers", sure: true };
   const names = (lon) => [{ text: "Alpha", hits: [at("Alpha", lon, 55.98)] }, { text: "Bravo", hits: [at("Bravo", lon + 0.01, 55.98)] }];
   assert.deepEqual(C.placeFrom({ at: [ref, centre] }, 5000).fill.lonlat, ref.lonlat); assert.ok(C.placeFrom({ at: [ref, centre] }, 5000).fill.checked);
+  assert.equal(C.placeFrom({ at: [{ ...ref, system: "numbers" }, centre] }, 5000).fill.checked, null, "one print copied into two fields doesn't back itself");
   const alone = C.placeFrom({ at: [ref] }, 5000).fill; assert.equal(alone.checked, null); assert.match(alone.line, /Not checked/);
   assert.match(C.placeFrom({ at: [ref], finds: names(-3.6) }, 5000).fill.checked, /2 names/);
   for (const r of [C.placeFrom({ at: [ref, { ...centre, lonlat: [-2, 55] }] }, 5000), C.placeFrom({ at: [ref], finds: names(4) }, 5000)]) { assert.equal(r.fill, undefined); assert.ok(r.list.length > 1); }
@@ -105,7 +106,9 @@ await t("what's kept with the site: what was copied, used, checked and changed, 
   }
 });
 await t("one picture goes to the figure route and nothing else goes with it", async () => {
-  const sent = [], fetchFn = async (url, o) => { sent.push([url, JSON.parse(o.body)]); return new Response(JSON.stringify({ copy: {} })); };
+  const sent = [], fetchFn = async (url, o) => { sent.push([url, JSON.parse(o.body)]); return new Response(JSON.stringify({ copy: {} })); }; let posts = 0;
+  await assert.rejects(C.askForCopy({ data: "A" }, { proxyUrl: "https://api.test", fetchFn: async () => { posts++; throw new TypeError("dropped"); } })); assert.equal(posts, 1, "a drop never sends the picture again by itself");
+  await assert.rejects(C.askForCopy({ data: "A" }, { proxyUrl: "https://api.test", fetchFn: async () => new Response("{}") }), /without its copy/);
   await C.askForCopy({ data: "AAAA", w: 9, h: 9 }, { proxyUrl: "https://api.test", fetchFn });
   assert.deepEqual(sent, [["https://api.test/v1/figure", { picture: "AAAA" }]]);
   assert.deepEqual(["asktobler.com", "beta.asktobler.com", "localhost"].map((h) => figureCopying(h)), [false, true, true], "on the preview only until ten new figures have been run (T15)");

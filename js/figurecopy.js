@@ -8,6 +8,7 @@ import { askClaude } from "./askclaude.js";
 import { parseCoordinates } from "./coords.js";
 import { onPage } from "./docread.js";
 import { distanceKm } from "./measure.js";
+import { SHEETS_MM } from "./figuresite.js";
 import { M_PER, unitOf } from "./units.js";
 
 export const COPY_TIMEOUT_MS = 30000;
@@ -37,20 +38,21 @@ export async function pictureOf(canvas, see) {
 }
 function base64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
 
-// One picture, one reply: { copy, usage, skill, model }.
+// One picture, one reply: { copy, usage, skill, model }. One yes sends it once: a dropped connection isn't tried again by itself.
 export const askForCopy = (picture, { proxyUrl, ownKey = null, fetchFn } = {}) => askClaude({
-  proxyUrl, path: "/v1/figure", body: { picture: picture.data }, ownKey, timeoutMs: COPY_TIMEOUT_MS, ...(fetchFn ? { fetchFn } : {}),
+  proxyUrl, path: "/v1/figure", body: { picture: picture.data }, ownKey, timeoutMs: COPY_TIMEOUT_MS, retry: false, ...(fetchFn ? { fetchFn } : {}),
   words: { failed: (status) => `the reading failed (${status})` },
-});
+}).then((j) => { if (!j?.copy) throw new Error("the reading came back without its copy"); return j; });
 
 // ---- reading what came back
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
-// "1:25,000", "1:25.000", "1:1250 @ A1" → 25000, 25000, 1250. Null for anything a map figure's scale wouldn't be.
+// "1:25,000", "1:25.000", "1:1250 @ A1" → 25000, 25000, 1250. Null for anything a map figure's scale wouldn't be,
+// and where two different ones were copied together.
 export function ratioOf(s) {
-  const m = clean(s).match(/(?:^|[^\d])1\s*(?:[:/]|\bin\b)\s*(\d[\d.,\s]*)/i), n = m ? +m[1].replace(/\D/g, "") : 0;
-  return n >= 50 && n <= 10_000_000 ? n : null;
+  const all = new Set([...clean(s).matchAll(/(?:^|[^\d.,])1\s*(?:[:/]|\bin\b)\s*(\d{1,3}(?:[., ]\d{3})+(?!\d)|\d+)/gi)].map((m) => +m[1].replace(/\D/g, ""))), [n] = all;
+  return all.size === 1 && n >= 50 && n <= 10_000_000 ? n : null;
 }
-export const PAPER = { A0: 1189, A1: 841, A2: 594, A3: 420, A4: 297, A5: 210, "11x17": 431.8 }; // the long side, mm
+export const PAPER = { ...SHEETS_MM, A5: 210, "11x17": 431.8 }; // the long side, mm: the form's own list, and two that are read but aren't in it
 export function paperOf(s) {
   const t = clean(s).toUpperCase(), a = t.match(/\bA[0-5]\b/);
   return a ? a[0] : /\b11\s*(?:IN\.?|"|”)?\s*[X×]\s*17\b|\b17\s*(?:IN\.?|"|”)?\s*[X×]\s*11\b/.test(t) ? "11x17" : null;
@@ -106,7 +108,7 @@ export function readCopy(c) {
   if (good.length && good.every((b) => Math.abs(b.m / good[0].m - 1) < 1e-6)) out.bar = good[0]; else for (const b of good) no("bar", b.labels.join(", "), "there's more than one, and they aren't the same length");
   for (const [what, f] of [["grid reference", c?.grid_ref], ["map centre", c?.centre]]) {
     const said = clean(f?.text), at = said && parseCoordinates(said);
-    if (at) out.at.push({ what, said, lonlat: [at.lon, at.lat], sure: f.sure === true }); else if (said) no(what, said, "Tobler couldn't read it as a position");
+    if (at) out.at.push({ what, said, lonlat: [at.lon, at.lat], system: at.system, sure: f.sure === true }); else if (said) no(what, said, "Tobler couldn't read it as a position");
   }
   const post = clean(c?.postcode?.text), names = (c?.places || []).map((x) => clean(x?.text)).filter((t, i, a) => t.length > 1 && a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
   out.names = post ? [...names.slice(0, MOST_LOOKED_UP - 1), post] : names.slice(0, MOST_LOOKED_UP);
@@ -178,13 +180,15 @@ export async function lookUp(names, search) {
   return { finds, down: !!failed && failed === names.length, failed };
 }
 // Where to start from. → { fill: { lonlat, value, line, checked, from } } or { list: [hits to pick from], why }.
+//   Two printed positions back each other only where they're written differently (a lettered reference, and eastings and northings): the same print
+//   copied into both fields is one witness, not two.
 //   A printed position comes first, but not where a second one, or the names, lie somewhere else: then nothing is filled.
 export function placeFrom({ at = [], finds = [] }, wide_m) {
   const agree = whereNamesAgree(finds, wide_m), far = (a, b) => apart(a, b) > wide_m, [first, second] = at;
   const list = [...at.map((a) => ({ name: a.said, where: `the ${a.what} printed on it`, lonlat: a.lonlat, printed: true })), ...finds.flatMap((f) => f.hits.slice(0, 3))].slice(0, 8);
   if (first) {
     if ((second && far(first.lonlat, second.lonlat)) || (agree && far(first.lonlat, agree.lonlat))) return { list, why: "What's printed on it points to different places. Which is it near?" };
-    const by = agree ? `${agree.n} names on the figure agree` : second ? "the map centre printed on it agrees" : null;
+    const by = agree ? `${agree.n} names on the figure agree` : second && second.system !== first.system ? "the map centre printed on it agrees" : null;
     return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the figure."}` } };
   }
   if (agree) return { fill: { lonlat: agree.lonlat, value: [agree.hit.name, agree.hit.where].filter(Boolean).join(", "), from: "names", checked: `${agree.n} names agree`, line: `Near ${agree.hit.name}: ${agree.n} names on the figure agree.` } };

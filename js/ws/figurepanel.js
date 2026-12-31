@@ -200,7 +200,7 @@ const BOX = { scale: "#fig-scale", paper: "#fig-sheet", bar: "#fig-bar", place: 
 const SET = {
   scale: (v) => { S.scale = v; changedScale(); },
   paper: (v) => { S.sheet = v; changedScale(); },
-  bar: (v) => { S.bare = null; setBar(v?.m || null); },
+  bar: (v) => { S.bare = v?.bare || null; setBar(v?.m || null, { again: v?.again }); },
   place: (v) => { S.start = v?.lonlat || null; S.typed = null; paint(); },
 };
 const mark = (name, source) => { S.typedIn[name] = source === "typed" && !!q(BOX[name]).value; S.copiedIn[name] = source === "copied"; };
@@ -240,7 +240,9 @@ async function readIt() {
   if (read.empty) { c.state = "empty"; paint(); return; }
   c.state = "names";
   if (read.scale) setField("scale", read.scale.n, "copied");
-  if (read.paper && !mine.isPdf && SHEETS_MM[read.paper.size]) setField("paper", read.paper.size, "copied"); // a PDF's page has a size of its own, and that's used
+  if (read.paper && !mine.isPdf) { // a PDF's page has a size of its own, and that's used
+    if (SHEETS_MM[read.paper.size]) setField("paper", read.paper.size, "copied"); else read.unused.push({ field: "paper size", said: read.paper.said, why: "it isn't in the list below" });
+  }
   if (read.bar) setField("bar", { m: read.bar.m, text: read.bar.text }, "copied");
   paint();
   for (let i = 0; i < 400 && here() && (mine.looking || !mine.ready); i++) await new Promise((ok) => setTimeout(ok, 50)); // the bar's length on the page says how wide the figure is
@@ -261,7 +263,7 @@ async function fillPlace(mine, c, here) {
   if (r.fill) { c.place = r.fill; setField("place", { lonlat: r.fill.lonlat, text: r.fill.value }, "copied"); q(".fig-found").hidden = true; }
   else {
     c.place = { line: found.down ? "The place search didn't answer, so the names couldn't be looked up. Type a place near it." : r.why || (c.read.names.length ? "None of the names on it were found. Type a place near it." : "No place is printed on it that could be read. Type one near it."), checked: null };
-    showFound(r.list, (h) => { c.place = { line: "You picked it from what's printed on the figure.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
+    showFound(r.list, (h) => { mine.typedIn.place = false; c.place = { line: "You picked it from what's printed on the figure.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
   }
 }
 const plainHit = (c) => ({ name: c.name, where: c.place || c.extra?.place || "", kind: "", lonlat: c.lonlat });
@@ -344,8 +346,7 @@ function barTyped({ again = false } = {}) {
   const t = q("#fig-bar").value.trim(), n = /^[\d.,\s]+$/.test(t) ? +t.replace(/[,\s]/g, "") : null, bare = n > 0 ? bareLength(n, { scale: S.scale, dpi: S.size && dpiOf(S), barPx: S.bar?.px }) : null;
   if (again && !bare) return;
   const km = bare ? null : U.lengthsIn(t)[0]?.km, m = bare ? (S.unit && S.unit.n === n ? n * S.unit.k : bare.m) : km > 0 ? km * 1000 : null;
-  S.bare = bare && !(S.unit?.n === n) ? { ...bare, n } : null;
-  setBar(m, { again });
+  setField("bar", { m, bare: bare && !(S.unit?.n === n) ? { ...bare, n } : null, again }, "typed");
 }
 function setBar(m, { again = false } = {}) {
   if (m === S.bar_m) { paint(); return; }

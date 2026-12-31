@@ -250,8 +250,9 @@ async function textUpTo(request, most) {
 }
 // A JPEG, by its first bytes, in plain base64. Nothing else is one: not a PNG, a PDF, a data: address or a list of pictures.
 const isJpeg = (p) => typeof p === "string" && p.startsWith("/9j/") && p.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(p);
-// Does anything in these messages hold a picture or a file? A tool's result can too.
-const holdsPicture = (messages) => Array.isArray(messages) && messages.some((m) => Array.isArray(m?.content) && m.content.some((b) => /^(image|document)$/.test(b?.type) || (b?.type === "tool_result" && holdsPicture([b]))));
+// A conversation is words and tool calls. Anything else in it (a picture, a file, a kind that doesn't exist yet) is refused; a tool's result can hold one too.
+const WORDS = /^(text|tool_use|tool_result|thinking|redacted_thinking)$/;
+const holdsPicture = (messages) => Array.isArray(messages) && messages.some(({ content: c } = {}) => c != null && typeof c !== "string" && (!Array.isArray(c) || c.some((b) => !WORDS.test(b?.type) || (b.type === "tool_result" && holdsPicture([b])))));
 
 function counter(env, name) {
   return env.COUNTER.get(env.COUNTER.idFromName(name));

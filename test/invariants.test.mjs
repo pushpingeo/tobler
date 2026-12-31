@@ -105,7 +105,7 @@ await test("I7 the person's files stay in the browser: the file readers make no 
   // never what; the Worker's route stores nothing, and the general route refuses pictures.
   const fc = read("js/figurecopy.js").replace(/^\s*\/\/.*$/gm, "");
   assert.deepEqual([...fc.matchAll(/\bpath: "([^"]*)", body: (\{[^}]*\})/g)].map((m) => [m[1], m[2]]), [["/v1/figure", "{ picture: picture.data }"]], "js/figurecopy.js sends something other than one picture to its route");
-  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|sessionLog|localStorage|indexedDB/.test(fc), "js/figurecopy.js reaches the network, a log or a store by itself");
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|sessionLog|localStorage|indexedDB/.test(fc), "js/figurecopy.js reaches the network, a log or a store by itself"); assert.match(fc, /retry: false/, "a figure's picture could go twice for one yes");
   assert.deepEqual(pageCode.filter((f) => /\baskForCopy\b/.test(read(f)) && f !== "js/figurecopy.js"), ["js/ws/figurepanel.js"]);
   const fp = read("js/ws/figurepanel.js"), body = (n) => { const i = fp.indexOf(`function ${n}(`); return fp.slice(i, fp.indexOf("\n}\n", i)); };
   assert.equal((fp.match(/askForCopy\(/g) || []).length, 1); assert.ok(body("readIt").includes("askForCopy(") && (fp.match(/\breadIt\b/g) || []).length === 2 && /on\("read", readIt\)/.test(fp), "a figure is read without a press of its button");
