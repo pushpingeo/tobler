@@ -23,9 +23,9 @@ here.*
   text through `pageText` in `js/figureplace.js`, names against each other), and has the words under each field. Two bare numbers wait for the country (`COUNTRIES`, `readIn`: the person is asked when the figure is added), are read through the registry, and must land in it. The method is the private skill `figure-copying`; the Worker's route is `/v1/figure`. Tests: `test/figurecopy.test.mjs`, and
   every stored reply of both trials, privately: `tobler-skills` `eval/figures/runner/copy_reader.py`. After a change to any check, run that too.
 - **Placing a map figure (V1), under it:** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
-  worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order), `js/figureread.js`
+  worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order; a site plan in doubt is tried again without its buildings), `js/figureread.js`
   (tilt, frame, scale bar, printed grid), `js/figurematch.js` (the search and the refits), `js/figureground.js` (OpenStreetMap's lines, from
-  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed), `js/pixels.js` (picture arithmetic),
+  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed; `judged` always asks about a second try), `js/pixels.js` (picture arithmetic),
   `js/figurefast.js` with `js/figuresearch.wasm` (the heavy part, our own C: `scripts/wasm/`; how to build it: `docs/running.md`). Tests:
   `test/figurefit.test.mjs`, `test/figurefast.test.mjs`. `figure-time.html` (`js/figuretimepage.js`) times a made-up figure on a phone. Real figures are private: `tobler-skills` `eval/figures/runner/run.py --fit=js` or `--fit=chrome`
   (`scripts/figure-chrome.mjs`).

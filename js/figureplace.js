@@ -5,7 +5,7 @@ import { distanceKm } from "./measure.js";
 import { definitionFromCode, toWgs84 } from "./nativeread.js";
 import { gridSolve, MAX_SIDE, PAGE_DPI, toGrid } from "./figureread.js";
 import { fitted, lonLatOf, movement, overFrame } from "./figurefit.js";
-import { decide, positionFrom } from "./figurerule.js";
+import { judged, positionFrom } from "./figurerule.js";
 
 const worker = () => import.meta.resolve("./figureworker.js");
 const loadProj4 = async () => (await import("./vendor/fileread.js")).proj4;
@@ -131,7 +131,7 @@ export async function settle(record, { pts = overFrame(record), grid = null, cod
     g = { ...grid, code, operation, to_match_mean_m: mean, to_match_max_m: Math.max(...d) };
   }
   const { from, grid: said } = positionFrom(mean, scale);
-  return { ...decide({ ...record.evidence, spread_m }, scale), spread_m, scale, position_from: from, grid_says: said, grid: g };
+  return { ...judged({ ...record.evidence, spread_m }, scale), spread_m, scale, position_from: from, grid_says: said, grid: g };
 }
 // The scale the fit found, from the picture's dots per inch; a picture without them can only take the printed one.
 export const fittedScale = (record, { dpi = null, scale = null }) => (dpi ? (record.fit[0] * dpi) / 0.0254 : scale || null);

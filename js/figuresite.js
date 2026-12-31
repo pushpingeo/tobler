@@ -4,7 +4,7 @@
 // said, in words, and the person decides (Rob, 25 Dec, by card). Only the outline is kept, with how it was made; never the figure (invariant 7). No DOM, no model.
 import { lonLatOf, overFrame, pixelsOf, turned } from "./figurefit.js";
 import { fittedScale, settle } from "./figureplace.js";
-import { decide, passMark } from "./figurerule.js";
+import { judged, MOST_FAILED, passMark } from "./figurerule.js";
 import { PAGE_DPI } from "./figureread.js";
 import { simpler, walk } from "./planeshapes.js";
 import { placesFromFile } from "./fileimport.js";
@@ -28,7 +28,7 @@ export const pixelSize = ({ scale = null, dpi = null, bar_m = null, barPx = null
 export function verdict(record, settled, { dpi, scale }) {
   const known = fittedScale(record, { dpi, scale });
   if (known) return { ...settled, scale: known };
-  const at = (d) => (record.fit[0] * d * 1000) / INCH_MM, v = decide({ ...record.evidence, spread_m: settled.spread_m }, at(SCREEN_DPI));
+  const at = (d) => (record.fit[0] * d * 1000) / INCH_MM, v = judged({ ...record.evidence, spread_m: settled.spread_m }, at(SCREEN_DPI));
   return { ...settled, ...v, scale: null, claimed_m: settled.spread_m == null ? null : passMark(at(PAGE_DPI)) + 2 * settled.spread_m };
 }
 
@@ -47,9 +47,6 @@ export function bareLength(n, { scale = null, dpi = null, barPx = null } = {}) {
   return { m: n, unit: "m", sure: n >= 50 };
 }
 
-// Of the rule's four tests, the most a placing may fail and still be shown and asked about (F171; Rob, 28 Dec, by card). On the
-// development figures' must-refuse cases, 54 of the 58 that failed three or four were in the wrong place, three partly right and one right.
-export const MOST_FAILED = 2;
 // The figure put on the map before any line is read (Rob, 25 Dec: the map first): { ok, why, corners, claimed_m, looked_m, … }. Judged over the
 // whole of the map that was matched. corners: the given picture's own, top left first and clockwise, for drawing it; null when it isn't
 // offered: nothing fitted, too many tests failed, or nothing says how good it is (a site from it would be held to 2 m, js/relation.js).
@@ -152,5 +149,5 @@ export function detailLines({ kind, size, dpi, turn, click, printed, copied = nu
   return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}${click ? `, clicked at pixel ${click.map((v) => n(v, 1)).join(", ")}` : ""}`, `given: ${j(printed)}`, copied ? `copied by the AI: ${j(copied)}` : "",
     trace ? `line: ${trace.outcome}${trace.why ? ` (${trace.why})` : ""}, by ${trace.route || "neither route"}, ${n((trace.took_ms || 0) / 1000, 1)} s; ${j({ ...trace.evidence, said: trace.said })}` : "line: not clicked",
     record ? `placing: ${record.refused ? `refused (${record.refused})` : ground?.ok ? `accepted, good to about ${ground.claimed_m} m` : `refused (${(ground?.why || []).join("; ")})`}${ms ? `, ${n(ms / 1000, 1)} s` : ""}` : "placing: not tried",
-    ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);
+    ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, second_try: e.second_try, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);
 }

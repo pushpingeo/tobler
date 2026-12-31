@@ -31,6 +31,18 @@ export function decide(ev, scale) {
   return { accept: !failed.length, why, failed, claimed_m: ev.spread_m == null || !scale ? null : passMark(scale) + 2 * ev.spread_m, evidence: e, version: RULE_VERSION };
 }
 
+// Of the rule's four tests, the most a placing may fail and still be shown and asked about (F171; Rob, 28 Dec, by card). On the
+// development figures' must-refuse cases, 54 of the 58 that failed three or four were in the wrong place, three partly right and one right.
+export const MOST_FAILED = 2;
+
+// The rule, and one thing it can't know: a placing that only came right on a second try, with the plan's buildings left out, is
+// always asked about (js/figurefit.js, 31 Dec). Two tries are two chances to pass, and the limits were set on one.
+export const LEFT_OUT = "it only fits with the figure's buildings left out, so please check it";
+export function judged(ev, scale) {
+  const v = decide(ev, scale);
+  return ev.second_try?.used ? { ...v, accept: false, why: [...v.why, LEFT_OUT] } : v;
+}
+
 // What sets the final position (Rob, 24 Dec): the printed grid where one was found and it agrees with the match to within
 // the pass mark; else the match, and the card says they disagree. The match always says which grid line is which.
 export function positionFrom(gridToMatchMean, scale) {

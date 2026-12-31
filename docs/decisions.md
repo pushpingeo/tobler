@@ -4,6 +4,19 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 31 Dec 2026: a site plan in doubt gets a second try, without its buildings (F182)
+
+Rob's first try of the copying card, a housing plan at 1:500: the names, the scale bar and the start were right, and the figure landed about 200 m north, marked "Not sure". Reproduced with the page's own code. Rob's yes by card to building this.
+- **Why it went wrong.** From 1:5,000 up, buildings are matched as well as roads. The plan's new houses aren't in OpenStreetMap, and fit the estate next door better than its few real roads fit the ground. The matcher could also take a block of
+  colour inside the plan for the map's edge. On roads and water, over the whole plan, it lands within about 6 m, from a start within about 500 m; from 1 km off it still doesn't.
+- **Not "leave buildings out".** Of the six development figures matched with buildings, one goes from 1.3 to 159 m out without them.
+- **Only for a placing that's already "Not sure"** (one or two of the rule's tests failed), and used only where it fails fewer. The first version also retried refused ones: a must-refuse case, drawn out of true, came back shown and about 1 km out. That
+  was found by running every case again, and is why a refused figure stays refused.
+- **Never certain.** The rule's limits are untouched, and were set on one try; two tries are two chances to pass. So `judged` (`js/figurerule.js`) always asks about a second try and says why. The fit is version 2; the record keeps both tries (`second_try`).
+- **The cost:** a doubtful site plan takes about 1.5 to 2 times as long. Nothing else changes speed.
+- **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
+- **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
+
 ## 31 Dec 2026: the copying card is built, for the preview only (V1, and H17's sending half)
 
 - **One sender first** (`js/askclaude.js`), taken out of `js/claude.js` and used by the document reader. Old and new were run side by side on 19 scripted answers, with and without a person's key, for both callers: the only change anyone can see
