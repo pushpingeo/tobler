@@ -9,6 +9,21 @@ Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 - **One sender first** (`js/askclaude.js`), taken out of `js/claude.js` and used by the document reader. Old and new were run side by side on 19 scripted answers, with and without a person's key, for both callers: the only change anyone can see
   is that the reader now retries a dropped connection once. It keeps its own words, the browser's raw ones for a timeout included (Rob asked for no other change). Tobler's own words for a refusal are no longer swapped for a
   guess from the status code; that differs from before only for answers the model routes never send.
+- **A picture has its own route** (`POST /v1/figure`): one JPEG, one fixed question, a short form back. `/v1/messages` passed small pictures on until today; it now takes words and tool calls only, by a list of what's allowed.
+- **A picture goes once for one yes.** The shared sender's quiet retry is off for it, since a connection can drop after the picture has arrived. "Try again" is the person's press.
+- **What the reader refuses to guess:** a bar with no zero among its labels, two bars of different lengths, a dot that could be a thousand or a decimal, two scales run together. A PDF's text confirms a scale only where it's the only one, with one
+  paper size, which is the page's own: a figure that says A3 on an A4 page has been shrunk, and its scale with it.
+- **The country is asked for when a figure is added** (Rob, 31 Dec, on a hole in the design). Two bare numbers were read as British National Grid wherever the figure was from: Amsterdam's centre landed in Northern Ireland. Now they wait for the
+  country, offered from where the map is and never assumed; they're read through the registry (Great Britain, the Netherlands) and must land in that country's real outline. In the US and Australia the country doesn't say the zone, so a place
+  is asked for. A lettered reference needs none of this. *The place box still reads two typed numbers as British National Grid, as before.*
+- **One print isn't two witnesses.** A centre and a reference back each other only where they're written differently.
+- **Names on a figure of unknown width agree only within 2 km.** A guessed width let two common names agree 23 km off, on the page's own place search. Found by measuring, after an earlier run of the same measure had shown nothing wrong.
+- **Measured on pictures the page makes** (its real panel, the request caught; evaluation key, $0.146, 230 calls, none failed). Clean copies of 23 development figures: Chrome 69, Safari's engine 69. Paper, bar, centre and reference never wrong; the
+  scale wrong or made up in 8 of 138, on two figures. Those and the spoiled copies' mistakes were all shown as "not checked": **no wrong scale, bar or paper size read as checked in these 230 or in the 322 stored before.** By names alone, 99 of
+  138 clean copies started in the right place, 32 gave a list or nothing, and 7 were 0.9 to 1.8 km off, beyond how far a large-scale plan's placing looks; those two figures print a grid reference, which comes first and was right every time.
+- **The architect (Fable) read the finished code.** Seven faults claimed, all reproduced; six fixed, and the seventh (common names in a list cut at 20) measured instead. Left, by choice: the 30 s limit covers a slow phone's upload; nothing on the
+  page shows afterwards that a site's scale was copied, though the site records it.
+- **Not proved:** the development figures were seen before the prompt was changed. Ten new ones decide asktobler.com (T15).
 
 ## 30 Dec 2026: the card where the AI copies what's printed on a figure: designed and measured, not built (V1)
 
