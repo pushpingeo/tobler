@@ -111,10 +111,11 @@ export async function siteOnGround({ record, trace, dpi = null, scale = null }) 
 
 const accepting = (a) => (a?.placing?.length || a?.outline?.length ? { accepted_by_the_person: { ...(a.placing?.length ? { placing: a.placing } : {}), ...(a.outline?.length ? { outline: a.outline } : {}) } } : {});
 // Where a site drawn by hand over a placed figure came from: drawn, and no better than the figure under it.
-export function drawnOver({ file, page = null, record, ground, accepted = null, at = new Date().toISOString() }) {
+// copied: what the model copied off the figure and what became of it (js/figurecopy.js recordOf), when the person asked for that.
+export function drawnOver({ file, page = null, record, ground, accepted = null, copied = null, at = new Date().toISOString() }) {
   const e = record.evidence, osm = e.osm || {}, m = ground.claimed_m;
   return { method: "drawn", at, crs: { name: "WGS 84", how: `drawn by hand over ${file ? `the figure ${file}` : "a pasted picture"}${page ? `, page ${page}` : ""}, which was placed by matching it to OpenStreetMap's roads and water, good to about ${m} m`, accuracy_m: m },
-    figure: { trial: true, versions: { fit: record.version, rule: RULE_VERSION }, read_from: "drawn by hand over it", ...accepting(accepted), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of }, accuracy_m: m, rotation_deg: e.rotation_deg } };
+    figure: { trial: true, versions: { fit: record.version, rule: RULE_VERSION }, read_from: "drawn by hand over it", ...accepting(accepted), ...(copied ? { copied } : {}), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of }, accuracy_m: m, rotation_deg: e.rotation_deg } };
 }
 
 // What the person must be told of how the line was read, in plain words. said: the tracer's. ground: siteOnGround's, when placed.
@@ -133,22 +134,22 @@ const walkLength = (r) => { let s = 0; for (let i = 1; i < r.length; i++) s += M
 // The outline as a place: { feature, origin, name }, through the site file's own maker, so holes, corners and roles are dealt
 // with (and said) in one place. The record of how it was made goes with it; the figure doesn't.
 // accepted: what the person said yes to that code wasn't sure of ({ placing: [words], outline: [words] }), kept with the site.
-export function figurePlace({ file, page = null, name = null, record, trace, ground, accepted = null }) {
+export function figurePlace({ file, page = null, name = null, record, trace, ground, accepted = null, copied = null }) {
   const label = name || String(file || "Map figure").replace(/\.[a-z0-9]+$/i, ""), how = `placed by matching the figure to OpenStreetMap's roads and water, good to about ${ground.claimed_m} m (WGS 84)`;
   const [built] = placesFromFile({ name: file || "a pasted picture", features: [{ fid: "F1", label, kind: "polygon", geometry: ground.geometry, layer: "Outline read from the figure" }],
     layers: [{ name: "Outline read from the figure", crs: { name: "WGS 84", how }, document: { file, page, accuracy_m: ground.claimed_m, derived: "traced from the figure, not an official boundary" } }] }, { fids: "all", combine: "parts", name: label });
   const e = record.evidence, osm = e.osm || {};
-  built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, ...accepting(accepted), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
+  built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, ...accepting(accepted), ...(copied ? { copied } : {}), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
     accuracy_m: ground.claimed_m, scale: ground.scale && Math.round(ground.scale), rotation_deg: e.rotation_deg };
   built.origin.role_why = `the outline read from ${file ? `the figure ${file}` : "the picture you pasted"}`;
   return built;
 }
 
 // What happened, as lines to copy: for telling Tobler what a figure did. No picture, and no coordinates but any the person typed as the place.
-export function detailLines({ kind, size, dpi, turn, click, printed, trace, record, ground, ms, agent }) {
+export function detailLines({ kind, size, dpi, turn, click, printed, copied = null, trace, record, ground, ms, agent }) {
   const n = (v, d = 2) => (typeof v === "number" ? +v.toFixed(d) : v), j = (o) => JSON.stringify(o, (_, v) => (typeof v === "number" ? n(v, 3) : v));
   const e = record?.evidence;
-  return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}${click ? `, clicked at pixel ${click.map((v) => n(v, 1)).join(", ")}` : ""}`, `given: ${j(printed)}`,
+  return [`Tobler figure trial (trace ${TRACE_VERSION}, rule ${RULE_VERSION})`, `${kind}, ${size?.join(" × ")} pixels${dpi ? `, ${Math.round(dpi)} dots an inch` : ""}${turn ? `, turned ${turn * 90}°` : ""}${click ? `, clicked at pixel ${click.map((v) => n(v, 1)).join(", ")}` : ""}`, `given: ${j(printed)}`, copied ? `copied by the AI: ${j(copied)}` : "",
     trace ? `line: ${trace.outcome}${trace.why ? ` (${trace.why})` : ""}, by ${trace.route || "neither route"}, ${n((trace.took_ms || 0) / 1000, 1)} s; ${j({ ...trace.evidence, said: trace.said })}` : "line: not clicked",
     record ? `placing: ${record.refused ? `refused (${record.refused})` : ground?.ok ? `accepted, good to about ${ground.claimed_m} m` : `refused (${(ground?.why || []).join("; ")})`}${ms ? `, ${n(ms / 1000, 1)} s` : ""}` : "placing: not tried",
     ...(e ? [`match: ${j({ scale_from: e.scale_from, m0: e.m0, fitted: record.fit?.[0], rotation: e.rotation_deg, lines: e.lines, reach_m: e.reach_m, rule: ground?.evidence, spread_m: ground?.spread_m, on_matched_map: ground?.on_matched_map, memory_mb: e.memory_mb, took_ms: record.took_ms })}`] : []), agent || ""].filter(Boolean);

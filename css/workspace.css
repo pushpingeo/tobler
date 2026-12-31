@@ -1280,7 +1280,15 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .fig-form fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
 .fig-pair { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
 .fig-ratio { display: flex; gap: 4px; align-items: center; }
-.fig-bar-said:empty, .fig-missing:empty, .fig-place-said:empty { display: none; }
+.fig-copy { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.fig-copy p { margin: 0 0 8px; }
+.fig-copy .pick { position: static; margin: 0; padding: 0; background: none; border: 0; }
+.fig-copy .fig-copy-turn { margin: 8px 0 0; }
+.fig-copy .fig-copy-said { margin: 0; }
+.fig-copy .fig-copy-said:not(:empty) ~ *, .fig-copy .pick:not([hidden]) ~ .fig-copy-said:not(:empty) { margin-top: 8px; }
+.figure .fig-said { margin: -2px 0 8px; font-size: 12.5px; color: #7a4b00; }
+.figure .fig-said.checked { color: #0a6b43; }
+.fig-said:empty, .fig-copy-said:empty, .fig-bar-said:empty, .fig-missing:empty, .fig-place-said:empty { display: none; }
 .fig-ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .fig-ask .on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .figure .warn, .figure .fig-problem { color: #9a3412; }

@@ -1,14 +1,17 @@
 // Placing a map figure: the panel (V1, 25 Dec 2026; a trial). The map first, then the outline (Rob, 25 Dec 22:03): the person gives a
 // figure, says roughly where it is and its scale, and it's put on the map, see-through; then they click the site's line on the map and
 // code reads it, or they draw the site over it. The panel sits where a GeoPDF's layer picker does, so every document comes in the same
-// way. What code isn't sure of is shown, said and decided by the person. No model is called. The figure stays in this page and its
-// worker, and is let go when the panel closes. js/figuresite.js does the joining up.
+// way. What code isn't sure of is shown, said and decided by the person. The figure stays in this page and its worker, and is let go when
+// the panel closes. js/figuresite.js does the joining up. With the person's yes, one picture of the page is read once by the model to fill the
+// form in (31 Dec 2026; js/figurecopy.js does the reading and the checks; FIGURE_COPY in js/config.js): it fills boxes and does nothing else.
 import * as U from "../units.js";
-import { CONFIG } from "../config.js";
+import { CONFIG, figureCopying } from "../config.js";
+import { getUserKey, LimitReached } from "../claude.js";
+import * as C from "../figurecopy.js";
 import { searchNominatim, suggestPlaces } from "../gazetteer.js";
 import { parseCoordinates } from "../coords.js";
 import { pinnedOsm } from "../pins.js";
-import { drawPage, drawPicture, openPdf, startFigure } from "../figureplace.js";
+import { drawPage, drawPicture, openPdf, pageText, startFigure } from "../figureplace.js";
 import { kindsFor } from "../figureground.js";
 import { lonLatOf, turned } from "../figurefit.js";
 import { onMercator } from "../figurepicture.js";
@@ -34,7 +37,7 @@ function build() {
     <h2 class="fp-name" id="figure-title">Put a figure on the map <span class="trial">Trial</span></h2>
     <div class="fig-start"><p>A PDF page, or a picture of a map: a PNG, a JPG or a screenshot.</p>
       <div class="pick"><button type="button" class="primary" data-op="choose">Choose a file</button><button type="button" data-op="paste">Paste a picture</button></div>
-      <p class="quiet">Or drop it on the map, or paste it with <kbd class="paste-key">Ctrl+V</kbd>. It's read here in your browser and never uploaded or saved.</p><p class="fig-problem" role="alert" hidden></p></div>
+      <p class="quiet">Or drop it on the map, or paste it with <kbd class="paste-key">Ctrl+V</kbd>. ${figureCopying() ? "It's read here in your browser. It's only sent anywhere if you ask the AI to read it, and it's never saved." : "It's read here in your browser and never uploaded or saved."}</p><p class="fig-problem" role="alert" hidden></p></div>
     <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
     <div class="fig-body" hidden>
       <div class="fig-left">
@@ -43,15 +46,21 @@ function build() {
         <p class="fig-hint" role="status" aria-live="polite"></p>
       </div>
       <form class="fig-form" novalidate>
+        <div class="fig-copy" role="group" aria-label="Have the AI read the figure" hidden>
+          <p class="fig-copy-ask">Shall I fill this in? One picture of this page goes to Anthropic's AI, through Tobler's server, to copy what's printed: scale, scale bar, place names. Tobler doesn't keep it. The names it finds are looked up in OpenStreetMap's place search.</p>
+          <div class="pick"><button type="button" class="primary" data-op="read">Read it for me</button><button type="button" data-op="read-no">No, I'll fill it in</button></div>
+          <p class="quiet fig-copy-turn">On its side? <button type="button" class="chip" data-op="turn">Turn it</button> the right way up first.</p>
+          <p class="fig-copy-said" role="status"></p>
+        </div>
         <label for="fig-place">1. A place near it</label>
         <input id="fig-place" type="text" autocomplete="off" spellcheck="false" placeholder="A village, a grid reference or coordinates">
         <div class="fig-found" role="listbox" aria-label="Places" hidden></div>
         <button type="button" class="chip" data-op="here">Use the middle of the map</button>
         <p class="quiet fig-place-said"></p>
         <fieldset><legend>2. Its scale: either will do</legend>
-          <div class="fig-pair"><label for="fig-bar">Scale bar's length</label><input id="fig-bar" type="text" autocomplete="off" placeholder="500 m or 5 km"></div>
-          <div class="fig-pair"><label for="fig-scale">Printed scale</label><span class="fig-ratio">1:<input id="fig-scale" type="text" inputmode="numeric" autocomplete="off" placeholder="10,000"></span></div>
-          <div class="fig-pair fig-paper"><label for="fig-sheet">Paper size</label><select id="fig-sheet"></select></div>
+          <div class="fig-pair"><label for="fig-bar">Scale bar's length</label><input id="fig-bar" type="text" autocomplete="off" placeholder="500 m or 5 km"></div><p class="fig-said" data-for="bar"></p>
+          <div class="fig-pair"><label for="fig-scale">Printed scale</label><span class="fig-ratio">1:<input id="fig-scale" type="text" inputmode="numeric" autocomplete="off" placeholder="10,000"></span></div><p class="fig-said" data-for="scale"></p>
+          <div class="fig-pair fig-paper"><label for="fig-sheet">Paper size</label><select id="fig-sheet"></select></div><p class="fig-said" data-for="paper"></p>
           <p class="fig-bar-said" role="status"></p>
           <div class="fig-ask" role="group" hidden></div>
           <button type="button" class="chip" data-op="bar" hidden>Click the bar's ends myself</button>
@@ -86,19 +95,19 @@ function build() {
   const on = (op, fn) => dlg.querySelectorAll(`[data-op="${op}"]`).forEach((b) => b.addEventListener("click", fn));
   on("close", close); on("choose", () => file.click()); on("paste", pasteButton); on("turn", () => show({ turn: (S.turn + 1) % 4 })); on("whole", () => zoom(null)); on("prev", () => show({ page: S.page - 1 })); on("next", () => show({ page: S.page + 1 }));
   on("bigger", () => { const big = dlg.classList.toggle("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", String(big)); q('[data-op="bigger"]').textContent = big ? "Smaller" : "Bigger"; if (S?.size) zoom(null); });
-  on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle);
+  on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle); on("read", readIt); on("read-no", () => { S.noCopy = true; paint(); q("#fig-place").focus(); });
   on("accept", () => { S.accepted = true; toSite(); }); on("again", () => { offMap(); paint(); q("#fig-place").focus(); }); on("figure-keep", keep); on("draw", drawIt);
   q(".fig-fade input").addEventListener("input", (e) => fadeFigurePicture(+e.target.value / 100));
   file.addEventListener("change", async () => { const f = file.files[0]; file.value = ""; if (f) load({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); });
   dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } });
   q(".fig-form").addEventListener("submit", (e) => { e.preventDefault(); if (!q('[data-op="place"]').disabled) place(); });
-  q("#fig-scale").addEventListener("input", () => { S.scale = +q("#fig-scale").value.replace(/^1\s*:/, "").replace(/[,\s]/g, "") || null; changedScale(); });
-  q("#fig-sheet").addEventListener("change", () => { S.sheet = q("#fig-sheet").value || null; changedScale(); });
+  q("#fig-scale").addEventListener("input", () => setField("scale", +q("#fig-scale").value.replace(/^1\s*:/, "").replace(/[,\s]/g, "") || null, "typed"));
+  q("#fig-sheet").addEventListener("change", () => setField("paper", q("#fig-sheet").value || null, "typed"));
   let wait = null;
-  q("#fig-bar").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(barTyped, 400); });
+  q("#fig-bar").addEventListener("input", () => { mark("bar", "typed"); clearTimeout(wait); wait = setTimeout(barTyped, 400); });
   q("#fig-bar").addEventListener("change", () => { clearTimeout(wait); barTyped(); });
   let asking = null;
-  q("#fig-place").addEventListener("input", () => { S.start = null; S.typed = q("#fig-place").value.trim(); clearTimeout(asking); asking = setTimeout(findPlace, 280); paint(); });
+  q("#fig-place").addEventListener("input", () => { setField("place", null, "typed"); S.typed = q("#fig-place").value.trim(); clearTimeout(asking); asking = setTimeout(findPlace, 280); });
   q("#fig-place").addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const b = q(".fig-found button"); if (b) b.click(); else { clearTimeout(asking); findPlace({ first: true }); } });
   q(".fig-view").addEventListener("click", clicked);
 }
@@ -128,7 +137,7 @@ async function pasteButton() {
 async function load({ name, bytes }) {
   letGo(); blank("");
   const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0 });
+  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, typedIn: {}, copiedIn: {} });
   q(".fp-file").textContent = name || "A pasted picture";
   try {
     if (isPdf) { mine.pdf = await openPdf(bytes); mine.pages = mine.pdf.doc.numPages; } else { mine.blob = new Blob([bytes]); mine.pages = 1; }
@@ -142,7 +151,7 @@ async function show({ page = S.page, turn = S.turn }) {
   if (page < 1 || page > mine.pages) return;
   const moved = page !== mine.page;
   Object.assign(mine, { page, turn, trace: null, click: null, bar: null, ends: [], record: null, ground: null, placed: null, accepted: false, trust: null, ready: false, mode: "line", reading: false, looking: false, placing: false });
-  if (moved) mine.scale = mine.bar_m = null;
+  if (moved) forgetPage();
   q(".fig-start").hidden = true; q(".fig-body").hidden = false; problem(""); hint("Opening the page…"); paint();
   const d = mine.isPdf ? await drawPage(mine.pdf.doc, page, { turn, lines: true }) : await drawPicture(mine.blob, { turn });
   if (S !== mine || mine.seq !== seq) return;
@@ -154,8 +163,8 @@ async function show({ page = S.page, turn = S.turn }) {
   try { await mine.worker.load(im, d.strokes || null); } catch (e) { if (S !== mine || mine.seq !== seq) return; throw e; } // stopped: another page, or closed
   if (S !== mine || mine.seq !== seq) return;
   mine.ready = true;
-  if (moved) { q("#fig-scale").value = q("#fig-bar").value = ""; }
   zoom(null);
+  if (PHONE() && !q('[data-op="read"]').parentElement.hidden) q(".fig-copy").scrollIntoView({ block: "end" }); // a question on a phone has to show its buttons
   if (mine.bar_m) await findBar(); else paint();
 }
 
@@ -184,31 +193,148 @@ async function clicked(e) {
   zoom(null);
 }
 
+// ---- filling the form, by hand or from a copy
+// The one way a value gets into the form. The code that finds the bar, asks for its unit and compares the scales runs whichever it was, and what the
+// person has typed is never written over. value: a scale's number; a paper size; a bar's { m, text }; a place's { lonlat, text }; null for none.
+const BOX = { scale: "#fig-scale", paper: "#fig-sheet", bar: "#fig-bar", place: "#fig-place" };
+const SET = {
+  scale: (v) => { S.scale = v; changedScale(); },
+  paper: (v) => { S.sheet = v; changedScale(); },
+  bar: (v) => { S.bare = null; setBar(v?.m || null); },
+  place: (v) => { S.start = v?.lonlat || null; S.typed = null; paint(); },
+};
+const mark = (name, source) => { S.typedIn[name] = source === "typed" && !!q(BOX[name]).value; S.copiedIn[name] = source === "copied"; };
+function setField(name, value, source) {
+  if (source === "copied") { if (S.typedIn[name]) return false; q(BOX[name]).value = value.text ?? (name === "scale" ? value.toLocaleString("en-GB") : value); }
+  mark(name, source);
+  SET[name](value);
+  return true;
+}
+// Another page: its scale and bar are its own, as is anything a copy of the last page filled in. A place the person gave stays.
+function forgetPage() {
+  for (const k of ["scale", "bar", ...["paper", "place"].filter((k) => S.copiedIn[k])]) { q(BOX[k]).value = ""; S.typedIn[k] = S.copiedIn[k] = false; }
+  S.scale = S.bar_m = null; if (!q(BOX.paper).value) S.sheet = null; if (!q(BOX.place).value) S.start = null;
+  S.copy = null; q(".fig-found").hidden = true; placeSaid("");
+}
+// Reads the page once, on the person's press. The copy belongs to this figure and this page: here() is asked after every wait, so a reply that comes
+// after they've closed the panel, gone to another page or pressed "Put it on the map" is let go. Turning the page doesn't change what's printed on it.
+async function readIt() {
+  const mine = S, t0 = performance.now();
+  if (!mine?.ready || mine.placing || mine.copy?.read || /reading|names/.test(mine.copy?.state)) return;
+  const c = (mine.copy = { state: "reading", page: mine.page, at: new Date().toISOString() }), here = () => S === mine && mine.copy === c;
+  paint();
+  try {
+    c.picture = await C.pictureOf(q("canvas"), CONFIG.modelSees);
+    if (!here()) return; // nothing has been sent
+    const [got, text] = await Promise.all([C.askForCopy(c.picture, { proxyUrl: CONFIG.proxyUrl, ownKey: getUserKey() }), mine.isPdf ? pageText(mine.pdf.doc, c.page) : ""]);
+    delete c.picture.data;
+    logCopy("read", c, { got, seconds: (performance.now() - t0) / 1000, dropped: !here() });
+    if (!here()) return;
+    Object.assign(c, { read: C.readCopy(got.copy), text, skill: got.skill, model: got.model });
+  } catch (e) {
+    logCopy("not read", c, { why: e instanceof LimitReached ? e.code : e.code || e.status || "failed", seconds: (performance.now() - t0) / 1000 });
+    if (!here()) return;
+    c.state = "failed"; c.picture = null; c.why = e instanceof LimitReached ? e.message : ""; paint(); return;
+  }
+  const { read } = c;
+  if (read.empty) { c.state = "empty"; paint(); return; }
+  c.state = "names";
+  if (read.scale) setField("scale", read.scale.n, "copied");
+  if (read.paper && !mine.isPdf && SHEETS_MM[read.paper.size]) setField("paper", read.paper.size, "copied"); // a PDF's page has a size of its own, and that's used
+  if (read.bar) setField("bar", { m: read.bar.m, text: read.bar.text }, "copied");
+  paint();
+  for (let i = 0; i < 400 && here() && (mine.looking || !mine.ready); i++) await new Promise((ok) => setTimeout(ok, 50)); // the bar's length on the page says how wide the figure is
+  if (here() && !mine.typedIn.place) await fillPlace(mine, c, here);
+  if (here()) { c.state = "done"; paint(); }
+}
+// Where it is, from what's printed: a position, or the spot where its names lie together. Looked up with no pull towards the map in view.
+async function fillPlace(mine, c, here) {
+  let photon = true;
+  const found = await C.lookUp(c.read.names, async (name) => {
+    if (!here() || mine.typedIn.place) return []; // moved on: no more is asked
+    if (photon) try { return await suggestPlaces(name, { fetchFn: host.fetchFn, limit: C.HITS }); } catch { photon = false; }
+    return (await searchNominatim(name, { fetchFn: host.fetchFn, limit: C.HITS, headers: host.headers })).map(plainHit);
+  });
+  if (!here() || mine.typedIn.place) return;
+  const g = given(), px = Math.max(pixelSize(g) || 0, pixelSize({ scale: g.scale, dpi: g.dpi }) || 0), r = C.placeFrom({ at: c.read.at, finds: found.finds }, C.widthOf(px, Math.max(...mine.size)));
+  mine.asked = (mine.asked || 0) + 1; // a search that was on its way for the box doesn't write over this
+  if (r.fill) { c.place = r.fill; setField("place", { lonlat: r.fill.lonlat, text: r.fill.value }, "copied"); q(".fig-found").hidden = true; }
+  else {
+    c.place = { line: found.down ? "The place search didn't answer, so the names couldn't be looked up. Type a place near it." : r.why || (c.read.names.length ? "None of the names on it were found. Type a place near it." : "No place is printed on it that could be read. Type one near it."), checked: null };
+    showFound(r.list, (h) => { c.place = { line: "You picked it from what's printed on the figure.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
+  }
+}
+const plainHit = (c) => ({ name: c.name, where: c.place || c.extra?.place || "", kind: "", lonlat: c.lonlat });
+// Do the bar and the printed scale, as they stand on this page, say the same? null: there's only one of them to go on.
+const agrees = (g = given()) => (S.size && pixelSize({ scale: g.scale, dpi: g.dpi }) && pixelSize({ bar_m: g.bar_m, barPx: g.barPx }) ? !scalesDiffer(g) : null);
+const pageMm = () => (S.isPdf && S.dpi ? (Math.max(...S.size) / S.dpi) * 25.4 : null);
+// What's said under each box a copy filled, and what was checked: { scale, paper, bar, place }, each { line, checked } or null.
+function saidOfCopy() {
+  const c = S.copy, r = c?.read, on = S.copiedIn;
+  if (!r) return {};
+  const a = agrees(), mm = pageMm(), own = mm && C.paperAt(mm), wait = S.looking ? { line: "Copied. Checking it…", checked: null } : null;
+  return {
+    scale: on.scale ? wait || C.saidOfScale(r.scale, { agrees: a, text: S.isPdf ? C.scaleInText(r.scale.n, c.text, { page_mm: mm, paper: r.paper?.size }) : null }) : null,
+    paper: on.paper ? wait || C.saidOfScale(r.paper, { agrees: a }) : S.isPdf && S.scale && r.paper && r.paper.size !== own && !S.sheet ? { line: `The figure says it's ${r.paper.said}, but this PDF's page is ${own || "another size"}. The page's own size is used: compare the scale with the figure.`, checked: null } : null,
+    bar: on.bar ? wait || C.saidOfBar(r.bar, { agrees: a, text: S.isPdf ? C.barInText(r.bar.labels, c.text) : null }) : null,
+    place: c.place && (on.place || !S.start) && !S.typedIn.place ? c.place : null,
+  };
+}
+function paintCopy() {
+  const c = S.copy, offered = figureCopying() && !S.placing && !S.placed, asking = offered && S.ready && !S.noCopy && (!c || c.state === "failed");
+  q(".fig-copy").hidden = !offered || !(asking || c);
+  q(".fig-copy-ask").hidden = !asking || !!c; q('[data-op="read"]').parentElement.hidden = q(".fig-copy-turn").hidden = !asking;
+  q('[data-op="read"]').textContent = c ? "Try again" : "Read it for me";
+  const not = c?.read?.unused || [];
+  q(".fig-copy-said").textContent = !c ? "" : c.state === "reading" ? "Reading it… Usually a few seconds." : c.state === "failed" ? `It couldn't be read. Fill it in below.${c.why ? ` ${c.why}` : ""}` : c.state === "empty" ? "Nothing I could read. Fill it in below."
+    : `${c.state === "names" ? "Filled in below. Looking up where it is…" : "Filled in below from what's printed on it. Change anything that's wrong."}${not.length ? ` Not used: ${not.slice(0, 3).map((u) => `${u.field === "bar" ? "a scale bar" : `the ${u.field}`} “${u.said}” (${u.why})`).join("; ")}.` : ""}`;
+  const said = saidOfCopy();
+  for (const p of dlg.querySelectorAll(".fig-said")) { const v = said[p.dataset.for]; p.textContent = v?.line || ""; p.classList.toggle("checked", !!v?.checked); }
+  if (said.place) q(".fig-place-said").textContent = said.place.line;
+}
+// What was copied and what became of it, for the site's own record and "Copy the details".
+function copiedRecord() {
+  const c = S.copy;
+  if (!c?.read || !c.picture) return null;
+  const said = saidOfCopy(), on = S.copiedIn;
+  return C.recordOf(c, { scale: S.scale, paper: S.sheet || (S.isPdf ? "the PDF page's own" : null), bar: S.bar_m && `${S.bar_m} m`, place: S.from?.picked || q("#fig-place").value.trim() || null }, { ...on, paper: on.paper || (S.isPdf && !S.sheet) }, Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.checked])));
+}
+// The log keeps that a page was read, its size, what it cost and which boxes it filled; never the picture or a copied value (invariant 7).
+function logCopy(outcome, c, { got = null, why = null, seconds, dropped = false }) {
+  const r = got && C.readCopy(got.copy), filled = r ? ["scale", "paper", "bar"].filter((k) => r[k]).concat(r.at.length ? ["position"] : [], r.names.length ? ["names"] : []) : [];
+  sessionLog.push({ at: new Date().toISOString(), user: "[asked the AI to read a map figure]", events: [{ figure_read: { outcome, ...(why ? { why } : {}), ...(dropped ? { dropped: true } : {}), size: c.picture ? [c.picture.w, c.picture.h] : null, bytes: c.picture?.bytes ?? null, usage: got?.usage || null, skill: got?.skill || null, seconds: Math.round(seconds * 10) / 10, copied: filled } }], reply: `[${outcome}]` });
+}
+
 // ---- where it is, and how big
 const placeSaid = (t) => { q(".fig-place-said").textContent = t || "Within a mile or so if you can. Names go to OpenStreetMap's place search (Photon, or Nominatim if that's down)."; };
 async function findPlace({ first = false } = {}) {
   const text = q("#fig-place").value.trim(), box = q(".fig-found"), mine = S, n = (mine.asked = (mine.asked || 0) + 1);
   const c = parseCoordinates(text);
-  if (c) { box.hidden = true; mine.start = [c.lon, c.lat]; placeSaid(""); paint(); return; }
+  const give = (lonlat) => { const words = mine.typed; setField("place", { lonlat }, "typed"); mine.typed = words; }; // what they typed is kept beside what it was read as
+  if (c) { box.hidden = true; placeSaid(""); give([c.lon, c.lat]); return; }
   if (text.length < 2) { box.hidden = true; return; }
   let got = [], down = false;
   const v = viewCentre(), limit = PHONE() ? 3 : 5;
   try { got = await suggestPlaces(text, { near: v?.lonlat, zoom: v?.zoom, fetchFn: host.fetchFn, limit }); }
   catch { // Photon is one public server. OpenStreetMap's own search (Nominatim) forbids search-as-you-type, so it's asked only on Enter
     down = true;
-    if (first) try { got = (await searchNominatim(text, { fetchFn: host.fetchFn, limit, headers: host.headers })).map((c) => ({ name: c.name, where: c.place || c.extra?.place || "", kind: "", lonlat: c.lonlat })); down = false; } catch { /* both down: said below */ }
+    if (first) try { got = (await searchNominatim(text, { fetchFn: host.fetchFn, limit, headers: host.headers })).map(plainHit); down = false; } catch { /* both down: said below */ }
   }
   if (S !== mine || n !== mine.asked) return;
-  const pick = (s) => { mine.start = s.lonlat; q("#fig-place").value = [s.name, s.where].filter(Boolean).join(", "); box.hidden = true; paint(); };
+  const pick = (s) => { q("#fig-place").value = [s.name, s.where].filter(Boolean).join(", "); box.hidden = true; give(s.lonlat); };
   if (first && got.length === 1) { pick(got[0]); return; }
-  box.replaceChildren(...got.map((s) => { const b = el("button"); b.type = "button"; b.setAttribute("role", "option"); b.append(el("b", s.name), el("span", [s.kind, s.where].filter(Boolean).join(" · "))); b.addEventListener("click", () => pick(s)); return b; }));
-  box.hidden = !got.length;
+  showFound(got, pick);
   placeSaid(down ? !first ? "The place search isn't answering. Press Enter to try another one, or type coordinates (55.97, -3.60) or a grid reference." : "The place search didn't answer. Try again in a moment, or type coordinates (55.97, -3.60) or a grid reference." : !got.length && text.length > 3 ? "Nothing found by that name. Try a nearby village, or coordinates." : "");
+}
+function showFound(list, pick) {
+  const box = q(".fig-found");
+  box.replaceChildren(...list.map((s) => { const b = el("button"); b.type = "button"; b.setAttribute("role", "option"); b.append(el("b", s.name), el("span", [s.kind, s.where].filter(Boolean).join(" · "))); b.addEventListener("click", () => { box.hidden = true; pick(s); }); return b; }));
+  box.hidden = !list.length;
 }
 function useMiddle() {
   const v = viewCentre();
   if (!v || v.zoom < 9) { placeSaid("Move the map to roughly where the figure is first, close enough to see its roads, then press it again."); return; }
-  Object.assign(S, { start: v.lonlat, typed: null, asked: (S.asked || 0) + 1 }); q("#fig-place").value = "The middle of the map"; q(".fig-found").hidden = true; placeSaid(""); paint();
+  S.asked = (S.asked || 0) + 1; q("#fig-place").value = "The middle of the map"; q(".fig-found").hidden = true; placeSaid(""); setField("place", { lonlat: v.lonlat }, "typed");
 }
 function changedScale() { S.trust = null; if (S.bar_m && !S.bar && !S.ends.length && !S.looking) S.mode = byScale() ? "line" : "bar"; barTyped({ again: true }); paint(); }
 const byScale = () => pixelSize({ scale: S.scale, dpi: S.size && dpiOf(S) });
@@ -219,6 +345,9 @@ function barTyped({ again = false } = {}) {
   if (again && !bare) return;
   const km = bare ? null : U.lengthsIn(t)[0]?.km, m = bare ? (S.unit && S.unit.n === n ? n * S.unit.k : bare.m) : km > 0 ? km * 1000 : null;
   S.bare = bare && !(S.unit?.n === n) ? { ...bare, n } : null;
+  setBar(m, { again });
+}
+function setBar(m, { again = false } = {}) {
   if (m === S.bar_m) { paint(); return; }
   if (!again) S.trust = null;
   S.bar_m = m;
@@ -256,7 +385,7 @@ function paint() {
   q('[data-op="prev"]').disabled = S.page <= 1 || !!S.placing; q('[data-op="next"]').disabled = S.page >= S.pages || !!S.placing;
   q(".fig-paper").hidden = !S.scale; q("#fig-sheet").options[0].textContent = S.isPdf ? "As this page" : "Not known";
   const ratio = (px) => `1:${(+((px * 1000 * g.dpi) / 25.4).toPrecision(3)).toLocaleString("en-GB")}`;
-  q(".fig-bar-said").textContent = S.looking ? "Looking for the bar…" : asked ? `Is that bar ${S.bare.n} metres long, or ${S.bare.n} kilometres?` : differ ? `These don't agree: the bar makes it ${ratio(differ.bar)}, and you gave 1:${S.scale.toLocaleString("en-GB")}. If the bar has a piece left of zero, give its full length. Which should be used?`
+  q(".fig-bar-said").textContent = S.looking ? "Looking for the bar…" : asked ? `Is that bar ${S.bare.n} metres long, or ${S.bare.n} kilometres?` : differ ? `These don't agree: the bar makes it ${ratio(differ.bar)}, and ${S.copiedIn.scale ? "the scale printed on it is" : "you gave"} 1:${S.scale.toLocaleString("en-GB")}. If the bar has a piece left of zero, give its full length. Which should be used?`
     : !S.bar_m ? (S.scale && !S.isPdf && !S.sheet ? "A picture's printed scale needs its paper size too (if it shows the whole sheet), or use the scale bar." : "") : S.bar ? `${S.bar.clicked ? "Measured from your two clicks" : "Found the bar: it's marked on the figure"}${S.bare?.sure && S.bare.unit !== "m" ? `, and read as ${S.bare.n} ${S.bare.unit}` : ""}.` : S.mode === "line" ? "Couldn't find the bar, so the printed scale is used." : S.ends.length ? "Now click its other end." : "Couldn't find the bar. Click one end of it on the figure, then the other.";
   q(".fig-bar-said").classList.toggle("warn", !!(asked || differ) && !S.trust);
   askFor(asked ? [["m", 1], ["km", 1000]].map(([u, k]) => [`${S.bare.n} ${u}`, () => { S.unit = { n: S.bare.n, k }; barTyped({ again: true }); paint(); }]) : differ ? [["The bar", "bar"], ["The printed scale", "printed"]].map(([t, v]) => [t, () => { S.trust = v; paint(); }, S.trust === v]) : []);
@@ -267,6 +396,7 @@ function paint() {
   q(".fig-missing").textContent = S.ready && need.length && !S.placing ? `Still needed: ${need.join(", ")}.` : "";
   q('[data-op="copy"]').hidden = !S.record || S.placing;
   if (S.ready) hint(S.placing ? "" : S.mode === "bar" ? (S.z ? `Click the ${S.ends.length ? "other " : ""}end of the scale bar.` : `Click near ${S.ends.length ? "the other" : "one"} end of the scale bar to go close.`) : S.z ? "Click again to go back out." : "Click the figure to look closer.");
+  paintCopy();
   if (S.placed) paintPlaced();
   marks();
 }
@@ -301,18 +431,20 @@ const clearOf = () => (PHONE() ? { top: Math.round(dlg.getBoundingClientRect().b
 async function place() {
   const mine = S, seq = mine.seq, t0 = performance.now(), wait = q(".fig-wait");
   if (W.busy) { problem("Tobler is still working on your last message; try again in a moment."); return; }
-  const g = given(), bar = mine.trust === "printed" ? null : mine.bar, dpi = g.dpi, m = pixelSize(bar ? g : { scale: g.scale, dpi }), about = mine.scale || (m * 96 * 1000) / 25.4;
+  // What it's placed from is fixed now: placing waits on the network, and nothing that arrives meanwhile may change it. A copy still on its way is let go.
+  const g = given(), { start, scale } = mine, bar_m = g.bar_m, bar = mine.trust === "printed" ? null : mine.bar, dpi = g.dpi, m = pixelSize(bar ? g : { scale: g.scale, dpi }), about = scale || (m * 96 * 1000) / 25.4;
+  if (mine.copy && mine.copy.state !== "done") mine.copy = mine.copy.read ? { ...mine.copy, state: "done" } : null;
   mine.placing = true; problem(""); paint();
   let record = { evidence: {} }, placed;
   mine.from = { picked: q("#fig-place").value.trim(), typed: mine.typed };
   try {
     const pins = pinnedOsm(host.pins ? host : { ...host, pins: await (await fetch(asset("catalogue/pins.json"))).json() });
-    record = await mine.worker.place({ printed: { scale: mine.scale, dpi, bar_m: bar && !bar.clicked ? mine.bar_m : null, m_per_px: bar ? mine.bar_m / bar.px : null }, start: mine.start, near: false, market: CONFIG.osmSnapshotMarkets, pins, kinds: kindsFor(about) },
+    record = await mine.worker.place({ printed: { scale, dpi, bar_m: bar && !bar.clicked ? bar_m : null, m_per_px: bar ? bar_m / bar.px : null }, start, near: false, market: CONFIG.osmSnapshotMarkets, pins, kinds: kindsFor(about) },
       ({ step, share }) => { if (S !== mine || mine.seq !== seq) return; wait.querySelector("progress").value = share; wait.querySelector("p").textContent = `${cap(step)}… Usually under a minute.`; });
-    placed = await figureOnGround({ record, dpi, scale: mine.scale, size: mine.size });
+    placed = await figureOnGround({ record, dpi, scale, size: mine.size });
   } catch (e) { placed = { ok: false, why: [`something went wrong (${e.message})`], corners: null }; }
   if (S !== mine || mine.seq !== seq) return;
-  Object.assign(mine, { placing: false, record, dpi_used: dpi, trace: null, click: null, ground: null, accepted: false, drawing: false, ms: performance.now() - t0 });
+  Object.assign(mine, { placing: false, record, dpi_used: dpi, scale_used: scale, trace: null, click: null, ground: null, accepted: false, drawing: false, ms: performance.now() - t0 });
   log(placed.ok ? "placed" : placed.corners ? "doubtful" : "refused", placed);
   if (!placed.corners) { mine.placed = null; mine.failed = placed; problem(whatToCheck(placed).refused); paint(); return; }
   const flat = onMercator(q("canvas"), record), blob = await new Promise((ok) => flat.canvas.toBlob(ok, "image/webp", 0.9)); // see-through round the edge, so not a JPEG; Safari makes a PNG of it
@@ -339,7 +471,7 @@ async function lineClicked(lonlat) {
   try { t = await mine.worker.trace(p, Math.min(4, (COARSE() ? 8 : 4) / z)); // the second: how far a hand may be out, in the figure's pixels
   } catch (err) { t = { outcome: "refused", why: `the line couldn't be read (${err.message})` }; }
   clearTimeout(slow);
-  const ground = offerOf(t) ? await siteOnGround({ record: mine.record, trace: t, dpi: mine.dpi_used, scale: mine.scale }).catch(() => null) : null;
+  const ground = offerOf(t) ? await siteOnGround({ record: mine.record, trace: t, dpi: mine.dpi_used, scale: mine.scale_used }).catch(() => null) : null;
   if (S !== mine || mine.seq !== seq || !mine.placed) return;
   mine.reading = false; mine.trace = t; mine.ground = ground;
   log(t.outcome === "site" ? "read" : ground?.geometry ? "read, not sure" : "not read", { why: [t.why].filter(Boolean), claimed_m: ground?.claimed_m });
@@ -352,7 +484,7 @@ function keep() {
   if (W.busy) { said("Tobler is still working; try again in a moment."); return; }
   if (!roomFor(1)) { said("There's no room for another site until you sign in: see the message in the conversation."); return; }
   const offer = offerOf(S.trace); let made;
-  try { made = host.addPlace({ ...figurePlace({ file: S.name, page: S.isPdf ? S.page : null, record: S.record, trace: S.trace, ground: S.ground, accepted: doubtsTaken(outlineDoubts(offer, S.ground, S.placed.ok ? [] : S.placed.why)) }), status: "accepted" }); } catch (e) { said(`It couldn't be made a site: ${e.message}`); return; }
+  try { made = host.addPlace({ ...figurePlace({ file: S.name, page: S.isPdf ? S.page : null, record: S.record, trace: S.trace, ground: S.ground, accepted: doubtsTaken(outlineDoubts(offer, S.ground, S.placed.ok ? [] : S.placed.why)), copied: copiedRecord() }), status: "accepted" }); } catch (e) { said(`It couldn't be made a site: ${e.message}`); return; }
   const filled = made.origin.steps.filter((t) => /filled|simplified/.test(t));
   done(made, S.ground.claimed_m, filled.length ? ` ${cap(filled.join("; "))}.` : "");
 }
@@ -365,16 +497,18 @@ function drawIt() {
   const mine = S;
   if (!roomFor(1)) { said("There's no room for another site until you sign in: see the message in the conversation."); return; }
   Object.assign(mine, { drawing: true, trace: null, ground: null }); showSiteFileShapes([]); takeClicks(null); said("");
-  const from = () => drawnOver({ file: mine.name, page: mine.isPdf ? mine.page : null, record: mine.record, ground: mine.placed, accepted: doubtsTaken() });
+  const from = () => drawnOver({ file: mine.name, page: mine.isPdf ? mine.page : null, record: mine.record, ground: mine.placed, accepted: doubtsTaken(), copied: copiedRecord() });
   from.done = (p) => done(p, mine.placed.claimed_m);
   from.stopped = () => { if (S === mine && mine.drawing) { mine.drawing = false; W.drawnOver = null; toSite(); } };
   W.drawnOver = from;
   setMode("polygon"); paint();
 }
+// Which of the copied boxes the person had changed by the time it was placed: their names, never what was in them.
+const changedOfCopy = () => { const f = copiedRecord()?.fields; return f ? { from_copy: Object.keys(f).filter((k) => !f[k].changed_by_the_person), changed: Object.keys(f).filter((k) => f[k].changed_by_the_person) } : {}; };
 // The log keeps what happened, never the figure (invariant 7): the outcome, the reasons and the time.
-function log(outcome, { why = [], claimed_m = null } = {}) { sessionLog.push({ at: new Date().toISOString(), user: "[placed a map figure]", events: [{ figure: { outcome, why, kind: S.isPdf ? "pdf" : "picture", route: S.trace?.route, claimed_m, seconds: Math.round(S.ms / 1000) } }], reply: `[${outcome}]` }); }
+function log(outcome, { why = [], claimed_m = null } = {}) { sessionLog.push({ at: new Date().toISOString(), user: "[placed a map figure]", events: [{ figure: { outcome, why, kind: S.isPdf ? "pdf" : "picture", route: S.trace?.route, claimed_m, seconds: Math.round(S.ms / 1000), ...changedOfCopy() } }], reply: `[${outcome}]` }); }
 async function copy(e) {
-  const b = e.currentTarget, ground = S.ground || (S.placed ? { ...S.placed } : S.failed || null), text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, click: S.click, printed: { place: S.from?.typed || S.from?.picked, ...(S.from?.typed && S.from.typed !== S.from.picked ? { place_picked: S.from.picked } : {}), scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null, trust: S.trust || undefined }, trace: S.trace, record: S.record, ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
+  const b = e.currentTarget, ground = S.ground || (S.placed ? { ...S.placed } : S.failed || null), text = detailLines({ kind: S.isPdf ? `PDF page ${S.page} of ${S.pages}` : "picture", size: S.size, dpi: S.dpi, turn: S.turn, click: S.click, printed: { place: S.from?.typed || S.from?.picked, ...(S.from?.typed && S.from.typed !== S.from.picked ? { place_picked: S.from.picked } : {}), scale: S.scale, sheet: S.sheet, bar_m: S.bar_m, bar_px: S.bar?.px, bar: S.bar ? (S.bar.clicked ? "clicked" : "found") : null, trust: S.trust || undefined }, copied: copiedRecord(), trace: S.trace, record: S.record, ground, ms: S.ms, agent: navigator.userAgent }).join("\n"), was = b.textContent;
   try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Couldn't copy"; }
   setTimeout(() => { b.textContent = was; }, 1500);
 }

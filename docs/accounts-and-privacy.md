@@ -50,6 +50,11 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      converts or measures it. A **document** (a PDF report) may have its text sent once, with the person's yes, to the
      model through the Worker's reading route (`js/docread.js`, `POST /v1/read`) to extract the site, what's proposed
      and what it says, each with its page; what's used is kept with the site, the document and its text nowhere.
+     A **map figure** (V1) is placed in the page and its bytes go nowhere. If the person asks for it to be read, one picture of that one page
+     (a JPEG made by `js/figurecopy.js`) goes once, through `POST /v1/figure`, to the model, which copies what's printed on it; the names it
+     copies are looked up in OpenStreetMap's place search, as the ask says. Tobler keeps the picture nowhere, and neither the page nor the
+     Worker logs it. What was copied, whether it was checked and what the person changed are kept with the site (`origin.figure.copied`); they
+     don't go to the analyst, the session logs or a share link. The preview only, until ten new figures have been run.
      Geometry from a document is built by code from coordinates checked against the page, never by the model
      (invariant 3).
    - **Secured-service data is never stored, signed in or out, with one exception** (Rob, 18 Dec 06:44): signed in, a
@@ -59,7 +64,7 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      is asked by `js/ws/accountsync.js` and recorded as `origin.service.kept_yes_at`.)
    - **Session logs** (while "Share my sessions" is on, the default, said where it's switched): kept 90 days to
      improve Tobler. They hold what was typed, what the analyst did, and the outlines of the places used, as made;
-     never a file's bytes, a document's text or an API key. Signed in, they carry the account's id, and deleting the
+     never a file's bytes, a document's text, a figure's picture or the values copied from it, or an API key. Signed in, they carry the account's id, and deleting the
      account deletes them. *Built 17 Dec:* each place a turn used goes as its own entry, outline as made (`js/sharelog.js`
      `placesUsed`, `placeEntry`; MCP: `loggedDeskCall`); where accounts are open the page logs through tobler-web's
      `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint

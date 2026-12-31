@@ -40,6 +40,9 @@ Releases are in `docs/releasing.md`.
   and one whose scale bar has to be clicked, desktop and phone, with the refusals; needs the network. `--base=https://beta.asktobler.com/` runs it on the preview.
   After any change to `js/figuretrace.js`, `js/figurevectors.js` or what they use, score the real figures too, `wobble.py` above all (`tobler-skills`
   `eval/figures/README.md`). OpenCV's side of the unit test: `scripts/figure-trace-fixtures.py`.
+- **The card where the AI copies what's printed on a figure** (`scripts/browser-figure-copy.mjs`, V1): a yes, a no, a failure, a disagreement, typed values kept, and replies that arrive too late, on desktop and a short phone screen,
+  with the model and the place search faked. Run it after a change to `js/figurecopy.js` or the figure panel. It proves the page; whether the copy is right is the trial's job (`tobler-skills` `eval/figures/README.md`), and
+  `copy_reader.py` there runs the page's own reader over every stored reply.
 - **Played-through conversations** (23 Dec): `scripts/journey.mjs` lets a separate agent use the live preview as a person
   would, seeing only screenshots, while what the page believes goes to a hidden log. Real model and data, about a cent
   or two each on Haiku. Not a check. The brief and how to read the result: `claude/reviewers.md`, "The simulated user".

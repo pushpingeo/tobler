@@ -1,14 +1,14 @@
 // Works the figure panel (js/ws/figurepanel.js) as a person would, for browser checks and for trying real figures: opens the
 // workspace with real OpenStreetMap lines, gives it a figure, types a place and a scale, clicks a line, places it.
-//   launch({ phone, webkit, base }) → { page, errors, close }
+//   launch({ phone, short (a phone with its browser's bars showing), webkit, base }) → { page, errors, close }
 //   run(page, { file, place, scale, sheet, bar, click: [x, y] as shares of the picture, turn, page: n, ends, accept, trust, unit }) → what
 //   the panel said: onMap (the figure is on the map), sure (without a doubt), placed (there's an outline to use), doubt, line, details
 import { chromium, webkit as safari } from "playwright-core";
 process.env.TOBLER_PINS_AS_IS = "1";
-export async function launch({ phone = false, webkit = false, base = "http://localhost:8000/" } = {}) {
+export async function launch({ phone = false, short = false, webkit = false, base = "http://localhost:8000/" } = {}) {
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
   const browser = await (webkit ? safari : chromium).launch({ ...(webkit ? {} : { executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] }), ...(proxy ? { proxy: { server: proxy, bypass: "localhost" } } : {}) });
-  const page = await browser.newPage(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 820 } }), errors = [], sent = [];
+  const page = await browser.newPage(phone ? { viewport: { width: 390, height: short ? 664 : 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 820 } }), errors = [], sent = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD") sent.push({ url: r.url(), body: r.postData() || "" }); });
   await page.goto(base);

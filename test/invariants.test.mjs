@@ -100,6 +100,19 @@ await test("I7 the person's files stay in the browser: the file readers make no 
   assert.ok(log && !/\btext\b|\bpages:\s*sent\.pages(?!\.length)|\bsummary\b|\bdata\b/.test(log), "the session log of a reading carries document text");
   const wk = read("worker/worker.js"); const at = wk.indexOf('if (route === "/v1/read") {');
   assert.ok(at > 0 && !/LOGS|\.put\(|\.add\(/.test(wk.slice(at, wk.indexOf("\n    }\n", at))), "the Worker's reading route stores something");
+  // One picture of a map figure's page, and what's copied off it (invariants 3 and 7 as reworded with Rob, 30 Dec): sent only by js/figurecopy.js,
+  // only to its own route, holding the picture and nothing else; asked for in one place, the panel's button; the page's log says that it was read,
+  // never what; the Worker's route stores nothing, and the general route refuses pictures.
+  const fc = read("js/figurecopy.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.deepEqual([...fc.matchAll(/\bpath: "([^"]*)", body: (\{[^}]*\})/g)].map((m) => [m[1], m[2]]), [["/v1/figure", "{ picture: picture.data }"]], "js/figurecopy.js sends something other than one picture to its route");
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|sessionLog|localStorage|indexedDB/.test(fc), "js/figurecopy.js reaches the network, a log or a store by itself");
+  assert.deepEqual(pageCode.filter((f) => /\baskForCopy\b/.test(read(f)) && f !== "js/figurecopy.js"), ["js/ws/figurepanel.js"]);
+  const fp = read("js/ws/figurepanel.js"), body = (n) => { const i = fp.indexOf(`function ${n}(`); return fp.slice(i, fp.indexOf("\n}\n", i)); };
+  assert.equal((fp.match(/askForCopy\(/g) || []).length, 1); assert.ok(body("readIt").includes("askForCopy(") && (fp.match(/\breadIt\b/g) || []).length === 2 && /on\("read", readIt\)/.test(fp), "a figure is read without a press of its button");
+  const logged = body("logCopy").match(/sessionLog\.push\((.*)\);/)?.[1] || ""; assert.ok(logged && !/\.read\b|\.copy\b|\.data\b|\.said\b|\.text\b|\.names\b/.test(logged), "the session log of a figure's reading carries what was copied");
+  const fr = wk.indexOf("function figureReply("), fa = wk.indexOf('if (route === "/v1/figure") {'); assert.ok(fr > 0 && fa > 0);
+  for (const part of [wk.slice(fr, wk.indexOf("\n}\n", fr)), wk.slice(fa, wk.indexOf("\n    }\n", fa))]) assert.ok(!/LOGS|\.put\(|\.add\(|console\./.test(part), "the Worker's figure route stores or logs something");
+  assert.match(wk, /route === "\/v1\/messages" && \(body\?\.prompt\?\.kind === "figure" \|\| holdsPicture\(body\?\.messages\)\)/, "the general route takes pictures");
 });
 
 await test("I8 one model setting: the model id lives only in js/config.js (and the Worker's env)", () => {

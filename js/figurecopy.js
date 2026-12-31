@@ -91,7 +91,7 @@ export function barOf({ labels = [], unit = null } = {}) {
 }
 const length = (right, left, unit) => { const n = +(right + left).toPrecision(9); return { m: +(n * M_PER[unit]).toPrecision(9), left_m: +(left * M_PER[unit]).toPrecision(9), text: `${n} ${unit}` }; };
 
-export const MOST_LOOKED_UP = 6;
+export const MOST_LOOKED_UP = 6, HITS = 20; // names, and what the place search may give for each: a common name needs room for its other places
 // The reply, field by field: what can be used, and what was copied but can't be, with why. A bad field never costs a good one.
 //   { scale: { n, said, sure }, paper: { size, said, sure }, bar: { m, left_m, text, labels, sure }, at: [{ what, said, lonlat, precision_m, sure }],
 //     names: [text], unused: [{ field, said, why }], empty }
@@ -125,8 +125,10 @@ function scalesIn(text) {
 }
 // "only": the text's one scale (however often it's printed) is this, with one paper size, which is the page's own. "missing": the text has scales and this isn't one. null: it can't say.
 // Two scales (a key plan, an inset) don't say which map each belongs to. A page smaller than the paper it says it is has been reduced, and its scale with it.
-export function scaleInText(n, text, { page_mm = null } = {}) {
+// paper: what the copy says it is, which counts the same.
+export function scaleInText(n, text, { page_mm = null, paper = null } = {}) {
   const t = clean(text), all = scalesIn(t), papers = new Set([...t.toUpperCase().matchAll(/\bA[0-5]\b/g)].map((m) => m[0])); if (paperOf(t.replace(/\bA[0-5]\b/gi, "")) === "11x17") papers.add("11x17");
+  if (paper) papers.add(paper);
   if (!all.length) return null;
   if (!all.some((s) => s.has(n))) return "missing";
   return all.every((s) => s.has(n)) && papers.size === 1 && page_mm && paperAt(page_mm) === [...papers][0] ? "only" : null;
@@ -186,5 +188,13 @@ export function placeFrom({ at = [], finds = [] }, wide_m) {
     return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the figure."}` } };
   }
   if (agree) return { fill: { lonlat: agree.lonlat, value: [agree.hit.name, agree.hit.where].filter(Boolean).join(", "), from: "names", checked: `${agree.n} names agree`, line: `Near ${agree.hit.name}: ${agree.n} names on the figure agree.` } };
-  return { list, why: list.length ? "These names are on the figure. Which is it near?" : "" };
+  return { list, why: !list.length ? "" : finds.filter((f) => f.hits.length).length === 1 ? "Only one of its names was found, so nothing backs it up. Is it near here?" : "These names are on the figure, but they don't lie together. Which is it near?" };
+}
+
+// ---- what's kept with the site (invariant 7: what was copied is kept with the site made from it; the picture never is)
+// used: { scale, paper, bar, place } as the form had them when the figure was placed; kept: which of those are still the copy's own.
+export function recordOf(copy, used, kept, checked = {}) {
+  const r = copy.read, said = { scale: r.scale?.said, paper: r.paper?.said, bar: r.bar && `${r.bar.labels.join(", ")} (${r.bar.text})`, place: r.at.length ? r.at.map((a) => a.said).join("; ") : r.names.join("; ") || null };
+  const fields = Object.fromEntries(Object.entries(said).filter(([, v]) => v).map(([k, v]) => [k, { copied: v, used: used[k] ?? null, ...(kept[k] ? { checked: checked[k] || null } : { changed_by_the_person: true }) }]));
+  return { with: copy.skill, model: copy.model, at: copy.at, page: copy.page, picture: [copy.picture.w, copy.picture.h], fields, ...(r.unused.length ? { not_used: r.unused.map((u) => ({ field: u.field, copied: u.said, why: u.why })) } : {}) };
 }

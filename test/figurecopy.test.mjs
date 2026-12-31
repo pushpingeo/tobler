@@ -89,6 +89,21 @@ await t("the picture is shrunk to what the model sees, and no further", () => {
   for (const [w, h] of [[3400, 2404], [2404, 3400], [3400, 900], [1200, 800], [3400, 3400], [100, 3400]]) { const s = C.sizeFor(w, h, see); assert.ok(cost(s) <= see.tokens && Math.max(...s) <= see.side, `${w}×${h} → ${s}`); assert.ok(Math.abs(s[0] / s[1] / (w / h) - 1) < 0.02); }
   assert.deepEqual(C.sizeFor(1200, 800, see), [1200, 800]);
 });
+await t("what's kept with the site: what was copied, used, checked and changed, and never the picture; the analyst and the logs never see it", async () => {
+  const read = C.readCopy({ scale: says("1:16,000 @ A4"), sheet: says("A4"), bars: [{ labels: ["10", "0", "10", "20 m"], unit: "m", sure: true }], places: [says("Alphaville"), says("Bravo")], grid_ref: says("nowhere") });
+  const r = C.recordOf({ read, picture: { w: 9, h: 8, data: "SECRETPICTURE" }, skill: "figure-copying@1.0", model: "m", at: "2026-12-31", page: 2, text: "PAGETEXT" }, { scale: 16000, paper: "A4", bar: "25 m", place: "Alphaville, Lothian" }, { scale: true, paper: true, place: true }, { scale: "the scale bar", place: "2 names agree" });
+  assert.deepEqual(r.fields.scale, { copied: "1:16,000 @ A4", used: 16000, checked: "the scale bar" }); assert.deepEqual(r.fields.paper.checked, null);
+  assert.deepEqual(r.fields.bar, { copied: "10, 0, 10, 20 m (30 m)", used: "25 m", changed_by_the_person: true }); assert.equal(r.fields.place.copied, "Alphaville; Bravo");
+  assert.equal(r.not_used[0].copied, "nowhere"); assert.ok(!/SECRETPICTURE|PAGETEXT/.test(JSON.stringify(r)));
+  // the site that carries it, as the analyst and the session log read a site
+  const { createPlaceTools, projectSummary } = await import("../js/placetools.js"), { placeEntry } = await import("../js/sharelog.js"), R = await import("../js/reference.js"), { readFileSync } = await import("node:fs");
+  const ref = R.createReference(async (n) => JSON.parse(readFileSync(new URL(`../data/ref/${n}.json`, import.meta.url)))), geometry = { type: "Polygon", coordinates: [[[-3.6, 55.97], [-3.59, 55.97], [-3.59, 55.98], [-3.6, 55.97]]] };
+  for (const method of ["file", "drawn"]) {
+    const place = { id: "p1", name: "Area 1", status: "accepted", edits: [], feature: { type: "Feature", properties: {}, geometry }, origin: { method, file: "Figure 1.pdf", crs: { name: "WGS 84", how: "placed by matching" }, steps: [], figure: { trial: true, copied: r } } };
+    const host = { ref, places: () => [place], findPlace: () => place }, seen = JSON.stringify([await createPlaceTools(host).exec("get_place", { place: "Area 1" }), await projectSummary(ref, [place], "Area 1"), placeEntry(place)]);
+    assert.ok(seen.includes("Area 1") && !/Alphaville|16,000|16000|figure-copying/.test(seen), `${method}: the copy reaches the analyst or the log`);
+  }
+});
 await t("one picture goes to the figure route and nothing else goes with it", async () => {
   const sent = [], fetchFn = async (url, o) => { sent.push([url, JSON.parse(o.body)]); return new Response(JSON.stringify({ copy: {} })); };
   await C.askForCopy({ data: "AAAA", w: 9, h: 9 }, { proxyUrl: "https://api.test", fetchFn });
