@@ -95,7 +95,7 @@ await test("I7 the person's files stay in the browser: the file readers make no 
   // One sender (js/askclaude.js, 31 Dec): it goes only where its caller says, and only these callers use it.
   const ask = read("js/askclaude.js").replace(/^\s*\/\/.*$/gm, "");
   assert.ok((ask.match(/fetchFn\(/g) || []).length === 1 && /fetchFn\(proxyUrl\.replace\([^)]*\) \+ path,/.test(ask) && !/https?:|XMLHttpRequest|sendBeacon|WebSocket/.test(ask), "js/askclaude.js reaches somewhere its caller didn't name");
-  assert.deepEqual(pageCode.filter((f) => /\baskClaude\b/.test(read(f)) && f !== "js/askclaude.js").sort(), ["js/claude.js", "js/docread.js"], "another file sends to the model");
+  assert.deepEqual(pageCode.filter((f) => /\baskClaude\b/.test(read(f)) && f !== "js/askclaude.js").sort(), ["js/claude.js", "js/docread.js", "js/figurecopy.js"], "another file sends to the model");
   const log = read("js/ws/docreader.js").match(/sessionLog\.push\(([^\n]*)\)/)?.[1] || "";
   assert.ok(log && !/\btext\b|\bpages:\s*sent\.pages(?!\.length)|\bsummary\b|\bdata\b/.test(log), "the session log of a reading carries document text");
   const wk = read("worker/worker.js"); const at = wk.indexOf('if (route === "/v1/read") {');

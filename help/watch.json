@@ -35,7 +35,7 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "6d7d5051fba5",
+        "test/invariants.test.mjs": "f2d5adb08af6",
         "js/run/trace.js#traceResult": "119abacff939",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -304,7 +304,7 @@
         "js/ws/": "3b2a2a5f2ed0",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "test/invariants.test.mjs": "6d7d5051fba5"
+        "test/invariants.test.mjs": "f2d5adb08af6"
       },
       "reviewed": "2026-12-31"
     },

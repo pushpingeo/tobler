@@ -42,6 +42,10 @@ export async function drawPage(doc, number = 1, { turn = 0, lines = false } = {}
   }
   return { im, dpi: scale * 72, strokes };
 }
+// The words in a PDF page's own text, for checking a copy against (js/figurecopy.js). "" where it has none, or can't be read. It can hold words nobody sees.
+export async function pageText(doc, number = 1) {
+  try { return (await (await doc.getPage(number)).getTextContent()).items.map((i) => (i.str || "") + (i.hasEOL ? "\n" : " ")).join(""); } catch { return ""; }
+}
 // How many of the page's pictures arrived empty, which is how pdf.js says it couldn't decode one. Read from what it already
 // holds after drawing: asking for the page's drawing list again doubled the memory of a big sheet of line work.
 const undrawn = (page) => [page.objs, page.commonObjs].flatMap((o) => [...o]).filter(([, data]) => data === null).length;
