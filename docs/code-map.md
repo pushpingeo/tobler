@@ -12,6 +12,8 @@ here.*
 - **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes; `siteAfterReply`, 25 Dec, for a turn that called no tool, reading figures with `areasIn` in `js/units.js`), `currentSite` and `offerUndo` in
   `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
   `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
+- **Every call that reaches the model goes through one sender (31 Dec):** `js/askclaude.js` (address, own key, time limit, one retry of a dropped connection, refusals in words), used by `js/claude.js` (the analyst) and
+  `js/docread.js` (a document). A caller brings what it asks, what the answer means, and its own words where they differ. Test: `test/askclaude.test.mjs`.
 - **A site from a map figure (V1; marked "Trial"; `figureTrial` in `js/config.js` turns it off):** the ways in `js/ws/figureentry.js`, the panel
   `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
   and its doubts, `offerOf`; whether a placing is offered, and what to check, `figureOnGround` and `whatToCheck`; the outline to the ground; two scales that disagree; the site and what it says of itself), the figure redrawn for the map `js/figurepicture.js`. The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture

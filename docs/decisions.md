@@ -4,6 +4,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 31 Dec 2026: the copying card is built, for the preview only (V1, and H17's sending half)
+
+- **One sender first** (`js/askclaude.js`), taken out of `js/claude.js` and used by the document reader. Old and new were run side by side on 19 scripted answers, with and without a person's key, for both callers: the only change anyone can see
+  is that the reader now retries a dropped connection once. It keeps its own words, the browser's raw ones for a timeout included (Rob asked for no other change). Tobler's own words for a refusal are no longer swapped for a
+  guess from the status code; that differs from before only for answers the model routes never send.
+
 ## 30 Dec 2026: the card where the AI copies what's printed on a figure: designed and measured, not built (V1)
 
 Rob's four choices by card, 30 Dec: yes to the design and to the new wording of invariants 3 and 7 (it goes in with the build); the coordinate system and grid numbers left out, as nothing uses them; a copied scale with nothing
