@@ -59,7 +59,8 @@ jobs:
         env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
         run: |
           V=$(curl -s https://tobler-api.robdunfey.workers.dev/health | jq -r '.version.id // empty')
-          node worker/live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "${V:-unknown}"
+          # the release's own copy: main's may ask for routes the release doesn't have yet (31 Dec)
+          node "${RELEASE_ROOT:-.}/worker/live-check.mjs" --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "${V:-unknown}"
       - name: Tell Rob (an issue)
         if: steps.release_contract.outcome == 'failure' || steps.main_contract.outcome == 'failure' || steps.site.outcome == 'failure' || steps.api.outcome == 'failure'
         env:

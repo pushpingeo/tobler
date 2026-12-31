@@ -17,6 +17,10 @@ Rob's first try of the copying card, a housing plan at 1:500: the names, the sca
 - **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
 - **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
 
+## 31 Dec 2026: the nightly release watch checks the release with the release's own checks
+
+It failed on 31 Dec, a false alarm: main's `worker/live-check.mjs` had two new checks for the picture route, which the released tobler-api doesn't have until the next release. The workflow now runs the copy from the release's checkout.
+
 ## 31 Dec 2026: the copying card is built, for the preview only (V1, and H17's sending half)
 
 - **One sender first** (`js/askclaude.js`), taken out of `js/claude.js` and used by the document reader. Old and new were run side by side on 19 scripted answers, with and without a person's key, for both callers: the only change anyone can see
