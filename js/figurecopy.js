@@ -177,8 +177,10 @@ export function saidOfBar({ sure }, { agrees = null, text = null } = {}) {
 }
 
 // ---- where it is
-export const NEAR_M = 2000, M_PER_PX = 10; // the least two names may lie apart and still agree; a pixel's size where nothing says it
-export const widthOf = (m_per_px, longSidePx) => Math.max(NEAR_M, (m_per_px || M_PER_PX) * longSidePx);
+// How far apart two names on one figure can lie: its own width, or 2 km on a small plan. Where nothing says how wide it is, only 2 km: a guess at the width
+// let two common names 34 km apart agree in the wrong valley (31 Dec 2026).
+export const NEAR_M = 2000;
+export const widthOf = (m_per_px, longSidePx) => Math.max(NEAR_M, (m_per_px || 0) * longSidePx);
 const apart = (a, b) => distanceKm(a, b) * 1000, middle = (v) => { const s = [...v].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 // finds: [{ text, hits: [{ name, where, lonlat }] }], one for each copied name. The spot where the most names lie together, within wide_m.
 // → { best: { hit, lonlat, names }, next } where two or more agree and no other spot has as many, else null. Two copied names that found the

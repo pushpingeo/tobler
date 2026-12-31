@@ -66,7 +66,7 @@ await t("names agree where two different ones lie together, and nowhere else has
   assert.equal(C.whereNamesAgree([near, { text: "Alpha, Midlothian", hits: [at("Alpha", -3, 56)] }], 5000), null, "the same place found twice is one witness");
   assert.equal(C.whereNamesAgree([{ text: "A1", hits: [at("A1", 0, 50), at("A1", 5, 50)] }, { text: "B1", hits: [at("B1", 0, 50.001), at("B1", 5, 50.001)] }], 5000), null, "a tie picks nothing");
   assert.equal(C.whereNamesAgree([], 5000), null);
-  assert.equal(C.widthOf(2, 3000), 6000); assert.equal(C.widthOf(0.1, 3000), C.NEAR_M); assert.equal(C.widthOf(null, 3000), 30000);
+  assert.equal(C.widthOf(2, 3000), 6000); assert.equal(C.widthOf(0.1, 3000), C.NEAR_M); assert.equal(C.widthOf(null, 3000), C.NEAR_M, "a width nobody knows isn't guessed");
 });
 await t("a printed position comes first, but not against another one or against the names", () => {
   const ref = { what: "grid reference", said: "NT 0012 7734", lonlat: [-3.6, 55.98], system: "letters", sure: true }, centre = { what: "map centre", said: "300100, 677300", lonlat: [-3.601, 55.98], system: "numbers", sure: true };
