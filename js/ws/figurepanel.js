@@ -8,10 +8,11 @@ import * as U from "../units.js";
 import { CONFIG, figureCopying } from "../config.js";
 import { getUserKey, LimitReached } from "../claude.js";
 import * as C from "../figurecopy.js";
+import * as M from "../measure.js";
 import { searchNominatim, suggestPlaces } from "../gazetteer.js";
 import { parseCoordinates } from "../coords.js";
 import { pinnedOsm } from "../pins.js";
-import { drawPage, drawPicture, openPdf, pageText, startFigure } from "../figureplace.js";
+import { drawPage, drawPicture, gridToWgs84, openPdf, pageText, startFigure } from "../figureplace.js";
 import { kindsFor } from "../figureground.js";
 import { lonLatOf, turned } from "../figurefit.js";
 import { onMercator } from "../figurepicture.js";
@@ -21,6 +22,8 @@ import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
 import { fadeFigurePicture, fitTo, flyToPoint, hideFigurePicture, mapView, screenBetween, showFigurePicture, showSiteFileShapes, takeClicks, viewCentre } from "./map.js";
 import { setMode } from "./places.js";
+import { fileGeodesy } from "./sitefile.js";
+import { countryAt } from "../reference.js";
 import { roomFor } from "./projects.js";
 import { expandSheet, setSheet } from "./sheet.js";
 
@@ -46,6 +49,7 @@ function build() {
         <p class="fig-hint" role="status" aria-live="polite"></p>
       </div>
       <form class="fig-form" novalidate>
+        <div class="fig-where-in" hidden><label for="fig-country">Which country is it in?</label><div class="fig-in"><select id="fig-country"><option value="">Choose…</option>${Object.entries(C.COUNTRIES).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join("")}</select><button type="button" class="chip" data-op="suggested" hidden></button></div></div>
         <div class="fig-copy" role="group" aria-label="Have the AI read the figure" hidden>
           <p class="fig-copy-ask">Shall I fill this in? One picture of this page goes to Anthropic's AI, through Tobler's server, to copy what's printed: scale, scale bar, place names. Tobler doesn't keep it. The names it finds are looked up in OpenStreetMap's place search.</p>
           <div class="pick"><button type="button" class="primary" data-op="read">Read it for me</button><button type="button" data-op="read-no">No, I'll fill it in</button></div>
@@ -95,7 +99,7 @@ function build() {
   const on = (op, fn) => dlg.querySelectorAll(`[data-op="${op}"]`).forEach((b) => b.addEventListener("click", fn));
   on("close", close); on("choose", () => file.click()); on("paste", pasteButton); on("turn", () => show({ turn: (S.turn + 1) % 4 })); on("whole", () => zoom(null)); on("prev", () => show({ page: S.page - 1 })); on("next", () => show({ page: S.page + 1 }));
   on("bigger", () => { const big = dlg.classList.toggle("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", String(big)); q('[data-op="bigger"]').textContent = big ? "Smaller" : "Bigger"; if (S?.size) zoom(null); });
-  on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle); on("read", readIt); on("read-no", () => { S.noCopy = true; paint(); q("#fig-place").focus(); });
+  on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle); on("suggested", () => setCountry(S.suggested)); q("#fig-country").addEventListener("change", (e) => setCountry(e.target.value)); on("read", readIt); on("read-no", () => { S.noCopy = true; paint(); q("#fig-place").focus(); });
   on("accept", () => { S.accepted = true; toSite(); }); on("again", () => { offMap(); paint(); q("#fig-place").focus(); }); on("figure-keep", keep); on("draw", drawIt);
   q(".fig-fade input").addEventListener("input", (e) => fadeFigurePicture(+e.target.value / 100));
   file.addEventListener("change", async () => { const f = file.files[0]; file.value = ""; if (f) load({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); });
@@ -123,7 +127,7 @@ const problem = (t, box = S ? ".fig-form .fig-problem" : ".fig-start .fig-proble
 function blank(why = "") { q(".fig-start").hidden = false; q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fp-file").textContent = ""; problem(why, ".fig-start .fig-problem"); }
 // The figure off the map again: its picture, its outline and the click it was waiting for. The figure itself stays in hand.
 function offMap() { takeClicks(null); hideFigurePicture(); showSiteFileShapes([]); W.drawnOver = null; if (S?.drawing) { S.drawing = false; setMode("select"); } if (S) S.placed = S.record = S.ground = null; }
-function letGo() { offMap(); S?.worker?.stop(); S?.pdf?.close(); S = null; if (dlg) { dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; } }
+function letGo() { offMap(); S?.worker?.stop(); S?.pdf?.close(); S = null; if (dlg) { dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
 export function close() { letGo(); if (dlg) dlg.hidden = true; expandSheet(); }
 // The button, for browsers and people the keys don't suit. The clipboard is read only on this press.
 async function pasteButton() {
@@ -137,12 +141,12 @@ async function pasteButton() {
 async function load({ name, bytes }) {
   letGo(); blank("");
   const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, typedIn: {}, copiedIn: {} });
+  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, country: null, suggested: null, typedIn: {}, copiedIn: {} });
   q(".fp-file").textContent = name || "A pasted picture";
   try {
     if (isPdf) { mine.pdf = await openPdf(bytes); mine.pages = mine.pdf.doc.numPages; } else { mine.blob = new Blob([bytes]); mine.pages = 1; }
     if (S !== mine) { mine.pdf?.close(); return; }
-    await show({});
+    suggestCountry(mine); await show({});
   } catch (e) { if (S === mine) { letGo(); blank(`${name || "That picture"} couldn't be opened: ${isPdf ? e.message : "it isn't a picture this browser can read"}.`); } }
 }
 // Draws the page (another page, or turned), and gives the picture to a worker of its own.
@@ -249,6 +253,21 @@ async function readIt() {
   if (here() && !mine.typedIn.place) await fillPlace(mine, c, here);
   if (here()) { c.state = "done"; paint(); }
 }
+// The country is asked for when the figure is added, with a guess from where the map is looking. A guess is only offered: nothing is read by it until they take it.
+async function suggestCountry(mine) {
+  const v = viewCentre(); if (!figureCopying() || !v || v.zoom < 5) return;
+  for (const k of Object.keys(C.COUNTRIES)) if (await inside(v.lonlat, k).catch(() => false)) { if (S === mine) { mine.suggested = k; paint(); } return; }
+}
+// In that country, by its real outline, or within 3 km of it: the outlines are good to about a kilometre, and a coastal map's middle can be in the sea.
+async function inside(lonlat, k) {
+  const [layer, names] = C.COUNTRIES[k].in || []; if (!layer) return false;
+  for (const p of [lonlat, ...[0, 90, 180, 270].map((d) => M.destination(lonlat, 3, d))]) if (names.includes(countryAt(await host.ref.near(layer, [...p, ...p]), p)?.name)) return true;
+  return false;
+}
+async function setCountry(k) {
+  const mine = S, c = mine.copy; mine.country = k || null; q("#fig-country").value = k || ""; paint();
+  if (c?.finds && !mine.typedIn.place && !mine.placing) { await settlePlace(mine, c, () => S === mine && mine.copy === c && mine.country === (k || null)); if (S === mine) paint(); }
+}
 // Where it is, from what's printed: a position, or the spot where its names lie together. Looked up with no pull towards the map in view.
 async function fillPlace(mine, c, here) {
   let photon = true;
@@ -258,11 +277,18 @@ async function fillPlace(mine, c, here) {
     return (await searchNominatim(name, { fetchFn: host.fetchFn, limit: C.HITS, headers: host.headers })).map(plainHit);
   });
   if (!here() || mine.typedIn.place) return;
-  const g = given(), px = Math.max(pixelSize(g) || 0, pixelSize({ scale: g.scale, dpi: g.dpi }) || 0), r = C.placeFrom({ at: c.read.at, finds: found.finds }, C.widthOf(px, Math.max(...mine.size)));
+  c.finds = found.finds; c.down = found.down;
+  const k = mine.country; await settlePlace(mine, c, () => here() && mine.country === k);
+}
+async function settlePlace(mine, c, here) {
+  const at = mine.country ? await Promise.all(c.read.at.map((a) => (a.bare ? C.readIn(mine.country, a, { toWgs84: async (p, code) => (await gridToWgs84([p], code, { grids: host.grids, geodesy: fileGeodesy })).lonlat[0], inside }) : a))) : c.read.at;
+  if (!here() || mine.typedIn.place || mine.placing) return;
+  if (mine.copiedIn.place) { q(BOX.place).value = ""; mark("place", ""); SET.place(null); } // it was filled by the last answer
+  const g = given(), px = Math.max(pixelSize(g) || 0, pixelSize({ scale: g.scale, dpi: g.dpi }) || 0), r = C.placeFrom({ at, finds: c.finds }, C.widthOf(px, Math.max(...mine.size)));
   mine.asked = (mine.asked || 0) + 1; // a search that was on its way for the box doesn't write over this
   if (r.fill) { c.place = r.fill; setField("place", { lonlat: r.fill.lonlat, text: r.fill.value }, "copied"); q(".fig-found").hidden = true; }
   else {
-    c.place = { line: found.down ? "The place search didn't answer, so the names couldn't be looked up. Type a place near it." : r.why || (c.read.names.length ? "None of the names on it were found. Type a place near it." : "No place is printed on it that could be read. Type one near it."), checked: null };
+    c.place = { needs: r.needs, line: c.down && !r.needs ? "The place search didn't answer, so the names couldn't be looked up. Type a place near it." : r.why || (c.read.names.length ? "None of the names on it were found. Type a place near it." : "No place is printed on it that could be read. Type one near it."), checked: null };
     showFound(r.list, (h) => { mine.typedIn.place = false; c.place = { line: "You picked it from what's printed on the figure.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
   }
 }
@@ -285,6 +311,8 @@ function saidOfCopy() {
 function paintCopy() {
   const c = S.copy, offered = figureCopying() && !S.placing && !S.placed, asking = offered && S.ready && !S.noCopy && (!c || c.state === "failed");
   q(".fig-copy").hidden = !offered || !(asking || c);
+  q(".fig-where-in").hidden = !offered || !S.ready || S.noCopy; q(".fig-where-in").classList.toggle("asked", c?.place?.needs === "country" && !S.start);
+  const sug = q('[data-op="suggested"]'); sug.hidden = !S.suggested || !!S.country; sug.textContent = S.suggested ? `${C.COUNTRIES[S.suggested].name}?` : "";
   q(".fig-copy-ask").hidden = !asking || !!c; q('[data-op="read"]').parentElement.hidden = q(".fig-copy-turn").hidden = !asking;
   q('[data-op="read"]').textContent = c ? "Try again" : "Read it for me";
   const not = c?.read?.unused || [];
@@ -299,7 +327,7 @@ function copiedRecord() {
   const c = S.copy;
   if (!c?.read || !c.picture) return null;
   const said = saidOfCopy(), on = S.copiedIn;
-  return C.recordOf(c, { scale: S.scale, paper: S.sheet || (S.isPdf ? "the PDF page's own" : null), bar: S.bar_m && `${S.bar_m} m`, place: S.from?.picked || q("#fig-place").value.trim() || null }, { ...on, paper: on.paper || (S.isPdf && !S.sheet) }, Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.checked])));
+  return C.recordOf(c, { scale: S.scale, paper: S.sheet || (S.isPdf ? "the PDF page's own" : null), bar: S.bar_m && `${S.bar_m} m`, place: S.from?.picked || q("#fig-place").value.trim() || null }, { ...on, paper: on.paper || (S.isPdf && !S.sheet) }, Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.checked])), S.country);
 }
 // The log keeps that a page was read, its size, what it cost and which boxes it filled; never the picture or a copied value (invariant 7).
 function logCopy(outcome, c, { got = null, why = null, seconds, dropped = false }) {

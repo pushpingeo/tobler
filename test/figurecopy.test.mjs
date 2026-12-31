@@ -80,6 +80,22 @@ await t("a printed position comes first, but not against another one or against 
   const one = C.placeFrom({ finds: names(-3.6).slice(0, 1) }, 5000); assert.equal(one.fill, undefined); assert.equal(one.list.length, 1);
   assert.deepEqual(C.placeFrom({}, 5000), { list: [], why: "" });
 });
+await t("two bare numbers are a position only once the country is known, and only if they land in it", async () => {
+  const [{ gridToWgs84 }, { createEpsgTools }, { readFileSync }, { countryAt }] = await Promise.all([import("../js/figureplace.js"), import("../js/epsgtools.js"), import("node:fs"), import("../js/reference.js")]), json = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url)));
+  const how = { grids: json("catalogue/grids.json"), geodesy: createEpsgTools({ epsg: null, transformationChoice: () => "choose" }, () => null).fileGeodesy }, bbox = (f) => { const p = f.geometry.coordinates.flat(f.geometry.type === "Polygon" ? 1 : 2), x = p.map((q) => q[0]), y = p.map((q) => q[1]), m = (v, g) => v.reduce((a, b) => (g(a, b) ? a : b)); return { ...f, bbox: [m(x, (a, b) => a < b), m(y, (a, b) => a < b), m(x, (a, b) => a > b), m(y, (a, b) => a > b)] }; };
+  const layers = Object.fromEntries(["countries", "uk-areas"].map((l) => [l, { features: json(`data/ref/${l}.json`).features.map(bbox) }]));
+  const inside = async (p, k) => { const [l, n] = C.COUNTRIES[k].in || []; return !!l && n.includes(countryAt(layers[l], p)?.name); }, toWgs84 = async (p, code) => (await gridToWgs84([p], code, how)).lonlat[0];
+  const centre = (text) => C.readCopy({ centre: says(text) }).at[0], read = (k, text) => C.readIn(k, centre(text), { toWgs84, inside });
+  assert.deepEqual(centre("121000, 487000").pair, [121000, 487000]); assert.deepEqual(centre("E 121,000 N 487,000").pair, [121000, 487000]); assert.equal(centre("121000 487000").lonlat, undefined);
+  assert.equal(C.readCopy({ grid_ref: says("NT 0012 7734") }).at[0].bare, undefined, "letters say which grid"); assert.ok(centre("52.37 N, 4.89 E").lonlat, "and so do north and east");
+  const dam = await read("nl", "121000, 487000"); assert.ok(Math.abs(dam.lonlat[0] - 4.89) < 0.02 && Math.abs(dam.lonlat[1] - 52.37) < 0.02, String(dam.lonlat)); assert.match(dam.as, /RD/);
+  assert.match((await read("gb", "121000, 487000")).why, /aren't in Great Britain/, "Amsterdam's numbers on the British grid are in Northern Ireland");
+  const edi = await read("gb", "325000, 673000"); assert.ok(Math.abs(edi.lonlat[0] + 3.2) < 0.03 && Math.abs(edi.lonlat[1] - 55.94) < 0.03);
+  assert.match((await read("nl", "325000, 673000")).why, /Netherlands/); for (const k of ["us", "au", "other"]) assert.match((await read(k, "325000, 673000")).why, /which grid/, k);
+  assert.deepEqual((await read("nl", "4.89, 52.37")).lonlat, [4.89, 52.37], "degrees go in the order that's in the country"); assert.deepEqual((await read("gb", "55.95, -3.2")).lonlat, [-3.2, 55.95]);
+  const alone = C.placeFrom({ at: [centre("121000, 487000")] }, 5000); assert.equal(alone.fill, undefined); assert.equal(alone.needs, "country"); assert.match(alone.why, /121000, 487000.*country/);
+  const f = C.placeFrom({ at: [dam] }, 5000).fill; assert.match(f.line, /read as the Dutch RD grid\. Not checked/); assert.equal(f.checked, null);
+});
 await t("names are looked up one at a time; one failure isn't an outage, all of them is", async () => {
   let open = 0, most = 0; const search = async (n) => { most = Math.max(most, ++open); await new Promise((ok) => setTimeout(ok, 1)); open--; if (n === "bad") throw new Error("down"); return [at(n, 0, 0)]; };
   const r = await C.lookUp(["a", "bad", "b"], search); assert.deepEqual([r.finds.length, r.down, r.failed, most], [2, false, 1, 1]);
@@ -92,6 +108,7 @@ await t("the picture is shrunk to what the model sees, and no further", () => {
 });
 await t("what's kept with the site: what was copied, used, checked and changed, and never the picture; the analyst and the logs never see it", async () => {
   const read = C.readCopy({ scale: says("1:16,000 @ A4"), sheet: says("A4"), bars: [{ labels: ["10", "0", "10", "20 m"], unit: "m", sure: true }], places: [says("Alphaville"), says("Bravo")], grid_ref: says("nowhere") });
+  assert.equal(C.recordOf({ read, picture: { w: 1, h: 1 } }, {}, {}, {}, "nl").country_given, "Netherlands");
   const r = C.recordOf({ read, picture: { w: 9, h: 8, data: "SECRETPICTURE" }, skill: "figure-copying@1.0", model: "m", at: "2026-12-31", page: 2, text: "PAGETEXT" }, { scale: 16000, paper: "A4", bar: "25 m", place: "Alphaville, Lothian" }, { scale: true, paper: true, place: true }, { scale: "the scale bar", place: "2 names agree" });
   assert.deepEqual(r.fields.scale, { copied: "1:16,000 @ A4", used: 16000, checked: "the scale bar" }); assert.deepEqual(r.fields.paper.checked, null);
   assert.deepEqual(r.fields.bar, { copied: "10, 0, 10, 20 m (30 m)", used: "25 m", changed_by_the_person: true }); assert.equal(r.fields.place.copied, "Alphaville; Bravo");

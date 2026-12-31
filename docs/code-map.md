@@ -20,7 +20,7 @@ here.*
   arithmetic, OpenCV's to the pixel), `js/planeshapes.js` (plane geometry on the page). Held to the Python in `tobler-skills` `eval/figures/runner/tracer.py`:
   a rule changes there first. Tests: `test/figuretrace.test.mjs`, `scripts/browser-figure.mjs` (worked by `scripts/figure-panel.mjs`).
 - **Copying what's printed on a figure (V1, 31 Dec; `FIGURE_COPY` in `js/config.js`, the preview only):** `js/figurecopy.js` makes the one picture, sends it, reads each field and checks it (the bar against the scale, a PDF's own
-  text through `pageText` in `js/figureplace.js`, names against each other), and has the words under each field. The method is the private skill `figure-copying`; the Worker's route is `/v1/figure`. Tests: `test/figurecopy.test.mjs`, and
+  text through `pageText` in `js/figureplace.js`, names against each other), and has the words under each field. Two bare numbers wait for the country (`COUNTRIES`, `readIn`: the person is asked when the figure is added), are read through the registry, and must land in it. The method is the private skill `figure-copying`; the Worker's route is `/v1/figure`. Tests: `test/figurecopy.test.mjs`, and
   every stored reply of both trials, privately: `tobler-skills` `eval/figures/runner/copy_reader.py`. After a change to any check, run that too.
 - **Placing a map figure (V1), under it:** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
   worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order), `js/figureread.js`

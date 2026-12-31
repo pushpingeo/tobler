@@ -1281,6 +1281,12 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .fig-pair { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
 .fig-ratio { display: flex; gap: 4px; align-items: center; }
 .fig-copy { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.fig-where-in { margin: 0 0 12px; }
+.fig-where-in label { display: block; margin: 0 0 4px; font-weight: 650; }
+.fig-in { display: flex; gap: 8px; align-items: center; }
+.fig-in select { flex: 1; min-width: 0; }
+.fig-in .chip { flex: none; }
+.fig-where-in.asked select { border-color: #9a3412; box-shadow: 0 0 0 1px #9a3412; }
 .fig-copy p { margin: 0 0 8px; }
 .fig-copy .pick { position: static; margin: 0; padding: 0; background: none; border: 0; }
 .fig-copy .fig-copy-turn { margin: 8px 0 0; }

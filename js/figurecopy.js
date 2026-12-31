@@ -93,6 +93,27 @@ export function barOf({ labels = [], unit = null } = {}) {
 }
 const length = (right, left, unit) => { const n = +(right + left).toPrecision(9); return { m: +(n * M_PER[unit]).toPrecision(9), left_m: +(left * M_PER[unit]).toPrecision(9), text: `${n} ${unit}` }; };
 
+// Two bare numbers are a position only once it's known which grid they're in, and that depends on the country (Rob, 31 Dec: the person is asked for it when
+// the figure is added). code: the one grid a printed pair there is read in, from catalogue/grids.json; none where a country has several zones. in:
+// its real outlines, which a reading has to land in (invariant 2). Northern Ireland isn't in Great Britain's grid, so it isn't in its outline here.
+export const COUNTRIES = {
+  gb: { name: "Great Britain", in: ["uk-areas", ["England", "Scotland", "Wales"]], code: 27700, grid: "British National Grid" }, nl: { name: "Netherlands", in: ["countries", ["Netherlands"]], code: 28992, grid: "the Dutch RD grid" },
+  us: { name: "United States", in: ["countries", ["United States of America"]] }, au: { name: "Australia", in: ["countries", ["Australia"]] }, other: { name: "Somewhere else" },
+};
+// at: a copied position marked bare. toWgs84(pair, code) → lonlat, through the registry; inside(lonlat, key) → is it in that country? → the same with a lonlat, or a why.
+export async function readIn(country, at, { toWgs84, inside }) {
+  const c = COUNTRIES[country], [a, b] = at.pair;
+  if (Math.abs(a) <= 180 && Math.abs(b) <= 180) { // degrees, in one order or the other: the one that's in the country
+    const fits = []; for (const [lon, lat] of [[b, a], [a, b]]) if (Math.abs(lat) <= 90 && c.in && (await inside([lon, lat], country))) fits.push([lon, lat]);
+    return fits.length === 1 ? { ...at, lonlat: fits[0], system: "degrees", as: "latitude and longitude" } : { ...at, why: "which number is the latitude isn't clear" };
+  }
+  if (!c.code) return { ...at, why: `the country alone doesn't say which grid they're in` };
+  try { const lonlat = await toWgs84([a, b], c.code); return (await inside(lonlat, country)) ? { ...at, lonlat, system: `EPSG:${c.code}`, as: c.grid } : { ...at, why: `read as ${c.grid} they aren't in ${c.name}` }; }
+  catch (e) { return { ...at, why: /No transformation/i.test(e.message) ? `read as ${c.grid} they aren't in ${c.name}` : `they couldn't be read as ${c.grid} (${e.message})` }; } // the registry has nothing for there: outside the grid's own area
+}
+// The two numbers of a printed pair, easting first as printed: "233042, 736002", "E 121000 N 487000", "1.234.567 7.654.321" is left alone.
+function pairIn(said) { const n = said.replace(/(\d)[, ](?=\d{3}(?:\D|$))(?!\s*\d{4,})/g, "$1").match(/-?\d+(?:\.\d+)?/g); return n?.length === 2 ? n.map(Number) : null; }
+
 export const MOST_LOOKED_UP = 6, HITS = 20; // names, and what the place search may give for each: a common name needs room for its other places
 // The reply, field by field: what can be used, and what was copied but can't be, with why. A bad field never costs a good one.
 //   { scale: { n, said, sure }, paper: { size, said, sure }, bar: { m, left_m, text, labels, sure }, at: [{ what, said, lonlat, precision_m, sure }],
@@ -108,7 +129,9 @@ export function readCopy(c) {
   if (good.length && good.every((b) => Math.abs(b.m / good[0].m - 1) < 1e-6)) out.bar = good[0]; else for (const b of good) no("bar", b.labels.join(", "), "there's more than one, and they aren't the same length");
   for (const [what, f] of [["grid reference", c?.grid_ref], ["map centre", c?.centre]]) {
     const said = clean(f?.text), at = said && parseCoordinates(said);
-    if (at) out.at.push({ what, said, lonlat: [at.lon, at.lat], system: at.system, sure: f.sure === true }); else if (said) no(what, said, "Tobler couldn't read it as a position");
+    // A lettered reference, or degrees that say which is which, stands alone. Anything else waits for the country.
+    const clear = at && !at.alternative && !/eastings/.test(at.system), pair = said && !clear && pairIn(said);
+    if (pair) out.at.push({ what, said, bare: true, pair, sure: f.sure === true }); else if (at && clear) out.at.push({ what, said, lonlat: [at.lon, at.lat], system: at.system, sure: f.sure === true }); else if (said) no(what, said, "Tobler couldn't read it as a position");
   }
   const post = clean(c?.postcode?.text), names = (c?.places || []).map((x) => clean(x?.text)).filter((t, i, a) => t.length > 1 && a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
   out.names = post ? [...names.slice(0, MOST_LOOKED_UP - 1), post] : names.slice(0, MOST_LOOKED_UP);
@@ -184,21 +207,23 @@ export async function lookUp(names, search) {
 //   copied into both fields is one witness, not two.
 //   A printed position comes first, but not where a second one, or the names, lie somewhere else: then nothing is filled.
 export function placeFrom({ at = [], finds = [] }, wide_m) {
-  const agree = whereNamesAgree(finds, wide_m), far = (a, b) => apart(a, b) > wide_m, [first, second] = at;
-  const list = [...at.map((a) => ({ name: a.said, where: `the ${a.what} printed on it`, lonlat: a.lonlat, printed: true })), ...finds.flatMap((f) => f.hits.slice(0, 3))].slice(0, 8);
+  const agree = whereNamesAgree(finds, wide_m), far = (a, b) => apart(a, b) > wide_m, known = at.filter((a) => a.lonlat), unread = at.find((a) => !a.lonlat), [first, second] = known, as = (a) => (a.as ? `, read as ${a.as}` : "");
+  const list = [...known.map((a) => ({ name: a.said, where: `the ${a.what} printed on it`, lonlat: a.lonlat, printed: true })), ...finds.flatMap((f) => f.hits.slice(0, 3))].slice(0, 8);
   if (first) {
     if ((second && far(first.lonlat, second.lonlat)) || (agree && far(first.lonlat, agree.lonlat))) return { list, why: "What's printed on it points to different places. Which is it near?" };
     const by = agree ? `${agree.n} names on the figure agree` : second && second.system !== first.system ? "the map centre printed on it agrees" : null;
-    return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the figure."}` } };
+    return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it${as(first)}. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the figure."}` } };
   }
   if (agree) return { fill: { lonlat: agree.lonlat, value: [agree.hit.name, agree.hit.where].filter(Boolean).join(", "), from: "names", checked: `${agree.n} names agree`, line: `Near ${agree.hit.name}: ${agree.n} names on the figure agree.` } };
+  // A pair of numbers with nothing else to go on: say what's missing, not a guess.
+  if (unread) return { list, needs: unread.why ? null : "country", why: `The ${unread.what} printed on it is two numbers (${unread.said}), and ${unread.why || "what they mean depends on the country. Choose it above"}.${unread.why ? " Type a place near it." : ""}` };
   return { list, why: !list.length ? "" : finds.filter((f) => f.hits.length).length === 1 ? "Only one of its names was found, so nothing backs it up. Is it near here?" : "These names are on the figure, but they don't lie together. Which is it near?" };
 }
 
 // ---- what's kept with the site (invariant 7: what was copied is kept with the site made from it; the picture never is)
 // used: { scale, paper, bar, place } as the form had them when the figure was placed; kept: which of those are still the copy's own.
-export function recordOf(copy, used, kept, checked = {}) {
+export function recordOf(copy, used, kept, checked = {}, country = null) {
   const r = copy.read, said = { scale: r.scale?.said, paper: r.paper?.said, bar: r.bar && `${r.bar.labels.join(", ")} (${r.bar.text})`, place: r.at.length ? r.at.map((a) => a.said).join("; ") : r.names.join("; ") || null };
   const fields = Object.fromEntries(Object.entries(said).filter(([, v]) => v).map(([k, v]) => [k, { copied: v, used: used[k] ?? null, ...(kept[k] ? { checked: checked[k] || null } : { changed_by_the_person: true }) }]));
-  return { with: copy.skill, model: copy.model, at: copy.at, page: copy.page, picture: [copy.picture.w, copy.picture.h], fields, ...(r.unused.length ? { not_used: r.unused.map((u) => ({ field: u.field, copied: u.said, why: u.why })) } : {}) };
+  return { with: copy.skill, model: copy.model, at: copy.at, page: copy.page, picture: [copy.picture.w, copy.picture.h], ...(country ? { country_given: COUNTRIES[country].name } : {}), fields, ...(r.unused.length ? { not_used: r.unused.map((u) => ({ field: u.field, copied: u.said, why: u.why })) } : {}) };
 }
