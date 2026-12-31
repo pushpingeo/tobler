@@ -61,6 +61,13 @@ const c = await call("/v1/messages", { method: "POST", body: { max_tokens: 5, pr
 check(c.status === 200 && Array.isArray(c.json?.content), `claude, 5 tokens through a named prompt (${c.status}: ${JSON.stringify({ model: c.json?.model, error: c.json?.error || c.json?.message })})`);
 from(c, "claude");
 
+// The figure route is up, and shut to anything but a JPEG; and the general route takes no picture (V1, 31 Dec). Refusals only: nothing is sent to Claude.
+const fig = await call("/v1/figure", { method: "POST", body: { picture: "not a picture" } });
+check(fig.status === 400 && /JPEG/.test(fig.json?.message || ""), `the figure route refuses what isn't a JPEG (${fig.status})`);
+from(fig, "figure");
+const pic = await call("/v1/messages", { method: "POST", body: { max_tokens: 5, prompt: { kind: "conversation", skills: [], industry: "energy" }, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "/9j/" } }] }] } });
+check(pic.status === 400 && /aren't read here/.test(pic.json?.message || ""), `the general route takes no picture (${pic.status})`);
+
 const f = await call("/firms", { method: "POST", body: { source: "VIIRS_NOAA20_NRT", bbox: [5, 4, 8, 6], days: 1 } });
 check(f.status === 200 && Array.isArray(f.json?.features), `firms, a day over the Niger Delta (${f.status}: ${f.json?.features?.length ?? f.text.slice(0, 120)} features)`);
 from(f, "firms");

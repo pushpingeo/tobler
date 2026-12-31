@@ -9,6 +9,11 @@
 //                      16:33): { skill: { name, version }, document: { name, pages: [{ page, text }] } }. The text is
 //                      sent on to Anthropic and nothing of it is stored or logged here; it counts as one analyst call.
 //                      Its own size limit (READ_MAX_BODY), since a document is bigger than a conversation.
+//   POST /v1/figure    One picture of a map figure's page, read once by the model (31 Dec 2026; V1): { picture: <a JPEG in base64> }. What's asked
+//                      and the reply's shape are Tobler's (tobler-skills src/figure.mjs); what comes back is cut to a figure's short
+//                      fields, so this can't be used to read a picture of anything else at length. Nothing is stored or logged. Its own
+//                      route because its size limit and its schema are its own, and so that /v1/messages never takes a picture. It
+//                      counts as one analyst call, and has a daily limit of its own.
 //   POST /atlas        Finding only, in the AI Living World Atlas (find_datasets, get_dataset; invariant 15: the
 //                      atlas finds, Tobler keeps. fetch_features and vocabulary went 21 Dec: a page old enough to
 //                      ask for one is told to reload), adding the atlas key, through the ATLAS service
@@ -34,7 +39,7 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 // Tobler's prompts and the skills the model reads (B3, 5 Dec 2026): the private repo pushpingeo/tobler-skills, checked
 // out here by the deploy (and for local tests) and bundled into the Worker. Never served to a browser.
-import { buildRequest, manifest, RequestError } from "./private/src/index.mjs";
+import { buildRequest, cutCopy, manifest, RequestError } from "./private/src/index.mjs";
 // Anthropic's limits in plain words, shared with the page and MCP (robustness pass, 9 Dec).
 import { modelLimit } from "../js/modellimit.js";
 
@@ -48,6 +53,7 @@ const MAX_BODY = 120_000;
 const LOG_MAX_BODY = 1_000_000;
 const READ_MAX_BODY = 450_000; // about 110,000 tokens of text at most; the page sends less (js/docread.js)
 // FIRMS sources Tobler may ask for (near real-time; the archive "_SP" ones too, for a date).
+const FIGURE_MAX_BODY = 2_000_000; // one JPEG in base64; the page sends less (js/figurecopy.js)
 const FIRMS_SOURCES = new Set(["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT", "VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "MODIS_SP", "LANDSAT_NRT"]);
 const FIRMS_MAX_DEG2 = 400; // keeps one call to a few FIRMS transactions
 // The historic maps API (lab, 9 Dec): Great Britain only, a box at most 10 km a side (its own limit, checked here first
@@ -229,6 +235,24 @@ export async function storeLog(env, { vid, account = null, session, seq, page, l
   return [200, { ok: true, day }];
 }
 
+// The body as text, never holding more than `most` bytes: a request that says it's bigger is refused before any of it is read, and one that doesn't
+// say, or lies, is dropped as soon as it passes the limit. null: too big.
+async function textUpTo(request, most) {
+  if (+request.headers.get("content-length") > most) return null;
+  const parts = [], reader = request.body?.getReader();
+  for (let n = 0; reader; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((n += value.byteLength) > most) { await reader.cancel(); return null; }
+    parts.push(value);
+  }
+  return new Blob(parts).text();
+}
+// A JPEG, by its first bytes, in plain base64. Nothing else is one: not a PNG, a PDF, a data: address or a list of pictures.
+const isJpeg = (p) => typeof p === "string" && p.startsWith("/9j/") && p.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(p);
+// Does anything in these messages hold a picture or a file? A tool's result can too.
+const holdsPicture = (messages) => Array.isArray(messages) && messages.some((m) => Array.isArray(m?.content) && m.content.some((b) => /^(image|document)$/.test(b?.type) || (b?.type === "tool_result" && holdsPicture([b]))));
+
 function counter(env, name) {
   return env.COUNTER.get(env.COUNTER.idFromName(name));
 }
@@ -237,6 +261,16 @@ function counter(env, name) {
 // reply as x-tobler-version, so a staged deploy's checks can prove the new version answered them (a version override
 // can be ignored while a deployment spreads, and a request that ignored it still answers, from the old version).
 export const versionOf = (env) => ({ id: env.VERSION?.id || null, tag: env.VERSION?.tag || null });
+
+// A figure's copy, as the page gets it: Tobler's own short fields and what it cost, never the model's reply as it came. A refusal, a reply cut off or
+// one that isn't the schema's is a failure, said as one: half a copy could look like a whole one.
+function figureReply(j, reply) {
+  let copy = null;
+  try { if (j.stop_reason === "end_turn") copy = JSON.parse(j.content.filter((b) => b.type === "text").map((b) => b.text).join("")); } catch { /* said below */ }
+  if (!copy || typeof copy !== "object" || Array.isArray(copy)) return reply(502, { message: "The figure couldn't be read." });
+  const { name, version } = manifest().skills.find((s) => s.name === "figure-copying");
+  return reply(200, { copy: cutCopy(copy), usage: { input_tokens: j.usage?.input_tokens ?? null, output_tokens: j.usage?.output_tokens ?? null }, skill: `${name}@${version}`, model: String(j.model || "").slice(0, 60) });
+}
 
 async function handle(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -292,12 +326,13 @@ async function handle(request, env) {
       return new Response(bytes, { status: r.ok ? 200 : 502, headers: { ...cors, "content-type": image ? type : "application/json", "x-tobler-via": "tobler-api" } });
     }
 
-    const route = request.method === "POST" && ["/v1/messages", "/v1/read", "/atlas", "/firms", "/historic-maps", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
+    const route = request.method === "POST" && ["/v1/messages", "/v1/read", "/v1/figure", "/atlas", "/firms", "/historic-maps", "/epsg", "/logs"].includes(url.pathname) ? url.pathname : null;
     if (!route) return reply(404, { message: "Not found" });
     if (!okOrigin) return reply(403, { message: "This endpoint only serves Tobler." });
 
-    const raw = await request.text();
-    if (raw.length > (route === "/v1/read" ? READ_MAX_BODY : route === "/logs" ? LOG_MAX_BODY : MAX_BODY)) return reply(413, { message: route === "/v1/read" ? "That document's text is too long to read in one go." : "Conversation too long. Start a new chat." });
+    const raw = route === "/v1/figure" ? await textUpTo(request, FIGURE_MAX_BODY) : await request.text();
+    if (raw == null) return reply(413, { message: "That picture is too big to read." });
+    if (route !== "/v1/figure" && raw.length > (route === "/v1/read" ? READ_MAX_BODY : route === "/logs" ? LOG_MAX_BODY : MAX_BODY)) return reply(413, { message: route === "/v1/read" ? "That document's text is too long to read in one go." : "Conversation too long. Start a new chat." });
     let body;
     try { body = JSON.parse(raw); } catch { return reply(400, { message: "Bad request" }); }
     // A reading becomes a request like any other, with the "read" prompt and the pages as its one message.
@@ -308,6 +343,13 @@ async function handle(request, env) {
       body = { prompt: { kind: "read", skill: body.skill }, max_tokens: 16000, own_key: body.own_key,
         messages: [{ role: "user", content: `The document: ${name}, ${pages.length} page${pages.length > 1 ? "s" : ""} of text.\n\n${pages.map((p) => `=== Page ${p.page} ===\n${p.text}`).join("\n\n")}` }] };
     }
+
+    // Only the picture and the person's own key are taken from what was sent.
+    if (route === "/v1/figure") {
+      if (!isJpeg(body?.picture)) return reply(400, { message: "Send one JPEG picture of the figure." });
+      body = { prompt: { kind: "figure" }, picture: body.picture, own_key: body.own_key };
+    }
+    if (route === "/v1/messages" && (body?.prompt?.kind === "figure" || holdsPicture(body?.messages))) return reply(400, { message: "Pictures aren't read here." });
 
     const day = new Date().toISOString().slice(0, 10);
     const visitor = counter(env, `${day}:${await visitorId(request, env)}`);
@@ -421,7 +463,7 @@ async function handle(request, env) {
     // A page from before B3 (still open in a tab) sends system text: tell it to reload rather than "bad request".
     else if (body?.system != null && body?.prompt == null && Array.isArray(body?.messages)) return reply(409, { message: "Tobler was updated a moment ago. Reload the page to carry on." });
     else {
-      try { built = buildRequest({ prompt: body?.prompt, messages: body?.messages, tools: body?.tools, ...(body?.system != null ? { system: body.system } : {}) }); }
+      try { built = buildRequest({ prompt: body?.prompt, messages: body?.messages, tools: body?.tools, ...(route === "/v1/figure" ? { picture: body.picture } : {}), ...(body?.system != null ? { system: body.system } : {}) }); }
       catch (e) {
         if (e instanceof RequestError) return reply(e.status, { message: e.message });
         return reply(500, { message: "Tobler couldn't build that request." });
@@ -431,7 +473,11 @@ async function handle(request, env) {
     const ownKey = typeof body?.own_key === "string" ? body.own_key.trim() : "";
     if (ownKey && !/^sk-ant-[A-Za-z0-9_-]{20,250}$/.test(ownKey)) return reply(400, { message: "That doesn't look like an Anthropic API key." });
     if (!ownKey) {
-      // The visitor's allowance first, then the day's total.
+      // A figure's own limit first; then the visitor's allowance, then the day's total.
+      if (route === "/v1/figure") {
+        const most = +env.FIGURES_PER_VISITOR_DAILY || 30, figures = await visitor.hit("figures", most);
+        if (!figures.ok) return reply(429, { code: "figures_daily", message: `You've had ${most} figures read today, which is the most in a day. It resets at midnight UTC.` });
+      }
       const mine = await visitor.hit("claude", +env.PER_VISITOR_DAILY || 200);
       // code: which cap, so the page can say what still works (js/claude.js). Both reset at midnight UTC.
       if (!mine.ok) return reply(429, { code: "visitor_daily", message: "You've used today's free AI requests. They reset at midnight UTC; to carry on now, add your own Anthropic key in Settings." });
@@ -446,17 +492,19 @@ async function handle(request, env) {
         headers: { "content-type": "application/json", "x-api-key": ownKey || env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
           model: env.MODEL,
-          max_tokens: Math.min(+body.max_tokens || 4000, +env.MAX_TOKENS || 8000),
+          max_tokens: built.max_tokens ?? Math.min(+body.max_tokens || 4000, +env.MAX_TOKENS || 8000),
           system: built.system,
           messages: built.messages,
           tools: built.tools,
           // A reading is copying, not reasoning: no thinking, so the whole reply goes on the list (lesson 11).
           ...(route === "/v1/read" ? { thinking: { type: "disabled" } } : {}),
+          ...(route === "/v1/figure" ? { thinking: built.thinking, output_config: built.output_config } : {}),
         }),
       });
     } catch (e) {
       return reply(502, { message: `Claude didn't answer: ${String(e.message || e).slice(0, 120)}` });
     }
+    if (upstream.ok && route === "/v1/figure") return figureReply(await upstream.json().catch(() => null), reply);
     if (upstream.ok) return new Response(upstream.body, { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
     // Not ok: a spending limit, a rate limit or overload says so in plain words (429 for a limit the person can't
     // retry past, 503 for one a minute's wait clears); anything else goes back as Anthropic said it.

@@ -23,6 +23,8 @@ LEGACY_SYSTEM = "no"
 # Claude calls: a conversation turn is a few calls.
 PER_VISITOR_DAILY = "200"
 TOTAL_DAILY = "5000"
+# Map figures read by the model (POST /v1/figure); each also counts as one Claude call.
+FIGURES_PER_VISITOR_DAILY = "30"
 # Atlas calls (no Anthropic cost; one map search can be ~20 calls).
 ATLAS_PER_VISITOR_DAILY = "2000"
 # NASA FIRMS calls (open data; FIRMS allows 5,000 transactions per 10 minutes per key).
@@ -93,6 +95,8 @@ LEGACY_SYSTEM = "no"
 # Claude calls: a conversation turn is a few calls.
 PER_VISITOR_DAILY = "200"
 TOTAL_DAILY = "5000"
+# Map figures read by the model (POST /v1/figure); each also counts as one Claude call.
+FIGURES_PER_VISITOR_DAILY = "30"
 # Atlas calls (no Anthropic cost; one map search can be ~20 calls).
 ATLAS_PER_VISITOR_DAILY = "2000"
 # NASA FIRMS calls (open data; FIRMS allows 5,000 transactions per 10 minutes per key).
