@@ -4,6 +4,24 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 1 Jan 2027 (night): the plan panel (F190, U28, sixth push)
+
+Rob's yes by card to the mock-up. It says "plan" throughout (the Figures tab is something else); how far along it is stays in view at the panel's foot, in Tobler's colours; and the site's name is asked for once it's saved, where the file's name used to stick.
+
+- **A speck beside the site is left out** (F190: "7.3 ha in 2 parts, 7.3 ha and 0 m²"): a piece under four pixels of the picture, beside one that isn't (`withoutSpecks`, `js/figuresite.js`), said in how the site was made. The tracer itself is unchanged.
+- The record of how a site was made still says "figure": it's kept with stored sites and read by the model.
+- **Approximated:** four pixels is a judgement: under a square metre on a site plan, more on a small-scale map (about 100 m² at 5 m a pixel), always far below the line's own width. It can't change which site is offered, only drop a dot from it.
+- **Not tested:** Harestonhill's plan itself since the change is checked below; a real phone; Safari.
+
+## 1 Jan 2027 (night): the bin has an Undo, and the account waits 7 days (U28, fifth push; no answer changes)
+
+Rob, by card: "Undo, erased after 7 days", the same as asking in words. It replaces his 20 Dec choice that the bin erases at once; invariant 7's wording, `docs/accounts-and-privacy.md` and two help pages say so.
+
+- There were two ways to delete a site that behaved differently: in words, an Undo and 7 days; with the bin, gone for good. Now both ask by name, say "Delete", and leave an Undo until the page is reloaded.
+- **Delete in All sites and projects still erases at once** and says it can't be undone: a closed site has no card to hold an Undo, and someone who wants a site gone now needs a way. The bin's question names it, signed in.
+- **What it costs:** share links made from the site's analyses while signed in keep working until it's erased. The question says so.
+- **Approximated:** nothing. **Not tested:** a real account on the preview; a real phone; Safari.
+
 ## 1 Jan 2027 (night): which site is current shows on the map, and the next step comes first (U28, fourth push; no answer changes)
 
 Rob's yes by card to the mock-ups.

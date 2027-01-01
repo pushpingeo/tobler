@@ -35,7 +35,12 @@ async function hurried(page, file) {
   await page.fill("#fig-bar", "500"); await page.locator("#fig-scale").fill("20000"); await page.selectOption("#fig-sheet", "A3");
   check(await said(".fig-bar-said", /don't agree/) && !(await ready()), "desktop: a bar and a printed scale that disagree are said to");
   await page.locator("#figure .fig-ask button", { hasText: "The bar" }).click(); check(await ready(), "desktop: and the person says which to use");
-  await page.click('#figure [data-op="place"]'); await page.waitForTimeout(300); await page.click('#figure [data-op="close"]');
+  await page.click('#figure [data-op="place"]'); await page.waitForTimeout(300);
+  // How far along it is stays in sight, wherever the form was scrolled to (U28).
+  const wait = await page.evaluate(() => { const d = document.querySelector("#figure"), w = d.querySelector(".fig-wait"); d.scrollTop = 0; const r = w.getBoundingClientRect(), c = d.getBoundingClientRect(); return { scrolls: d.scrollHeight > d.clientHeight + 5, inView: r.height > 10 && r.bottom <= c.bottom + 1 && r.top >= c.top, gap: Math.round(c.bottom - r.bottom) }; });
+  await page.screenshot({ path: "/tmp/figure-wait.png" });
+  check(wait.inView, `desktop: while it's placed, how far along it is stays in view (${JSON.stringify(wait)})`);
+  await page.click('#figure [data-op="close"]');
   check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), "desktop: closed while it's being placed, it's gone and stays gone");
 }
 // Drawn by hand over the figure, on the map: the corners clicked where the figure shows them.
@@ -60,10 +65,12 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
       check((await page.evaluate(() => window.__ws.host.places().length)) === n + 1 && p.status === "accepted" && p.origin.method === "file", `${label}: kept as a site`);
       check(d <= claimed && d < 12, `${label}: ${d?.toFixed(1)} m out at the worst corner, against the ${claimed} m claimed`);
       check(p.origin.figure?.trial && /OpenStreetMap/.test(p.origin.crs.how) && !/data:image|base64/.test(JSON.stringify(p)), `${label}: the site says how it was made, and holds no picture`);
-      check(p.origin.figure.accepted_by_the_person === undefined && (await page.textContent("#figure .fig-saved .fig-step")) === `Saved as a site: ${p.name}` && await page.evaluate(() => !!window.__ws.map.getLayer("figure") && !document.querySelector(".map-hint")), `${label}: it says it's saved, with the plan still on the map to compare`);
+      check(p.origin.figure.accepted_by_the_person === undefined && (await page.textContent("#figure .fig-saved .fig-step")) === "Saved as a site" && (await page.inputValue("#fig-name")) === p.name && await page.evaluate(() => !!window.__ws.map.getLayer("figure") && !document.querySelector(".map-hint")), `${label}: it says it's saved, with the plan still on the map to compare (${await page.textContent("#figure .fig-saved .fig-step")} | ${await page.inputValue("#fig-name")} | ${p.name})`);
       check(await wide(), `${label}: nothing of that runs off the side`); await page.waitForTimeout(1500); await page.screenshot({ path: `${shot}-saved.png` });
       if (label === "phone") check(await page.evaluate((g) => { const { map } = window.__ws, top = document.querySelector("#figure").getBoundingClientRect().bottom, low = document.querySelector("#panel").getBoundingClientRect().top; return g.coordinates.flat().every((c) => { const y = map.project(c).y + map.getCanvas().getBoundingClientRect().top; return y > top && y < low; }); }, p.geometry), "phone: and the whole site shows between the panel and the sheet");
-      await page.click('#figure [data-op="done"]'); check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), `${label}: Done, and the panel and the figure are gone`);
+      const to = `West field ${n + 1}`; await page.fill("#fig-name", to); await page.press("#fig-name", "Enter"); await page.waitForTimeout(400);
+      check((await outline(page))?.name === to && (await page.evaluate(() => [...window.__ws.places.values()].at(-1).card.querySelector("h2").textContent)).includes(to), `${label}: its name is asked for there, and the site takes it`);
+      await page.screenshot({ path: `${shot}-named.png` }); await page.click('#figure [data-op="done"]'); check(!(await page.locator("#figure").isVisible()) && !(await page.evaluate(() => !!window.__ws.map.getLayer("figure"))), `${label}: Done, and the panel and the figure are gone`);
     };
     if (label === "desktop") {
       // a drop and a paste made in the page: Safari's engine doesn't hand a made-up event its files, so there they aren't tested

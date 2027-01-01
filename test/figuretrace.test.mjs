@@ -139,6 +139,12 @@ const trace = { outcome: "site", route: "picture", polygon: [[[...SITE, SITE[0]]
 await test("the outline reaches the ground with its true size, and becomes a site that says how it was made", async () => {
   const g = await siteOnGround({ record: record(), trace, scale: 10000 });
   assert.ok(g.ok, g.why.join()); near(g.area_km2 * 1e6 / ((shoelace(SITE) - shoelace(HOLE)) * 4), 1, 0.002); near(g.claimed_m, 5 + 2 * g.spread_m, 1);
+  // A speck beside the site isn't a second part (F190); two real parcels still are.
+  const spot = [[[10, 10], [11, 10], [11, 11], [10, 11], [10, 10]]], small = [[[10, 10], [22, 10], [22, 22], [10, 22], [10, 10]]], two = (extra) => siteOnGround({ record: record(), trace: { ...trace, polygon: [...trace.polygon, extra], said: { ...trace.said, pieces: 2 } }, scale: 10000 });
+  const clean = await two(spot), both = await two(small);
+  assert.deepEqual([clean.geometry.type, clean.specks, both.geometry.type, both.specks], ["Polygon", 1, "MultiPolygon", undefined]);
+  assert.ok(!saidOf({ said: { ...trace.said, pieces: 2 }, polygon: trace.polygon }, clean).some((t) => /pieces/.test(t)));
+  assert.match(figurePlace({ file: "a.pdf", page: 1, record: record(), trace, ground: clean }).origin.steps.join(), /left out a speck/);
   const p = figurePlace({ file: "Figure 1.pdf", page: 3, record: record(), trace, ground: g }), o = p.origin;
   assert.equal(p.name, "Figure 1"); assert.equal(o.method, "file"); near(areaKm2(p.feature.geometry), shoelace(SITE) * 4 / 1e6, 0.002);
   assert.match(o.steps.join(), /hole filled/); assert.match(fileOriginText(o), /page 3's map, good to about \d+ m, traced from the figure, not an official boundary/);
@@ -211,13 +217,13 @@ await test("a placing that fails three of the four tests, or that nothing says t
   const fine = await on(weak({})), two = await on(weak(near2)), three = await on(weak({ ...near2, halves: { left: [1, 90], right: [0.1, 90] } })), none = await on(weak({}, { refits: [] }));
   assert.ok(fine.ok && fine.corners); assert.ok(!two.ok && two.corners?.length === 4 && two.failed.length === 2 && two.claimed_m > 0, "shown, and asked about");
   assert.ok(!three.ok && three.corners === null && three.failed.length === 3); assert.ok(!none.ok && none.corners === null && none.claimed_m === null && none.failed.length === 1);
-  assert.equal(whatToCheck(two).doubt, "Not in the right place? Check the scale, and that your place is within about 1.5 km of the middle of the figure's map. That's as far as Tobler looked.");
+  assert.equal(whatToCheck(two).doubt, "Not in the right place? Check the scale, and that your place is within about 1.5 km of the middle of the plan's map. That's as far as Tobler looked.");
   assert.match(whatToCheck(three).refused, /nowhere near that place clearly fits\. Check:\n• the scale\. .*left of zero\.\n• the place\. .*within about 1\.5 km/);
   assert.match(whatToCheck(none).refused, /too little to match to check how good/); assert.doesNotMatch(JSON.stringify([whatToCheck(none), whatToCheck({ why: ["x"] })]), /null|undefined|about 0 m/);
 });
 await test("a figure that matched nothing says how far was looked, but only where the map was read (F180)", async () => {
   const none = (evidence, refused) => figureOnGround({ record: { refused, evidence }, size: [1000, 800] }), osm = { name: "OpenStreetMap, Tobler's copy" };
-  assert.match(whatToCheck(await none({ reach_m: 1500, osm }, "nothing on the figure matches the ground here")).refused, /within about 1\.5 km of the middle of the figure's map: that's as far as Tobler looked\.$/);
+  assert.match(whatToCheck(await none({ reach_m: 1500, osm }, "nothing on the figure matches the ground here")).refused, /within about 1\.5 km of the middle of the plan's map: that's as far as Tobler looked\.$/);
   for (const r of [await none({ reach_m: 1500, osm: null }, "Tobler's copy of OpenStreetMap couldn't be read, so the figure wasn't matched"), await none({}, "no scale could be read off the figure"), { why: ["something went wrong (x)"] }]) assert.doesNotMatch(whatToCheck(r).refused, /looked|null|undefined/);
 });
 await test("a bar and a printed scale that can't both be right are told apart; a bare number takes its unit from the printed scale", () => {

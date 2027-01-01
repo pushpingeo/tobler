@@ -50,7 +50,7 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
     check(asked.length === 1 && Object.keys(asked[0]).join() === "picture" && asked[0].picture.startsWith("/9j/"), `${label}: one JPEG was sent, and nothing with it (${Math.round(asked[0]?.picture.length * 0.75 / 1000)} kB)`);
     check((await val("#fig-scale")) === "16,000" && (await val("#fig-sheet")) === "A4" && (await val("#fig-bar")) === "500 m", `${label}: the boxes are filled`);
     check(/agrees with the scale bar/.test(await line("scale")) && /agrees with the printed scale/.test(await line("bar")) && /agrees with the scale bar/.test(await line("paper")), `${label}: each says how far it was checked (${await line("scale")})`);
-    check(/3 names on the figure agree/.test(await txt(".fig-place-said")) && /Lothian/.test(await val("#fig-place")), `${label}: and where it is, by the names that lie together (${await txt(".fig-place-said")})`);
+    check(/3 names on the plan agree/.test(await txt(".fig-place-said")) && /Lothian/.test(await val("#fig-place")), `${label}: and where it is, by the names that lie together (${await txt(".fig-place-said")})`);
     check(searched.length === 3 && most === 1 && searched.every((u) => !u.searchParams.has("lon") && !u.searchParams.has("location_bias_scale")), `${label}: names were looked up one at a time, with no pull towards the map`);
     check(!(await page.isDisabled(q('[data-op="place"]'))) && !(await seen(".fig-placed")), `${label}: it's ready to place, and isn't placed by itself`); check(await wide(), `${label}: still nothing off the side`); await shot("2-filled"); await shot("2-filled-scale", "#fig-scale");
     // placed and drawn over: the site keeps the copy, and nothing else does

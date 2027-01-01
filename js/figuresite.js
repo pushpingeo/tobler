@@ -59,11 +59,11 @@ export async function figureOnGround({ record, dpi = null, scale = null, size })
 // What to check when a placing is in doubt or wasn't offered (F170; Rob's words, 28 Dec, by card): { doubt, refused }. The distance is the
 // one that was looked for this figure.
 export function whatToCheck({ looked_m = null, why = [], failed = null } = {}) {
-  const within = looked_m ? `within about ${dist(looked_m / 1000)} of the middle of the figure's map` : "on the figure's map, or close to it";
+  const within = looked_m ? `within about ${dist(looked_m / 1000)} of the middle of the plan's map` : "on the plan's map, or close to it";
   return {
     doubt: `Not in the right place? Check the scale, and that your place is ${within}.${looked_m ? " That's as far as Tobler looked." : ""}`,
     refused: failed ? `It couldn't be put on the map: ${failed.length > MOST_FAILED ? "nowhere near that place clearly fits" : why.join("; ")}. Check:\n• the scale. For a bar, give its full length, with any part left of zero.\n• the place. It should be ${within}.`
-      : `It couldn't be put on the map: ${why.join("; ")}. Check the place and the scale, or try a figure with more roads or streams on it.${looked_m ? ` Your place should be ${within}: that's as far as Tobler looked.` : ""}`,
+      : `It couldn't be put on the map: ${why.join("; ")}. Check the place and the scale, or try a plan with more roads or streams on it.${looked_m ? ` Your place should be ${within}: that's as far as Tobler looked.` : ""}`,
   };
 }
 export const pixelAt = (record, lonlat) => pixelsOf(record, [lonlat])[0];
@@ -92,18 +92,23 @@ export function outlineDoubts(offer, ground = null, placing = []) {
   return [...said, ...(ground?.why || []).filter((w) => !said.includes(w) && !placing.includes(w))];
 }
 
+// A piece too small to have been drawn (F190: Harestonhill's plan read as "7.3 ha and 0 m²"): under four pixels of the picture, beside a
+// piece that isn't. Left out of the site, and said in how it was made. Parcels, however small, are drawn with a line wider than that.
+const SPECK_PX2 = 4, ringPx2 = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return s + x * v - u * y; }, 0)) / 2;
+const withoutSpecks = (polygon) => { const big = polygon.filter((p) => ringPx2(p[0]) >= SPECK_PX2); return big.length ? big : polygon; };
 // siteOnGround({ record, trace, dpi, scale }) → { ok, why: [words], geometry, claimed_m, area_km2, m_per_px, … }.
 export async function siteOnGround({ record, trace, dpi = null, scale = null }) {
   const offer = offerOf(trace);
   if (!offer) return { ok: false, why: [whyNoOffer(trace)] };
   if (!record.fit) return { ok: false, why: [record.refused || "the figure couldn't be matched to the map"] };
-  const shape = simpler(offer.polygon, 0.25), pts = turned(record, walk(offer.polygon, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
+  const drawn = withoutSpecks(offer.polygon), specks = offer.polygon.length - drawn.length;
+  const shape = withoutSpecks(simpler(drawn, 0.25)), pts = turned(record, walk(drawn, 25)), step = Math.max(1, Math.floor(pts.length / 400)), some = pts.filter((_, i) => i % step === 0);
   const s0 = fittedScale(record, { dpi, scale }), v = verdict(record, await settle(record, { pts: some, scale: s0 }), { dpi, scale }), why = [...v.why, ...(trace.outcome === "site" ? [] : [trace.why])];
   const [x0, y0, x1, y1] = record.frame, on = pts.filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1).length / pts.length;
   if (on < ON_THE_MATCHED_MAP) why.push("the line you clicked isn't on the map that was matched: the page may hold more than one");
   const coordinates = shape.map((p) => p.map((r) => lonLatOf(record, turned(record, r)))), geometry = coordinates.length === 1 ? { type: "Polygon", coordinates: coordinates[0] } : { type: "MultiPolygon", coordinates };
   const cut = shape.flatMap((p) => p.slice(1)).map((r) => ({ type: "Polygon", coordinates: [lonLatOf(record, turned(record, r))] }));
-  return { ok: !why.length, why, doubts: offer.doubts, geometry, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), scale: v.scale, spread_m: v.spread_m, evidence: v.evidence, on_matched_map: on, area_km2: areaKm2(geometry), cut_out_km2: cut.reduce((s, g) => s + areaKm2(g), 0), m_per_px: record.fit[0], from_start_km: distanceKm(record.start, coordinates[0][0][0]) };
+  return { ok: !why.length, why, doubts: offer.doubts, ...(specks ? { specks } : {}), geometry, claimed_m: v.claimed_m && Math.ceil(v.claimed_m), scale: v.scale, spread_m: v.spread_m, evidence: v.evidence, on_matched_map: on, area_km2: areaKm2(geometry), cut_out_km2: cut.reduce((s, g) => s + areaKm2(g), 0), m_per_px: record.fit[0], from_start_km: distanceKm(record.start, coordinates[0][0][0]) };
 }
 
 const accepting = (a) => (a?.placing?.length || a?.outline?.length ? { accepted_by_the_person: { ...(a.placing?.length ? { placing: a.placing } : {}), ...(a.outline?.length ? { outline: a.outline } : {}) } } : {});
@@ -120,7 +125,8 @@ export function saidOf({ said, polygon, would }, ground = null) {
   polygon ||= would;
   if (!said || !polygon) return [];
   const out = [], len = (px) => (ground ? kmMetric((px * ground.m_per_px) / 1000) : null), share = (px) => { const n = (100 * px) / Math.max(1, polygon.flat().reduce((s, r) => s + walkLength(r), 0)); return n < 1 ? "under 1%" : `${Math.round(n)}%`; };
-  if (said.pieces > 1) out.push(`${said.pieces} separate pieces drawn with the same line`);
+  const pieces = said.pieces - (ground?.specks || 0);
+  if (pieces > 1) out.push(`${pieces} separate pieces drawn with the same line`);
   if (said.cut_out) out.push(`${said.cut_out} area${said.cut_out > 1 ? "s" : ""} inside it cut out`);
   if (!share(said.joined_hidden_px + said.joined_seen_px).startsWith("under")) out.push(`${share(said.joined_hidden_px + said.joined_seen_px)} of the line${ground ? ` (${len(said.joined_hidden_px + said.joined_seen_px)})` : ""} was hidden under other drawing and joined across`);
   if (said.same_line_left_out) out.push(`${said.same_line_left_out} other shape${said.same_line_left_out > 1 ? "s" : ""} in the same line left out`);
@@ -136,6 +142,7 @@ export function figurePlace({ file, page = null, name = null, record, trace, gro
   const [built] = placesFromFile({ name: file || "a pasted picture", features: [{ fid: "F1", label, kind: "polygon", geometry: ground.geometry, layer: "Outline read from the figure" }],
     layers: [{ name: "Outline read from the figure", crs: { name: "WGS 84", how }, document: { file, page, accuracy_m: ground.claimed_m, derived: "traced from the figure, not an official boundary" } }] }, { fids: "all", combine: "parts", name: label });
   const e = record.evidence, osm = e.osm || {};
+  if (ground.specks) built.origin.steps = [...(built.origin.steps || []), `left out ${ground.specks > 1 ? `${ground.specks} specks` : "a speck"} too small to have been drawn`];
   built.origin.figure = { trial: true, versions: { fit: record.version, rule: RULE_VERSION, trace: TRACE_VERSION }, read_from: trace.route === "vectors" ? "the PDF's own lines" : "the picture", said: trace.said, ...accepting(accepted), ...(copied ? { copied } : {}), matched_to: { name: osm.name, release: osm.release, market: osm.market, licence: osm.licence, data_as_of: osm.data_as_of },
     accuracy_m: ground.claimed_m, scale: ground.scale && Math.round(ground.scale), rotation_deg: e.rotation_deg };
   built.origin.role_why = `the outline read from ${file ? `the figure ${file}` : "the picture you pasted"}`;

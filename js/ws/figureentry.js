@@ -17,7 +17,7 @@ const isOpen = () => !!$("figure") && !$("figure").hidden;
 export async function openFigure(file = null, unused = null) {
   openTray(false);
   closeSiteFile("replaced"); // one document in hand at a time: they share the panel's place
-  try { panel ||= await import("./figurepanel.js"); } catch (e) { note(`Placing a figure couldn't start: ${e.message}. Reload the page and try again.`); return; }
+  try { panel ||= await import("./figurepanel.js"); } catch (e) { note(`Placing the plan couldn't start: ${e.message}. Reload the page and try again.`); return; }
   panel.open(file, unused);
 }
 // Files dropped or picked: true when they're for the figure panel (a picture on its own, or anything it reads while it's open).

@@ -17,11 +17,11 @@ import { kindsFor } from "../figureground.js";
 import { lonLatOf, turned } from "../figurefit.js";
 import { onMercator } from "../figurepicture.js";
 import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace, offerOf, outlineDoubts, pixelAt, pixelSize, saidOf, scalesDiffer, SHEETS_MM, siteOnGround, whatToCheck, whyNoOffer } from "../figuresite.js";
-import { asset, W } from "./state.js";
+import { asset, places, W } from "./state.js";
 import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
 import { fadeFigurePicture, fitTo, flyToPoint, hideFigurePicture, hideMapHint, mapView, screenBetween, showFigurePicture, showMapHint, showSiteFileShapes, takeClicks, viewCentre } from "./map.js";
-import { setMode } from "./places.js";
+import { renameTo, setMode } from "./places.js";
 import { signedIn } from "./account.js";
 import { fileGeodesy } from "./sitefile.js";
 import { countryAt } from "../reference.js";
@@ -40,8 +40,8 @@ function build() {
   dlg = document.createElement("section");
   dlg.id = "figure"; dlg.className = "filepick figure"; dlg.hidden = true; dlg.setAttribute("aria-labelledby", "figure-title");
   dlg.innerHTML = `
-    <header class="fp-head"><p class="fp-file"></p><button type="button" class="fp-close" data-op="close" title="Close" aria-label="Close: let this figure go">×</button></header>
-    <h2 class="fp-name" id="figure-title">Put a figure on the map <span class="trial">Trial</span></h2>
+    <header class="fp-head"><p class="fp-file"></p><button type="button" class="fp-close" data-op="close" title="Close" aria-label="Close: let this plan go">×</button></header>
+    <h2 class="fp-name" id="figure-title">Put a plan on the map <span class="trial">Trial</span></h2>
     <div class="fig-start"><p>A PDF page, or a picture of a map: a PNG, a JPG or a screenshot.</p>
       <div class="pick"><button type="button" class="primary" data-op="choose">Choose a file</button><button type="button" data-op="paste">Paste a picture</button></div>
       <p class="quiet">Or drop it on the map, or paste it with <kbd class="paste-key">Ctrl+V</kbd>. ${figureCopying() ? "It's read here in your browser. It's only sent anywhere if you ask the AI to read it, and it's never saved." : "It's read here in your browser and never uploaded or saved."}</p><p class="fig-problem" role="alert" hidden></p></div>
@@ -55,13 +55,13 @@ function build() {
     </div>
     <div class="fig-body" hidden>
       <div class="fig-left">
-        <div class="fig-view" tabindex="0" role="group" aria-label="The figure"><div class="fig-sheet"><canvas></canvas><svg aria-hidden="true"></svg></div></div>
+        <div class="fig-view" tabindex="0" role="group" aria-label="The plan"><div class="fig-sheet"><canvas></canvas><svg aria-hidden="true"></svg></div></div>
         <div class="fig-tools"><button type="button" class="chip" data-op="turn">Turn it</button><button type="button" class="chip" data-op="bigger" aria-pressed="false">Bigger</button><button type="button" class="chip" data-op="whole" hidden>Whole page</button><span class="fig-pages" hidden><button type="button" class="chip" data-op="prev" aria-label="Previous page">‹</button><span class="fig-page"></span><button type="button" class="chip" data-op="next" aria-label="Next page">›</button></span></div>
         <div class="fig-under"><p class="fig-hint" role="status" aria-live="polite"></p><button type="button" class="chip" data-op="all" hidden>All pages</button></div>
       </div>
       <form class="fig-form" novalidate>
         <div class="fig-where-in" hidden><label for="fig-country">Which country is it in?</label><div class="fig-in"><select id="fig-country"><option value="">Choose…</option>${Object.entries(C.COUNTRIES).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join("")}</select><button type="button" class="chip" data-op="suggested" hidden></button></div></div>
-        <div class="fig-copy" role="group" aria-label="Have the AI read the figure" hidden>
+        <div class="fig-copy" role="group" aria-label="Have the AI read the plan" hidden>
           <p class="fig-copy-ask">Shall I fill this in? One picture of this page goes to Anthropic's AI, through Tobler's server, to copy what's printed: scale, scale bar, place names. Tobler doesn't keep it. The names it finds are looked up in OpenStreetMap's place search.</p>
           <div class="pick"><button type="button" class="primary" data-op="read">Read it for me</button><button type="button" data-op="read-no">No, I'll fill it in</button></div>
           <p class="quiet fig-copy-turn">On its side? <button type="button" class="chip" data-op="turn">Turn it</button> the right way up first.</p>
@@ -90,7 +90,7 @@ function build() {
       <p class="fp-rec fig-doubt" hidden><span class="badge">Not sure</span> <span class="why"></span></p>
       <p class="quiet fig-check" hidden></p>
       <p class="fp-size fig-where"></p>
-      <label class="fig-fade">How solid <input type="range" min="0" max="100" value="70" aria-label="How solid the figure is on the map"></label>
+      <label class="fig-fade">How solid <input type="range" min="0" max="100" value="70" aria-label="How solid your plan is on the map"></label>
       <div class="pick fig-accept" hidden><button type="button" data-op="accept">It's in the right place</button><button type="button" data-op="again">Change the place or scale</button></div>
       <div class="fig-site" hidden>
         <p class="fig-step">Now the site</p>
@@ -103,6 +103,7 @@ function build() {
     </div>
     <div class="fig-saved" hidden>
       <p class="fig-step" role="status"></p>
+      <label class="fig-name">Its name<input id="fig-name" type="text" maxlength="60" autocomplete="off"></label>
       <p class="fig-saved-where"></p>
       <label class="fig-fade">Your plan <input type="range" min="0" max="100" value="45" aria-label="How solid your plan is on the map"></label>
       <div class="pick"><button type="button" class="primary" data-op="done">Done</button></div>
@@ -146,7 +147,7 @@ const problem = (t, box = S ? ".fig-form .fig-problem" : ".fig-start .fig-proble
 function blank(why = "") { q(".fig-start").hidden = false; q(".fig-opening").hidden = q(".fig-choose").hidden = true; q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fp-file").textContent = ""; problem(why, ".fig-start .fig-problem"); }
 // The figure off the map again: its picture, its outline and the click it was waiting for. The figure itself stays in hand.
 function offMap() { takeClicks(null); hideMapHint(); hideFigurePicture(); showSiteFileShapes([]); W.drawnOver = null; if (S?.drawing) { S.drawing = false; setMode("select"); } if (S) S.placed = S.record = S.ground = null; }
-function letGo() { offMap(); W.planShown = null; if (dlg) q(".fig-saved").hidden = true; S?.worker?.stop(); S?.picker?.stop(); S?.pdf?.close(); S = null; if (dlg) { q(".fig-choose").hidden = true; dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
+function letGo() { offMap(); W.planShown = W.planNamed = null; if (dlg) q(".fig-saved").hidden = true; S?.worker?.stop(); S?.picker?.stop(); S?.pdf?.close(); S = null; if (dlg) { q(".fig-choose").hidden = true; dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
 // Closed by the person, with no site made: what else the file could be used for is offered now.
 function byHand() { const f = unused; close(); f?.(); }
 export function close() { letGo(); unused = null; if (dlg) dlg.hidden = true; expandSheet(); }
@@ -347,7 +348,7 @@ async function settlePlace(mine, c, here) {
   if (r.fill) { c.place = r.fill; setField("place", { lonlat: r.fill.lonlat, text: r.fill.value }, "copied"); q(".fig-found").hidden = true; }
   else {
     c.place = { needs: r.needs, line: c.down && !r.needs ? "The place search didn't answer, so the names couldn't be looked up. Type a place near it." : r.why || (c.read.names.length ? "None of the names on it were found. Type a place near it." : "No place is printed on it that could be read. Type one near it."), checked: null };
-    showFound(r.list, (h) => { mine.typedIn.place = false; c.place = { line: "You picked it from what's printed on the figure.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
+    showFound(r.list, (h) => { mine.typedIn.place = false; c.place = { line: "You picked it from what's printed on the plan.", checked: "you picked it" }; setField("place", { lonlat: h.lonlat, text: [h.name, h.printed ? "" : h.where].filter(Boolean).join(", ") }, "copied"); });
   }
 }
 const plainHit = (c) => ({ name: c.name, where: c.place || c.extra?.place || "", kind: "", lonlat: c.lonlat });
@@ -361,7 +362,7 @@ function saidOfCopy() {
   const a = agrees(), mm = pageMm(), own = mm && C.paperAt(mm), wait = S.looking ? { line: "Copied. Checking it…", checked: null } : null;
   return {
     scale: on.scale ? wait || C.saidOfScale(r.scale, { agrees: a, text: S.isPdf ? C.scaleInText(r.scale.n, c.text, { page_mm: mm, paper: r.paper?.size }) : null }) : null,
-    paper: on.paper ? wait || C.saidOfScale(r.paper, { agrees: a }) : S.isPdf && S.scale && r.paper && r.paper.size !== own && !S.sheet ? { line: `The figure says it's ${r.paper.said}, but this PDF's page is ${own || "another size"}. The page's own size is used: compare the scale with the figure.`, checked: null } : null,
+    paper: on.paper ? wait || C.saidOfScale(r.paper, { agrees: a }) : S.isPdf && S.scale && r.paper && r.paper.size !== own && !S.sheet ? { line: `The plan says it's ${r.paper.said}, but this PDF's page is ${own || "another size"}. The page's own size is used: compare the scale with the plan.`, checked: null } : null,
     bar: on.bar ? wait || C.saidOfBar(r.bar, { agrees: a, text: S.isPdf ? C.barInText(r.bar.labels, c.text) : null }) : null,
     place: c.place && (on.place || !S.start) && !S.typedIn.place ? c.place : null,
   };
@@ -421,7 +422,7 @@ function showFound(list, pick) {
 }
 function useMiddle() {
   const v = viewCentre();
-  if (!v || v.zoom < 9) { placeSaid("Move the map to roughly where the figure is first, close enough to see its roads, then press it again."); return; }
+  if (!v || v.zoom < 9) { placeSaid("Move the map to roughly where the plan is first, close enough to see its roads, then press it again."); return; }
   S.asked = (S.asked || 0) + 1; q("#fig-place").value = "The middle of the map"; q(".fig-found").hidden = true; placeSaid(""); setField("place", { lonlat: v.lonlat }, "typed");
 }
 function changedScale() { S.trust = null; if (S.bar_m && !S.bar && !S.ends.length && !S.looking) S.mode = byScale() ? "line" : "bar"; barTyped({ again: true }); paint(); }
@@ -473,7 +474,7 @@ function paint() {
   q(".fig-paper").hidden = !S.scale; q("#fig-sheet").options[0].textContent = S.isPdf ? "As this page" : "Not known";
   const ratio = (px) => `1:${(+((px * 1000 * g.dpi) / 25.4).toPrecision(3)).toLocaleString("en-GB")}`;
   q(".fig-bar-said").textContent = S.looking ? "Looking for the bar…" : asked ? `Is that bar ${S.bare.n} metres long, or ${S.bare.n} kilometres?` : differ ? `These don't agree: the bar makes it ${ratio(differ.bar)}, and ${S.copiedIn.scale ? "the scale printed on it is" : "you gave"} 1:${S.scale.toLocaleString("en-GB")}. If the bar has a piece left of zero, give its full length. Which should be used?`
-    : !S.bar_m ? (S.scale && !S.isPdf && !S.sheet ? "A picture's printed scale needs its paper size too (if it shows the whole sheet), or use the scale bar." : "") : S.bar ? `${S.bar.clicked ? "Measured from your two clicks" : "Found the bar: it's marked on the figure"}${S.bare?.sure && S.bare.unit !== "m" ? `, and read as ${S.bare.n} ${S.bare.unit}` : ""}.` : S.mode === "line" ? "Couldn't find the bar, so the printed scale is used." : S.ends.length ? "Now click its other end." : "Couldn't find the bar. Click one end of it on the figure, then the other.";
+    : !S.bar_m ? (S.scale && !S.isPdf && !S.sheet ? "A picture's printed scale needs its paper size too (if it shows the whole sheet), or use the scale bar." : "") : S.bar ? `${S.bar.clicked ? "Measured from your two clicks" : "Found the bar: it's marked on the plan"}${S.bare?.sure && S.bare.unit !== "m" ? `, and read as ${S.bare.n} ${S.bare.unit}` : ""}.` : S.mode === "line" ? "Couldn't find the bar, so the printed scale is used." : S.ends.length ? "Now click its other end." : "Couldn't find the bar. Click one end of it on the plan, then the other.";
   q(".fig-bar-said").textContent = byTouch(q(".fig-bar-said").textContent);
   q(".fig-bar-said").classList.toggle("warn", !!(asked || differ) && !S.trust);
   askFor(asked ? [["m", 1], ["km", 1000]].map(([u, k]) => [`${S.bare.n} ${u}`, () => { S.unit = { n: S.bare.n, k }; barTyped({ again: true }); paint(); }]) : differ ? [["The bar", "bar"], ["The printed scale", "printed"]].map(([t, v]) => [t, () => { S.trust = v; paint(); }, S.trust === v]) : []);
@@ -483,7 +484,7 @@ function paint() {
   q('[data-op="place"]').hidden = !!S.placing; q('[data-op="place"]').parentElement.classList.toggle("ready", !q('[data-op="place"]').disabled); q(".fig-wait").hidden = !S.placing;
   q(".fig-missing").textContent = S.ready && need.length && !S.placing ? `Still needed: ${need.join(", ")}.` : "";
   q('[data-op="copy"]').hidden = !S.record || S.placing;
-  if (S.ready) hint(S.placing ? "" : S.mode === "bar" ? (S.z ? `Click the ${S.ends.length ? "other " : ""}end of the scale bar.` : `Click near ${S.ends.length ? "the other" : "one"} end of the scale bar to go close.`) : S.z ? "Click again to go back out." : "Click the figure to look closer.");
+  if (S.ready) hint(S.placing ? "" : S.mode === "bar" ? (S.z ? `Click the ${S.ends.length ? "other " : ""}end of the scale bar.` : `Click near ${S.ends.length ? "the other" : "one"} end of the scale bar to go close.`) : S.z ? "Click again to go back out." : "Click the plan to look closer.");
   paintCopy();
   if (S.placed) paintPlaced();
   marks();
@@ -579,16 +580,22 @@ function keep() {
   done(made, S.ground.claimed_m, filled.length ? ` ${cap(filled.join("; "))}.` : "");
 }
 function done(made, claimed_m, more = "") {
-  note(`Site set from the figure: ${made.name}, good to about ${U.dist(claimed_m / 1000)}.${more} Only the outline is saved, not the figure. Ask me to screen it when you're ready.`);
+  note(`Site set from the plan: ${made.name}, good to about ${U.dist(claimed_m / 1000)}.${more} Only the outline is saved, not the plan. Ask me to screen it when you're ready.`);
   // The plan stays on the map, under the site, to compare (U27); everything else of it is let go now, and the picture on Done, on closing, or when
   // the person moves on by asking for something.
   takeClicks(null); hideMapHint(); showSiteFileShapes([]); W.drawnOver = unused = null;
   S.worker?.stop(); S.picker?.stop(); S.pdf?.close(); S = null;
   const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset();
   q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fig-saved").hidden = false;
-  q(".fig-saved .fig-step").textContent = `Saved as a site: ${made.name}`;
+  // Its name is asked for here, while the plan is in front of them: the file's own name is rarely the site's (Rob, 1 Jan, U28).
+  const name = q("#fig-name"), step = q(".fig-saved .fig-step");
+  name.value = made.name; step.textContent = "Saved as a site";
+  const rename = () => { const p = places.get(made.id), to = name.value.trim(); if (p && to && to !== p.name) renameTo(p, to, "by you"); if (p) name.value = p.name; };
+  name.onchange = rename; name.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); rename(); } };
+  name.onfocus = () => name.select();
+  W.planNamed = (p) => { if (p.id === made.id && document.activeElement !== name) name.value = p.name; }; // a drawn one is named after the nearest town a moment later
   q(".fig-saved-where").textContent = `It's in your sites${signedIn() ? "" : ", in this browser"}. Your plan is still on the map, under the outline, so you can compare them.`;
-  q(".fig-saved input").value = 45; fadeFigurePicture(0.45);
+  q('.fig-saved input[type="range"]').value = 45; fadeFigurePicture(0.45);
   W.planShown = close;
   if (PHONE()) setTimeout(() => { if (!W.planShown) return; setSheet(false); fitTo(made.feature, { maxZoom: 17, clear: clearOf() }); }, 60); // the map first, to compare; Done brings the sheet and the site's card back
   q('[data-op="done"]').focus({ preventScroll: true });

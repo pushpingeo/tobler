@@ -76,7 +76,7 @@ await t("a printed position comes first, but not against another one or against 
   const alone = C.placeFrom({ at: [ref] }, 5000).fill; assert.equal(alone.checked, null); assert.match(alone.line, /Not checked/);
   assert.match(C.placeFrom({ at: [ref], finds: names(-3.6) }, 5000).fill.checked, /2 names/);
   for (const r of [C.placeFrom({ at: [ref, { ...centre, lonlat: [-2, 55] }] }, 5000), C.placeFrom({ at: [ref], finds: names(4) }, 5000)]) { assert.equal(r.fill, undefined); assert.ok(r.list.length > 1); }
-  assert.equal(C.placeFrom({ finds: names(-3.6) }, 5000).fill.line, "Near Alpha: 2 names on the figure agree.");
+  assert.equal(C.placeFrom({ finds: names(-3.6) }, 5000).fill.line, "Near Alpha: 2 names on the plan agree.");
   const one = C.placeFrom({ finds: names(-3.6).slice(0, 1) }, 5000); assert.equal(one.fill, undefined); assert.equal(one.list.length, 1);
   assert.deepEqual(C.placeFrom({}, 5000), { list: [], why: "" });
 });

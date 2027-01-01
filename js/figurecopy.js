@@ -165,7 +165,7 @@ export function barInText(labels, text) {
 }
 
 // ---- the line under a field. agrees: the bar and the scale, measured on this page, say the same (true), don't (false), or one is missing (null).
-export const NOT_CHECKED = "Copied, not checked: compare it with the figure", NOT_IN_TEXT = "Copied, not checked. The page's text doesn't have this: compare it with the figure";
+export const NOT_CHECKED = "Copied, not checked: compare it with the plan", NOT_IN_TEXT = "Copied, not checked. The page's text doesn't have this: compare it with the plan";
 export function saidOfScale({ sure }, { agrees = null, text = null } = {}) {
   if (text === "missing") return { checked: null, line: NOT_IN_TEXT };
   if (!sure || agrees === false) return { checked: null, line: NOT_CHECKED };
@@ -213,13 +213,13 @@ export function placeFrom({ at = [], finds = [] }, wide_m) {
   const list = [...known.map((a) => ({ name: a.said, where: `the ${a.what} printed on it`, lonlat: a.lonlat, printed: true })), ...finds.flatMap((f) => f.hits.slice(0, 3))].slice(0, 8);
   if (first) {
     if ((second && far(first.lonlat, second.lonlat)) || (agree && far(first.lonlat, agree.lonlat))) return { list, why: "What's printed on it points to different places. Which is it near?" };
-    const by = agree ? `${agree.n} names on the figure agree` : second && second.system !== first.system ? "the map centre printed on it agrees" : null;
-    return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it${as(first)}. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the figure."}` } };
+    const by = agree ? `${agree.n} names on the plan agree` : second && second.system !== first.system ? "the map centre printed on it agrees" : null;
+    return { fill: { lonlat: first.lonlat, value: first.said, from: first.what, checked: first.sure ? by : null, line: `The ${first.what} printed on it${as(first)}. ${by ? `${by.replace(/^./, (x) => x.toUpperCase())}.` : "Not checked: compare it with the plan."}` } };
   }
-  if (agree) return { fill: { lonlat: agree.lonlat, value: [agree.hit.name, agree.hit.where].filter(Boolean).join(", "), from: "names", checked: `${agree.n} names agree`, line: `Near ${agree.hit.name}: ${agree.n} names on the figure agree.` } };
+  if (agree) return { fill: { lonlat: agree.lonlat, value: [agree.hit.name, agree.hit.where].filter(Boolean).join(", "), from: "names", checked: `${agree.n} names agree`, line: `Near ${agree.hit.name}: ${agree.n} names on the plan agree.` } };
   // A pair of numbers with nothing else to go on: say what's missing, not a guess.
   if (unread) return { list, needs: unread.why ? null : "country", why: `The ${unread.what} printed on it is two numbers (${unread.said}), and ${unread.why || "what they mean depends on the country. Choose it above"}.${unread.why ? " Type a place near it." : ""}` };
-  return { list, why: !list.length ? "" : finds.filter((f) => f.hits.length).length === 1 ? "Only one of its names was found, so nothing backs it up. Is it near here?" : "These names are on the figure, but they don't lie together. Which is it near?" };
+  return { list, why: !list.length ? "" : finds.filter((f) => f.hits.length).length === 1 ? "Only one of its names was found, so nothing backs it up. Is it near here?" : "These names are on the plan, but they don't lie together. Which is it near?" };
 }
 
 // ---- what's kept with the site (invariant 7: what was copied is kept with the site made from it; the picture never is)
