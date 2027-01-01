@@ -79,6 +79,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // A line: its length while drawn.
   if (label === "phone") await page.evaluate(() => { document.getElementById("tools").hidden = false; });
+  if (await page.isHidden("#tools")) await page.click("#drawbtn"); // the tools close with each shape (U28)
   await page.click('.tools [data-mode="linestring"]');
   const lb = { x: box.x + 20 * s, y: box.y + 230 * s };
   await page.mouse.click(lb.x, lb.y);

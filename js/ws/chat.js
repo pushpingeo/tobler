@@ -47,13 +47,16 @@ export function note(text) { $("conversation").append(el("p", text, "msg note"))
 export function activity(text, isBusy = false, icon = "dot") {
   // A run's progress card is the indicator while it's up: no "Thinking…" or step line underneath as well.
   if (isBusy && W.progress?.box.isConnected) text = "", isBusy = false;
-  const a = $("activity");
+  const a = $("activity"), conv = $("conversation"), tall = conv?.clientHeight || 0;
   a.querySelector(".activity-text").textContent = text;
   a.classList.toggle("busy", isBusy);
   a.classList.toggle("empty", !text);
   a.classList.toggle("with-pulse", icon === "pulse");
   a.classList.toggle("with-search", icon === "search");
   W.lineAbout = null;
+  // The line takes its room from the conversation: what was at its foot stays in view, not behind the line (U28).
+  const lost = tall - (conv?.clientHeight || 0);
+  if (lost > 0) conv.scrollTop += lost;
 }
 // The site the line describes, when it's one (cards.js refreshCard): the line goes when that site is closed or deleted
 // (H34, 22 Dec: a phone read "Area 2: 1.01 km²…" under "No sites open").
@@ -372,12 +375,15 @@ export function showCard(card, { again = true } = {}) {
   const conv = $("conversation");
   if (!card?.isConnected || !conv) return;
   // Once more when things have settled: a card above it can fold, or another smooth scroll cut this one short, and then
-  // it's off the bottom with nothing to say so (U28: a study's progress card). Not if the person scrolls meanwhile.
+  // it's off the bottom with nothing to say so (U28: a study's progress card). Not if the person scrolls
+  // meanwhile, and not once something newer is at the foot: an older card never takes the view from it (but
+  // a running analysis keeps its own progress in view: what it finds arrives round it).
   if (again) {
     let theirs = false;
+    const foot = conv.lastElementChild;
     const mark = () => { theirs = true; };
     for (const ev of ["wheel", "touchmove", "keydown"]) conv.addEventListener(ev, mark, { once: true, passive: true });
-    setTimeout(() => { for (const ev of ["wheel", "touchmove", "keydown"]) conv.removeEventListener(ev, mark); if (!theirs) showCard(card, { again: false }); }, 700);
+    setTimeout(() => { for (const ev of ["wheel", "touchmove", "keydown"]) conv.removeEventListener(ev, mark); if (!theirs && (conv.lastElementChild === foot || card === W.progress?.box)) showCard(card, { again: false }); }, 700);
   }
   requestAnimationFrame(() => {
     const c = conv.getBoundingClientRect(), r = card.getBoundingClientRect();

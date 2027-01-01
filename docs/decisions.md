@@ -4,6 +4,15 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 1 Jan 2027 (evening): what you have to press or read next is on the screen (U28, second push; no answer changes)
+
+- **Reproduced:** a contamination study asked for in the message that also makes the site left "Run the study" off the bottom of the panel at three window sizes (none of the button in view), and its progress card cut off. `browser-inview` is the check; six of its twelve fail on the code before.
+- **Two causes.** At the end of a turn the page puts the first thing the turn made at the top, which pushed out the card waiting for an answer: now the waiting card is shown whole instead (`showTurnTop`, `js/ws/chat.js`). And two smooth scrolls at once cut each other short: `showCard` looks once more 0.7 s later.
+- **The second look was wrong at first.** It took the view back from a newer card to an older one, and hid half of the "signed in to a different account" warning. `browser-state` S4 caught it. It now stands down if anything newer has arrived or the person has scrolled; a running analysis's own progress card is the one exception.
+- The line above the buttons takes its room from the conversation: what was at the foot stays in view when it appears. The progress card does the same when its last line wraps.
+- **Not done here:** "Screen it" on a drawn site's own card, which needs the card's layout to change (mock-ups with Rob).
+- **Not tested:** a real phone, Safari.
+
 ## 1 Jan 2027 (evening): one current site, and the drawing tools close (U28, first push; no answer changes)
 
 Rob asked for a review of the whole page for coherence, then picked from ten findings by card: 1 to 7 and 10; not 8 (the header's "No project" and the list) or 9 (words, U14). The review's page is the project's (loose ends, U28). This push is the part that follows rules he had already agreed (conversation rules 1 and 9, and U26), so it had no mock-up.
