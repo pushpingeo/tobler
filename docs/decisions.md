@@ -17,6 +17,20 @@ Rob's first try of the copying card, a housing plan at 1:500: the names, the sca
 - **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
 - **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
 
+## 1 Jan 2027: a longer PDF opens on its pages, and the rest of the first-time-user fixes (F184, U27)
+
+Rob's choice by card, from a mock-up: small pictures of the pages, with a page number to type.
+- **Three pages or more open on "Which page is the map on?"** (`js/ws/figurepages.js`), and "All pages" goes back to it. A picture is drawn as it comes into view and let go when it's well out of it, one at a time; choosing a page stops them first.
+- **No guess at which pages look like maps.** One tried on a real 29-page report, from each page's words and shape, found the map on page 29 and missed the two set into pages of text. The pictures cost 1.1 s for 29 pages and 1.7 s for 94 in
+  desktop Chrome.
+- **The country box follows the place** once there is one, by the real outlines: only where they say sea is the coast's 3 km allowed, or a place 2 km into Belgium would read as the Netherlands. The outlines are good to about a kilometre, so one right on a border can still be
+  given the wrong side (Essen is); it's only a label unless two bare numbers are the one clue to where a figure is, and the person can change it. What the person chose stands, and a country worked out this way isn't
+  recorded as one they gave. Two bare numbers printed on a figure still wait for the person's answer.
+- **Words.** A cut-out is now "That counts 5 ha inside it that your plan leaves out: a site here can't have a gap in it yet". The panel says the plan's key tells you which line is the site's. "Use a site file" says a plan or picture can go there.
+  On a touch screen every "click" in the panel is "tap", the tracer's reasons included; the site's record keeps the tracer's own words.
+- **On a phone,** "Put it on the map" stays in sight once it can be pressed, and "Opening the file…" is said while a file opens.
+- **Nothing about what's placed or read changed.** `browser-figure-pages` drops PDFs of 1, 2, 3, 12 and 200 pages.
+
 ## 1 Jan 2027: a longer PDF offers its maps first again (F184)
 
 Rob, 11:02: dropped PDFs only asked whether to read their text. Reproduced: with three pages or more, this morning's U27 change put the text offer after the map offer, so the chat scrolled the map offer out of sight; and the text offer said the PDF had "no map in it that Tobler can place".

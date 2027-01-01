@@ -51,6 +51,10 @@ export function initFigures() {
   b.hidden = false;
   b.addEventListener("click", () => openFigure());
   $("site-file").accept += ",.png,.jpg,.jpeg,.webp";
+  // a plan or a picture can go where a site file does, so the two ways to it say so (U27)
+  const start = document.querySelector('.start[data-start="file"] .start-how'), tool = document.querySelector('.tools [data-action="file"]');
+  if (start) start.textContent = "A shapefile, GeoJSON or KML; a plan or map as a PDF or picture; or a PDF report";
+  tool.title = tool.querySelector(".sr").textContent = "Use a site file (shapefile, GeoJSON or KML), or a plan or report (PDF or picture)";
   $("drop-overlay").firstElementChild.append(" In beta: or a picture of a map (PNG or JPG).");
   document.addEventListener("paste", async (e) => {
     const f = [...(e.clipboardData?.files || [])].find((x) => /^image\/(png|jpeg|webp)$/.test(x.type));

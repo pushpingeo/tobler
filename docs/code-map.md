@@ -15,7 +15,7 @@ here.*
 - **Every call that reaches the model goes through one sender (31 Dec):** `js/askclaude.js` (address, own key, time limit, one retry of a dropped connection, refusals in words), used by `js/claude.js` (the analyst) `js/docread.js` (a document)
   and `js/figurecopy.js` (a figure's picture). A caller brings what it asks, what the answer means, and its own words where they differ. Test: `test/askclaude.test.mjs`.
 - **A site from a map figure (V1; marked "Trial"; `figureTrial` in `js/config.js` turns it off):** the ways in `js/ws/figureentry.js`, the panel
-  `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
+  `js/ws/figurepanel.js` (loaded when first opened), a longer PDF's pages to choose from `js/ws/figurepages.js` (test: `scripts/browser-figure-pages.mjs`), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
   and its doubts, `offerOf`; whether a placing is offered, and what to check, `figureOnGround` and `whatToCheck`; the outline to the ground; two scales that disagree; the site and what it says of itself), the figure redrawn for the map `js/figurepicture.js`. The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
   arithmetic, OpenCV's to the pixel), `js/planeshapes.js` (plane geometry on the page). Held to the Python in `tobler-skills` `eval/figures/runner/tracer.py`:
   a rule changes there first. Tests: `test/figuretrace.test.mjs`, `scripts/browser-figure.mjs` (worked by `scripts/figure-panel.mjs`).

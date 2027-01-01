@@ -40,8 +40,11 @@ export async function run(page, { file, buffer, place, scale, sheet, bar, click,
   await openPanel(page);
   await page.setInputFiles('#figure input[type="file"]', buffer || file);
   const ready = () => page.waitForFunction(() => /to look closer|scale bar/i.test(document.querySelector("#figure .fig-hint").textContent) || !document.querySelector("#figure .fig-form .fig-problem").hidden, null, { timeout: 120000 });
+  await page.waitForFunction(() => !document.querySelector("#figure .fig-choose").hidden || !document.querySelector("#figure .fig-body").hidden, null, { timeout: 120000 });
+  const long = await page.locator("#figure .fig-choose").isVisible(); // three pages or more: the page is asked for first
+  if (long) { await page.fill("#fig-number", String(number)); await page.click('#figure [data-op="page"]'); }
   await ready();
-  for (let n = 1; n < number; n++) { await page.click('#figure [data-op="next"]'); await page.waitForFunction((k) => document.querySelector("#figure .fig-page").textContent.startsWith(`Page ${k} `), n + 1); await ready(); }
+  for (let n = 1; n < number && !long; n++) { await page.click('#figure [data-op="next"]'); await page.waitForFunction((k) => document.querySelector("#figure .fig-page").textContent.startsWith(`Page ${k} `), n + 1); await ready(); }
   for (let n = 0; n < turn; n++) { await page.click('#figure [data-op="turn"]'); await page.waitForTimeout(100); await ready(); }
   await page.fill("#fig-place", place); await page.locator('#figure .fig-found button').first().waitFor({ timeout: /^[-\d., ]+$/.test(place) ? 500 : 8000 }).catch(() => {});
   if (await page.locator("#figure .fig-found button").count()) await page.locator("#figure .fig-found button").first().click();
@@ -49,7 +52,7 @@ export async function run(page, { file, buffer, place, scale, sheet, bar, click,
   if (sheet) await page.selectOption("#fig-sheet", sheet);
   if (bar) { await page.fill("#fig-bar", bar); await page.waitForTimeout(500); await page.waitForFunction(() => !/Looking/.test(document.querySelector("#figure .fig-bar-said").textContent), null, { timeout: 60000 }); }
   const barSaid = await text(page, "#figure .fig-bar-said");
-  if (!ends && /Click one end/.test(barSaid)) return { bar: barSaid, line: "the bar wasn't found, so its two ends are asked for", onMap: false, placed: false }; // the figure's own next step, when the caller has no ends to give
+  if (!ends && /(Click|Tap) one end/.test(barSaid)) return { bar: barSaid, line: "the bar wasn't found, so its two ends are asked for", onMap: false, placed: false }; // the figure's own next step, when the caller has no ends to give
   if (ends && /Couldn't find/.test(barSaid)) for (const e of ends) await clickAt(page, e);
   if (unit) await page.locator("#figure .fig-ask button", { hasText: new RegExp(` ${unit}$`) }).click();
   if (trust) await page.locator("#figure .fig-ask button", { hasText: trust }).click();

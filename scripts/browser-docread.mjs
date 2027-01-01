@@ -33,8 +33,8 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   const both = await page.evaluate(() => { const c = document.querySelector(".figure-offer"), v = document.querySelector("#conversation").getBoundingClientRect(), b = [...(c?.querySelectorAll("button") || [])]; return { words: b.map((x) => x.textContent), seen: b.length > 0 && b.every((x) => { const r = x.getBoundingClientRect(); return r.top >= v.top && r.bottom <= v.bottom; }), other: document.querySelectorAll(".docread").length }; });
   check(both.words[0] === "Use a map in it" && both.words[1] === "Read its text" && both.seen && !both.other, `${label}: one card offers its maps first, then its text, both in view (${both.words.join(" / ")})`);
   await page.screenshot({ path: `/tmp/browser-docread-offer-${label}.png` });
-  await page.click('[data-op="figure-offer"]'); await page.locator("#figure .fig-body").waitFor({ timeout: 30000 }).catch(() => {});
-  check(/Page 1 of 3/.test(await page.textContent("#figure .fig-page")), `${label}: its maps: the figure panel opens with its pages to go through`);
+  await page.click('[data-op="figure-offer"]'); await page.locator("#figure .fig-choose").waitFor({ timeout: 30000 }).catch(() => {});
+  check((await page.locator("#figure .fig-pictures button").count()) === 3 && !(await page.locator("#figure .fig-body").isVisible()), `${label}: its maps: the figure panel opens with its pages to choose from`);
   await page.click('#figure [data-op="close"]');
   await page.waitForSelector(".docread .question", { timeout: 60000 }).catch(() => {});
   const offer = await page.evaluate(() => document.querySelector(".docread")?.textContent || "");

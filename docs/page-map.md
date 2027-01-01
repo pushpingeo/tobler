@@ -39,7 +39,7 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   over (`followTurn`); `bringBack`, from `focusPlace`, returns them when that site is chosen. Neither touches what a search found. A site's card offers its first analysis until it has one (`paintAnalyse` in `ws/cards.js`), and
   `analysesFor` in `ws/chat.js` is the one list of what's on offer for a site, from the profile's `skills_offered`.
 - **A site from a map figure** (25 Dec; a trial on the preview): `ws/figureentry.js` listens for a dropped or pasted picture, shows the tray's button, and takes a PDF
-  of a page or two with no map Tobler can read (a longer one is offered); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
+  of a page or two with no map Tobler can read (a longer one is offered, and opens on small pictures of its pages, `ws/figurepages.js`); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
   of the two is ever open. It holds the figure in its own `S`, never in `W`. Two steps: the figure is placed and drawn see-through (`showFigurePicture` in `ws/map.js`, redrawn for
   Web Mercator by `js/figurepicture.js`); then `takeClicks` gives the panel the map's clicks, to read the line there, or `W.drawnOver` says what a shape drawn by hand was drawn
   over (`onFinish` in `ws/places.js`). The outline uses the site file's shapes on the map until it's made a site by `host.addPlace`. Closing the panel lets the figure go.

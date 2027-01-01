@@ -42,6 +42,13 @@ export async function drawPage(doc, number = 1, { turn = 0, lines = false } = {}
   }
   return { im, dpi: scale * 72, strokes };
 }
+// A small picture of a page, to choose it by: { done: a canvas, cancel }. Nothing is read from it.
+export async function drawSmall(doc, number, side) {
+  const page = await doc.getPage(number), own = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: side / Math.max(own.width, own.height) }), canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+  const task = page.render({ canvasContext: canvas.getContext("2d"), viewport, intent: "display" });
+  return { cancel: () => task.cancel(), done: task.promise.then(() => canvas, (e) => { canvas.width = canvas.height = 0; throw e; }).finally(() => page.cleanup()) };
+}
 // The words in a PDF page's own text, for checking a copy against (js/figurecopy.js). "" where it has none, or can't be read. It can hold words nobody sees.
 export async function pageText(doc, number = 1) {
   try { return (await (await doc.getPage(number)).getTextContent()).items.map((i) => (i.str || "") + (i.hasEOL ? "\n" : " ")).join(""); } catch { return ""; }

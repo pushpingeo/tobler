@@ -1271,6 +1271,17 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .figure kbd { font: inherit; font-weight: 650; }
 .fig-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; }
 .fig-pages { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-variant-numeric: tabular-nums; }
+.fig-choose .fig-step { margin: 6px 0 4px; }
+.fig-number { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
+.fig-number input { width: 52px; min-height: 32px; padding: 4px 6px; text-align: center; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+.fig-pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: min(480px, calc(100vh - 210px)); overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.fig-pictures button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 4px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.fig-pictures button:hover, .fig-pictures button[aria-current] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.fig-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 122px; }
+.fig-under { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 8px; }
+.figure .fig-under .fig-hint { margin: 0; }
+.fig-under .chip { flex: none; }
+.fig-picture canvas { max-width: 100%; max-height: 122px; box-shadow: 0 0 0 1px var(--rule); }
 .fig-view { height: 220px; overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; cursor: zoom-in; }
 .figure.big .fig-view { height: 62vh; }
 .fig-sheet { position: relative; margin: 0 auto; }
@@ -1324,6 +1335,10 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   .figure .chip, .fig-found button, .fig-fade { min-height: 44px; }
   .fig-form input[type="text"], .fig-form select { min-height: 44px; font-size: 16px; }
   .figure .pick { position: static; padding: 0; }
+  .fig-form > .pick.ready { position: sticky; bottom: -12px; z-index: 1; padding: 8px 0 12px; } /* ready to place: the button stays in sight however long the form is */
+  .fig-form > .pick.ready button { flex: 1; }
+  .fig-pictures { max-height: calc(62dvh - 158px); }
+  .fig-number input { min-height: 44px; font-size: 16px; }
   .figure .fp-rec .why { display: inline; }
   /* On the map: the figure needs the room, so the panel keeps to what's being asked. */
   .figure .fig-placed p { margin: 2px 0 6px; }

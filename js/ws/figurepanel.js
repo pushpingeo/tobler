@@ -27,10 +27,12 @@ import { fileGeodesy } from "./sitefile.js";
 import { countryAt } from "../reference.js";
 import { roomFor } from "./projects.js";
 import { expandSheet, setSheet } from "./sheet.js";
+import { LONG, pagePicker } from "./figurepages.js";
 
 const COARSE = () => matchMedia("(pointer: coarse)").matches, PHONE = () => innerWidth <= 720;
 const SVG = "http://www.w3.org/2000/svg", cap = (t) => t.replace(/^./, (x) => x.toUpperCase());
 const TAP = () => (COARSE() ? "tap" : "click");
+const byTouch = (t) => (COARSE() ? t.replace(/\b(c)lick(ed|ing|s)?\b/gi, (_, c, end = "") => (c === "C" ? "Tap" : "tap") + (/^(ed|ing)/.test(end) ? "p" : "") + end) : t); // the tracer's reasons and the hints say "click": what's shown says what a finger does
 let dlg = null, S = null, unused = null; // S: the figure in hand; null when there's none. unused: what to do if it's closed with no site made
 
 const q = (s) => dlg.querySelector(s);
@@ -43,12 +45,19 @@ function build() {
     <div class="fig-start"><p>A PDF page, or a picture of a map: a PNG, a JPG or a screenshot.</p>
       <div class="pick"><button type="button" class="primary" data-op="choose">Choose a file</button><button type="button" data-op="paste">Paste a picture</button></div>
       <p class="quiet">Or drop it on the map, or paste it with <kbd class="paste-key">Ctrl+V</kbd>. ${figureCopying() ? "It's read here in your browser. It's only sent anywhere if you ask the AI to read it, and it's never saved." : "It's read here in your browser and never uploaded or saved."}</p><p class="fig-problem" role="alert" hidden></p></div>
+    <p class="fig-opening" role="status" hidden>Opening the file…</p>
     <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+    <div class="fig-choose" hidden>
+      <p class="fig-step">Which page is the map on?</p>
+      <div class="fig-number"><label for="fig-number">Choose it, or type its page:</label><input id="fig-number" type="text" inputmode="numeric" autocomplete="off"><span class="fig-of"></span><button type="button" class="chip" data-op="page">Go</button></div>
+      <p class="fig-problem" role="alert" hidden></p>
+      <div class="fig-pictures" role="group" aria-label="The pages"></div>
+    </div>
     <div class="fig-body" hidden>
       <div class="fig-left">
         <div class="fig-view" tabindex="0" role="group" aria-label="The figure"><div class="fig-sheet"><canvas></canvas><svg aria-hidden="true"></svg></div></div>
         <div class="fig-tools"><button type="button" class="chip" data-op="turn">Turn it</button><button type="button" class="chip" data-op="bigger" aria-pressed="false">Bigger</button><button type="button" class="chip" data-op="whole" hidden>Whole page</button><span class="fig-pages" hidden><button type="button" class="chip" data-op="prev" aria-label="Previous page">‹</button><span class="fig-page"></span><button type="button" class="chip" data-op="next" aria-label="Next page">›</button></span></div>
-        <p class="fig-hint" role="status" aria-live="polite"></p>
+        <div class="fig-under"><p class="fig-hint" role="status" aria-live="polite"></p><button type="button" class="chip" data-op="all" hidden>All pages</button></div>
       </div>
       <form class="fig-form" novalidate>
         <div class="fig-where-in" hidden><label for="fig-country">Which country is it in?</label><div class="fig-in"><select id="fig-country"><option value="">Choose…</option>${Object.entries(C.COUNTRIES).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join("")}</select><button type="button" class="chip" data-op="suggested" hidden></button></div></div>
@@ -101,12 +110,13 @@ function build() {
     <button type="button" class="chip" data-op="copy" hidden>Copy the details</button>`;
   document.body.append(dlg);
   dlg.whereIs = (fx, fy) => lonLatOf(S.record, turned(S.record, [[fx * S.size[0] - 0.5, fy * S.size[1] - 0.5]]))[0]; // for the browser checks: where a point of the placed figure lies
+  dlg.querySelectorAll('[data-op="bar"]').forEach((b) => { b.textContent = byTouch(b.textContent); });
   q(".paste-key").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘V" : "Ctrl+V";
   q("#fig-sheet").append(...["", ...Object.keys(SHEETS_MM)].map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "–" })));
   const file = q('input[type="file"]');
   const on = (op, fn) => dlg.querySelectorAll(`[data-op="${op}"]`).forEach((b) => b.addEventListener("click", fn));
   on("close", byHand); on("done", close); on("choose", () => file.click()); on("paste", pasteButton); on("turn", () => show({ turn: (S.turn + 1) % 4 })); on("whole", () => zoom(null)); on("prev", () => show({ page: S.page - 1 })); on("next", () => show({ page: S.page + 1 }));
-  on("bigger", () => { const big = dlg.classList.toggle("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", String(big)); q('[data-op="bigger"]').textContent = big ? "Smaller" : "Bigger"; if (S?.size) zoom(null); });
+  on("all", choosePage); on("bigger", () => { const big = dlg.classList.toggle("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", String(big)); q('[data-op="bigger"]').textContent = big ? "Smaller" : "Bigger"; if (S?.size) zoom(null); });
   on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle); on("suggested", () => setCountry(S.suggested)); q("#fig-country").addEventListener("change", (e) => setCountry(e.target.value)); on("read", readIt); on("read-no", () => { S.noCopy = true; paint(); q("#fig-place").focus(); });
   on("accept", () => { S.accepted = true; toSite(); }); on("again", () => { offMap(); paint(); q("#fig-place").focus(); }); on("figure-keep", keep); on("draw", drawIt);
   dlg.querySelectorAll(".fig-fade input").forEach((i) => i.addEventListener("input", () => fadeFigurePicture(+i.value / 100)));
@@ -132,11 +142,11 @@ export function open(file = null, otherwise = null) {
   if (!q(".fig-saved").hidden) letGo();
   if (file) { load(file); unused = otherwise; } else if (!S) { blank(); q('[data-op="choose"]').focus(); }
 }
-const problem = (t, box = S ? ".fig-form .fig-problem" : ".fig-start .fig-problem") => { const p = q(box); p.hidden = !t; p.textContent = t || ""; };
-function blank(why = "") { q(".fig-start").hidden = false; q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fp-file").textContent = ""; problem(why, ".fig-start .fig-problem"); }
+const problem = (t, box = S ? ".fig-form .fig-problem" : ".fig-start .fig-problem") => { const p = q(box); p.hidden = !t; p.textContent = byTouch(t || ""); };
+function blank(why = "") { q(".fig-start").hidden = false; q(".fig-opening").hidden = q(".fig-choose").hidden = true; q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fp-file").textContent = ""; problem(why, ".fig-start .fig-problem"); }
 // The figure off the map again: its picture, its outline and the click it was waiting for. The figure itself stays in hand.
 function offMap() { takeClicks(null); hideMapHint(); hideFigurePicture(); showSiteFileShapes([]); W.drawnOver = null; if (S?.drawing) { S.drawing = false; setMode("select"); } if (S) S.placed = S.record = S.ground = null; }
-function letGo() { offMap(); W.planShown = null; if (dlg) q(".fig-saved").hidden = true; S?.worker?.stop(); S?.pdf?.close(); S = null; if (dlg) { dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
+function letGo() { offMap(); W.planShown = null; if (dlg) q(".fig-saved").hidden = true; S?.worker?.stop(); S?.picker?.stop(); S?.pdf?.close(); S = null; if (dlg) { q(".fig-choose").hidden = true; dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
 // Closed by the person, with no site made: what else the file could be used for is offered now.
 function byHand() { const f = unused; close(); f?.(); }
 export function close() { letGo(); unused = null; if (dlg) dlg.hidden = true; expandSheet(); }
@@ -152,13 +162,33 @@ async function pasteButton() {
 async function load({ name, bytes }) {
   letGo(); blank(""); unused = null;
   const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, country: null, suggested: null, typedIn: {}, copiedIn: {} });
-  q(".fp-file").textContent = name || "A pasted picture";
+  const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, country: null, countryFrom: null, suggested: null, picker: null, choosing: false, typedIn: {}, copiedIn: {} });
+  q(".fp-file").textContent = name || "A pasted picture"; q(".fig-start").hidden = true; q(".fig-opening").hidden = false;
   try {
     if (isPdf) { mine.pdf = await openPdf(bytes); mine.pages = mine.pdf.doc.numPages; } else { mine.blob = new Blob([bytes]); mine.pages = 1; }
     if (S !== mine) { mine.pdf?.close(); return; }
-    suggestCountry(mine); await show({});
+    suggestCountry(mine);
+    if (mine.pages >= LONG) { mine.picker = pagePicker(q(".fig-choose"), { doc: mine.pdf.doc, pages: mine.pages, onPick: pagePicked }); choosePage(); } else await show({});
   } catch (e) { if (S === mine) { letGo(); blank(`${name || "That picture"} couldn't be opened: ${isPdf ? e.message : "it isn't a picture this browser can read"}.`); } }
+}
+// A longer PDF: its pages to choose from, first and whenever "All pages" is pressed. The page that was open stays as it was until another is chosen.
+function choosePage() {
+  if (S.placing) return;
+  S.choosing = true; dlg.classList.remove("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", "false"); q('[data-op="bigger"]').textContent = "Bigger";
+  q(".fig-opening").hidden = q(".fig-start").hidden = true; q(".fig-choose").hidden = false; paint();
+  S.picker.show(S.ready ? S.page : null); dlg.scrollTop = 0;
+  if (!COARSE()) q("#fig-number").focus({ preventScroll: true }); // not on a phone: the keyboard would cover the pictures
+}
+async function pagePicked(page) {
+  const mine = S;
+  if (!mine?.choosing) return;
+  mine.choosing = false; q(".fig-choose").hidden = true;
+  const again = page === mine.page && mine.ready;
+  if (!again) { q(".fig-opening").hidden = !!mine.size; paint(); }
+  await mine.picker.rest(); // one page drawn at a time: the small pictures stop first
+  if (S !== mine || mine.choosing) return;
+  if (again) { paint(); if (!mine.z) zoom(null); return; }
+  try { await show({ page }); } catch (e) { if (S === mine) { hint(""); problem(`That page couldn't be opened: ${e.message}.`); } }
 }
 // Draws the page (another page, or turned), and gives the picture to a worker of its own.
 async function show({ page = S.page, turn = S.turn }) {
@@ -167,7 +197,7 @@ async function show({ page = S.page, turn = S.turn }) {
   const moved = page !== mine.page;
   Object.assign(mine, { page, turn, trace: null, click: null, bar: null, ends: [], record: null, ground: null, placed: null, accepted: false, trust: null, ready: false, mode: "line", reading: false, looking: false, placing: false });
   if (moved) forgetPage();
-  q(".fig-start").hidden = true; q(".fig-body").hidden = false; problem(""); hint("Opening the page…"); paint();
+  q(".fig-start").hidden = q(".fig-opening").hidden = true; q(".fig-body").hidden = false; problem(""); hint("Opening the page…"); paint();
   const d = mine.isPdf ? await drawPage(mine.pdf.doc, page, { turn, lines: true }) : await drawPicture(mine.blob, { turn });
   if (S !== mine || mine.seq !== seq) return;
   if (d.why) { problem(`${cap(d.why)}.`); hint(""); return; }
@@ -216,7 +246,7 @@ const SET = {
   scale: (v) => { S.scale = v; changedScale(); },
   paper: (v) => { S.sheet = v; changedScale(); },
   bar: (v) => { S.bare = v?.bare || null; setBar(v?.m || null, { again: v?.again }); },
-  place: (v) => { S.start = v?.lonlat || null; S.typed = null; paint(); },
+  place: (v) => { S.start = v?.lonlat || null; S.typed = null; countryFollows(); paint(); },
 };
 const mark = (name, source) => { S.typedIn[name] = source === "typed" && !!q(BOX[name]).value; S.copiedIn[name] = source === "copied"; };
 function setField(name, value, source) {
@@ -275,8 +305,25 @@ async function inside(lonlat, k) {
   for (const p of [lonlat, ...[0, 90, 180, 270].map((d) => M.destination(lonlat, 3, d))]) if (names.includes(countryAt(await host.ref.near(layer, [...p, ...p]), p)?.name)) return true;
   return false;
 }
+// Once there's a place, it says which country: asking for it would be asking twice (U27). What the person chose stands.
+async function countryFollows() {
+  const mine = S, at = mine.start;
+  if (mine.country && mine.countryFrom !== "place") return;
+  const k = at && figureCopying() ? await countryOf(at).catch(() => null) : null;
+  if (S !== mine || mine.start !== at || (mine.country && mine.countryFrom !== "place")) return;
+  mine.country = k; mine.countryFrom = k && "place"; q("#fig-country").value = k || ""; paint();
+}
+// By the outlines themselves; only where they say sea is a coast's 3 km allowed, or a place just over a border would be given the wrong side of it.
+async function countryOf(lonlat) {
+  const at = async (layer) => countryAt(await host.ref.near(layer, [...lonlat, ...lonlat]), lonlat)?.name, uk = await at("uk-areas"), all = Object.keys(C.COUNTRIES);
+  if (uk) return all.find((k) => C.COUNTRIES[k].in?.[1].includes(uk)) || "other";
+  const name = await at("countries");
+  if (name && name !== "United Kingdom") return all.find((k) => C.COUNTRIES[k].in?.[1].includes(name)) || "other";
+  for (const k of all) if (await inside(lonlat, k)) return k;
+  return name ? "other" : null;
+}
 async function setCountry(k) {
-  const mine = S, c = mine.copy; mine.country = k || null; q("#fig-country").value = k || ""; paint();
+  const mine = S, c = mine.copy; mine.countryFrom = null; mine.country = k || null; q("#fig-country").value = k || ""; paint();
   if (c?.finds && !mine.typedIn.place && !mine.placing) { await settlePlace(mine, c, () => S === mine && mine.copy === c && mine.country === (k || null)); if (S === mine) paint(); }
 }
 // Where it is, from what's printed: a position, or the spot where its names lie together. Looked up with no pull towards the map in view.
@@ -338,7 +385,7 @@ function copiedRecord() {
   const c = S.copy;
   if (!c?.read || !c.picture) return null;
   const said = saidOfCopy(), on = S.copiedIn;
-  return C.recordOf(c, { scale: S.scale, paper: S.sheet || (S.isPdf ? "the PDF page's own" : null), bar: S.bar_m && `${S.bar_m} m`, place: S.from?.picked || q("#fig-place").value.trim() || null }, { ...on, paper: on.paper || (S.isPdf && !S.sheet) }, Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.checked])), S.country);
+  return C.recordOf(c, { scale: S.scale, paper: S.sheet || (S.isPdf ? "the PDF page's own" : null), bar: S.bar_m && `${S.bar_m} m`, place: S.from?.picked || q("#fig-place").value.trim() || null }, { ...on, paper: on.paper || (S.isPdf && !S.sheet) }, Object.fromEntries(Object.entries(said).map(([k, v]) => [k, v?.checked])), S.countryFrom ? null : S.country);
 }
 // The log keeps that a page was read, its size, what it cost and which boxes it filled; never the picture or a copied value (invariant 7).
 function logCopy(outcome, c, { got = null, why = null, seconds, dropped = false }) {
@@ -406,7 +453,7 @@ async function findBar() {
 }
 
 // ---- the words and the marks
-const hint = (t) => { q(".fig-hint").textContent = t; };
+const hint = (t) => { q(".fig-hint").textContent = byTouch(t); };
 const given = () => ({ scale: S.scale, dpi: S.size && dpiOf(S), bar_m: S.bar_m, barPx: S.bar?.px });
 function askFor(choices) {
   const box = q(".fig-ask"); box.hidden = !choices.length;
@@ -418,8 +465,8 @@ function askFor(choices) {
 function paint() {
   if (!S || !dlg) return;
   const g = given(), size = S.size && pixelSize(g), differ = S.size && scalesDiffer(g), asked = S.bare && !S.bare.sure && S.bar;
-  q(".fig-body").hidden = !S.size && !q(".fig-start").hidden || !!S.placed; q(".fig-placed").hidden = !S.placed; dlg.classList.toggle("on-map", !!S.placed); if (S.placed) dlg.classList.remove("big");
-  q(".fig-pages").hidden = S.pages < 2; q(".fig-page").textContent = `Page ${S.page} of ${S.pages}`;
+  q(".fig-body").hidden = !S.size && (!q(".fig-start").hidden || !q(".fig-opening").hidden) || S.choosing || !!S.placed; q(".fig-placed").hidden = !S.placed; dlg.classList.toggle("on-map", !!S.placed); if (S.placed) dlg.classList.remove("big");
+  q(".fig-pages").hidden = S.pages < 2; q('[data-op="all"]').hidden = !S.picker; q('[data-op="all"]').disabled = !!S.placing; q(".fig-page").textContent = `Page ${S.page} of ${S.pages}`;
   // While it's being placed nothing it's placed from can change; closing still stops it.
   for (const b of dlg.querySelectorAll('.fig-form input, .fig-form select, .fig-ask button, [data-op="turn"], [data-op="here"]')) b.disabled = !!S.placing;
   q('[data-op="prev"]').disabled = S.page <= 1 || !!S.placing; q('[data-op="next"]').disabled = S.page >= S.pages || !!S.placing;
@@ -427,12 +474,13 @@ function paint() {
   const ratio = (px) => `1:${(+((px * 1000 * g.dpi) / 25.4).toPrecision(3)).toLocaleString("en-GB")}`;
   q(".fig-bar-said").textContent = S.looking ? "Looking for the bar…" : asked ? `Is that bar ${S.bare.n} metres long, or ${S.bare.n} kilometres?` : differ ? `These don't agree: the bar makes it ${ratio(differ.bar)}, and ${S.copiedIn.scale ? "the scale printed on it is" : "you gave"} 1:${S.scale.toLocaleString("en-GB")}. If the bar has a piece left of zero, give its full length. Which should be used?`
     : !S.bar_m ? (S.scale && !S.isPdf && !S.sheet ? "A picture's printed scale needs its paper size too (if it shows the whole sheet), or use the scale bar." : "") : S.bar ? `${S.bar.clicked ? "Measured from your two clicks" : "Found the bar: it's marked on the figure"}${S.bare?.sure && S.bare.unit !== "m" ? `, and read as ${S.bare.n} ${S.bare.unit}` : ""}.` : S.mode === "line" ? "Couldn't find the bar, so the printed scale is used." : S.ends.length ? "Now click its other end." : "Couldn't find the bar. Click one end of it on the figure, then the other.";
+  q(".fig-bar-said").textContent = byTouch(q(".fig-bar-said").textContent);
   q(".fig-bar-said").classList.toggle("warn", !!(asked || differ) && !S.trust);
   askFor(asked ? [["m", 1], ["km", 1000]].map(([u, k]) => [`${S.bare.n} ${u}`, () => { S.unit = { n: S.bare.n, k }; barTyped({ again: true }); paint(); }]) : differ ? [["The bar", "bar"], ["The printed scale", "printed"]].map(([t, v]) => [t, () => { S.trust = v; paint(); }, S.trust === v]) : []);
   q('[data-op="bar"]').hidden = !S.bar_m || S.mode === "bar" || S.looking || S.placing;
   const need = [!S.start && "a place near it", !size && "its scale", asked && "the bar's unit", differ && !S.trust && "which scale to use"].filter(Boolean);
   q('[data-op="place"]').disabled = !!need.length || !S.ready || S.placing || S.looking;
-  q('[data-op="place"]').hidden = !!S.placing; q(".fig-wait").hidden = !S.placing;
+  q('[data-op="place"]').hidden = !!S.placing; q('[data-op="place"]').parentElement.classList.toggle("ready", !q('[data-op="place"]').disabled); q(".fig-wait").hidden = !S.placing;
   q(".fig-missing").textContent = S.ready && need.length && !S.placing ? `Still needed: ${need.join(", ")}.` : "";
   q('[data-op="copy"]').hidden = !S.record || S.placing;
   if (S.ready) hint(S.placing ? "" : S.mode === "bar" ? (S.z ? `Click the ${S.ends.length ? "other " : ""}end of the scale bar.` : `Click near ${S.ends.length ? "the other" : "one"} end of the scale bar to go close.`) : S.z ? "Click again to go back out." : "Click the figure to look closer.");
@@ -446,11 +494,12 @@ function paintPlaced() {
   q(".fig-check").hidden = site; q(".fig-check").textContent = site ? "" : whatToCheck(P).doubt;
   q(".fig-where").textContent = P.ok ? `On the map, ${about}.` : S.accepted ? `On the map; you said it's in the right place. If it is, it's ${about}.` : `Do its roads and rivers lie over the map's? Drag the slider to compare. If they do, it's ${about}.`;
   q(".fig-accept").hidden = site; q(".fig-site").hidden = !site;
-  const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` As a site, the cut-out ground (${U.area(g.cut_out_km2)}) is filled back in, because the map can't hold holes yet.` : "";
-  q(".fig-line-said").textContent = S.drawing ? `Draw round the site on the map: ${TAP()} its corners, then the first one again.` : S.reading ? "Reading the line…" : !t ? `${cap(TAP())} the site's boundary line (often red), away from labels. The first ${TAP()} zooms in, then ${TAP()} the line once more. Or draw it yourself.` : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. ${cap(TAP())} another part of it, or draw the site yourself.`
+  const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` That counts ${U.area(g.cut_out_km2)} inside it that your plan leaves out: a site here can't have a gap in it yet.` : "";
+  q(".fig-line-said").textContent = S.drawing ? `Draw round the site on the map: ${TAP()} its corners, then the first one again.` : S.reading ? "Reading the line…" : !t ? `${cap(TAP())} the line round the site, away from labels. It's often red; the plan's key says which. The first ${TAP()} zooms in, then ${TAP()} the line once more. Or draw it yourself.` : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. ${cap(TAP())} another part of it, or draw the site yourself.`
     : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? ${cap(TAP())} the line somewhere else.`;
+  q(".fig-line-said").textContent = byTouch(q(".fig-line-said").textContent);
   q(".fig-line-said").classList.toggle("warn", !!t && !offer && !S.reading && !S.drawing);
-  const d = q(".fig-line-doubt"); d.hidden = !doubts.length || S.reading || S.drawing; d.textContent = doubts.length ? `Not sure, because: ${[...doubts, ...said].join("; ")}. You can adjust it once it's a site.` : "";
+  const d = q(".fig-line-doubt"); d.hidden = !doubts.length || S.reading || S.drawing; d.textContent = doubts.length ? byTouch(`Not sure, because: ${[...doubts, ...said].join("; ")}. You can adjust it once it's a site.`) : "";
   const keepB = q('[data-op="figure-keep"]'); keepB.hidden = !offer || S.reading || S.drawing; keepB.textContent = doubts.length ? "Yes, use it as the site" : "Use as the site";
   q('[data-op="draw"]').hidden = !!S.drawing;
 }
@@ -534,7 +583,7 @@ function done(made, claimed_m, more = "") {
   // The plan stays on the map, under the site, to compare (U27); everything else of it is let go now, and the picture on Done, on closing, or when
   // the person moves on by asking for something.
   takeClicks(null); hideMapHint(); showSiteFileShapes([]); W.drawnOver = unused = null;
-  S.worker?.stop(); S.pdf?.close(); S = null;
+  S.worker?.stop(); S.picker?.stop(); S.pdf?.close(); S = null;
   const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset();
   q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fig-saved").hidden = false;
   q(".fig-saved .fig-step").textContent = `Saved as a site: ${made.name}`;
