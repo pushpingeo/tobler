@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 1 Jan 2027 (evening): one current site, and the drawing tools close (U28, first push; no answer changes)
+
+Rob asked for a review of the whole page for coherence, then picked from ten findings by card: 1 to 7 and 10; not 8 (the header's "No project" and the list) or 9 (words, U14). The review's page is the project's (loose ends, U28). This push is the part that follows rules he had already agreed (conversation rules 1 and 9, and U26), so it had no mock-up.
+
+- **Tapping a site does what drawing one did.** U26 took another site's findings off the map when a site was made; tapping a site with no analysis left them there, under the new site's name. `bringBack` (`js/ws/map.js`) now puts them aside. A site with an analysis of its own that wasn't on the map before gets its newest. Not while an analysis is running, as before.
+- **The line above the buttons is about the current site or empty.** It described the last site measured ("Area 2: 27 ha" under another site's name), and kept a site's first name after it was renamed.
+- **The drawing tools close when a shape is finished.** On a phone the chat had 122 px of an 844 px screen with them open, 178 without. Drawing several sites in a row now takes a press each.
+- **After Resume, the map no longer moves back.** The page goes to where you were once more when the map settles; it did so even if you'd opened another site by then. Seen once on the preview, not repeated there; the cause is from reading, and the guard is `W.touches`.
+- `browser-finding` 6 and 7 hold the first three: eight of its checks fail on the code before.
+- **Approximated:** nothing. **Not tested:** a real phone, Safari, a signed-in account on the preview; the Resume fix has no check of its own.
+
 ## 31 Dec 2026: a site plan in doubt gets a second try, without its buildings (F182)
 
 Rob's first try of the copying card, a housing plan at 1:500: the names, the scale bar and the start were right, and the figure landed about 200 m north, marked "Not sure". Reproduced with the page's own code. Rob's yes by card to building this.

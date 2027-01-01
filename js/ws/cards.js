@@ -5,7 +5,7 @@ import * as U from "../units.js";
 import { placeRole } from "../siterole.js";
 import { W, $, ref, places, runs, changed } from "./state.js";
 import { scheduleRefresh, showCandidates, autoUnits, zoomTo, fitTo, flyToPoint } from "./map.js";
-import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, askDelete, applyGeometry } from "./places.js";
+import { renameTo, SELECTED_HINT, startAdjust, endAdjust, focusPlace, currentSite, askDelete, applyGeometry } from "./places.js";
 import { tools } from "./host.js";
 import { el, activity, activityAbout, send, analysesFor, askAssetType, wireFold, showCard, sessionLog } from "./chat.js";
 import { expandSheet } from "./sheet.js";
@@ -336,7 +336,7 @@ export async function refreshCard(p) {
     // A switch of units is said once, on the redrawn line of the place that caused it.
     const why = W.unitsSwitched?.p === p && U.getUnits() === W.unitsSwitched.units ? ` ${W.unitsSwitched.text}` : "";
     if (why) W.unitsSwitched = null;
-    if (!W.busy && places.get(p.id) === p) activityAbout(p.id, `${p.name}: ${R.summaryLine(d, U.forPage(), { withParts: true })}.${why}`.replace(/\.\./g, "."));
+    if (!W.busy && places.get(p.id) === p && currentSite() === p) activityAbout(p.id, `${p.name}: ${R.summaryLine(d, U.forPage(), { withParts: true })}.${why}`.replace(/\.\./g, "."));
   } catch (e) {
     sum.textContent = `Couldn't place this shape: ${e.message}`;
   }

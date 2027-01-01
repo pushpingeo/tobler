@@ -519,7 +519,9 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
     const lastSite = last?.record.tobler_run.place_id != null ? places.get(last.record.tobler_run.place_id) : null;
     if (lastSite && !project.openPlace) focusPlace(lastSite, { scroll: false });
     back();
-    whenMapIdle(back);
+    // Once more when the map has settled, unless the person has gone somewhere else by then (U28: it took them back).
+    const touches = W.touches;
+    whenMapIdle(() => { if (W.touches === touches) back(); });
     const nSites = (saved.places?.length || 0) - notShown.length, nRuns = saved.runs?.length || 0;
     note(`Picked up where you left off: ${nSites} site${nSites === 1 ? "" : "s"}${nRuns ? ` and ${nRuns} ${nRuns === 1 ? "analysis" : "analyses"}` : ""}, ${where}.${held ? ` ${held === 1 ? "One earlier analysis is" : `${held} earlier analyses are`} saved with ${held === 1 ? "its site" : "their sites"}: open the Report tab and pick ${held === 1 ? "it" : "one"} from the list.` : ""}`);
     sayClashes();

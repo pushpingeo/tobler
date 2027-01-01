@@ -14,7 +14,7 @@ import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClick
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
-import { activity, note, remember } from "./chat.js";
+import { activity, activityRenamed, note, remember } from "./chat.js";
 import * as M from "../measure.js";
 import { roomFor, saveSoon, putBack } from "./projects.js";
 import { askConfirm } from "./confirm.js";
@@ -57,6 +57,7 @@ export function renameTo(p, to, by) {
   p.name = uniqueName(clean, p);
   if (W.focusName === was) setFocus(p.name, { by: "code" });
   p.card.querySelector("h2 .name").textContent = p.name;
+  activityRenamed(p.id, was, p.name);
   logEdit(p, `renamed from ${was} to ${p.name}${by ? ` (${by})` : ""}`);
   scheduleRefresh();
   return true;
@@ -222,7 +223,7 @@ export function focusPlace(p, { scroll = true, by = "person" } = {}) {
   // The chips, the tabs and the site header follow by themselves (ws/state.js: one repaint at the end of this task).
   // A place already in focus still asks for it, as this always repainted the chips.
   if (!setFocus(p.name, { by })) changed("focus");
-  bringBack(p); // its analysis, if a new site had put it aside (U26)
+  bringBack(p); // the map follows: its analysis, or none (U26, U28)
   places.forEach((q) => q.card.classList.toggle("active", q === p));
   if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -256,6 +257,7 @@ export function onFinish(id, ctx) {
     setMeasured(p.id, { hold: true }); // its size shows under its name until the next click on the map
     nameFromSettlement(p);
     W.drawnOver?.done?.(p);
+    openTray(false); // the shape is finished, so the tools go (rule 9 of the conversation rules; U28)
     return;
   }
   const p = places.get(id);

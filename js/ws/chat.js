@@ -58,6 +58,11 @@ export function activity(text, isBusy = false, icon = "dot") {
 // The site the line describes, when it's one (cards.js refreshCard): the line goes when that site is closed or deleted
 // (H34, 22 Dec: a phone read "Area 2: 1.01 km²…" under "No sites open").
 export function activityAbout(id, text) { activity(text); W.lineAbout = id; }
+/** The site was renamed: the line about it says its new name (U28: "Area 2: 27 ha" stayed under "Area near Carsie"). */
+export function activityRenamed(id, was, now) {
+  const line = $("activity").querySelector(".activity-text");
+  if (W.lineAbout === id && line.textContent.startsWith(`${was}:`)) line.textContent = now + line.textContent.slice(was.length);
+}
 let MEASURES;
 const SEARCHES = new Set(["find_place", "find_features_near"]);
 const iconFor = (name) => (MEASURES.has(name) ? "pulse" : SEARCHES.has(name) ? "search" : "dot");
@@ -434,7 +439,8 @@ function fillFor(words) {
   say.setSelectionRange(say.value.length, say.value.length);
 }
 export function paintChips() {
-  if (W.lineAbout && !places.has(W.lineAbout)) activity(""); // the line about a site no longer open (H34)
+  // The line describes one site: it goes when that site is closed (H34) or another becomes current (U28).
+  if (W.lineAbout && W.lineAbout !== currentSite()?.id) activity("");
   const row = document.querySelector(".chips");
   row.hidden = !places.size;
   const p = currentSite();

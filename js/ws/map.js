@@ -716,7 +716,7 @@ export function clearFindings() {
 }
 // A new site is made while another site's analysis is on the map: that analysis's findings, rings and place in the key leave
 // (U26; Rob, by card, 27 Dec: the map and its key are about the site being worked on), and come back when its site is chosen
-// again (bringBack, from focusPlace). Nothing is deleted, and what a search in the conversation found stays. Not while an
+// again (bringBack, from focusPlace, which also calls this for a site with no analysis). Nothing is deleted, and what a search in the conversation found stays. Not while an
 // analysis is running: its findings are still arriving, and it puts itself on the map when it lands.
 const aside = new Map(); // a site's id → the key of its analysis that was on the map
 export function putAside(p) {
@@ -731,11 +731,14 @@ export function putAside(p) {
   for (const src of ["rings", "budget"]) map.getSource(src)?.setData(turf.featureCollection([]));
   drawFindings();
 }
-/** A site is chosen: the analysis put aside for a new site comes back with it, and the one it replaces waits its turn. */
+/** A site is chosen, however it was: the map follows it (U28, 1 Jan). Its analysis comes back, the one it had on the map or its
+ *  newest; with none of its own, another site's findings leave (a tap left them there, under the new site's name). */
 export function bringBack(p) {
-  const key = aside.get(p.id), e = key && runs.get(key), now = shownEntry(), other = now?.record.tobler_run.place_id;
-  if (!key || W.interim) return;
-  if (!e?.card || other === p.id) { aside.delete(p.id); return; }
+  const now = shownEntry(), other = now?.record.tobler_run.place_id;
+  if (W.interim) return;
+  if (other === p.id) { aside.delete(p.id); return; }
+  const mine = runs.get(aside.get(p.id)), e = mine?.card ? mine : [...runs.values()].filter((x) => x.card && !x.held && x.record.tobler_run.place_id === p.id).at(-1);
+  if (!e) { putAside(p); return; }
   if (other != null) aside.set(other, W.shownRun);
   showRunOnMap(e.record, { fit: false, keepFocus: true, keepFound: true });
 }

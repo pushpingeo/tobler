@@ -6,7 +6,9 @@
 //   3. what was cited and not checked, or found nothing, is said in view and never as the other;
 //   4. a new site takes the old analysis's findings off the map; choosing the old site brings them back; what a search
 //      found stays;
-//   5. a site with no analysis has its button, with every other analysis the profile offers behind it; one with has none.
+//   5. a site with no analysis has its button, with every other analysis the profile offers behind it; one with has none;
+//   6, 7. tapping a site, not only drawing one, makes the map and the line above the buttons about it; the drawing tools
+//      close when a shape is finished; a rename reaches that line (U28).
 // The basemap, the atlas and the model are refused: this proves the page, not an answer.
 // Run: node --import ./scripts/route-local.mjs scripts/browser-finding.mjs [chrome path]
 import { chromium } from "playwright-core";
@@ -116,6 +118,27 @@ for (const [label, phone] of [["desktop", false], ["phone", true]]) {
   await page.waitForTimeout(1500);
   const back = await onMap();
   check(back.run === was.run && back.other === was.other, `${label}: choosing the old site brings its findings back (${back.run} of ${was.run})`);
+  // 6. Only tapped, not drawn: the map, its key and the line above the buttons are still about the one current site (U28).
+  const line = () => page.evaluate(() => document.querySelector("#activity .activity-text").textContent);
+  await page.evaluate(() => [...window.__ws.places.values()].find((p) => p.name === "New field").card.querySelector(".summary").click());
+  await page.waitForTimeout(1200);
+  const tapped = await onMap();
+  check(tapped.run === 0 && tapped.other === was.other && await page.evaluate(() => window.__ws.currentSite() === "New field"), `${label}: tapping a site with no analysis takes the other's findings off the map (${tapped.run})`);
+  await page.evaluate((id) => window.__ws.places.get(id).card.querySelector(".summary").click(), plan.old);
+  await page.waitForTimeout(1200);
+  check((await onMap()).run === was.run && !/^New field:/.test(await line()), `${label}: back on the first site, its findings are back and the line isn't about the other ("${await line()}")`);
+  // 7. A shape finished by hand: the drawing tools close, and the line says the site's name as its card does.
+  await page.evaluate(() => { const b = document.getElementById("drawbtn"); if (document.getElementById("tools").hidden) b.click(); document.querySelector('#tools [data-mode="point"]').click(); });
+  await page.waitForTimeout(500);
+  const spot = phone ? [195, 200] : [800, 300];
+  if (phone) await page.touchscreen.tap(...spot); else await page.mouse.click(...spot);
+  await page.waitForTimeout(2500);
+  const drawn = await page.evaluate(() => ({ made: window.__ws.places.size, tools: !document.getElementById("tools").hidden, lit: document.getElementById("drawbtn").classList.contains("on"), name: window.__ws.currentSite() }));
+  check(drawn.made === 3 && !drawn.tools && !drawn.lit, `${label}: the drawing tools close when the shape is finished (${drawn.made} sites, now on ${drawn.name})`);
+  await page.evaluate(() => { const ws = window.__ws, p = [...ws.places.values()].at(-1); p.card.querySelector("h2 .name").click(); });
+  const nameBox = page.locator(".shape h2 input").last();
+  if (await nameBox.count()) { await nameBox.fill("Gate post"); await nameBox.press("Enter"); await page.waitForTimeout(600); }
+  check(await page.evaluate(() => window.__ws.currentSite() === "Gate post") && (!(await line()) || /^Gate post:/.test(await line())), `${label}: renamed, the line says the new name ("${(await line()).slice(0, 40)}")`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await ctx.close();
 }
