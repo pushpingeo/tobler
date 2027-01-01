@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 1 Jan 2027 (night): the contamination card says where each source is, and its limits come first (F185, U28, third push)
+
+Rob's yes by card to the mock-up; the words went past the consultant reviewer first. No check, decision or prompt changed.
+
+- **The card's distance was the nearest thing a linkage cites,** often the flood zone or coal area the site is in, so docks 140 m away read "on or touching the site" while the report said "within 150 m". The card now names the linkage's nearest source and where it is, and how many more it rests on, with the report's own rule (`sourceLine`, `js/deskreport.js`; the words, `sourceWords`, `js/statement.js`).
+- **A coal mining risk area is a source with a share, not a place.** The report said "Not mapped" beside it. Both now say how much of the site it covers. The reviewer turned down "source not mapped" for it: a mining report turns on that fact.
+- **"no source located"** where a linkage names nothing a source check found; the report still says "Not mapped" beside those.
+- **What the study misses is the card's first line** (15 of 154 sources). It was only in the report. A screen of a kind the method wasn't built for says so on the plan card, before the run, as well as on the result.
+- **Left alone (⚠ read by the model):** re-assessing still sends a linkage's nearest cited distance (`top_flags`, `js/run/reassess.js`), 0 km for these. On the list.
+- **Approximated:** nothing. **Not tested:** a real phone, Safari.
+
 ## 1 Jan 2027 (evening): what you have to press or read next is on the screen (U28, second push; no answer changes)
 
 - **Reproduced:** a contamination study asked for in the message that also makes the site left "Run the study" off the bottom of the panel at three window sizes (none of the button in view), and its progress card cut off. `browser-inview` is the check; six of its twelve fail on the code before.

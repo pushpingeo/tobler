@@ -9,7 +9,7 @@ import { whereWords, distanceWords, heldToPrecision, isOnSite } from "./relation
 import { andList } from "./words.js";
 import { kmMetric as metres } from "./units.js";
 import { checksView } from "./checks.js";
-import { partlyRead, kindList } from "./statement.js";
+import { partlyRead, kindList, statementOf, sourceWords, areaShare } from "./statement.js";
 import { editionsOf, OLD_MAPS_CHECK } from "./oldmaps.js";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
@@ -19,6 +19,8 @@ const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "e
 // used while it was built (11 of 63) and five kept back and run once (4 of 91), 26 Dec 2026. Said on the report's first page and on
 // help/contamination.html (Rob, 26 Dec). The counts change only with a new run on sites not used before.
 export const TESTED = "Early version. We tried it on ten sites in Great Britain where a consultant's own desk study is published. It found 15 of the 154 possible sources of contamination they named. Most of the rest come from later maps, commercial databases or a site visit, which it doesn't have. Use it as a first look, not in place of a desk study.";
+// The same on the study's card, which people read first and may quote (Rob, 1 Jan; the reviewer's words).
+export const TESTED_SHORT = "Early version: it found 15 of 154 sources named in consultants' own studies of ten sites. Expect missing sources. It doesn't replace a desk study.";
 
 export const countWords = (n, one, many = one && `${one}s`) => `${NUMBERS[n] || n} ${n === 1 ? one : many}`;
 export const listWords = andList;
@@ -38,10 +40,33 @@ const groupOf = (run, id) => (run.study.groups.find((g) => g.id === id)?.checks 
 // The evidence a linkage's source rests on: the nearest thing it cites that a source check counted (a works, a permit, a tip),
 // not an area the site lies in (a coal mining zone has a layer's words for a name). Null when it cites none.
 export function sourceEvidence(run, flag) {
+  return sourcesOf(run, flag)[0] || null;
+}
+
+// Everything a linkage's source check counted that it cites, nearest first.
+const sourcesOf = (run, flag) => {
   const src = new Set(groupOf(run, "sources").filter((c) => c.answer === "count_by_band").flatMap((c) => (c.features || []).flatMap((f) => [f.fid, ...(f.part_fids || [])])).filter(Boolean));
-  const named = (flag.evidence || []).filter((e) => e.fid && !e.check);
-  const near = (a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9);
-  return named.filter((e) => src.has(e.fid)).sort(near)[0] || null;
+  return (flag.evidence || []).filter((e) => e.fid && !e.check && src.has(e.fid)).sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9));
+};
+// A source that's an area the site lies in, not a place on the map: a coal mining risk area ({ label, share }). Only where the
+// linkage names no such place. Saying "not mapped" there hid the fact a mining report turns on (F185).
+export function sourceArea(run, flag) {
+  if (sourceEvidence(run, flag)) return null;
+  const cited = new Set((flag.evidence || []).map((e) => e.check).filter(Boolean));
+  for (const c of groupOf(run, "sources")) {
+    if (!cited.has(c.id) || c.state !== "found") continue;
+    const st = statementOf(c);
+    if (st.inside) return { label: c.label, share: st.share ?? null };
+  }
+  return null;
+}
+// A linkage's source and where it lies, in one line for the card. The report says the same in its figure (linkages, below).
+export function sourceLine(run, flag, dist = metres) {
+  const all = sourcesOf(run, flag), e = all[0];
+  if (!e) return sourceWords({ area: sourceArea(run, flag) });
+  const far = farWords(e, dist);
+  const where = far === "On the site" ? (e.precision_m ? "mapped on the site" : "on the site") : /^(At|Within)/.test(far) ? low(far) : far ? `${far} away` : "";
+  return sourceWords({ name: e.name, where, more: all.length - 1 });
 }
 
 // The opening: the decision in the study's own words, what it rests on, and what couldn't be read.
@@ -66,12 +91,12 @@ export function opening(run, dist = metres) {
 }
 const placeOf = (e, dist) => whereWords(e, dist) || (heldToPrecision(e) ? distanceWords(e, dist) : dist(e.distance_km));
 
-// Each linkage: the figure beside it (how far its source is; "Not mapped" where it names no source a check found, never the
-// distance of whatever else it cites), its parts, and the AI review's words.
+// Each linkage: the figure beside it (how far its source is; how much of the site a risk area covers, where that's the source;
+// "Not mapped" where it names no source a check found, never the distance of whatever else it cites), its parts, and the AI review's words.
 export function linkages(run, dist = metres) {
   return (run.flags || []).map((f) => {
-    const e = sourceEvidence(run, f), l = f.linkage || {};
-    return { id: f.id, figure: e ? farWords(e, dist) : "Not mapped", source: cap(l.source || f.risk), pathway: l.pathway || "", receptor: l.receptor || "",
+    const e = sourceEvidence(run, f), a = e ? null : sourceArea(run, f), l = f.linkage || {};
+    return { id: f.id, figure: e ? farWords(e, dist) : a ? cap(areaShare(a)) : "Not mapped", source: cap(l.source || f.risk), pathway: l.pathway || "", receptor: l.receptor || "",
       rating: l.rating || "", confidence: f.confidence || "", risk: f.risk, why: f.why || "", next: f.next_step || "" };
   });
 }

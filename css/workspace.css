@@ -729,9 +729,10 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .plan-card dd { margin: 0; }
 .plan-card .plan-acts, .plan-card .picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .plan-card .pick-q { margin: 10px 0 0; font-size: 13.5px; }
+.plan-card .plan-limit { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .plan-card .chip.general { border-style: dashed; }
 .plan-card.done { padding: 6px 12px; border-left-color: var(--rule); opacity: 1; }
-.plan-card.done .plan-acts, .plan-card.done .picks, .plan-card.done .pick-q { display: none; }
+.plan-card.done .plan-acts, .plan-card.done .picks, .plan-card.done .pick-q, .plan-card.done .plan-limit { display: none; }
 .plan-card.done summary { font-weight: 400; font-size: 13.5px; color: var(--ink-2); }
 
 /* Feedback under a reply or a run card (js/feedback.js): quiet until used. */
@@ -943,6 +944,7 @@ button > .ic { margin-right: 6px; }
 .run .flag .sub { margin-top: 3px; line-height: 1.7; }
 .run .flag .sub .rel, .run .flag .sub .sev, .run .flag .sub .conf { display: inline-block; min-width: 0; margin-right: 2px; font-size: 12px; line-height: 1.4; }
 .run .flag .sub .dist { font-size: 12px; }
+.run .flag:not([data-rel]) .sub .dist { white-space: normal; } /* a linkage's source, by name: it can wrap */
 .run .flag .next-line { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .run .flag .next-line b { font-weight: 600; }
 .run .flag details[open] .next-line { display: none; }

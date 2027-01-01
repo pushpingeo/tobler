@@ -18,6 +18,7 @@ import { checksView } from "../checks.js";
 import * as U from "../units.js";
 import { experimentalLine } from "../countryconfig.js";
 import { newerThanPage, pageRelease } from "../release.js";
+import { isDeskStudy, sourceLine, TESTED_SHORT } from "../deskreport.js";
 import { whereWords } from "../relation.js";
 import { CLASSES as REL, checkMaps, relevanceLine, sourceNote, headlineFor, isRelevanceRun, riskLine } from "../relevance.js";
 import { findingParts, fidsBehind } from "../findingparts.js";
@@ -265,7 +266,7 @@ export function showRun(record, { interim = false } = {}) {
   card.querySelector(".disclaimer").textContent = DISCLAIMER_SHORT;
   card.querySelector(".disclaimer").title = DISCLAIMER;
   if (!interim) card.querySelector(".basis").after(feedbackRow({ on: "run", run: r.id, excerpt: `${r.id} ${r.site.name}: ${r.decision?.value || ""}, ${r.flags.length} flags`, send: sendFeedback }));
-  { const o = card.querySelector(".outside"); o.hidden = !r.site.outside_profile; o.textContent = r.site.outside_profile || ""; }
+  { const o = card.querySelector(".outside"); const limit = isDeskStudy(r) ? TESTED_SHORT : r.site.outside_profile || ""; o.hidden = !limit; o.textContent = limit; }
   // Where what's planned came from (package E): the person's words, quoted, with a way to change it and re-run.
   { const a = card.querySelector(".asset-from");
     if (a) {
@@ -587,7 +588,9 @@ export function paintRun(entry) {
     // The row (2 Dec): the title has the full width; the badge and the distance sit on the line under it; the next
     // step shows before the flag is opened; a chevron says it opens.
     sub.prepend(badge, document.createTextNode(" "));
-    const far = f.relation === SEARCH_BAND ? "in search area" : f.nearest_km == null ? "" : fmtKm(f.nearest_km);
+    // A contamination linkage says where its source is, as its report does: nearest_km is the nearest thing cited, often the
+    // flood zone or coal area the site is in, so it read "on or touching the site" for docks 140 m off (F185).
+    const far = isDeskStudy(r) && f.linkage ? sourceLine(r, f, U.dist) : f.relation === SEARCH_BAND ? "in search area" : f.nearest_km == null ? "" : fmtKm(f.nearest_km);
     // A screen's relevance line already says where ("on the site", "18.3 km from the edge"), so the distance is kept
     // for older runs and studies only (hidden in CSS for a flag with a relevance class).
     if (far) sub.append(el("span", " · ", "dist-sep"), el("span", far, "dist"));

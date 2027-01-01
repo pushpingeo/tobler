@@ -620,7 +620,8 @@ export function showPlanCard(o) {
   if (!p) return;
   // One plan per place at a time: an earlier one for this place that wasn't answered gives way to this one.
   document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) c.remove(); });
-  const words = planLines(o);
+  const asked = tools.pendingFor(p)?.input; // what's planned, when it's said and isn't one of the method's own kinds
+  const words = planLines(o, { outside: asked?.asset_type === "other" && asked.planned && !o.planned?.ask ? String(asked.planned).replace(/^(a|an|the)\s+/i, "") : null });
   const card = el("div", null, "msg analyst plan-card");
   card.dataset.place = String(p.id);
   const d = document.createElement("details");
@@ -658,8 +659,9 @@ export function showPlanCard(o) {
   if (words.asks) {
     if (o.planned?.ask !== "guess") acts.querySelector(".go").className = "chip general go";
     const done = askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screening.`, { first: o.first || [], into: card, general: false });
-    done.then(() => card.append(acts), () => {});
-  }
+    // The question comes once the place is described (land or sea), so what goes under it waits for that too.
+    done.then(() => { card.append(acts); if (words.limit) card.querySelector(".pick-q").after(el("p", words.limit, "plan-limit")); showCard(card); }, () => {});
+  } else if (words.limit) d.after(el("p", words.limit, "plan-limit"));
   // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
   expandSheet({ tall: true });
   showCard(card);
