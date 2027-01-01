@@ -694,10 +694,10 @@ function showRemoveCard(o) {
   card.append(renderText(removeQuestion(o)));
   const row = el("div", null, "plan-acts");
   const btn = (label, cls, op, fn) => { const b = el("button", label, cls); b.type = "button"; b.dataset.op = op; b.addEventListener("click", () => { if (!W.busy && places.has(p.id)) fn(); }); row.append(b); };
-  btn(`Remove ${p.name}`, "chip danger", "remove-yes", () => {
+  btn(`Delete ${p.name}`, "chip danger", "remove-yes", () => {
     tools.approveRemoval(p);
     card.remove();
-    const t = `Yes, remove ${p.name}.`;
+    const t = `Yes, delete ${p.name}.`;
     send(t, t, { name: "remove_place", input: { place: p.name, reason: "you asked" } });
   });
   btn("Keep it", "chip", "remove-no", () => { tools.dropRemoval(p); card.remove(); remember("user", `(I kept ${p.name}.)`); });

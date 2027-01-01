@@ -129,7 +129,8 @@ asking. Each entry's dates, file lists and history: `docs/invariants-detail.md`.
    - Session logs (while "Share my sessions" is on) are kept 90 days: what was typed, what the analyst did, the
      outlines of places used; never a file's bytes, a document's text, a figure's picture or the values copied from
      it, or a key.
-   - Deleting a site, a project or an account erases it from Tobler's servers, with the share links made from it;
+   - Deleting a site, a project or an account erases it from Tobler's servers, with the share links made from it: at once
+     from the library or for an account, after 7 days where the page offers an Undo (the bin, or asked for in words);
      `web/accounts/erase.mjs` and `deleteaccount.mjs` are the only owners.
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and

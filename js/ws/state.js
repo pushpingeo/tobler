@@ -30,6 +30,7 @@ export const W = {
   runLog: null, // the turn a run belongs to, for the log (host)
   runSteps: null, // and for "How I worked this out" (host)
   drawnOver: null, // while a site is drawn by hand over a placed figure (figurepanel): a function giving its origin, with done(place)
+  planNamed: null, // the plan panel, told when the site made from it gets its town's name
   planShown: null, // while a placed plan is left on the map beside the site made from it (figurepanel): a function that takes it away
   siteFile: null, // a site file being read: { file, card, panel, picked: Set of fids, width, layers, at, why } (sitefile)
   lastPick: null, // the candidate the person last picked from a choice card (cards)
@@ -38,7 +39,7 @@ export const W = {
   pendingReply: null, // the reply being written; new cards go in above it (chat)
   lastArea: null, // the last area the map was sent to by show_area (a feature), for the draw tray (host, places)
   openIds: null, // the working set: ids of the sites open on the page, most recently used first; null until the load has decided (workingset)
-  erase: new Set(), // of those, deleted by a confirmed Delete (card, toolbar, drawer): erased now, not after 7 days (20 Dec) (places)
+  erase: new Set(), // of those, deleted by the library's confirmed Delete: erased now, not after 7 days (20 Dec; the bin left it on 1 Jan) (places)
   undone: new Set(), // ids of sites put back after a removal, until the account has taken them back (places)
   deleted: new Set(), // ids of sites deleted on this page: the only way a save takes a site out of a project or the account (architect, 19 Dec) (places)
   projects: null, // signed in, the account's projects (GET /projects: { id, name, created_at, archived_at? }), read on load and by the drawer; null until read

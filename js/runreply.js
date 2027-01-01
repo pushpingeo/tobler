@@ -178,7 +178,7 @@ export function planLines(o, { outside = null } = {}) {
 }
 
 // Removing a site the person drew, loaded or accepted is asked about by name first (F132, 24 Dec), in code.
-export const removeQuestion = (o) => `Remove **${o.place}** (${size(o) || "a point"}, ${o.made})${o.analyses ? ` and its ${o.analyses === 1 ? "analysis" : `${o.analyses} analyses`}` : ""}?`;
+export const removeQuestion = (o) => `Delete **${o.place}** (${size(o) || "a point"}, ${o.made})${o.analyses ? ` and its ${o.analyses === 1 ? "analysis" : `${o.analyses} analyses`}` : ""}?`;
 
 // cards: the page shows the plan as a card, so the reply only points to it.
 export function heldReply(o, { cards = false } = {}) {

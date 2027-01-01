@@ -239,8 +239,8 @@ export async function archiveScreen(site, screen, on = true) {
   return r.ok ? done(on ? `Archived ${analysisRef(screen)}.` : `Restored ${analysisRef(screen)}.`) : r;
 }
 
-/** Delete a site for good (the drawer confirms first; Rob's cards, 20 Dec). Open: through the page's own deletion (as the
- *  card's bin), then saved at once. Kept: signed in, erased from the account now; signed out, out of its browser record
+/** Delete a site for good (the drawer confirms first; Rob's cards, 20 Dec). Open: through the page's own removal, then
+ *  saved at once, with no Undo (the card's bin has one). Kept: signed in, erased from the account now; signed out, out of its browser record
  *  with its screens and a mark so a stale tab can't write it back. */
 export async function deleteSite(site) {
   const p = places.get(site.id);

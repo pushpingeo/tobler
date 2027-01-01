@@ -2,7 +2,7 @@
 // sites with the project's time; restore clears only those), screens split live and archived, and, signed out, a site
 // moved between two browser projects with a mark so a stale page can't write it back (architect, 19 Dec, fault 1).
 import assert from "node:assert/strict";
-import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, newSitesInto, toOpenAll, NONE, ARCHIVE, deleteSiteWords, deleteProjectWords, namesMatch, dropSite } from "../js/library.js";
+import { sideList, inView, screensOf, archiveSites, withScreen, whereKept, siteMeta, moveSite, newSitesInto, toOpenAll, NONE, ARCHIVE, binWords, deleteSiteWords, deleteProjectWords, namesMatch, dropSite } from "../js/library.js";
 import { mergeProject } from "../js/projectmerge.js";
 
 let n = 0;
@@ -117,6 +117,9 @@ test("delete (20 Dec): the confirm words, the typed name, and a site dropped fro
   assert.match(a, /stop working/); assert.match(a, /Long links/); assert.match(a, /90 days/);
   assert.match(deleteSiteWords({ name: "West field", screens: 0 }), /^Delete West field from this browser\?/);
   assert.match(deleteSiteWords({ name: "W", screens: 1 }), /its 1 analysis from/);
+  // The bin's (1 Jan): undone until a reload, and the account's 7 days said where there's an account.
+  assert.match(binWords({ name: "W", screens: 2, account: true }), /^Delete W and its 2 analyses\?\n\nYou can undo this until you reload the page\. Your account erases it after 7 days, and share links/);
+  const b = binWords({ name: "W" }); assert.match(b, /^Delete W\?\n\nYou can undo/); assert.ok(!/account|7 days|can't be undone/.test(b));
   const p = deleteProjectWords({ name: "Garvary", sites: 2, screens: 5, account: false });
   assert.equal(p.typed, true); assert.match(p.words, /with its 2 sites and 5 analyses\? This can't be undone\.$/);
   assert.equal(deleteProjectWords({ name: "Empty", sites: 0 }).typed, false);
