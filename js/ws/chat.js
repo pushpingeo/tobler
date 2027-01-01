@@ -368,9 +368,17 @@ async function runDirect({ name, input }, turnLog, steps) {
 
 // Bring a card that has just arrived or grown into view (Rob, 9 Dec): all of it when it fits, and its top when it
 // doesn't, so a new part of the conversation is read from its start and never left half under the composer.
-export function showCard(card) {
+export function showCard(card, { again = true } = {}) {
   const conv = $("conversation");
   if (!card?.isConnected || !conv) return;
+  // Once more when things have settled: a card above it can fold, or another smooth scroll cut this one short, and then
+  // it's off the bottom with nothing to say so (U28: a study's progress card). Not if the person scrolls meanwhile.
+  if (again) {
+    let theirs = false;
+    const mark = () => { theirs = true; };
+    for (const ev of ["wheel", "touchmove", "keydown"]) conv.addEventListener(ev, mark, { once: true, passive: true });
+    setTimeout(() => { for (const ev of ["wheel", "touchmove", "keydown"]) conv.removeEventListener(ev, mark); if (!theirs) showCard(card, { again: false }); }, 700);
+  }
   requestAnimationFrame(() => {
     const c = conv.getBoundingClientRect(), r = card.getBoundingClientRect();
     const toTop = r.top - c.top - 8, toBottom = r.bottom - c.bottom + 8;
@@ -385,6 +393,9 @@ function showTurnTop(asked) {
   const conv = $("conversation");
   const first = asked?.nextElementSibling;
   if (!first) return;
+  // A card that waits for an answer (a plan, a yes or no) is what the turn came to: it's shown whole, its buttons above all,
+  // not pushed out of view by what was made on the way to it (U28: "Run the study" under a site's card).
+  for (let n = asked.nextElementSibling; n; n = n.nextElementSibling) if (n.matches(".plan-card:not(.done), .remove-card")) { showCard(n); return; }
   const top = first.getBoundingClientRect().top - conv.getBoundingClientRect().top + conv.scrollTop - 8;
   const fits = conv.scrollHeight - top <= conv.clientHeight;
   conv.scrollTo({ top: fits ? conv.scrollHeight : top, behavior: "smooth" });
@@ -645,7 +656,7 @@ export function showPlanCard(o) {
   }
   // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
   expandSheet({ tall: true });
-  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  showCard(card);
 }
 
 // Before a site the person drew, loaded or accepted is removed in words: its name, and a yes or a no (F132, 24 Dec).
