@@ -29,6 +29,11 @@ The figures and their full results are private (planning documents that aren't o
 - **Held-back figures, run once, 26 Dec,** nine figures, the method frozen: six outlines right and offered as certain, none wrong and certain; one figure placed about 10 km out, marked "Not sure"; two gave no outline, one of them rightly.
 - **The copying step, two trials of 161 readings:** where the copied scale and bar agreed, right 124 times in 124. One blurred 1:60,000 came back as 1:50,000, "sure", three times out of three in the second trial; in the first, with slightly different
   instructions, it was left blank three times.
+- **What the made-up wrong cases are:** the wrong town, the scale out by two either way, a mirrored map, a red line on blank paper, a map stretched by 6%.
+- **The figures** are mostly British energy projects. Flat and compressed pictures are the weak spot: in the first scoring every halved-and-compressed copy was refused.
+- **The copying call:** Claude Haiku 5.5, one picture, no tools, the reply held to a JSON schema (structured output), thinking off. Its skill says to work nothing out, and that null or an empty list is a good answer.
+- **The size of it:** about 3,000 lines of JavaScript (`js/figure*.js`, the panel, `js/strokes.js`, `js/planeshapes.js`) and about 400 of C (`scripts/wasm/figuresearch.c`).
+- **Rob's Cheltenham plan, 31 Dec (F182):** the "within about 6 m" is against a position Claude worked out by eye from the roads, not a surveyed one.
 - **Rob's St Albans plan, 31 Dec:** without buildings, the right place scored 0.741 and another 0.737.
 
 ## 1 Jan 2027: placing a figure, easier for a first-time user (U27)
