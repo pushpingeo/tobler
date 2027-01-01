@@ -4,7 +4,7 @@
 // docs/decisions.md ("Step 5", under work package R).
 import { runKey } from "../runkey.js";
 import { paintTabs } from "./tabs.js";
-import { labelsFor } from "../basemaplabels.js";
+import { boldFont, labelsFor } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import { drawIdStrategy } from "../placeid.js";
@@ -18,7 +18,7 @@ import * as U from "../units.js";
 import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
-import { W, $, C, store, ref, places, runs, setShownRun, changed } from "./state.js";
+import { W, $, C, store, ref, places, runs, setShownRun, changed, onRepaint } from "./state.js";
 import { withExtras, drawStyles, setMode, focusPlace, currentSite, onFinish, onSelect, onDeleted } from "./places.js";
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
@@ -139,6 +139,7 @@ let startView = null; // where the map opened, and why (js/startview.js)
 // turned back on whenever the tool returns to select (8 Dec).
 export function doubleClickZoom(on) { if (map) on ? map.doubleClickZoom.enable() : map.doubleClickZoom.disable(); }
 export function initMap() {
+  onRepaint("sites", paintSiteStrength);
   if (!hasWebGL()) return noMap("this browser has switched off or doesn't support");
   try {
     map = new maplibregl.Map({
@@ -182,18 +183,18 @@ function start() {
   // each map tile the shape crosses, so a big site straddling a tile edge after a zoom showed its name twice (Rob, in
   // Safari, after Run the screen).
   map.addSource("aoi-labels", { type: "geojson", data: turf.featureCollection([]) });
-  const proposed = ["==", ["get", "status"], "proposed"];
   // A search area (a stand-in for an outline nobody found) is drawn lighter: a thin dashed line, no ranging pole.
   const search = ["==", ["get", "role"], "search_area"];
   const solid = ["all", ["!=", ["geometry-type"], "Point"], ["!", search]];
-  map.addLayer({ id: "aoi-fill", type: "fill", source: "aoi", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole, "fill-opacity": ["case", search, 0.03, proposed, 0.04, 0.07] } });
-  map.addLayer({ id: "aoi-halo", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.ink, "line-width": 6.5, "line-opacity": ["case", proposed, 0.45, 0.85] } });
+  map.addLayer({ id: "aoi-fill", type: "fill", source: "aoi", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole } });
+  map.addLayer({ id: "aoi-halo", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.ink, "line-width": 6.5 } });
   map.addLayer({ id: "aoi-white", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.white, "line-width": 4.5 } });
-  map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6], "line-opacity": ["case", proposed, 0.6, 1] } });
+  map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6] } });
   map.addLayer({ id: "aoi-search-halo", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.white, "line-width": 4, "line-opacity": 0.85 } });
-  map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2], "line-opacity": ["case", proposed, 0.7, 1] } });
+  map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2] } });
   // A point place at rest (the drawing tool drew points itself while it held every place).
   map.addLayer({ id: "aoi-pt", type: "circle", source: "aoi", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 8, "circle-color": C.pole, "circle-stroke-color": C.white, "circle-stroke-width": 2.5 } });
+  siteStrength.for = null; paintSiteStrength(); // their strengths, which follow the current site
   // A click on a place brings its card forward (the drawing tool did this when it held every place). Not while
   // drawing, and not on the place being adjusted, whose clicks are the tool's.
   for (const id of ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"]) {
@@ -298,17 +299,21 @@ function start() {
     if (over !== overFinding) { overFinding = over; map.getCanvasContainer().classList.toggle("over-finding", over); }
   });
   if (map.getStyle().glyphs) {
-    const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
+    const bold = boldFont(map.getStyle());
+    const text = { "text-size": 12, "text-font": [bold], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
     // A point's name sits beside its dot, on whichever side is free (under it first), so more names survive where points
     // crowd (Rob, 9 Dec: the middle of a busy map had the fewest names). A line's or an area's sits on it.
     const labelPaint = { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 };
-    map.addLayer({ id: "find-label-shape", type: "symbol", source: "find-labels", filter: ["!=", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-anchor": "center", "text-optional": true }, paint: labelPaint });
-    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
-    map.addLayer({ id: "find-cluster-n", type: "symbol", source: "find-points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": C.white } });
-    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+    map.addLayer({ id: "find-label-shape", type: "symbol", source: "find-labels", filter: ["!=", ["get", "at"], "point"], layout: { "text-font": [bold], "text-field": ["get", "label"], "text-size": 11, "text-anchor": "center", "text-optional": true }, paint: labelPaint });
+    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": [bold], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
+    map.addLayer({ id: "find-cluster-n", type: "symbol", source: "find-points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": [bold], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": C.white } });
+    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": [bold] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
-    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"], "text-optional": false,
+      // An area's name stands above it, clear of what was found inside; a point's or a line's hangs under its spot.
+      "text-anchor": ["case", ["==", ["get", "at"], "top"], "bottom", "top"], "text-offset": ["case", ["==", ["get", "at"], "top"], ["literal", [0, -0.5]], ["literal", [0, 1.3]]] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    siteStrength.for = null; paintSiteStrength();
   }
 
   const st = drawStyles();
@@ -487,13 +492,35 @@ export function scheduleRefresh() {
       return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}${size ? `\n${size}` : ""}`, status: p.status || "", role } };
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
-    map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(nameAt).filter(Boolean)));
+    map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(siteNameAt).filter(Boolean)));
     // A place was made, changed, renamed or removed: the site header follows, and the save (ws/state.js). Once per
     // refresh, and a drag gets here only as it starts and when the pointer lifts (the return above), never per move.
     changed("places");
   });
 }
-// Where a place's name goes: its own point, a line's middle, an area's inside (labelAt). Kept per geometry object, so
+// Which site is current shows on the map (Rob, 1 Jan, U28): the others keep their outlines and names, quieter. A step of the
+// repaint ("sites"); it only touches the map when the current site changed.
+const siteStrength = { for: null };
+export function paintSiteStrength() {
+  if (!map?.getLayer?.("aoi-pt")) return;
+  const pid = currentSite()?.id ?? "";
+  if (siteStrength.for === pid) return;
+  siteStrength.for = pid;
+  const other = pid ? ["!=", ["get", "pid"], pid] : false, proposed = ["==", ["get", "status"], "proposed"], search = ["==", ["get", "role"], "search_area"];
+  const by = (quiet, ...rest) => (pid ? ["case", other, quiet, ...rest] : rest.length > 1 ? ["case", ...rest] : rest[0]);
+  map.setPaintProperty("aoi-fill", "fill-opacity", by(0.03, search, 0.03, proposed, 0.04, 0.07));
+  map.setPaintProperty("aoi-halo", "line-opacity", by(0.25, proposed, 0.45, 0.85));
+  map.setPaintProperty("aoi-white", "line-opacity", by(0.7, 1));
+  map.setPaintProperty("aoi-red", "line-opacity", by(0.45, proposed, 0.6, 1));
+  map.setPaintProperty("aoi-search-halo", "line-opacity", by(0.5, 0.85));
+  map.setPaintProperty("aoi-search", "line-opacity", by(0.45, proposed, 0.7, 1));
+  map.setPaintProperty("aoi-pt", "circle-opacity", by(0.5, 1));
+  map.setPaintProperty("aoi-pt", "circle-stroke-opacity", by(0.7, 1));
+  if (!map.getLayer("aoi-label")) return;
+  map.setPaintProperty("aoi-label", "text-color", by("#536a75", C.ink));
+  map.setLayoutProperty("aoi-label", "symbol-sort-key", by(1, 0)); // where names crowd, the current site's stays
+}
+// Where a place's name goes: its own point, a line's middle, over an area's top; for other layers, an area's inside (labelAt). Kept per geometry object, so
 // a refresh doesn't search a big outline again unless it changed.
 const nameSpots = new WeakMap();
 function nameAt(f) {
@@ -502,6 +529,19 @@ function nameAt(f) {
   let at = g.type === "Point" ? g.coordinates : nameSpots.get(g);
   if (!at) { at = labelAt(g) || turf.centroid(f).geometry.coordinates; nameSpots.set(g, at); }
   return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: f.properties };
+}
+const topSpots = new WeakMap();
+function siteNameAt(f) {
+  const g = f.geometry;
+  if (!/Polygon/.test(g?.type || "")) return nameAt(f);
+  let at = topSpots.get(g);
+  if (!at) {
+    let w = Infinity, e = -Infinity, n = -Infinity;
+    for (const poly of g.type === "Polygon" ? [g.coordinates] : g.coordinates) for (const [x, y] of poly[0] || []) { if (x < w) w = x; if (x > e) e = x; if (y > n) n = y; }
+    if (!Number.isFinite(n)) return null;
+    at = [(w + e) / 2, n]; topSpots.set(g, at);
+  }
+  return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { ...f.properties, at: "top" } };
 }
 const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingPoint", "coordinatePoint"].some((k) => f.properties?.[k]);
 

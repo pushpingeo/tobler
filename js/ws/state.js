@@ -63,9 +63,9 @@ export const $ = (id) => document.getElementById(id);
 //
 // The order. Two steps aren't paints. "set" comes first: the working set's order follows the page (ws/workingset.js
 // reconcile), so the paints draw from a list that's already right. Then the paints: the chips (ws/chat.js), which
-// analysis card is ringed (ws/runcard.js), the tabs (ws/tabs.js), the site header (ws/runcard.js). "save" comes last: what was just drawn is what's kept
+// analysis card is ringed (ws/runcard.js), the tabs (ws/tabs.js), the site header (ws/runcard.js), how strongly each site is drawn (ws/map.js). "save" comes last: what was just drawn is what's kept
 // (ws/projects.js saveAfterRepaint, the one owner of when a repaint saves).
-const PAINT_ORDER = ["set", "chips", "cards", "tabs", "tree", "save"];
+const PAINT_ORDER = ["set", "chips", "cards", "tabs", "tree", "sites", "save"];
 const painters = new Map(); // step → what runs, registered by its part's init function
 let repaintQueued = false;
 let topics = new Set(); // what changed since the last repaint ("focus", "run", "places", "runs"…); every step runs whatever it holds

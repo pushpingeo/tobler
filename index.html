@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=7b82c2f4">
+<link rel="stylesheet" href="css/workspace.css?v=c54841f3">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -28,7 +28,7 @@
   "./js/atlasfeatures.js": "./js/atlasfeatures.js?v=2bc832b3",
   "./js/attribution.js": "./js/attribution.js?v=3156a41e",
   "./js/basemap.js": "./js/basemap.js?v=4034b591",
-  "./js/basemaplabels.js": "./js/basemaplabels.js?v=fbf4adc1",
+  "./js/basemaplabels.js": "./js/basemaplabels.js?v=c72306aa",
   "./js/basemapwarp.js": "./js/basemapwarp.js?v=f76b095f",
   "./js/boundaries.js": "./js/boundaries.js?v=8fb96381",
   "./js/briefable.js": "./js/briefable.js?v=f63fe072",
@@ -197,8 +197,8 @@
   "./js/ws/account.js": "./js/ws/account.js?v=ba814698",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=9f7b428c",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=5d11b2fd",
-  "./js/ws/cards.js": "./js/ws/cards.js?v=869fe8ba",
-  "./js/ws/chat.js": "./js/ws/chat.js?v=07cc2dc9",
+  "./js/ws/cards.js": "./js/ws/cards.js?v=187bd8fc",
+  "./js/ws/chat.js": "./js/ws/chat.js?v=3ec132c8",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
   "./js/ws/datatab.js": "./js/ws/datatab.js?v=b6a33743",
   "./js/ws/device.js": "./js/ws/device.js?v=3110141d",
@@ -206,13 +206,13 @@
   "./js/ws/figureentry.js": "./js/ws/figureentry.js?v=8c124ea8",
   "./js/ws/figurepages.js": "./js/ws/figurepages.js?v=76f9cec8",
   "./js/ws/figurepanel.js": "./js/ws/figurepanel.js?v=dac8e98f",
-  "./js/ws/find.js": "./js/ws/find.js?v=c055cbbf",
+  "./js/ws/find.js": "./js/ws/find.js?v=fc4c81ca",
   "./js/ws/guide.js": "./js/ws/guide.js?v=14dc91b4",
-  "./js/ws/host.js": "./js/ws/host.js?v=45124768",
+  "./js/ws/host.js": "./js/ws/host.js?v=5effdadf",
   "./js/ws/keptwork.js": "./js/ws/keptwork.js?v=5bf6782e",
   "./js/ws/library.js": "./js/ws/library.js?v=df96f004",
   "./js/ws/librarydrawer.js": "./js/ws/librarydrawer.js?v=31563278",
-  "./js/ws/map.js": "./js/ws/map.js?v=80e772a5",
+  "./js/ws/map.js": "./js/ws/map.js?v=35c1d113",
   "./js/ws/places.js": "./js/ws/places.js?v=8f2283b7",
   "./js/ws/progress.js": "./js/ws/progress.js?v=8f422cb4",
   "./js/ws/projects.js": "./js/ws/projects.js?v=f2265927",
@@ -220,8 +220,8 @@
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
   "./js/ws/sitefile.js": "./js/ws/sitefile.js?v=59ac370e",
-  "./js/ws/state.js": "./js/ws/state.js?v=d25a0e19",
-  "./js/ws/tabs.js": "./js/ws/tabs.js?v=1a4ae5bd",
+  "./js/ws/state.js": "./js/ws/state.js?v=83aafde1",
+  "./js/ws/tabs.js": "./js/ws/tabs.js?v=06d37817",
   "./js/ws/typeahead.js": "./js/ws/typeahead.js?v=cb7509b5",
   "./js/ws/voiceprefetch.js": "./js/ws/voiceprefetch.js?v=1bfbb6fa",
   "./js/ws/workingset.js": "./js/ws/workingset.js?v=cbb66605",
@@ -539,18 +539,8 @@
       <button type="button" class="fold-btn" data-op="fold" aria-expanded="true" aria-label="Collapse this card" title="Collapse this card"><span class="chev" aria-hidden="true"></span></button>
     </header>
     <p class="summary"></p>
-    <details class="origin"><summary></summary><div></div></details>
-    <dl class="facts"></dl>
-    <ol class="history"></ol>
-    <!-- The person's own note and link (26 Dec; js/sitenote.js): shown once there is one, written from Add note below. -->
-    <div class="site-note" hidden><p></p><a target="_blank" rel="noopener noreferrer"></a></div>
-    <form class="note-form" hidden novalidate>
-      <label>Note<textarea name="text" rows="2" maxlength="2000" placeholder="A reference, a document number…"></textarea></label>
-      <label>Link<input name="link" type="url" inputmode="url" autocomplete="off" maxlength="2000" placeholder="https://"></label>
-      <p class="note-error" role="alert" hidden></p>
-      <p class="note-about">Saved with the site and included in Download data. Not in shared links, and not sent to the AI.</p>
-      <div class="edit"><button type="submit" class="primary">Save note</button><button type="button" data-op="note-cancel">Cancel</button></div>
-    </form>
+    <!-- What a stand-in outline is: said in the open, never behind the fold below. -->
+    <p class="stand-in" hidden></p>
     <!-- Two rows (Rob, 20 Dec, the card review): answers to the card's question on top, tools on the place below,
          with delete beside Edit shape, away from the main button. Zoom is in the header, as on the analysis card (Rob, 21 Dec). Moving, reshaping, rotating and resizing show after
          Edit shape. -->
@@ -584,6 +574,18 @@
         <button type="button" data-op="adjust-done" class="done">Done</button>
       </div>
     </div>
+    <!-- The person's own note and link (26 Dec; js/sitenote.js): shown once there is one, written from Add note below. -->
+    <div class="site-note" hidden><p></p><a target="_blank" rel="noopener noreferrer"></a></div>
+    <form class="note-form" hidden novalidate>
+      <label>Note<textarea name="text" rows="2" maxlength="2000" placeholder="A reference, a document number…"></textarea></label>
+      <label>Link<input name="link" type="url" inputmode="url" autocomplete="off" maxlength="2000" placeholder="https://"></label>
+      <p class="note-error" role="alert" hidden></p>
+      <p class="note-about">Saved with the site and included in Download data. Not in shared links, and not sent to the AI.</p>
+      <div class="edit"><button type="submit" class="primary">Save note</button><button type="button" data-op="note-cancel">Cancel</button></div>
+    </form>
+    <details class="origin"><summary></summary><div></div></details>
+    <!-- Behind a line of its own (Rob, 1 Jan, U28): laid out in full it pushed "Screen it" off a laptop's screen. -->
+    <details class="measures"><summary>Measurements</summary><dl class="facts"></dl><ol class="history"></ol></details>
   </article>
 </template>
 

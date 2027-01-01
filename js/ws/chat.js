@@ -36,6 +36,8 @@ import { stopProgress } from "./progress.js";
 import { sendFeedback, runSummaryLines } from "./runcard.js";
 import { paintStatus } from "./cards.js";
 import { expandSheet } from "./sheet.js";
+import { paintAsk } from "./find.js";
+import { openTab, reportNow } from "./tabs.js";
 
 // ---- conversation ---------------------------------------------------------------------
 export function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -464,11 +466,23 @@ export function paintChips() {
   if (filled && say.value !== filled.text) filled = null;
   else if (filled && p && filled.words(p) !== filled.text) { filled.text = filled.words(p); say.value = filled.text; grow(); }
   const role = p ? placeRole(p.origin || {}, p.feature.geometry).role : null;
-  row.querySelectorAll(".chip[data-skill]").forEach((b) => b.remove());
+  row.querySelectorAll(".chip[data-skill], .chip[data-report]").forEach((b) => b.remove());
+  // Once a site has a result, reading it is the next thing, and running the same again the last (Rob, 1 Jan, U28).
+  const done = p ? siteRuns(p.id).filter((e) => !e.record.tobler_run.replaced_by).at(-1)?.record.tobler_run : null;
+  const last = done ? done.study?.id || "screen" : null, screen = row.querySelector(".chip[data-screen]");
+  const report = !!done && reportNow();
+  paintAsk(!!done);
+  if (report) {
+    const b = el("button", "Open the report", "chip primary");
+    b.type = "button"; b.dataset.report = ""; b.addEventListener("click", () => openTab("report"));
+    row.prepend(b);
+  }
+  screen.textContent = last === "screen" ? "Screen again" : W.profile?.wording?.screen_chip || "Screen for environmental constraints";
+  if (last !== "screen") row.insertBefore(screen, row.querySelector("[data-report]")?.nextSibling || row.firstChild);
   for (const s of W.profile?.skills_offered || []) {
     if (s.id === "screen") continue; // the screen's chip is in the page, with its asset-type questions
     const soon = s.status !== "ready";
-    const b = el("button", s.label, soon ? "chip soon" : "chip");
+    const b = el("button", s.id !== last ? s.label : s.kind === "budget" ? `${s.label} again` : "Run the study again", soon ? "chip soon" : "chip");
     if (soon) { b.append(el("span", "soon", "soon-tag")); b.title = "Coming soon"; }
     b.type = "button";
     b.dataset.skill = s.id;
@@ -483,6 +497,8 @@ export function paintChips() {
     });
     row.append(b);
   }
+  const again = last === "screen" ? screen : row.querySelector(`.chip[data-skill="${last}"]`);
+  if (again) row.append(again);
 }
 function skillSoon(s) {
   const card = el("div", null, "msg analyst soon-note");

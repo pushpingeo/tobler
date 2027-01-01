@@ -96,6 +96,8 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(/Potential sources/.test(card?.checks || "") && /Pathways/.test(card?.checks || "") && /Receptors/.test(card?.checks || "") && !/Heritage/.test(card?.checks || ""), `${label}: checks grouped as sources, pathways and receptors, and only the study's (${(card?.groups || []).join(" | ").slice(0, 120)})`);
   check(/What a full desk study would add/.test(card?.adds || "") && /historical maps/.test(card?.adds || ""), `${label}: what a full desk study would add`);
   check(card?.stale !== false, `${label}: no re-assess offer on a study`);
+  const next = await page.evaluate(() => [...document.querySelectorAll(".chips .chip")].filter((b) => !b.hidden).map((b) => b.textContent));
+  check(next.join(" | ") === "Open the report | Screen for environmental constraints | Developable area | Run the study again", `${label}: the buttons lead with the report; the study goes last (${next.join(" | ")})`);
   const studyCall = seen.find((s) => /contamination-desk-study/.test(s.sys));
   check(studyCall && studyCall.tools === 0, `${label}: the study's judgement is one call with no tools (${JSON.stringify(studyCall)})`);
   // The reply after the run is written in code from the record (plan item 1): no conversation call after the study.

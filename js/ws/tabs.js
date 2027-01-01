@@ -291,6 +291,8 @@ async function share() {
   } catch (e) { say("Couldn't share"); note(`The link couldn't be made: ${e.message || e}`); }
 }
 
+/** Whether the run the tabs are on now has a report: the chips' "Open the report" (ws/chat.js) offers what the tab shows. */
+export const reportNow = () => !!tabsFor(entryNow()?.record).report;
 /** Open a tab, optionally on a run (the run card's Report button). */
 export async function openTab(id, runKeyWanted = null) {
   if (runKeyWanted && runs.has(runKeyWanted)) chooseRun(runs.get(runKeyWanted).record);

@@ -1,6 +1,6 @@
 // Latin-only labels on the workspace basemap (js/basemaplabels.js; Rob, 15 Dec).
 import assert from "node:assert/strict";
-import { latinOnly, latinLabels } from "../js/basemaplabels.js";
+import { boldFont, latinOnly, latinLabels } from "../js/basemaplabels.js";
 
 // Positron's two label shapes (15 Dec), and its road shields.
 const two = (sep) => ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], sep, ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]];
@@ -15,6 +15,11 @@ const style = {
 };
 const out = latinOnly(style);
 
+// Tobler's own labels use the bold font the style's glyph server has (1 Jan: VersaTiles has no "Noto Sans Bold", so none drew).
+const withFont = (f) => ({ layers: [{ id: "bg" }, { id: "a", layout: { "text-font": ["noto_sans_regular"] } }, { id: "b", layout: { "text-font": f } }] });
+assert.equal(boldFont(withFont(["noto_sans_bold"])), "noto_sans_bold");
+assert.equal(boldFont(withFont(["step", ["zoom"], ["literal", ["Noto Sans Bold"]], 8, ["literal", ["x"]]])), "Noto Sans Bold");
+assert.equal(boldFont({ layers: [] }), "Noto Sans Bold");
 assert.ok(!JSON.stringify(out).includes("name:nonlatin\"]]"), "no label joins the local script any more");
 assert.ok(!JSON.stringify(out.layers.map((l) => l.layout?.["text-field"])).includes("concat"), "no two-line labels");
 const latinCase = ["case", ["has", "name:nonlatin"], ["get", "name:latin"], ["coalesce", ["get", "name_en"], ["get", "name"]]];

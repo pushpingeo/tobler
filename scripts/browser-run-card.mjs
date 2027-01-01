@@ -254,6 +254,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
       return { summary: c.querySelector(":scope > summary").textContent, open: c.open, heads: [...c.querySelectorAll(".check-head")].map((e) => e.textContent),
         lines: [...c.querySelectorAll("li.check")].map((e) => ({ text: e.textContent, cls: e.className })), nocheck: c.querySelector(".nocheck summary").textContent,
         nocheckShown: !c.querySelector(".nocheck").hidden, visible: c.getBoundingClientRect().width > 0 }; })(),
+    nextUp: [...document.querySelectorAll(".chips .chip")].filter((b) => !b.hidden).map((b) => b.textContent), ask: document.getElementById("say").placeholder,
     dists: document.querySelector(".run .dists").textContent,
     sea: document.querySelector(".run .sea").hidden ? "" : document.querySelector(".run .sea").textContent,
     sliderShown: !document.querySelector(".run input[type=range]").hidden,
@@ -408,6 +409,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   // Copying a link is Share beside the tabs now (20 Dec); browser-tabs checks it.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:8000" });
   check(s.out === "50 km" && s.onMap === 4, `${label}: slider at 50 km, 3 findings (two pipelines from the check, the UK SAC) and the wide area on the map (${s.out}, ${s.onMap})`);
+  check(s.nextUp[0] === "Open the report" && s.nextUp.at(-1) === "Screen again" && /^Ask/.test(s.ask), `${label}: with a result, the buttons lead with its report and end with screening again (${s.nextUp.join(" | ")}; "${s.ask}")`);
   check(/^From the site's edge: 10 km to 50 km, by check \(defaults for what's planned\)/.test(s.dists), `${label}: each check's own distance and where it came from (${s.dists.slice(0, 90)})`);
   check(s.sea === "Water depth about 120 m, 110–130 m across the site (NOAA). Vessel traffic: light on the site (0.3 h/km² a month) (AIS 2023, EMODnet).", `${label}: water depth and vessel traffic on the card (${s.sea.slice(0, 80)})`);
   await page.$eval(".run", (e) => e.scrollIntoView({ block: "start" }));

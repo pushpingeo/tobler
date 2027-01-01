@@ -314,9 +314,10 @@ export async function refreshCard(p) {
     sum.textContent = R.summaryLine(d, U.forPage(), { withParts: true });
     sum.classList.remove("loading");
     const [lon, lat] = d.centroid;
-    const role = placeRole(p.origin || {}, p.feature.geometry);
+    const role = placeRole(p.origin || {}, p.feature.geometry), standIn = p.card.querySelector(".stand-in");
+    standIn.hidden = role.role !== "search_area";
+    standIn.textContent = standIn.hidden ? "" : `A search area (${role.why}), used because no outline was found. Results say how much of it each finding covers, not "on site". Draw the real outline if you have it.`;
     const rows = [
-      role.role === "search_area" && ["What it is", `A search area (${role.why}), used because no outline was found. Results say how much of it each finding covers, not "on site". Draw the real outline if you have it.`],
       [p.kind === "Point" ? "Location" : "Centre", `${lat.toFixed(4)}, ${lon.toFixed(4)}`],
       d.area_km2 != null && ["Area", U.area(d.area_km2)],
       d.perimeter_km != null && ["Perimeter", U.dist(d.perimeter_km)],

@@ -229,10 +229,10 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape.proposed { border-style: dashed; }
 /* A shape card's actions in two rows (20 Dec, the card review): the answers to its question, then the tools on the
    place, delete at the far end. Edit shape opens the move, reshape, rotate and resize controls below. */
-.shape .actions { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
+.shape .actions { margin: 0; }
 .shape .answers, .shape .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .shape .answers[hidden] { display: none; }
-.shape .answers:not([hidden]) + .place-tools { margin-top: 8px; }
+.shape .answers { margin-bottom: 8px; }
 /* A site with no analysis yet: its first analysis, and the rest behind "Other analyses" (U26, 27 Dec). */
 .shape .analyse { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .shape .analyse[hidden], .shape .analyse .others[hidden] { display: none; }
@@ -249,7 +249,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape .adjust-help { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
 .shape .adjust .done { margin-left: auto; font-weight: 600; color: var(--sea); }
 /* The person's own note and link on a site (26 Dec). */
-.site-note { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--rule); font-size: 13px; }
+.site-note { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid var(--rule); font-size: 13px; }
 .site-note[hidden], .note-form[hidden] { display: none; }
 .site-note p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .site-note a { display: block; color: var(--sea); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -260,8 +260,11 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .note-form textarea { resize: vertical; }
 .note-form .note-about { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
 .note-form .note-error { margin: 0 0 8px; font-size: 13px; color: var(--alert); }
-.origin { margin: 0 0 8px; font-size: 13px; }
-.origin summary { cursor: pointer; color: var(--sea); }
+.origin, .measures { margin: 8px 0 0; font-size: 13px; }
+.measures .facts { margin: 8px 0 0; }
+.stand-in { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.stand-in[hidden] { display: none; }
+.origin summary, .measures summary { cursor: pointer; color: var(--sea); }
 .origin div { padding: 6px 0 0 12px; border-left: 2px solid var(--rule); margin-top: 6px; }
 .origin p { margin: 0 0 4px; }
 .origin .words { font-style: italic; }

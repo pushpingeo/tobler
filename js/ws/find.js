@@ -14,7 +14,7 @@ import { setTypeaheadMode, typeaheadMode } from "./typeahead.js";
 // three-line placeholder made the box jump when the first letter was typed).
 const narrow = () => matchMedia("(max-width: 720px)").matches;
 const findPlaceholder = () => (narrow() ? "Type a place name" : "Find a place: type its name. Enter picks the first match");
-let placeholder = "";
+let placeholder = "", first = ""; // what it says now outside Find; what it opened with
 const say = () => $("say");
 
 // Start Find: the drawing tray closes, the button goes red and the box takes the focus.
@@ -32,6 +32,18 @@ function setButton(on) {
   b.classList.toggle("on", on);
   b.setAttribute("aria-pressed", String(on));
 }
+/** What the box asks for, once the current site has an analysis: the next thing is a question about it, or another site
+ *  (Rob, 1 Jan, U28). Left alone while Find has the box. */
+export function paintAsk(analysed) {
+  const box = say();
+  if (!box || box.disabled || !first) return;
+  const next = analysed ? (narrow() ? "Ask, or name a place" : "Ask about this site, or name another") : first;
+  if (next === placeholder) return;
+  placeholder = next;
+  if (typeaheadMode()) return;
+  box.placeholder = next;
+  if (!box.value) box.dispatchEvent(new Event("input")); // the box takes the height its words need
+}
 export function endFind() {
   setButton(false);
   if (typeaheadMode()) setTypeaheadMode(null);
@@ -42,7 +54,7 @@ export function initFind() {
   const form = $("ask"), box = say();
   // Not when the map couldn't start: the box is off and its placeholder says why (ws/map.js noMap).
   if (narrow() && !box.disabled) { box.placeholder = "Where should we look?"; box.dispatchEvent(new Event("input")); }
-  placeholder = box.placeholder;
+  first = placeholder = box.placeholder;
   $("findbtn").addEventListener("click", () => { if (typeaheadMode()) { endFind(); say().focus(); } else startFind(); });
   // Enter before any suggestion has come back: the words go as typed, as an ordinary message.
   form.addEventListener("submit", () => { if (typeaheadMode()) endFind(); }, true);

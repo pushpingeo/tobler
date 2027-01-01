@@ -1,5 +1,6 @@
 // What a person has to press or read next is on the screen (U28, 1 Jan: "Screen it", "Run the study" and a study's progress
 // card were each just under the fold, with nothing to say so). Three window sizes, the small ones being where it happened:
+//   0. a site drawn by hand: "Screen it" on its card is in view;
 //   1. a study asked for in the message that also makes the site: its plan card's button is in view when the turn ends;
 //   2. pressed, the progress card is in view, whole if it fits;
 //   3. a person's own scroll isn't undone.
@@ -33,6 +34,18 @@ for (const [label, opts] of [["small laptop", { viewport: { width: 1280, height:
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 60000 });
   // How much of an element is inside the conversation's window: 1 is all of it.
   const seen = (sel) => page.evaluate((s) => { const e = [...document.querySelectorAll(s)].at(-1); if (!e) return null; const c = document.getElementById("conversation").getBoundingClientRect(), r = e.getBoundingClientRect(); return +(Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top)) / Math.min(r.height, c.height)).toFixed(2); }, sel);
+
+  // A site drawn by hand: its first analysis is a press away, not under its measurements (1 Jan; the card was 133 px too long).
+  await page.evaluate(() => { document.getElementById("drawbtn").click(); document.querySelector('#tools [data-mode="point"]').click(); });
+  await page.waitForTimeout(500);
+  const at = label === "phone" ? [200, 180] : [900, 300];
+  if (label === "phone") await page.touchscreen.tap(...at); else await page.mouse.click(...at);
+  await page.waitForSelector(".shape .facts dd", { state: "attached", timeout: 15000 });
+  await page.waitForTimeout(2200);
+  const first = await seen('.shape .analyse [data-op="screen"]');
+  check(first === 1, `${label}: a drawn site's "Screen it" is in view (${first} of it)`);
+  check(await page.evaluate(() => { const m = document.querySelector(".shape .measures"); return !m.open && /Centre|Location/.test(m.textContent); }), `${label}: its measurements are behind a line of their own`);
+  await page.screenshot({ path: `${SHOTS}/inview-drawn-${label.replace(" ", "-")}.png` });
 
   await page.fill("#say", "Contamination desk study for a 6 ha site centred on 55.905, -3.66");
   await page.press("#say", "Enter");

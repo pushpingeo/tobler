@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 1 Jan 2027 (night): which site is current shows on the map, and the next step comes first (U28, fourth push; no answer changes)
+
+Rob's yes by card to the mock-ups.
+
+- **Tobler's own names had not been drawn on the workspace's map since 19 Dec.** Site names, findings' names, the distance rings' figures and the cluster counts asked for the font by OpenFreeMap's name; VersaTiles, the default basemap since that day, answers that with 404, and MapLibre then draws nothing and says nothing. Found while building the names in the mock-up. The font is now read from the style in use (`boldFont`, `js/basemaplabels.js`). Our browser checks refuse both basemaps, so none of them could see it; `browser-basemap` now holds which font is asked for. The report, Figures, sheet and briefing stay on OpenFreeMap and weren't affected.
+- **The current site is drawn in full, the others quieter,** each with its name above it (an area's used to be inside, on top of what was found there). One writer, `paintSiteStrength` (`js/ws/map.js`), a new "sites" step in the repaint.
+- **A site's card puts its actions under the summary,** with the measurements and edits behind "Measurements". "Screen it" was up to 133 px below the fold on a laptop. A stand-in outline still says what it is in the open, never behind the fold.
+- **Once a site has an analysis** the buttons above the box lead with "Open the report", and the one just run goes last as "Screen again" or "Run the study again". The box asks for a question about the site, or another.
+- **Approximated:** an area's name stands over the middle of its outer box, at its northernmost point, so beside a slanted shape it can sit a little off the outline. Display only.
+- **Not tested:** a real phone, Safari.
+
 ## 1 Jan 2027 (night): the contamination card says where each source is, and its limits come first (F185, U28, third push)
 
 Rob's yes by card to the mock-up; the words went past the consultant reviewer first. No check, decision or prompt changed.
