@@ -28,8 +28,8 @@ export function pagePicker(box, { doc, pages, onPick }) {
         job = await drawSmall(doc, n, SIDE);
         if (!on) job.cancel(); // told to rest while the page was being fetched
         const c = await job.done;
-        if (on && b.seen) { empty(b); b.firstElementChild.append(c); } else c.width = c.height = 0;
-      } catch { if (!on && b.seen) want.add(n); } // stopped: it's drawn next time. Or a page that can't be drawn keeps its number, and says why when it's opened
+        if (on && b.seen) { empty(b); b.firstElementChild.append(c); } else { c.width = c.height = 0; if (b.seen) want.add(n); } // finished just as it was told to rest: drawn again next time
+      } catch { if (!on && b.seen) want.add(n); } // stopped: the same. Or a page that can't be drawn keeps its number, and says why when it's opened
       job = null;
     }
   };

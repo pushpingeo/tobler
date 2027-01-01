@@ -1,13 +1,13 @@
 // A PDF's way in, by its number of pages (F184, U27; 1 Jan 2027): 1, 2, 3, 12 and 200 pages dropped, and what's offered for each; a longer one's small
 // pictures to choose from and its page number to type; then its map placed, with the country taken from the place. Desktop and phone. The figure is made
 // up from real OpenStreetMap lines, so it needs the network. Pictures go to /tmp/tobler-figure-pages/.
-//   node --import ./scripts/route-local.mjs scripts/browser-figure-pages.mjs [phone | desktop] [--webkit]
+//   node --import ./scripts/route-local.mjs scripts/browser-figure-pages.mjs [phone | desktop] [--webkit] [--base=https://beta.asktobler.com/]
 import { mkdirSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "../js/vendor/pdf-lib.js";
 import { made, pdf, SITE, SIZE } from "./figure-made.mjs";
 import { clickOnMap, launch, outline } from "./figure-panel.mjs";
 
-const webkit = process.argv.includes("--webkit"), only = ["phone", "desktop"].find((v) => process.argv.includes(v)), OUT = "/tmp/tobler-figure-pages", MAP = 9;
+const webkit = process.argv.includes("--webkit"), only = ["phone", "desktop"].find((v) => process.argv.includes(v)), OUT = "/tmp/tobler-figure-pages", MAP = 9, base = process.argv.find((a) => a.startsWith("--base="))?.slice(7);
 mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? "PASS" : "FAIL"} ${what}`); if (!ok) failed++; };
@@ -21,7 +21,7 @@ async function report(n, map, one) {
   return { name: `report-${n}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
 }
 for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
-  const phone = label === "phone", { page, errors, close } = await launch({ phone, short: phone, webkit }), q = (s) => `#figure ${s}`;
+  const phone = label === "phone", { page, errors, close } = await launch({ phone, short: phone, webkit, ...(base ? { base } : {}) }), q = (s) => `#figure ${s}`;
   try {
     await page.route(/photon\.komoot|nominatim/, (r) => r.abort());
     const F = await made(page), one = await pdf(F), seen = (s) => page.locator(s).first().isVisible(), txt = (s) => page.textContent(q(s)), soon = (s, ms = 30000) => page.locator(s).first().waitFor({ timeout: ms }).then(() => true, () => false);
@@ -39,7 +39,7 @@ for (const label of ["desktop", "phone"].filter((l) => !only || l === only)) {
     check(phone ? (await page.evaluate(() => document.activeElement?.id)) !== "fig-number" : (await page.evaluate(() => document.activeElement?.id)) === "fig-number", `${label}: ${phone ? "the keyboard isn't brought up" : "a number can be typed at once"}`);
     for (const bad of ["0", "99", "x"]) { await page.fill("#fig-number", bad); await page.click(q('[data-op="page"]')); check(/Type a page from 1 to 12/.test(await txt(".fig-choose .fig-problem")) && await seen(q(".fig-choose")), `${label}: page "${bad}" is asked for again`); }
     await page.fill("#fig-number", String(MAP)); await (phone ? page.click(q('[data-op="page"]')) : page.press("#fig-number", "Enter")); check(await said(".fig-hint", /to look closer/) && (await txt(".fig-page")) === "Page 9 of 12" && !(await seen(q(".fig-choose"))), `${label}: page 9, by its number`);
-    await page.click(q('[data-op="all"]')); await page.waitForTimeout(600); check(await page.evaluate(() => { const b = document.querySelector('.fig-pictures [aria-current]'), l = b?.closest(".fig-pictures").getBoundingClientRect(), r = b?.getBoundingClientRect(); return b?.dataset.page === "9" && r.top >= l.top - 1 && r.bottom <= l.bottom + 1 && !!b.querySelector("canvas"); }), `${label}: back to all the pages, the open one marked and in view`); await shot("2-back");
+    await page.click(q('[data-op="all"]')); check(await soon(q('.fig-pictures [data-page="9"] canvas')), `${label}: back to all the pages, drawn again`); check(await page.evaluate(() => { const b = document.querySelector('.fig-pictures [aria-current]'), l = b?.closest(".fig-pictures").getBoundingClientRect(), r = b?.getBoundingClientRect(); return b?.dataset.page === "9" && r.top >= l.top - 1 && r.bottom <= l.bottom + 1; }), `${label}: the open one marked and in view`); await shot("2-back");
     await page.click(q('.fig-pictures [data-page="9"]')); await page.waitForTimeout(300); check(await seen(q(".fig-view")) && /to look closer/.test(await txt(".fig-hint")) && (await page.evaluate(() => document.querySelector("#figure .fig-view canvas").getBoundingClientRect().width)) > 50, `${label}: the same page again is there at once`);
     await page.click(q('[data-op="next"]')); check(await said(".fig-page", /Page 10 of 12/), `${label}: and the next page is still one press away`);
     // someone who doesn't wait
