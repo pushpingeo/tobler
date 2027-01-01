@@ -17,6 +17,13 @@ Rob's first try of the copying card, a housing plan at 1:500: the names, the sca
 - **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
 - **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
 
+## 1 Jan 2027: a longer PDF offers its maps first again (F184)
+
+Rob, 11:02: dropped PDFs only asked whether to read their text. Reproduced: with three pages or more, this morning's U27 change put the text offer after the map offer, so the chat scrolled the map offer out of sight; and the text offer said the PDF had "no map in it that Tobler can place".
+- **One card, both choices, the map first:** "Use a map in it" opens the figure panel with the pages to go through; "Read its text" gives the reading offer, with what's sent and where, as before. Closing the panel with no site made offers the text once.
+- "No map in it" is said only where figures are switched off. The buttons on these cards have the page's own style now; they had none.
+- A page or two still goes straight to the panel. `browser-docread` holds the order and that both are in view, desktop and phone.
+
 ## 1 Jan 2027: placing a map figure, the short record
 
 The figures and their full results are private (planning documents that aren't ours to republish). These are the totals, so anything written about the feature can be checked.

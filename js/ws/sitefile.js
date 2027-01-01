@@ -14,7 +14,7 @@ import { el, note, activity, send, showCard } from "./chat.js";
 import { expandSheet, setSheet } from "./sheet.js";
 import * as M from "../measure.js";
 import { offerReading } from "./docreader.js";
-import { closeFigure, offerFigure, takeFigure } from "./figureentry.js";
+import { closeFigure, figuresOn, offerFigure, takeFigure } from "./figureentry.js";
 import { roomFor } from "./projects.js";
 // Datum transformations for files come from the live EPSG registry, chosen in code by where the data is, as for typed
 // coordinates (js/epsgtools.js). Only a real judgement goes to the analyst and the coordinate-reference skill.
@@ -43,11 +43,14 @@ export async function openSiteFile(files) {
   if (mine !== drops) return;
   activity("");
   const problems = [...file.skipped, ...file.notes];
+  // A document with no site read from it: a map in it can be placed, or its words read (each with a yes). One offer at a time (U27).
+  const offerDocument = (how) => {
+    const read = () => { for (const d of file.documents || []) offerReading(d, figuresOn() ? {} : how); };
+    if (!offerFigure(files.length === 1 ? files[0] : null, file.documents?.[0]?.pages, read)) read();
+  };
   if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {
     // A document with no map in it (a scoping report): the reading is the offer.
-    const read = () => { for (const d of file.documents) offerReading(d, { noMap: true }); };
-    // A page or two is a plan: one offer at a time (U27), so its words are offered only if the panel is closed with no site made.
-    if (!offerFigure(files.length === 1 ? files[0] : null, file.documents[0].pages, read)) read();
+    offerDocument({ noMap: true });
     return;
   }
   if (!file.features.length) {
@@ -55,8 +58,7 @@ export async function openSiteFile(files) {
     m.append(el("p", `Nothing in ${file.name} could be used as a site.`));
     if (problems.length) { const ul = el("ul"); problems.forEach((t) => ul.append(el("li", t))); m.append(ul); }
     $("conversation").append(m); expandSheet(); m.scrollIntoView({ block: "end", behavior: "smooth" });
-    for (const d of file.documents || []) offerReading(d); // a document: its text can still be read, with a yes
-    offerFigure(files.length === 1 ? files[0] : null, file.documents?.[0]?.pages);
+    offerDocument();
     return;
   }
   showFileCard(file, problems);

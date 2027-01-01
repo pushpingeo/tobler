@@ -283,6 +283,12 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .choices .pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .choices .pick button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; }
 .choices .pick .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* A dropped document's cards: a map or its text, and what was read (js/ws/figureentry.js, js/ws/docreader.js). */
+:is(.figure-offer, .docread) .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+:is(.figure-offer, .docread) .row button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+:is(.figure-offer, .docread) .row .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+:is(.figure-offer, .docread) .row button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 720px) { :is(.figure-offer, .docread) .row button { min-height: 44px; } }
 .choices.done .nav, .choices.done .pick { display: none; }
 .choices.done { opacity: .75; }
 

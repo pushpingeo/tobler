@@ -6,6 +6,7 @@ import { $ } from "./state.js";
 import { el, note, showCard } from "./chat.js";
 import { openTray } from "./places.js";
 import { closeSiteFile } from "./sitefile.js";
+import { expandSheet } from "./sheet.js";
 
 const PICTURE = /\.(png|jpe?g|webp)$/i, FIGURE = /\.(png|jpe?g|webp|pdf)$/i;
 let panel = null;
@@ -27,18 +28,21 @@ export function takeFigure(files) {
 }
 export function closeFigure() { if (isOpen()) panel.close(); }
 // A PDF without a map that can be read directly: its figure may still be placed. A page or two is a plan, and goes straight to the
-// panel, as a GeoPDF's layers do; a longer document is more likely a report, so it's offered. True where the panel took it: unused is
-// what to do if the person closes it with no site made.
-export function offerFigure(file, pages = null, unused = null) {
+// panel, as a GeoPDF's layers do; a longer document may hold a map or may be a report, so one card asks which, the map first. read: offers
+// its words for reading; also what's done if the person closes the panel with no site made. False where it isn't for the panel.
+export function offerFigure(file, pages = null, read = null) {
   if (!figuresOn() || !file || !/\.pdf$/i.test(file.name)) return false;
-  if (pages > 0 && pages <= 2) { openFigure(file, unused); return true; }
-  const card = el("article", null, "msg analyst choices figure-offer"), row = el("div", null, "row"), go = el("button", "Try to place its map", "primary");
-  card.append(el("p", `Is there a site boundary on a map in ${file.name}? I can try to place it from a click on the line.`, "question"));
-  go.type = "button"; go.dataset.op = "figure-offer";
-  go.addEventListener("click", () => openFigure(file));
-  row.append(go); card.append(row);
-  $("conversation").append(card); showCard(card);
-  return false;
+  if (pages > 0 && pages <= 2) { openFigure(file, read); return true; }
+  const card = el("article", null, "msg analyst choices figure-offer"), row = el("div", null, "row"), go = el("button", "Use a map in it", "primary"), words = el("button", "Read its text");
+  card.append(el("p", `${file.name}${pages ? `: ${pages} pages` : ""}. What would you like from it?`, "question"), el("p", "I can put a map or plan from one of its pages in the right place and read the site's boundary off it. Or I can read its text for the site and what's proposed.", "quiet"));
+  go.type = words.type = "button"; go.dataset.op = "figure-offer"; words.dataset.op = "read-offer"; words.hidden = !read;
+  let asked = false; // its words are offered once, by this button or by closing the panel
+  const readOnce = () => { if (asked) return; asked = words.disabled = true; read?.(); };
+  go.addEventListener("click", () => openFigure(file, readOnce));
+  words.addEventListener("click", readOnce);
+  row.append(go, words); card.append(row);
+  $("conversation").append(card); expandSheet(); showCard(card);
+  return true;
 }
 
 export function initFigures() {
