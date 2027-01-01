@@ -1310,6 +1310,7 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .fig-fade input { flex: 1; min-width: 0; }
 .figure > [data-op="copy"] { margin-top: 4px; }
 .taking-clicks canvas { cursor: crosshair !important; }
+.map-hint { padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 650; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
 @media (max-width: 720px) {
   .filepick.figure, .filepick.figure.big { width: auto; max-height: 62dvh; padding-bottom: 12px; }
   .fig-view { height: 24dvh; }
@@ -1324,5 +1325,5 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   .figure.on-map .fp-head { margin-bottom: -4px; }
   .figure.on-map .fig-fade { margin: 0; }
   .figure.on-map .pick button { padding: 6px 11px; font-size: 13px; }
-  .figure.on-map > .fp-name, .figure.on-map .fig-step, .figure.on-map .fig-placed > .quiet:last-child { display: none; }
+  .figure.on-map > .fp-name, .figure.on-map .fig-placed .fig-step, .figure.on-map .fig-placed > .quiet:last-child { display: none; }
 }

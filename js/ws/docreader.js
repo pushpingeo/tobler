@@ -25,7 +25,7 @@ export function offerReading(doc, { noMap = false } = {}) {
     card.append(el("p", `${doc.name}: ${doc.pages} page${doc.pages === 1 ? "" : "s"}, but no text Tobler can read (a scanned document has its text as pictures). Find the site by name or draw it.`));
     $("conversation").append(card); showCard(card); return;
   }
-  card.append(el("p", `${doc.name}: ${doc.pages} pages${noMap ? ", with no map in it that Tobler can place (a GeoPDF exported from GIS has one)" : ""}. Shall I read it for the site and what's proposed?`, "question"));
+  card.append(el("p", `${doc.name}: ${doc.pages} page${doc.pages === 1 ? "" : "s"}${noMap ? ", with no map in it that Tobler can place (a GeoPDF exported from GIS has one)" : ""}. Shall I read it for the site and what's proposed?`, "question"));
   card.append(el("p", `Its text${send0.skipped ? ` (pages 1 to ${send0.last}, as the rest won't fit in one reading)` : ""} is sent once to Anthropic's AI through Tobler's server. The file stays here. Only what's read from it (the site, what's planned) is saved with the site.`, "quiet"));
   const row = el("div", null, "row");
   const go = el("button", "Read it", "primary"); go.type = "button";

@@ -20,8 +20,9 @@ import { bareLength, detailLines, dpiOf, drawnOver, figureOnGround, figurePlace,
 import { asset, W } from "./state.js";
 import { host } from "./host.js";
 import { el, note, sessionLog } from "./chat.js";
-import { fadeFigurePicture, fitTo, flyToPoint, hideFigurePicture, mapView, screenBetween, showFigurePicture, showSiteFileShapes, takeClicks, viewCentre } from "./map.js";
+import { fadeFigurePicture, fitTo, flyToPoint, hideFigurePicture, hideMapHint, mapView, screenBetween, showFigurePicture, showMapHint, showSiteFileShapes, takeClicks, viewCentre } from "./map.js";
 import { setMode } from "./places.js";
+import { signedIn } from "./account.js";
 import { fileGeodesy } from "./sitefile.js";
 import { countryAt } from "../reference.js";
 import { roomFor } from "./projects.js";
@@ -29,7 +30,8 @@ import { expandSheet, setSheet } from "./sheet.js";
 
 const COARSE = () => matchMedia("(pointer: coarse)").matches, PHONE = () => innerWidth <= 720;
 const SVG = "http://www.w3.org/2000/svg", cap = (t) => t.replace(/^./, (x) => x.toUpperCase());
-let dlg = null, S = null; // S: the figure in hand; null when there's none
+const TAP = () => (COARSE() ? "tap" : "click");
+let dlg = null, S = null, unused = null; // S: the figure in hand; null when there's none. unused: what to do if it's closed with no site made
 
 const q = (s) => dlg.querySelector(s);
 function build() {
@@ -90,6 +92,12 @@ function build() {
       </div>
       <p class="quiet">Matched to OpenStreetMap, © OpenStreetMap contributors (ODbL).</p>
     </div>
+    <div class="fig-saved" hidden>
+      <p class="fig-step" role="status"></p>
+      <p class="fig-saved-where"></p>
+      <label class="fig-fade">Your plan <input type="range" min="0" max="100" value="45" aria-label="How solid your plan is on the map"></label>
+      <div class="pick"><button type="button" class="primary" data-op="done">Done</button></div>
+    </div>
     <button type="button" class="chip" data-op="copy" hidden>Copy the details</button>`;
   document.body.append(dlg);
   dlg.whereIs = (fx, fy) => lonLatOf(S.record, turned(S.record, [[fx * S.size[0] - 0.5, fy * S.size[1] - 0.5]]))[0]; // for the browser checks: where a point of the placed figure lies
@@ -97,13 +105,13 @@ function build() {
   q("#fig-sheet").append(...["", ...Object.keys(SHEETS_MM)].map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "–" })));
   const file = q('input[type="file"]');
   const on = (op, fn) => dlg.querySelectorAll(`[data-op="${op}"]`).forEach((b) => b.addEventListener("click", fn));
-  on("close", close); on("choose", () => file.click()); on("paste", pasteButton); on("turn", () => show({ turn: (S.turn + 1) % 4 })); on("whole", () => zoom(null)); on("prev", () => show({ page: S.page - 1 })); on("next", () => show({ page: S.page + 1 }));
+  on("close", byHand); on("done", close); on("choose", () => file.click()); on("paste", pasteButton); on("turn", () => show({ turn: (S.turn + 1) % 4 })); on("whole", () => zoom(null)); on("prev", () => show({ page: S.page - 1 })); on("next", () => show({ page: S.page + 1 }));
   on("bigger", () => { const big = dlg.classList.toggle("big"); q('[data-op="bigger"]').setAttribute("aria-pressed", String(big)); q('[data-op="bigger"]').textContent = big ? "Smaller" : "Bigger"; if (S?.size) zoom(null); });
   on("bar", () => { S.bar = null; S.ends = []; S.mode = "bar"; paint(); }); on("copy", copy); on("here", useMiddle); on("suggested", () => setCountry(S.suggested)); q("#fig-country").addEventListener("change", (e) => setCountry(e.target.value)); on("read", readIt); on("read-no", () => { S.noCopy = true; paint(); q("#fig-place").focus(); });
   on("accept", () => { S.accepted = true; toSite(); }); on("again", () => { offMap(); paint(); q("#fig-place").focus(); }); on("figure-keep", keep); on("draw", drawIt);
-  q(".fig-fade input").addEventListener("input", (e) => fadeFigurePicture(+e.target.value / 100));
+  dlg.querySelectorAll(".fig-fade input").forEach((i) => i.addEventListener("input", () => fadeFigurePicture(+i.value / 100)));
   file.addEventListener("change", async () => { const f = file.files[0]; file.value = ""; if (f) load({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); });
-  dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } });
+  dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); byHand(); } });
   q(".fig-form").addEventListener("submit", (e) => { e.preventDefault(); if (!q('[data-op="place"]').disabled) place(); });
   q("#fig-scale").addEventListener("input", () => setField("scale", +q("#fig-scale").value.replace(/^1\s*:/, "").replace(/[,\s]/g, "") || null, "typed"));
   q("#fig-sheet").addEventListener("change", () => setField("paper", q("#fig-sheet").value || null, "typed"));
@@ -117,18 +125,21 @@ function build() {
 }
 
 export const isOpen = () => !!dlg && !dlg.hidden;
-export function open(file = null) {
+export function open(file = null, otherwise = null) {
   if (!dlg) build();
   dlg.hidden = false;
   if (PHONE()) setSheet(false);
-  if (file) load(file); else if (!S) { blank(); q('[data-op="choose"]').focus(); }
+  if (!q(".fig-saved").hidden) letGo();
+  if (file) { load(file); unused = otherwise; } else if (!S) { blank(); q('[data-op="choose"]').focus(); }
 }
 const problem = (t, box = S ? ".fig-form .fig-problem" : ".fig-start .fig-problem") => { const p = q(box); p.hidden = !t; p.textContent = t || ""; };
 function blank(why = "") { q(".fig-start").hidden = false; q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fp-file").textContent = ""; problem(why, ".fig-start .fig-problem"); }
 // The figure off the map again: its picture, its outline and the click it was waiting for. The figure itself stays in hand.
-function offMap() { takeClicks(null); hideFigurePicture(); showSiteFileShapes([]); W.drawnOver = null; if (S?.drawing) { S.drawing = false; setMode("select"); } if (S) S.placed = S.record = S.ground = null; }
-function letGo() { offMap(); S?.worker?.stop(); S?.pdf?.close(); S = null; if (dlg) { dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
-export function close() { letGo(); if (dlg) dlg.hidden = true; expandSheet(); }
+function offMap() { takeClicks(null); hideMapHint(); hideFigurePicture(); showSiteFileShapes([]); W.drawnOver = null; if (S?.drawing) { S.drawing = false; setMode("select"); } if (S) S.placed = S.record = S.ground = null; }
+function letGo() { offMap(); W.planShown = null; if (dlg) q(".fig-saved").hidden = true; S?.worker?.stop(); S?.pdf?.close(); S = null; if (dlg) { dlg.classList.remove("on-map", "big"); const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset(); q(".fig-found").hidden = true; placeSaid(""); } }
+// Closed by the person, with no site made: what else the file could be used for is offered now.
+function byHand() { const f = unused; close(); f?.(); }
+export function close() { letGo(); unused = null; if (dlg) dlg.hidden = true; expandSheet(); }
 // The button, for browsers and people the keys don't suit. The clipboard is read only on this press.
 async function pasteButton() {
   try {
@@ -139,7 +150,7 @@ async function pasteButton() {
 
 // ---- the figure
 async function load({ name, bytes }) {
-  letGo(); blank("");
+  letGo(); blank(""); unused = null;
   const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
   const mine = (S = { name, isPdf, page: 1, turn: 0, scale: null, sheet: null, bar_m: null, bar: null, ends: [], start: null, mode: "line", trace: null, z: null, seq: 0, copy: null, noCopy: false, country: null, suggested: null, typedIn: {}, copiedIn: {} });
   q(".fp-file").textContent = name || "A pasted picture";
@@ -436,8 +447,8 @@ function paintPlaced() {
   q(".fig-where").textContent = P.ok ? `On the map, ${about}.` : S.accepted ? `On the map; you said it's in the right place. If it is, it's ${about}.` : `Do its roads and rivers lie over the map's? Drag the slider to compare. If they do, it's ${about}.`;
   q(".fig-accept").hidden = site; q(".fig-site").hidden = !site;
   const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` As a site, the cut-out ground (${U.area(g.cut_out_km2)}) is filled back in, because the map can't hold holes yet.` : "";
-  q(".fig-line-said").textContent = S.drawing ? "Draw round the site on the map: click its corners, then the first one again." : S.reading ? "Reading the line…" : !t ? "Click the site's line on the map, away from labels, and I'll try to follow it. Or draw it yourself over the figure." : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. Click another part of it, or draw the site yourself.`
-    : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? Click the line somewhere else.`;
+  q(".fig-line-said").textContent = S.drawing ? `Draw round the site on the map: ${TAP()} its corners, then the first one again.` : S.reading ? "Reading the line…" : !t ? `${cap(TAP())} the site's boundary line (often red), away from labels. The first ${TAP()} zooms in, then ${TAP()} the line once more. Or draw it yourself.` : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. ${cap(TAP())} another part of it, or draw the site yourself.`
+    : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? ${cap(TAP())} the line somewhere else.`;
   q(".fig-line-said").classList.toggle("warn", !!t && !offer && !S.reading && !S.drawing);
   const d = q(".fig-line-doubt"); d.hidden = !doubts.length || S.reading || S.drawing; d.textContent = doubts.length ? `Not sure, because: ${[...doubts, ...said].join("; ")}. You can adjust it once it's a site.` : "";
   const keepB = q('[data-op="figure-keep"]'); keepB.hidden = !offer || S.reading || S.drawing; keepB.textContent = doubts.length ? "Yes, use it as the site" : "Use as the site";
@@ -493,7 +504,8 @@ async function lineClicked(lonlat) {
   if (!S?.placed || S.reading || S.drawing) return;
   const mine = S, seq = mine.seq, [a, b] = mine.placed.corners, z = screenBetween(a, b) / mine.size[0], p = pixelAt(mine.record, lonlat);
   if (p[0] < 0 || p[1] < 0 || p[0] > mine.size[0] - 1 || p[1] > mine.size[1] - 1) return;
-  if (z < 1) { flyToPoint(lonlat, mapView().zoom + Math.log2(closeUp() / z), { clear: PHONE() ? clearOf() : null }); q(".fig-line-said").textContent = "Now click the line itself."; return; }
+  if (z < 1) { flyToPoint(lonlat, mapView().zoom + Math.log2(closeUp() / z), { clear: PHONE() ? clearOf() : null }); q(".fig-line-said").textContent = `Zoomed in. Now ${TAP()} the line once more. Not in view? Drag the map.`; showMapHint(lonlat, `${cap(TAP())} the line once more`); return; }
+  hideMapHint();
   Object.assign(mine, { click: p, trace: null, ground: null, reading: true }); showSiteFileShapes([]); said(""); paint();
   const slow = setTimeout(() => { if (S === mine && mine.reading) q(".fig-line-said").textContent = "It's a thin line, so I'm reading it enlarged. That can take half a minute…"; }, 5000);
   let t;
@@ -519,12 +531,24 @@ function keep() {
 }
 function done(made, claimed_m, more = "") {
   note(`Site set from the figure: ${made.name}, good to about ${U.dist(claimed_m / 1000)}.${more} Only the outline is saved, not the figure. Ask me to screen it when you're ready.`);
-  close();
+  // The plan stays on the map, under the site, to compare (U27); everything else of it is let go now, and the picture on Done, on closing, or when
+  // the person moves on by asking for something.
+  takeClicks(null); hideMapHint(); showSiteFileShapes([]); W.drawnOver = unused = null;
+  S.worker?.stop(); S.pdf?.close(); S = null;
+  const c = q("canvas"); c.width = c.height = 0; q(".fig-form").reset();
+  q(".fig-body").hidden = q(".fig-placed").hidden = q('[data-op="copy"]').hidden = true; q(".fig-saved").hidden = false;
+  q(".fig-saved .fig-step").textContent = `Saved as a site: ${made.name}`;
+  q(".fig-saved-where").textContent = `It's in your sites${signedIn() ? "" : ", in this browser"}. Your plan is still on the map, under the outline, so you can compare them.`;
+  q(".fig-saved input").value = 45; fadeFigurePicture(0.45);
+  W.planShown = close;
+  if (PHONE()) setTimeout(() => { if (!W.planShown) return; setSheet(false); fitTo(made.feature, { maxZoom: 17, clear: clearOf() }); }, 60); // the map first, to compare; Done brings the sheet and the site's card back
+  q('[data-op="done"]').focus({ preventScroll: true });
 }
 // By hand, over the figure: the drawing tool as anywhere else; the site says what it was drawn over (js/ws/places.js onFinish).
 function drawIt() {
   const mine = S;
   if (!roomFor(1)) { said("There's no room for another site until you sign in: see the message in the conversation."); return; }
+  hideMapHint();
   Object.assign(mine, { drawing: true, trace: null, ground: null }); showSiteFileShapes([]); takeClicks(null); said("");
   const from = () => drawnOver({ file: mine.name, page: mine.isPdf ? mine.page : null, record: mine.record, ground: mine.placed, accepted: doubtsTaken(), copied: copiedRecord() });
   from.done = (p) => done(p, mine.placed.claimed_m);

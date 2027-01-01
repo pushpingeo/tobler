@@ -17,6 +17,15 @@ Rob's first try of the copying card, a housing plan at 1:500: the names, the sca
 - **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
 - **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
 
+## 1 Jan 2027: placing a figure, easier for a first-time user (U27)
+
+Rob asked for a review of how clear it is. Two simulated first-time users (an agent seeing only screenshots; laptop and phone) each got there, and were confused in the same places. Rob's yes to the first three fixes, for the preview.
+- **One offer per plan.** A PDF of a page or two used to open the figure panel and, in the chat, an offer to read its text that began "no map in it that Tobler can place". Now only the panel opens; the other offer comes if the person closes it with no site made.
+- **The two clicks are said first,** and after the zoom "Click the line once more" stands on the map beside the line (`showMapHint`, `js/ws/map.js`; clicks go through it). "Tap" on a touch screen, in the steps on the map. If the line isn't in view, the panel says to drag the map.
+- **It says "Saved", and the plan stays** on the map, faded under the new outline, until Done, closing, or asking Tobler for something (`W.planShown`). Only the picture is kept that long, in the page; the file, the worker and the click are let go at once. On a phone the sheet stays down meanwhile, so there's map to compare on.
+- **Left as it is:** "No project" in the header (Rob's design, 19 Dec). The rest of U27 is in the loose ends.
+- **Nothing about what's placed or read changed.** No model wording either.
+
 ## 31 Dec 2026: the nightly release watch checks the release with the release's own checks
 
 It failed on 31 Dec, a false alarm: main's `worker/live-check.mjs` had two new checks for the picture route, which the released tobler-api doesn't have until the next release. The workflow now runs the copy from the release's checkout.

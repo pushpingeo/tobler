@@ -13,11 +13,11 @@ export const figuresOn = () => figureTrial();
 const isOpen = () => !!$("figure") && !$("figure").hidden;
 
 // { name, bytes } or null for an empty panel.
-export async function openFigure(file = null) {
+export async function openFigure(file = null, unused = null) {
   openTray(false);
   closeSiteFile("replaced"); // one document in hand at a time: they share the panel's place
   try { panel ||= await import("./figurepanel.js"); } catch (e) { note(`Placing a figure couldn't start: ${e.message}. Reload the page and try again.`); return; }
-  panel.open(file);
+  panel.open(file, unused);
 }
 // Files dropped or picked: true when they're for the figure panel (a picture on its own, or anything it reads while it's open).
 export function takeFigure(files) {
@@ -27,16 +27,18 @@ export function takeFigure(files) {
 }
 export function closeFigure() { if (isOpen()) panel.close(); }
 // A PDF without a map that can be read directly: its figure may still be placed. A page or two is a plan, and goes straight to the
-// panel, as a GeoPDF's layers do; a longer document is more likely a report, so it's offered.
-export function offerFigure(file, pages = null) {
-  if (!figuresOn() || !file || !/\.pdf$/i.test(file.name)) return;
-  if (pages > 0 && pages <= 2) { openFigure(file); return; }
+// panel, as a GeoPDF's layers do; a longer document is more likely a report, so it's offered. True where the panel took it: unused is
+// what to do if the person closes it with no site made.
+export function offerFigure(file, pages = null, unused = null) {
+  if (!figuresOn() || !file || !/\.pdf$/i.test(file.name)) return false;
+  if (pages > 0 && pages <= 2) { openFigure(file, unused); return true; }
   const card = el("article", null, "msg analyst choices figure-offer"), row = el("div", null, "row"), go = el("button", "Try to place its map", "primary");
   card.append(el("p", `Is there a site boundary on a map in ${file.name}? I can try to place it from a click on the line.`, "question"));
   go.type = "button"; go.dataset.op = "figure-offer";
   go.addEventListener("click", () => openFigure(file));
   row.append(go); card.append(row);
   $("conversation").append(card); showCard(card);
+  return false;
 }
 
 export function initFigures() {

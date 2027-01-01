@@ -179,6 +179,7 @@ export const said = [];
 // held run (plan item 1, 25 Nov), which runs exactly what was asked.
 export async function send(text, forModel = text, direct = null) {
   if (!text || W.busy || !drawReady()) return;
+  W.planShown?.(); // a plan left on the map to compare with its site: the person has moved on
   // Sending ends dictation, and words that arrive late don't go into the emptied box.
   stopMic({ drop: true });
   // A service address opens the service panel and isn't sent to the analyst (it may be a private address).

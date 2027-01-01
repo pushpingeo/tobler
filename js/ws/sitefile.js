@@ -45,8 +45,9 @@ export async function openSiteFile(files) {
   const problems = [...file.skipped, ...file.notes];
   if (!file.features.length && file.documents?.length && !file.skipped.some((t) => !/no georeferenced map/.test(t))) {
     // A document with no map in it (a scoping report): the reading is the offer.
-    for (const d of file.documents) offerReading(d, { noMap: true });
-    offerFigure(files.length === 1 ? files[0] : null, file.documents?.[0]?.pages);
+    const read = () => { for (const d of file.documents) offerReading(d, { noMap: true }); };
+    // A page or two is a plan: one offer at a time (U27), so its words are offered only if the panel is closed with no site made.
+    if (!offerFigure(files.length === 1 ? files[0] : null, file.documents[0].pages, read)) read();
     return;
   }
   if (!file.features.length) {

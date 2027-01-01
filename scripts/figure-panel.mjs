@@ -33,7 +33,7 @@ export async function clickOnMap(page, [fx, fy]) {
   // A click that would land on the panel or the sheet is a fault, not a miss (26 Dec: on a phone, going close put the line under the panel).
   const onMap = async () => { const p = await at(), c = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, p); if (!/maplibregl-canvas/.test(String(c))) throw new Error(`the line is under something else (${c}) at ${p.map(Math.round)}`); return p; };
   await still(); await press(page, ...(await onMap())); await page.waitForTimeout(400); await still();
-  if (/Now click the line/.test(await text(page, "#figure .fig-line-said"))) { await page.waitForTimeout(300); await press(page, ...(await onMap())); }
+  if (/Zoomed in/.test(await text(page, "#figure .fig-line-said"))) { await page.waitForTimeout(300); await press(page, ...(await onMap())); }
 }
 export const openPanel = async (page) => { await page.evaluate(() => document.querySelector('.tools [data-action="figure"]').click()); await page.locator("#figure").waitFor({ state: "visible" }); };
 export async function run(page, { file, buffer, place, scale, sheet, bar, click, turn = 0, page: number = 1, ends = null, shot = null, accept = true, trust = null, unit = null }) {
@@ -69,7 +69,7 @@ export async function run(page, { file, buffer, place, scale, sheet, bar, click,
   if (!out.sure) { if (!accept) return { ...out, details: await copied() }; await page.click('#figure [data-op="accept"]'); }
   if (!click) return { ...out, details: await copied() };
   await clickOnMap(page, click);
-  await page.waitForFunction(() => !/Reading|reading it enlarged|Now click|Click the site/.test(document.querySelector("#figure .fig-line-said").textContent), null, { timeout: 300000 });
+  await page.waitForFunction(() => !/Reading|reading it enlarged|Zoomed in|(Click|Tap) the site/.test(document.querySelector("#figure .fig-line-said").textContent), null, { timeout: 300000 });
   out.line = await text(page, "#figure .fig-line-said"); out.unsure = await page.locator("#figure .fig-line-doubt").isVisible() ? await text(page, "#figure .fig-line-doubt") : "";
   out.placed = await page.locator('#figure [data-op="figure-keep"]').isVisible();
   await page.waitForTimeout(1200);

@@ -1379,6 +1379,14 @@ export function hideFigurePicture() {
   if (figureUrl) URL.revokeObjectURL(figureUrl);
   figureUrl = null;
 }
+// A few words on the map, just above a place the person is asked to click. Clicks go through it.
+let hintMark = null;
+export function showMapHint(lonlat, words) {
+  hideMapHint();
+  const box = document.createElement("div"); box.className = "map-hint"; box.textContent = words;
+  hintMark = new maplibregl.Marker({ element: box, anchor: "bottom", offset: [0, -22] }).setLngLat(lonlat).addTo(map);
+}
+export function hideMapHint() { hintMark?.remove(); hintMark = null; }
 // How many screen pixels lie between two positions, for judging whether a click there can be exact.
 export function screenBetween(a, b) { const p = map.project(a), q = map.project(b); return Math.hypot(p.x - q.x, p.y - q.y); }
 export function showSiteFileShapes(features = []) {
