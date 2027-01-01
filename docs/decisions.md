@@ -17,6 +17,20 @@ Rob's first try of the copying card, a housing plan at 1:500: the names, the sca
 - **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
 - **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
 
+## 1 Jan 2027: placing a map figure, the short record
+
+The figures and their full results are private (planning documents that aren't ours to republish). These are the totals, so anything written about the feature can be checked.
+- **Before it:** six of the eight UK gate sites' outlines were traced by hand from pasted screenshots. On an Australian one, one of nine control points was about 800 m out: 304 m root mean square across the map with it, 32 m without.
+  Rob, 1 Jan: getting sites in this way was the step slowing everything down.
+- **How the method was reached.** 21 Dec: the first design read the grid numbers printed round a map, and of the five country sites only one had any. 22 Dec: Rob suggested matching the picture to a basemap. 24 Dec: measured and chosen, as
+  matching the figure's roads, water and buildings to OpenStreetMap's lines, with no control points.
+- **The refusal rule** (version 1, 24 Dec) was set on 15 development figures: none of 60 right fits refused (each figure and three spoiled copies), none of 89 made-up wrong ones accepted. It was fitted to these, so that isn't a measure.
+- **The outline.** The first reader (24 Dec) handed over a wrong outline on six of eight development figures and never refused. The tracer that replaced it handed over none wrong in 39 readings of the same eight.
+- **Held-back figures, run once, 26 Dec,** nine figures, the method frozen: six outlines right and offered as certain, none wrong and certain; one figure placed about 10 km out, marked "Not sure"; two gave no outline, one of them rightly.
+- **The copying step, two trials of 161 readings:** where the copied scale and bar agreed, right 124 times in 124. One blurred 1:60,000 came back as 1:50,000, "sure", three times out of three in the second trial; in the first, with slightly different
+  instructions, it was left blank three times.
+- **Rob's St Albans plan, 31 Dec:** without buildings, the right place scored 0.741 and another 0.737.
+
 ## 1 Jan 2027: placing a figure, easier for a first-time user (U27)
 
 Rob asked for a review of how clear it is. Two simulated first-time users (an agent seeing only screenshots; laptop and phone) each got there, and were confused in the same places. Rob's yes to the first three fixes, for the preview.
