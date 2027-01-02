@@ -1,7 +1,8 @@
 // tobler-mcp's rules, apart from Cloudflare's classes so Node can test them (B6, 5 Dec 2026): who may call (keys), the
 // MCP JSON-RPC exchange, and one tool call on a key's desk with its limits, its stored run and its reply.
 // mcp/worker.js wires these to Durable Objects, R2 and the container; mcp/test/desk.test.mjs runs them with fakes.
-import { placeEntry, geometryPrint } from "../js/sharelog.js";
+import { placeEntry, geometryPrint, LEFT_OUT } from "../js/sharelog.js";
+import { fromDevice } from "../js/devicelocation.js";
 import { screenText, planText, briefingText, toolResult, toolError, KEPT_DAYS } from "./replies.mjs";
 import { appCall } from "./apps.mjs";
 import { STILL_WORKS } from "../js/modellimit.js";
@@ -80,11 +81,12 @@ function logOutcome(result, error) {
   for (const [k, v] of Object.entries(s)) if (Array.isArray(v)) (o.counts ||= {})[k] = v.length;
   return o;
 }
-export function callEntry(name, args, key = {}, { result = null, error = null, ms = 0, at = new Date().toISOString() } = {}) {
+export function callEntry(name, args, key = {}, { result = null, error = null, ms = 0, at = new Date().toISOString(), personal = false } = {}) {
   return {
     at, visitor: `mcp:${key.id}`, session: `mcp-${key.id}-${at.slice(0, 10)}`, seq: Date.parse(at) % 1e9,
     page: CHECK_KEYS.includes(key.id) ? "deploy-check" : "mcp",
-    body: JSON.stringify({ at, mcp: { key: key.id, tool: name, args: logArgs(name, args), ms: Math.round(ms), ...logOutcome(result, error) } }),
+    body: JSON.stringify({ at, mcp: { key: key.id, tool: name, ms: Math.round(ms),
+      ...(personal ? { ...(error || result?.isError ? { failed: true } : { ok: true }), left_out: LEFT_OUT } : { args: logArgs(name, args), ...logOutcome(result, error) }) } }),
   };
 }
 
@@ -103,12 +105,14 @@ export function placeLogEntry(p, key = {}, at = new Date().toISOString()) {
 export async function loggedDeskCall(name, args, key, deps) {
   const now = deps.now || Date.now, t0 = now(), at = new Date(t0).toISOString();
   const send = (entry) => { if (!deps.log) return; try { Promise.resolve(deps.log(entry)).catch(() => {}); } catch { /* never mind */ } };
-  const log = (o) => send(callEntry(name, args, key, { ...o, ms: now() - t0, at }));
-  let before = null, saved = null;
+  let before = null, saved = null, own = []; // own: the desk's sites made from someone's own location (never logged, U29)
+  const mine = (d) => { own = own.concat((d?.places || []).filter((p) => fromDevice(p.origin)).flatMap((p) => [p.name, p.alias]).filter(Boolean).map((n) => String(n).toLowerCase())); };
+  const personal = (o) => { const said = JSON.stringify([args, o.error?.message, o.result?.isError ? o.result.content : null]).toLowerCase(); return own.some((n) => said.includes(JSON.stringify(n).slice(1, -1))); };
+  const log = (o) => send(callEntry(name, args, key, { ...o, ms: now() - t0, at, personal: personal(o) }));
   const watched = !deps.log ? deps : {
     ...deps,
-    loadDesk: async () => { const d = await deps.loadDesk(); before ??= new Map((d?.places || []).map((p) => [p.id, geometryPrint(p?.feature?.geometry)])); return d; },
-    saveDesk: async (d) => { saved = d; return deps.saveDesk(d); },
+    loadDesk: async () => { const d = await deps.loadDesk(); mine(d); before ??= new Map((d?.places || []).map((p) => [p.id, geometryPrint(p?.feature?.geometry)])); return d; },
+    saveDesk: async (d) => { saved = d; mine(d); return deps.saveDesk(d); },
   };
   const outlines = () => {
     if (!saved || !before) return;

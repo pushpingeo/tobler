@@ -277,6 +277,14 @@ function paintOrigin(p, card = p.card) {
     body.append(el("p", "The outline was saved in this project; the service isn't saved or asked again.", "quiet"));
     return;
   }
+  if (o?.method === "device") {
+    const about = U.dist(o.device.accuracy_m / 1000);
+    box.querySelector("summary").textContent = `From your phone's location, good to about ${about}`;
+    const body = box.querySelector("div");
+    body.append(el("p", `The phone gave this position at ${new Date(o.device.fixed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}, and said it was 95% sure you were within ${about} of it.`));
+    body.append(el("p", "The position is saved with this site. Session logs leave it out.", "quiet"));
+    return;
+  }
   if (o?.method !== "words") { box.remove(); return; }
   const a = o.anchor || {};
   const src = a.source ? Object.assign(el("a", `${a.source.publisher}, ${a.source.title}`), { href: a.source.url, target: "_blank", rel: "noopener" }) : null;

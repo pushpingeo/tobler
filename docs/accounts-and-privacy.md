@@ -69,7 +69,10 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      `placesUsed`, `placeEntry`; MCP: `loggedDeskCall`); where accounts are open the page logs through tobler-web's
      `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint
      (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
-     (called by account deletion). A secured service's place goes without its shape.
+     (called by account deletion). A secured service's place goes without its shape. **Someone's own location** (Rob, 2 Jan
+     2027, U29): a site made with "Use my location", or built on one (`origin.device`), is never logged. Once one has been
+     on the page, that page load's turns go as `privateTurn` (what ran, its time and cost; no words, names or results) and
+     no site's outline goes; an MCP call that names one logs the tool and whether it worked. It's saved as any site is.
    - **Deleting a site or project** (Rob, 20 Dec; `web/accounts/erase.mjs`, the one owner): the
      library's Delete (asked in `js/ws/confirm.js`; `W.erase`) erases it from the account at once: the D1 row becomes a
      nameless tombstone (so no stale tab or MCP write brings it back; 410 to its owner, and a browser's moved copy is

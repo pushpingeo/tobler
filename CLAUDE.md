@@ -128,7 +128,7 @@ asking. Each entry's dates, file lists and history: `docs/invariants-detail.md`.
      service's name, never its address or token). Runs that read a secured layer stay in the browser.
    - Session logs (while "Share my sessions" is on) are kept 90 days: what was typed, what the analyst did, the
      outlines of places used; never a file's bytes, a document's text, a figure's picture or the values copied from
-     it, or a key.
+     it, a key, or where someone's own location is (a site made from it, and every turn while it's in the conversation).
    - Deleting a site, a project or an account erases it from Tobler's servers, with the share links made from it: at once
      from the library or for an account, after 7 days where the page offers an Undo (the bin, or asked for in words);
      `web/accounts/erase.mjs` and `deleteaccount.mjs` are the only owners.

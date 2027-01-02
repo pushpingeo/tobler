@@ -68,6 +68,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .tools button:disabled { opacity: .35; cursor: default; }
 .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .tools-gap { flex: 1; }
+.locate-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tools .tools-done { width: auto; padding: 0 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sea); }
 
 /* The hint sits at the foot of the map, centred in the part the panel doesn't cover (the key has the top right). */
@@ -432,6 +433,8 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 /* ---- phone: the panel becomes a bottom sheet ---- */
 @media (max-width: 720px) {
   .tools button { width: 36px; height: 40px; }
+  /* A phone's row has room for one more tool than it had: Use my location and Delete take turns. Delete only works on a selected shape. */
+  .tools [data-action="delete"]:disabled, .tools:has([data-action="delete"]:not(:disabled)) [data-action="locate"] { display: none; }
   @media (max-width: 375px) { .tools button { width: 34px; } .tools .tools-done { padding: 0 6px; } }
   .hint { top: 44px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; font-size: 13px; border-radius: 16px; justify-content: space-between; text-align: left; }
   .key { top: 44px; right: 12px; max-width: 220px; font-size: 12px; }

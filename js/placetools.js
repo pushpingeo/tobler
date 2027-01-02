@@ -18,6 +18,7 @@ import { elevationFrom, elevationSignificance } from "./elevation.js";
 import { themeFor, TOPIC_IDS } from "./findings.js";
 import { ASSET_TYPES } from "./reach.js";
 import { readAsset, settleAsset } from "./assetwords.js";
+import { deviceOriginText, ASK_ABOVE_M } from "./devicelocation.js";
 import { searchAnchors, searchNominatim, searchNaturalEarth, searchWikidata, findFeaturesNear, featureOutline, FEATURE_TYPES, candidate, settlementNear } from "./gazetteer.js";
 import { parseCoordinates, formatLatLon } from "./coords.js";
 import { shapeMeasure, between, lineText } from "./measures.js";
@@ -398,7 +399,7 @@ export function createPlaceTools(host) {
     const r = rec.tobler_run;
     return p.id != null && r.place_id === p.id && (r.kind || "ntr-screen") === (tool === "run_study" ? i.study : "ntr-screen") && r.place_geometry_at_run === geom;
   });
-  const HOW_MADE = { drawn: "drawn on the map", file: "from your file", service: "from a service", words: "built from your description" };
+  const HOW_MADE = { drawn: "drawn on the map", file: "from your file", service: "from a service", words: "built from your description", device: "from your phone's location" };
   async function holdPlan(tool, p, i, { asked = i, settled = null, entry = null, said = queued(tool, i) } = {}) {
     const k = planKey(tool, p, i), geom = JSON.stringify(p.feature.geometry);
     if (approved.delete(k)) return null;
@@ -906,13 +907,16 @@ export function createPlaceTools(host) {
       }
       // Built on a place already on the map: it starts from that place's confidence (a person's drawing counts as high),
       // not from the anchor rules, which would read a platform point as "nothing specific" (Mars, 17 Nov).
-      const inherit = !a.cand && a.place ? { name: a.place.name, confidence: a.place.origin?.method === "words" ? a.place.origin.confidence : "high", drawn: a.place.origin?.method !== "words" } : null;
+      const inherit = !a.cand && a.place ? { name: a.place.name, confidence: a.place.origin?.method === "words" ? a.place.origin.confidence : a.place.origin?.device?.accuracy_m > ASK_ABOVE_M ? "medium" : "high", drawn: a.place.origin?.method !== "words", how: a.place.origin?.method === "device" ? deviceOriginText(a.place.origin) : null } : null;
       const rated = rateConfidence({ cand: a.cand, match: i.match, checks: checks.filter((c) => c.pass !== null), offset: !!i.offset_km, shape: i.shape, inherit });
+      const phone = [a.place, ...(i.also || []).map((n) => host.findPlace(n))].map((p) => p?.origin?.device).filter(Boolean).sort((x, y) => y.accuracy_m - x.accuracy_m)[0];
       const origin = {
         method: "words", words: i.words, steps, confidence: rated.confidence, confidence_rules: rated.rules, match: i.match, checks, reason: i.reason,
         anchor: a.cand ? { name: a.cand.name, type: a.cand.type, source: a.cand.source, lonlat: a.cand.lonlat, extra: a.cand.extra } : { place: a.label },
         shape: i.shape, offset: !!i.offset_km, ...(i.site_defined === true ? { site_defined: true } : {}),
         ...(a.outlineDetail ? { outline_detail: a.outlineDetail } : {}),
+        // Built on a phone's location: no better placed than that, and as private (js/devicelocation.js).
+        ...(phone ? { device: phone } : {}),
         at: new Date().toISOString(),
       };
       // What the place stands for, set in code from how it was built (js/siterole.js): a published outline, an area
@@ -1062,7 +1066,7 @@ export function createPlaceTools(host) {
       return {
         place: p.name, status: p.status, summary: R.summaryLine(d, U.forModel(), { withParts: true }), ...pickD(d),
         how_made: p.origin?.method === "words" ? { words: p.origin.words, anchor: p.origin.anchor?.name || p.origin.anchor?.place, source: p.origin.anchor?.source?.title, steps: p.origin.steps, confidence: p.origin.confidence } : p.origin?.method === "file" ? { file: p.origin.file, features: p.origin.features, coordinates: p.origin.crs?.how, ...(p.origin.buffer_m ? { width_m: p.origin.buffer_m } : {}), steps: p.origin.steps }
-          : p.origin?.method === "service" ? { from: serviceOriginText(p.origin), features: p.origin.features, ...(p.origin.buffer_m ? { buffer_m: p.origin.buffer_m } : {}), steps: p.origin.steps } : { method: "drawn on the map" },
+          : p.origin?.method === "service" ? { from: serviceOriginText(p.origin), features: p.origin.features, ...(p.origin.buffer_m ? { buffer_m: p.origin.buffer_m } : {}), steps: p.origin.steps } : p.origin?.method === "device" ? { from: deviceOriginText(p.origin) } : { method: "drawn on the map" },
         what_it_is: (({ role, why }) => `${role === "search_area" ? "search area" : role}: ${why}`)(placeRole(p.origin, p.feature.geometry)),
         edits: (p.edits || []).map((e) => e.change),
       };
@@ -1437,7 +1441,7 @@ export async function projectSummary(ref, places, focus, view = null, runs = [],
   const current = places.find((p) => p.name === focus);
   for (const p of places) {
     const d = await R.describe(ref, p.feature);
-    const how = p.origin?.method === "words" ? `from words "${p.origin.words}" (anchor: ${p.origin.anchor?.name || p.origin.anchor?.place}, ${p.origin.confidence} confidence)` : p.origin?.method === "file" ? fileOriginText(p.origin) : p.origin?.method === "service" ? serviceOriginText(p.origin) : "drawn on the map";
+    const how = p.origin?.method === "words" ? `from words "${p.origin.words}" (anchor: ${p.origin.anchor?.name || p.origin.anchor?.place}, ${p.origin.confidence} confidence)` : p.origin?.method === "file" ? fileOriginText(p.origin) : p.origin?.method === "service" ? serviceOriginText(p.origin) : p.origin?.method === "device" ? `from ${deviceOriginText(p.origin)}` : "drawn on the map";
     const role = placeRole(p.origin, p.feature.geometry).role === "search_area" ? "; a search area (the site's outline wasn't found)" : "";
     const edits = p.edits?.length ? `; edited: ${p.edits.slice(-3).map((e) => e.change).join("; ")}` : "";
     lines.push(`- ${p.name}${p.name === focus ? " [in focus]" : ""} (${p.status}): ${R.summaryLine(d, U.forModel(), { withParts: true })}; scale ${p.scale || d.scale}${p.scaleFrom && p.scaleFrom !== "size" ? ` (from ${p.scaleFrom === "you" ? "the person" : p.scaleFrom})` : ""}; ${how}${role}${current && p !== current ? liesFrom(p, current) : ""}${edits}`);

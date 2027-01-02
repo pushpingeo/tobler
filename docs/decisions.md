@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: use my location, on a phone (U29)
+
+Rob's idea; his four choices by card: one tap makes a point site, the button is first in the draw tray, a fix worse than 100 m is drawn as a circle and asked about, and session logs never hold where it is. Touch screens only. No model call.
+
+- **The best of a few seconds, not the first.** A phone's first answer is often rough. `bestFix` (`js/devicelocation.js`) watches until one is within 20 m, or for 8 seconds after the first, and keeps the best.
+- **Its accuracy counts.** The site records the phone's 95% radius (`origin.device`), and `siteAccuracy` uses it where a drawn site gets 2 m, so "on the site" near an edge is held to it. A shape built on the point carries it too. No other kind of site changes; the replay gate wasn't run, as its sites have no such origin.
+- **The log is stricter than the question.** Leaving out the coordinates isn't enough: names and distances of things nearby give a position away. So once such a site has been on the page, the rest of that page load is logged as what ran, how long and what it cost, and no site's outline is sent. The cost: those sessions can't be read for faults.
+- **On a phone the tray had no room for a ninth button,** so it and Delete take turns: Delete shows only when a shape is selected, the only time it works.
+
+**Approximated:** the phone's own accuracy figure is taken at its word. **Known:** naming the point asks OpenStreetMap's Nominatim which town it's near, as for any drawn point. A site drawn by hand beside one is logged as usual if the page is reloaded and the located site isn't open. A Copy link or a report says the site came from a phone's location. **Not tested:** a real phone, or Safari itself.
+
 ## 2 Jan 2027: the bin's deletion is the person's, in the record and to the AI (the cold read of v5.3)
 
 Giving the bin an Undo (1 Jan) passed it through the path the analyst's removals use, so the site's history said "removed by Tobler" and the AI was told "I removed it". It now says the person did (`onDeleted`, `js/ws/places.js`; `browser-flow`). And signed in, a secured site kept only in this browser is no longer promised 7 days in an account that never held it. Found by the architect before release; nothing else it found stops one.

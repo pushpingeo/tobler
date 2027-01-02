@@ -59,6 +59,7 @@ function made(o = {}) {
     const a = o.anchor || {}, s = a.source;
     return { how: "Found from a description", from: words([a.name || a.place, s && [s.publisher, s.title].filter(Boolean).join(", "), s?.url]), licence: s ? s.licence || "not stated" : "" };
   }
+  if (o.method === "device") return { how: "From a phone's location", from: "" };
   return { how: o.method === "drawn" ? "Drawn on the map" : `Made by: ${o.method || "not recorded"}`, from: "" };
 }
 const ROLE = { footprint: "the site", area: "an area asked for", search_area: "a search area, not the site's outline", point: "a point" };

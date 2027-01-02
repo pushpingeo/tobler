@@ -65,7 +65,7 @@ export function renameTo(p, to, by) {
 
 // A drawn shape is named after the settlement it's in or near ("Point near Linlithgow"), once that's known; until
 // then, and at sea or when nothing is named nearby, it stays "Point 1". Never overrides a name someone gave.
-async function nameFromSettlement(p) {
+export async function nameFromSettlement(p) {
   try {
     const at = p.kind === "Point" ? p.feature.geometry.coordinates : turf.centroid(p.feature).geometry.coordinates;
     const town = await settlementNear(at, { headers: host.headers });

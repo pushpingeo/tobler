@@ -18,6 +18,7 @@ import { checkedRelease } from "./release.js";
 // The caveat for a screen of something the profile isn't built for, when the profile doesn't give its own words.
 export const OUTSIDE_PROFILE = "A general screen: the method wasn't built for this kind of development, so treat it as a first look.";
 import { aroundSiteKm2 } from "./datatools.js";
+import { deviceOriginText } from "./devicelocation.js";
 import { relationPart, zonesAtSite, isOnSite, combinedAccuracy, siteAccuracy, LAYER_DEFAULT_ACCURACY_M, meetsSite } from "./relation.js";
 import { waterDepth, vesselTraffic, seaLines } from "./seavalues.js";
 import { elevationFrom, elevationSignificance, elevationLine, elevationShort } from "./elevation.js";
@@ -870,6 +871,7 @@ export function traceChecks(run) {
     ? `from the words "${site.origin.words}", anchored on ${site.origin.anchor?.name || site.origin.anchor?.place || "a found feature"}${site.origin.anchor?.type ? `, a ${String(site.origin.anchor.type).slice(0, 60)}` : ""}${site.origin.anchor?.source?.publisher ? ` (${site.origin.anchor.source.publisher})` : ""}, ${site.origin.confidence} confidence`
     : site.origin?.method === "file" ? fileOriginText(site.origin)
     : site.origin?.method === "service" ? serviceOriginText(site.origin)
+    : site.origin?.method === "device" ? deviceOriginText(site.origin)
     : "drawn on the map by the person";
   return Object.assign(run, { checkResults, noCheck, baselineLines, baselineCalls, summarise, origin });
 }
@@ -1001,7 +1003,7 @@ export async function settleRecord(run) {
       ...(run.analystOff ? { analyst: "off", ...(run.analystWhy ? { analyst_why: run.analystWhy } : {}) } : {}),
       started_at: started, finished_at: now(),
       site: {
-        name: site.name, how_found: origin, ...(site.origin?.service?.secured ? { secured: true } : {}), confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : "drawn",
+        name: site.name, how_found: origin, ...(site.origin?.service?.secured ? { secured: true } : {}), confidence: site.origin?.method === "words" ? site.origin.confidence : site.origin?.method === "file" ? "from the person's file" : site.origin?.method === "service" ? "from a service the person chose" : site.origin?.method === "device" ? "from a phone's location" : "drawn",
         anchor_source: site.origin?.anchor?.source ? { title: site.origin.anchor.source.title, publisher: site.origin.anchor.source.publisher, licence: site.origin.anchor.source.licence } : null,
         footprint: inside ? "inside the area only (the surroundings weren't screened)" : searchArea ? searchNote : fp.note || `screened on the ${/Line/.test(site.feature.geometry.type) ? "line" : "area"} itself`,
         role: searchArea ? "search_area" : role.role, role_why: role.why, ...(siteKm2 ? { area_km2: round(siteKm2, 3) } : {}),
