@@ -155,7 +155,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.evaluate(() => { const c = document.getElementById("filepick"); c.querySelectorAll(".feats input")[0].click(); c.querySelector('[data-op="parts"]').click(); });
   ps = await places(page);
   const kmlOrigin = await page.evaluate(() => window.__ws.host.places().at(-1).origin);
-  check(ps.length === before + 1 && ps.at(-1).name === "Red line & yard" && ps.at(-1).role === "footprint" && kmlOrigin.file === "sites.kml" && kmlOrigin.steps.some((t) => /hole filled/.test(t)), `${label}: the KML outline is the site, its hole filled and said (${JSON.stringify(ps.at(-1))})`);
+  check(ps.length === before + 1 && ps.at(-1).name === "Red line & yard" && ps.at(-1).role === "footprint" && kmlOrigin.file === "sites.kml" && kmlOrigin.steps.some((t) => /1 area inside it cut out/.test(t)), `${label}: the KML outline is the site, what it cuts out kept and said (${JSON.stringify(ps.at(-1))})`);
   await page.setInputFiles("#site-file", FIX + "redline.kmz");
   await page.waitForFunction((n) => window.__ws.host.places().length === n + 2, before, { timeout: 15000 });
   ps = await places(page);

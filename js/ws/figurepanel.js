@@ -495,9 +495,9 @@ function paintPlaced() {
   q(".fig-check").hidden = site; q(".fig-check").textContent = site ? "" : whatToCheck(P).doubt;
   q(".fig-where").textContent = P.ok ? `On the map, ${about}.` : S.accepted ? `On the map; you said it's in the right place. If it is, it's ${about}.` : `Do its roads and rivers lie over the map's? Drag the slider to compare. If they do, it's ${about}.`;
   q(".fig-accept").hidden = site; q(".fig-site").hidden = !site;
-  const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "", cut = g?.cut_out_km2 > 0 ? ` That counts ${U.area(g.cut_out_km2)} inside it that your plan leaves out: a site here can't have a gap in it yet.` : "";
+  const said = offer ? saidOf(t, g) : [], doubts = outlineDoubts(offer, g, P.ok ? [] : P.why), size = g?.geometry ? U.area(g.area_km2) : "";
   q(".fig-line-said").textContent = S.drawing ? `Draw round the site on the map: ${TAP()} its corners, then the first one again.` : S.reading ? "Reading the line…" : !t ? `${cap(TAP())} the line round the site, away from labels. It's often red; the plan's key says which. The first ${TAP()} zooms in, then ${TAP()} the line once more. Or draw it yourself.` : !offer ? `Couldn't follow the line from there: ${whyNoOffer(t)}. ${cap(TAP())} another part of it, or draw the site yourself.`
-    : doubts.length ? `Is this your site? ${size}.${cut}` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""}${cut} Not right? ${cap(TAP())} the line somewhere else.`;
+    : doubts.length ? `Is this your site? ${size}.` : `Got it: ${size}.${said.length ? ` ${cap(said.join("; "))}.` : ""} Not right? ${cap(TAP())} the line somewhere else.`;
   q(".fig-line-said").textContent = byTouch(q(".fig-line-said").textContent);
   q(".fig-line-said").classList.toggle("warn", !!t && !offer && !S.reading && !S.drawing);
   const d = q(".fig-line-doubt"); d.hidden = !doubts.length || S.reading || S.drawing; d.textContent = doubts.length ? byTouch(`Not sure, because: ${[...doubts, ...said].join("; ")}. You can adjust it once it's a site.`) : "";
@@ -576,8 +576,8 @@ function keep() {
   if (!roomFor(1)) { said("There's no room for another site until you sign in: see the message in the conversation."); return; }
   const offer = offerOf(S.trace); let made;
   try { made = host.addPlace({ ...figurePlace({ file: S.name, page: S.isPdf ? S.page : null, record: S.record, trace: S.trace, ground: S.ground, accepted: doubtsTaken(outlineDoubts(offer, S.ground, S.placed.ok ? [] : S.placed.why)), copied: copiedRecord() }), status: "accepted" }); } catch (e) { said(`It couldn't be made a site: ${e.message}`); return; }
-  const filled = made.origin.steps.filter((t) => /filled|simplified/.test(t));
-  done(made, S.ground.claimed_m, filled.length ? ` ${cap(filled.join("; "))}.` : "");
+  const changed = made.origin.steps.filter((t) => /cut out|simplified/.test(t));
+  done(made, S.ground.claimed_m, changed.length ? ` ${cap(changed.join("; "))}.` : "");
 }
 function done(made, claimed_m, more = "") {
   note(`Site set from the plan: ${made.name}, good to about ${U.dist(claimed_m / 1000)}.${more} Only the outline is saved, not the plan. Ask me to screen it when you're ready.`);

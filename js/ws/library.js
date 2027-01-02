@@ -22,7 +22,7 @@ import * as M from "../measure.js";
 import * as U from "../units.js";
 import { W, places, runs, store, changed } from "./state.js";
 import { signedIn, accountsHere, accountId } from "./account.js";
-import { renameTo, withExtras, removePlace } from "./places.js";
+import { renameTo, removePlace } from "./places.js";
 import { takeOffRuns } from "./runcard.js";
 import { project, flushSave, home, heldNow, setActiveProject, markProjectDeleted } from "./projects.js";
 import { putAwaySite, openSite } from "./workingset.js";
@@ -36,7 +36,7 @@ const no = (said) => ({ ok: false, said });
 /** A site's size as the switcher says it (measured by js/measure.js; units by js/units.js). */
 export function sizeOf(p) {
   if (!p?.feature?.geometry || p.kind === "Point") return "";
-  const g = withExtras(p, p.feature.geometry);
+  const g = p.feature.geometry;
   if (p.kind === "Line") return U.dist(M.lengthKm({ type: "Feature", properties: {}, geometry: g }));
   return U.area(M.areaKm2(g));
 }

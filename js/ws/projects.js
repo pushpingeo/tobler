@@ -1,4 +1,5 @@
 // Projects saved in this browser (js/projectstore.js): saving, picking up where the person left off, starting new.
+import * as G from "../geometry.js";
 import { runKey, sameKeyKind } from "../runkey.js";
 import { listProjects, allProjects, placeSnapshot, projectName, newProjectId, movedOut, updateProject } from "../projectstore.js";
 import { mergeProject, projectSites, createBases, learn, forgetSite, printOf, sitePrint, screenOf } from "../projectmerge.js";
@@ -7,7 +8,7 @@ import { capFor, capWords } from "../browsercap.js";
 import { mergeLayers } from "../placelayers.js";
 import { W, $, store, places, counts, runs, changed, onRepaint } from "./state.js";
 import { showRunOnMap, fitTo, whenMapIdle } from "./map.js";
-import { splitParts, newPlace, addShape, focusPlace, takeOffPlace } from "./places.js";
+import { newPlace, addShape, focusPlace, takeOffPlace } from "./places.js";
 import { host } from "./host.js";
 import { showRun, checkRuns, holdRun, openHeld, takeOffRuns } from "./runcard.js";
 import { paintStatus, paintNote, refreshCard } from "./cards.js";
@@ -464,8 +465,7 @@ function applyRestore(saved, { where = "saved in this browser", homes = null, or
   try {
     for (const snap of saved.places || []) {
       const mode = snap.feature.geometry.type === "Point" ? "point" : /LineString/.test(snap.feature.geometry.type) ? "linestring" : "polygon";
-      const { main } = splitParts(snap.feature.geometry);
-      const bad = addShape(snap.id, main, mode);
+      const bad = addShape(snap.id, G.toTool(snap.feature.geometry).outline, mode);
       if (bad) { notShown.push(`${snap.name || snap.alias || "a site"} (${bad.reason})`); continue; }
       if (homes?.has(snap.id)) home.set(snap.id, homes.get(snap.id));
       const p = newPlace(snap.id, snap.feature, { status: snap.status, origin: snap.origin, extraParts: snap.extraParts || [], name: snap.name, given: snap.given });

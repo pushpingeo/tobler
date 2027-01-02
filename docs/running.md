@@ -32,6 +32,7 @@ Releases are in `docs/releasing.md`.
   lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
 - **An opened finding, and a new site beside an old analysis** (`scripts/browser-finding.mjs`): a stored real run, desktop and phone. Run it after a change to the run card's findings, `featureList`, the phone's strip, what leaves the map when a site is made or chosen, or the drawing tools.
 - **What comes next is on the screen** (`scripts/browser-inview.mjs`, U28): a plan's button and a running analysis's progress card, at two laptop sizes and a phone. Run it after a change to a card's layout, `showCard`, or what a turn leaves at its end.
+- **What's cut out of a site** (`scripts/browser-cutouts.mjs`, F68): a file with cut-outs, edited, reloaded and filled by choice. `FILE=<a GeoJSON>` runs it on a real site. Run it after a change to how a site is made, drawn or edited.
 - **Kept work, two pages at once** (`scripts/browser-state.mjs`): two tabs, two devices, a page left mid-save, another account signing in under an open page, a site's note and link, a phone's analyses with their shapes away. A step that a
   listed fault breaks today prints `KNOWN` and doesn't fail the check; when the fault is fixed the step fails until it's taken off `KNOWN` in the script. Run it after a change to
   what's saved or who's signed in. It serves the page from a server of its own (HTTPS, a certificate made for the run with `openssl`), so it runs with or without

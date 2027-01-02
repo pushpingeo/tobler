@@ -482,8 +482,10 @@ export function placesFromFile(file, { fids, combine = "parts", buffer_m = null,
     else shape = shapes[0];
     if (feats.some((f) => f.kind !== "polygon")) steps.push(`${buffer_m} m either side of the ${[...new Set(feats.filter((f) => f.kind !== "polygon").map((f) => f.kind))].join(" and ")}`);
     shape = { type: "Feature", properties: {}, geometry: shape.geometry };
-    const filled = G.fillHoles(shape);
-    if (filled.holes) { shape = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} filled (adds ${areaMetric(filled.addedKm2)}), because the map can't edit holes yet`); }
+    // What the file cuts out stays cut out (Rob, 2 Jan 2027): it isn't the site.
+    if (shapes.length > 1) { const r = G.closeSlivers(shape); if (r.closed) { shape = r.feature; steps.push(`${r.closed} sliver${r.closed > 1 ? "s" : ""} under a metre wide closed where they join`); } }
+    const cut = G.cutOuts(shape).words;
+    if (cut) steps.push(cut);
     const n = countVertices(shape.geometry);
     if (n > MAX_VERTICES) {
       let tol = 0.000005, s = shape;

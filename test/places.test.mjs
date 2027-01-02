@@ -347,7 +347,7 @@ await test("a turn runs tools and every tool_use gets a result", async () => {
   assert.equal(host.list.length, 1);
 });
 
-await test("holes in a published outline are filled and reported, not swapped for another shape", async () => {
+await test("holes can be filled by choice, and the area it adds is known", async () => {
   const G = await import("../js/geometry.js");
   const outer = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], [0, 0]], hole = [[0.04, 0.04], [0.06, 0.04], [0.06, 0.06], [0.04, 0.06], [0.04, 0.04]];
   const r = G.fillHoles({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [outer, hole] } });

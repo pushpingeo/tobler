@@ -318,7 +318,7 @@ await test("KML: placemarks in folders come in as WGS 84 by the KML standard, co
     const red = by["Red line & yard"];
     assert.equal(red.kind, "polygon");
     assert.deepEqual(red.geometry.coordinates[0][0], [-3.6, 55.97]); // exactly as written: no shift, no height
-    assert.equal(red.geometry.coordinates.length, 2); // the hole is kept; placesFromFile fills it and says so
+    assert.equal(red.geometry.coordinates.length, 2); // the hole is kept, as placesFromFile keeps it
     assert.equal(red.geometry.coordinates[1].length, 5); // an open ring is closed
     assert.equal(red.props.ref, "LL-01");
     assert.equal(red.props.status, "proposed");
@@ -356,13 +356,13 @@ await test("KML: namespace prefixes and character references; a KMZ reads its do
   assert.match(notKml.skipped[0], /couldn't be read as KML/);
 });
 
-await test("KML: a site built from it records the file, the KML standard and the filled hole", async () => {
+await test("KML: a site built from it records the file, the KML standard and the cut-out", async () => {
   const k = await readFiles([file("sites.kml")]);
   const [place] = placesFromFile(k, { fids: [k.features[0].fid] });
   assert.equal(place.origin.method, "file");
   assert.equal(place.origin.file, "sites.kml");
   assert.match(place.origin.crs.how, /KML standard/);
-  assert.ok(place.origin.steps.some((t) => /1 hole filled/.test(t)), place.origin.steps.join());
+  assert.ok(place.origin.steps.some((t) => /1 area inside it cut out/.test(t)), place.origin.steps.join());
   assert.match(fileOriginText(place.origin), /from your file sites\.kml \("Red line & yard"\)/);
   const [route] = placesFromFile(k, { fids: [k.features[1].fid], buffer_m: 30 });
   assert.equal(route.origin.buffer_m, 30);

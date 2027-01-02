@@ -159,7 +159,7 @@ await test("MapLibre and Terra Draw are reached only from ws/map.js and the draw
   for (const f of files) if (!ENGINE_OK[f]) assert.ok(!ENGINE.test(src(f)), `${f} reaches MapLibre or Terra Draw; ask ws/map.js in Tobler's terms`);
   assert.ok(!/\bTerraDraw/.test(src("ws/servicepanel.js")), "the service panel may build its own MapLibre map, never reach Terra Draw");
   // Terra Draw through W.draw: ws/map.js (which makes it), ws/state.js (which holds it) and the drawing functions below.
-  const DRAWING = new Set(["drawReady", "addShape", "featureOf", "inDraw", "park", "setShapeColour", "setMode", "showHint",
+  const DRAWING = new Set(["drawReady", "addShape", "setOutline", "featureOf", "inDraw", "park", "setShapeColour", "setMode", "showHint",
     "startAdjust", "endAdjust", "onSelect", "removePlace", "applyGeometry", "initPlaces"]);
   for (const f of files) {
     if (f === "ws/map.js" || f === "ws/state.js") continue;

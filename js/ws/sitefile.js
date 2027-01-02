@@ -226,7 +226,7 @@ export function usePicked(combine, { force = false } = {}) {
   const result = card.querySelector(".result");
   result.hidden = false;
   const shown = sizes.length > 6 ? `${sizes.slice(0, 5).join(", ")} and ${sizes.length - 5} more` : sizes.join(", ");
-  result.textContent = `${made.length > 1 ? `${made.length} sites` : "Site"} set from ${file.name}: ${shown}.${built.some((b) => b.origin.steps.some((t) => /simplified|filled/.test(t))) ? ` ${[...new Set(built.flatMap((b) => b.origin.steps.filter((t) => /simplified|filled/.test(t))))].join("; ")}.` : ""} Ask me to screen ${made.length > 1 ? "them" : "it"} when you're ready.`;
+  result.textContent = `${made.length > 1 ? `${made.length} sites` : "Site"} set from ${file.name}: ${shown}.${built.some((b) => b.origin.steps.some((t) => /simplified|cut out/.test(t))) ? ` ${[...new Set(built.flatMap((b) => b.origin.steps.filter((t) => /simplified|cut out/.test(t))))].join("; ")}.` : ""} Ask me to screen ${made.length > 1 ? "them" : "it"} when you're ready.`;
   closeSiteFile("used");
 }
 

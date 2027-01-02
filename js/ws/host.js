@@ -1,4 +1,5 @@
 // The page's environment for the core (js/core.js createCore): what the analyst's tools can see and do here.
+import * as G from "../geometry.js";
 import { showGuide } from "./guide.js";
 import { gapWords } from "../gaps.js";
 import { createPlaceTools } from "../placetools.js";
@@ -12,7 +13,7 @@ import { loadCore, loadProfile, createCore, conversationSkillNames } from "../co
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places, changed } from "./state.js";
 import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine, putAside } from "./map.js";
-import { placeByName, placeNamed, currentSite, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
+import { placeByName, placeNamed, currentSite, renameTo, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
 import { progressEvent, stopProgress } from "./progress.js";
@@ -133,8 +134,8 @@ export function initHost() {
       if (full) throw new Error(full);
       const id = crypto.randomUUID();
       const mode = feature.geometry.type === "Point" ? "point" : /LineString/.test(feature.geometry.type) ? "linestring" : "polygon";
-      const { main, extra } = splitParts(feature.geometry);
-      const bad = addShape(id, main, mode);
+      const { outline, extra } = G.toTool(feature.geometry);
+      const bad = addShape(id, outline, mode);
       if (bad) throw new Error(`The shape couldn't be drawn: ${bad.reason}`);
       const p = newPlace(id, feature, { status, origin, scale, extraParts: extra, name, given, by: "code" });
       if (extra.length) logEdit(p, `Published in ${extra.length + 1} parts; the map's edit handles move the largest part only.`);

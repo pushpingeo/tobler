@@ -133,6 +133,66 @@ export function fillHoles(feature) {
   return { feature: out, holes, addedKm2: areaKm2(out) - areaKm2(feature) };
 }
 
+// The areas cut out of a shape: how many, and how big together. In words for how a site was made, or null when there are none.
+export function cutOuts(feature) {
+  const r = fillHoles(feature);
+  return { n: r.holes, km2: r.addedKm2, words: r.holes ? `${r.holes} area${r.holes > 1 ? "s" : ""} inside it cut out (${areaMetric(r.addedKm2)})` : null };
+}
+
+// Joining shapes drawn edge to edge leaves slivers where their edges don't quite meet. Those narrower than a metre on average are
+// closed; a real gap between parcels stays cut out. Width: twice the area over the distance round it.
+const SLIVER_M = 1;
+export function closeSlivers(feature) {
+  const g = feature.geometry;
+  if (!/Polygon/.test(g?.type || "")) return { feature, closed: 0 };
+  let closed = 0;
+  const sliver = (r) => { const thin = (2000 * areaKm2({ type: "Polygon", coordinates: [r] })) / lengthKm(turf.lineString(r)) < SLIVER_M; if (thin) closed++; return thin; };
+  const poly = (p) => [p[0], ...p.slice(1).filter((r) => !sliver(r))];
+  const coordinates = g.type === "Polygon" ? poly(g.coordinates) : g.coordinates.map(poly);
+  return { feature: closed ? { ...feature, geometry: { type: g.type, coordinates } } : feature, closed };
+}
+
+// ---- a shape in the drawing tool ---------------------------------------------------
+// The tool edits one plain outline: no second part (a field published in pieces, Bonga Main, 18 Nov) and no area cut out. So it holds the
+// largest part's outside, and the rest is kept beside it: { outline, holes, extra }. The place, the map, the card and every analysis use the
+// whole shape; fromTool puts it back together after an edit.
+export function toTool(geometry) {
+  const single = { MultiPolygon: "Polygon", MultiLineString: "LineString" }[geometry.type];
+  const size = (g) => (g.type === "Polygon" ? areaKm2(g) * 1e6 : lengthKm(turf.feature(g)));
+  const parts = single ? geometry.coordinates.map((c) => ({ type: single, coordinates: c })).sort((a, b) => size(b) - size(a)) : [geometry];
+  const [main, ...extra] = parts, area = main.type === "Polygon";
+  return { outline: area ? { type: "Polygon", coordinates: [main.coordinates[0]] } : main, holes: area ? main.coordinates.slice(1) : [], extra };
+}
+
+// The tool moves and turns a shape as it looks on the map (Web Mercator), so that's the plane where "was the whole shape moved?" has an exact
+// answer. Nothing is measured here.
+const merc = ([lon, lat]) => [rad(lon), Math.asinh(Math.tan(rad(lat)))], unmerc = ([x, y]) => [(x * 180) / Math.PI, (Math.atan(Math.sinh(y)) * 180) / Math.PI];
+function wholeMove(before, after) {
+  if (before.length !== after.length) return null;
+  const A = before.map(merc), B = after.map(merc), mean = (ps) => [0, 1].map((k) => ps.reduce((s, p) => s + p[k], 0) / ps.length), a = mean(A), b = mean(B);
+  let re = 0, im = 0, n = 0;
+  A.forEach(([x, y], i) => { const u = x - a[0], v = y - a[1], p = B[i][0] - b[0], q = B[i][1] - b[1]; re += u * p + v * q; im += u * q - v * p; n += u * u + v * v; });
+  if (!(n > 0)) return null;
+  re /= n; im /= n;
+  const to = ([x, y]) => { const u = x - a[0], v = y - a[1]; return [b[0] + re * u - im * v, b[1] + im * u + re * v]; }, size = Math.sqrt(n / A.length);
+  return A.every((p, i) => { const [x, y] = to(p); return Math.hypot(x - B[i][0], y - B[i][1]) < 1e-9 + 1e-5 * size; }) ? (p) => unmerc(to(merc(p))) : null;
+}
+
+// The whole shape after the tool changed its outline. Moved or turned as one: what's cut out goes with it. A corner dragged: what's cut out
+// stays where it is, so an edge pulled across it takes the overlap off the site. Returns { geometry, tool } (tool: for the next edit), or null
+// when nothing of the site would be left.
+export function fromTool(tool, outline) {
+  const join = (parts) => { const all = [...parts, ...tool.extra.map((g) => g.coordinates)]; return all.length === 1 ? { type: outline.type, coordinates: all[0] } : { type: `Multi${outline.type}`, coordinates: all }; };
+  if (outline.type !== "Polygon" || !tool.holes.length) return { geometry: join([outline.coordinates]), tool: { ...tool, outline } };
+  const ring = outline.coordinates[0], was = tool.outline.coordinates[0];
+  const go = JSON.stringify(ring) === JSON.stringify(was) ? null : wholeMove(was, ring), holes = go ? tool.holes.map((r) => r.map(go)) : tool.holes, next = { ...tool, outline, holes };
+  const within = (p, r) => turf.booleanPointInPolygon(p, { type: "Polygon", coordinates: [r] }, { ignoreBoundary: true });
+  if (go || holes.every((h) => h.every((p) => within(p, ring)) && !ring.some((p) => within(p, h)))) return { geometry: join([[ring, ...holes]]), tool: next };
+  const poly = (r) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [r] } });
+  const left = turf.difference(turf.featureCollection([poly(ring), ...holes.map(poly)]))?.geometry;
+  return left ? { geometry: join(left.type === "Polygon" ? [left.coordinates] : left.coordinates), tool: next } : null;
+}
+
 // Keeps the largest part of a multipolygon (the map editor holds one polygon). Returns what was dropped.
 export function largestPart(feature) {
   const g = feature.geometry;

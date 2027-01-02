@@ -87,6 +87,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   record of a place's geometry), put back by Adjust (`park`, `unpark` in `ws/places.js`). The shape being drawn has
   its own source, `aoi-live`. Nothing that runs on a pointer move may grow with the project
   (`scripts/browser-draw.mjs`).
+- **The tool holds one plain outline** (2 Jan 2027, F68). It takes no second part and nothing cut out, so `p.tool` keeps those beside it while a
+  place is adjusted: `toTool` and `fromTool` in `js/geometry.js`, which also decide whether the whole shape moved (what's cut out goes with
+  it) or a corner did (it stays). `p.feature` is always the whole shape. `test/cutouts.test.mjs`, `scripts/browser-cutouts.mjs`.
 
 ## The front address, and arriving in the app
 

@@ -4,6 +4,17 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: what a boundary cuts out isn't the site (F68)
+
+Rob: honour the geometry. Until now a file's, a figure's, a service's or a published outline's holes were filled and the added area said, because the drawing tool refuses them. The Trelavour lithium boundary (11 cut-outs) showed the cost: 413.8 ha for a site of 321.1.
+
+- **The tool still gets a plain outline;** what's cut out is kept beside it, as a site's other parts are, and put back after each edit. Drag or turn the whole shape and it goes too; drag a corner and it stays where it is, so an edge pulled across it takes the overlap off.
+- **Nothing in a screen changed.** Distance, "on the site", overlap and the sheets already took a hole as outside, and the replay gate has always given its sites with theirs (R2, R5, R11, R17). Only what the page and MCP hand over is different.
+- **Filling them in is a choice** (Edit shape, "Fill the cut-outs"): Rob's pick for figures on 25 Dec, now for any site.
+- **Joined shapes:** gaps averaging under a metre wide between them are closed, and said. A real gap between parcels is left out.
+
+**Approximated:** the one-metre rule, which only ever closes slivers made by joining. **Known:** a site made before today stays filled until its file is brought in again. A published outline found by name still keeps only its largest part. Dragging a site in several parts still moves only the largest.
+
 ## 2 Jan 2027: use my location, on a phone (U29)
 
 Rob's idea; his four choices by card: one tap makes a point site, the button is first in the draw tray, a fix worse than 100 m is drawn as a circle and asked about, and session logs never hold where it is. Touch screens only. No model call.

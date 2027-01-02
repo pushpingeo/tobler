@@ -71,6 +71,7 @@ export function makeCard(p) {
     const deg = +b.dataset.deg;
     applyGeometry(p, G.rotate(p.feature, deg), `rotated ${Math.abs(deg)}° ${deg > 0 ? "clockwise" : "anticlockwise"}`);
   }));
+  card.querySelector('[data-op="fill"]').addEventListener("click", () => { const r = G.fillHoles(p.feature); if (r.holes) applyGeometry(p, r.feature, `${r.holes} cut-out${r.holes > 1 ? "s" : ""} filled in (adds ${U.areaMetric(r.addedKm2)})`); });
   card.querySelector(".resize")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const shown = parseFloat(e.target.querySelector("input").value);
@@ -321,6 +322,7 @@ export async function refreshCard(p) {
     if (p.scaleFrom === "size") p.scale = d.scale;
     sum.textContent = R.summaryLine(d, U.forPage(), { withParts: true });
     sum.classList.remove("loading");
+    p.card.querySelector('[data-op="fill"]').hidden = !G.cutOuts(p.feature).n;
     const [lon, lat] = d.centroid;
     const role = placeRole(p.origin || {}, p.feature.geometry), standIn = p.card.querySelector(".stand-in");
     standIn.hidden = role.role !== "search_area";

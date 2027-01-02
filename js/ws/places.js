@@ -15,7 +15,6 @@ import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
 import { activity, activityRenamed, note, remember, showCard } from "./chat.js";
-import * as M from "../measure.js";
 import { roomFor, saveSoon, putBack } from "./projects.js";
 import { askConfirm } from "./confirm.js";
 
@@ -79,6 +78,7 @@ export const drawReady = () => !!W.draw;
 export function addShape(id, geometry, mode) {
   return W.draw.addFeatures([{ id, type: "Feature", geometry, properties: { mode } }]).find((v) => !v.valid);
 }
+const setOutline = (id, outline) => W.draw.updateFeatureGeometry(id, outline);
 const featureOf = (id) => { const f = W.draw.getSnapshotFeature(id); return f && { type: "Feature", properties: {}, geometry: f.geometry }; };
 
 // A place is in the drawing tool only while it's being drawn or adjusted (1 Dec, evening). The tool redraws every
@@ -91,29 +91,20 @@ const modeOf = (g) => (g.type === "Point" ? "point" : /LineString/.test(g.type) 
 export function park(p) {
   if (!W.draw || !p || W.adjustingId === p.id || !inDraw(p.id)) return;
   try { W.draw.removeFeatures([p.id]); } catch { /* already out */ }
+  p.tool = null;
   scheduleRefresh();
 }
 function unpark(p) {
   if (inDraw(p.id)) return true;
-  const { main } = splitParts(p.feature.geometry);
-  const bad = addShape(p.id, main, modeOf(main));
+  const tool = G.toTool(p.feature.geometry), bad = addShape(p.id, tool.outline, modeOf(tool.outline));
+  if (!bad) p.tool = tool;
   if (bad) { activity(`This shape can't be adjusted on the map: ${bad.reason}`); return false; }
   return true;
 }
 
-// Multi-part outlines (a field or protected area published in pieces, e.g. Bonga Main, 18 Nov): the drawing tool
-// edits single shapes only, so it holds the largest part and the place keeps the rest beside it. The place, the map,
-// the card and every analysis use the whole outline.
-export function splitParts(geometry) {
-  const single = { MultiPolygon: "Polygon", MultiLineString: "LineString" }[geometry.type];
-  if (!single) return { main: geometry, extra: [] };
-  const parts = geometry.coordinates.map((c) => ({ type: single, coordinates: c }));
-  const size = (g) => (single === "Polygon" ? M.areaKm2(g) * 1e6 : M.lengthKm(turf.feature(g)));
-  parts.sort((a, b) => size(b) - size(a));
-  return { main: parts[0], extra: parts.slice(1) };
-}
-export const withExtras = (p, geometry) => (p?.extraParts?.length && geometry.type === p.extraParts[0].type
-  ? { type: `Multi${geometry.type}`, coordinates: [geometry.coordinates, ...p.extraParts.map((g) => g.coordinates)] } : geometry);
+// The whole shape of a place whose outline is in the drawing tool, which holds neither its other parts nor what's cut out of it
+// (js/geometry.js toTool). p.tool is what was kept beside the outline; only while it's being adjusted.
+export const wholeShape = (p, outline) => (p?.tool ? G.fromTool(p.tool, outline)?.geometry || outline : outline);
 
 // Scale is worked out (the analyst asks only when it's genuinely unclear): from the request if it says, else the shape's size; a point has no size,
 // so a drawn point takes its scale from the zoom level when it was dropped. The person can change it on the card.
@@ -262,7 +253,13 @@ export function onFinish(id, ctx) {
   }
   const p = places.get(id);
   if (!p) return;
-  feature.geometry = withExtras(p, feature.geometry);
+  const whole = p.tool && G.fromTool(p.tool, feature.geometry);
+  if (p.tool && !whole) { // the outline was pulled wholly inside an area that's cut out
+    setOutline(id, p.tool.outline);
+    activity("That would leave nothing of the site: the outline is now all inside an area cut out of it. It's back as it was.");
+    return;
+  }
+  if (whole) { feature.geometry = whole.geometry; p.tool = whole.tool; p.extraParts = G.toTool(whole.geometry).extra; }
   const change = G.describeChange(p.feature, feature);
   p.feature = feature;
   if (change) logEdit(p, `${change} (on the map)`);
@@ -367,14 +364,15 @@ export async function askDelete(id, { ask = (words) => { const [w, note] = words
 // Editing from the card or the analyst goes through the same deterministic functions.
 export function applyGeometry(p, raw, words) {
   const feature = G.roundCoords(raw);
-  const { main, extra } = splitParts(feature.geometry);
+  const tool = G.toTool(feature.geometry);
   // The drawing tool checks the new shape (it refuses one that crosses itself). A parked place goes in for the
   // check and comes straight out again.
   const held = inDraw(p.id);
   if (!held && !unpark(p)) return false;
-  try { W.draw.updateFeatureGeometry(p.id, main); } catch (e) { if (!held) park(p); activity(`That edit didn't work: ${e.message}`); return false; }
+  try { W.draw.updateFeatureGeometry(p.id, tool.outline); } catch (e) { if (!held) park(p); activity(`That edit didn't work: ${e.message}`); return false; }
   if (!held) park(p);
-  p.extraParts = extra;
+  p.tool = held ? tool : null;
+  p.extraParts = tool.extra;
   p.feature = { type: "Feature", properties: {}, geometry: feature.geometry };
   logEdit(p, words);
   refreshCard(p);

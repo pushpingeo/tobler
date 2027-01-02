@@ -8,6 +8,7 @@ import { boldFont, labelsFor } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import { drawIdStrategy } from "../placeid.js";
+import * as G from "../geometry.js";
 import * as turf from "../vendor/turf.js";
 import * as R from "../reference.js";
 import { TOPICS, TOPIC_IDS, topicOf, topicInfo, colourExpression, themeFor, bandOf, BAND_OPACITY, BIG_AREA_KM2, ringDistances } from "../findings.js";
@@ -19,7 +20,7 @@ import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
 import { W, $, C, store, ref, places, runs, setShownRun, changed, onRepaint } from "./state.js";
-import { withExtras, drawStyles, setMode, focusPlace, currentSite, onFinish, onSelect, onDeleted } from "./places.js";
+import { wholeShape, drawStyles, setMode, focusPlace, currentSite, onFinish, onSelect, onDeleted } from "./places.js";
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
 import { toggleFileFeature } from "./sitefile.js";
@@ -399,11 +400,13 @@ let liveQueued = false, heldFor = null; // heldFor: the place whose drag the pla
 // The shape being drawn (not a place yet), on its own layer. Cheap: one small shape, whatever the project holds.
 function paintLive(snapshot) {
   const feats = snapshot.filter((f) => !places.has(f.id) && !isGuide(f)).map((f) => ({ type: "Feature", geometry: f.geometry, properties: {} }));
-  map.getSource("aoi-live")?.setData(turf.featureCollection(feats));
   // Its size as it grows, and the size of a place being adjusted as it changes: one shape each, so cheap per frame.
   const circle = W.draw?.getMode() === "circle";
-  const adjusting = W.adjustingId && snapshot.find((f) => f.id === W.adjustingId);
-  paintTags("live", [...feats.map((f) => sizeTag(f.geometry, { circle })), adjusting && sizeTag(adjusting.geometry)].filter(Boolean));
+  const adjusting = W.adjustingId && snapshot.find((f) => f.id === W.adjustingId), whole = adjusting && wholeShape(places.get(adjusting.id), adjusting.geometry);
+  // The tool draws only the outline, so what's cut out is drawn here while it's dragged, going with it or staying put.
+  const cut = adjusting?.id === liveEdit && whole?.type?.endsWith("Polygon") ? G.toTool(whole).holes.map((r) => ({ type: "Feature", geometry: { type: "LineString", coordinates: r }, properties: {} })) : [];
+  map.getSource("aoi-live")?.setData(turf.featureCollection([...feats, ...cut]));
+  paintTags("live", [...feats.map((f) => sizeTag(f.geometry, { circle })), whole && sizeTag(whole)].filter(Boolean));
 }
 
 // ---- measures (3 Dec) ----------------------------------------------------------------
@@ -485,7 +488,7 @@ export function scheduleRefresh() {
     const inTool = new Map(snapshot.filter((f) => places.has(f.id)).map((f) => [f.id, f]));
     // Every place from its own geometry; the one being adjusted from the tool, where its edits happen.
     const feats = [...places.values()].filter((p) => p.id !== liveEdit).map((p) => {
-      const g = inTool.has(p.id) ? withExtras(p, inTool.get(p.id).geometry) : p.feature.geometry;
+      const g = inTool.has(p.id) ? wholeShape(p, inTool.get(p.id).geometry) : p.feature.geometry;
       const role = placeRole(p.origin || {}, p.feature?.geometry || g).role;
       // The place last drawn or clicked shows its size under its name (not while adjusted: the live label has it).
       const size = p.id === W.measureId && p.id !== W.adjustingId ? measureText(shapeMeasure(p.feature.geometry)) : "";
@@ -1192,13 +1195,14 @@ export function paintMask() {
   if (on || e.record.tobler_run.extent === "inside") { ringsAround = null; ringsArgs = null; map.getSource("rings")?.setData(turf.featureCollection([])); }
   else { const kms = ringsFor(e.record.tobler_run); drawRings(site, build ? kms.filter((k) => k <= build.kms[build.i] + 1e-9) : kms); }
 }
-// The world with the site cut out. MapLibre tells holes from outer rings by winding, so holes go clockwise.
+// The world with the site cut out, and what's cut out of the site put back. MapLibre tells holes from outer rings by winding, so holes go clockwise.
 function maskOutside(site) {
   const signed = (ring) => ring.reduce((a, [x1, y1], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return a + (x1 * y2 - x2 * y1); }, 0);
   const g = site.geometry;
-  const outers = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map((poly) => poly[0]);
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates, outers = polys.map((poly) => poly[0]), inner = polys.flatMap((poly) => poly.slice(1));
   const holes = outers.map((ring) => (signed(ring) > 0 ? [...ring].reverse() : ring));
-  return turf.featureCollection([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] } }]);
+  return turf.featureCollection([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...holes] } },
+    ...inner.map((ring) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } }))]);
 }
 
 export function highlight(record, fids) {

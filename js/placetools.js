@@ -871,12 +871,11 @@ export function createPlaceTools(host) {
         steps.push(`clipped to ${i.clip.within_km ? `within ${i.clip.within_km} km of ${lim.label}` : `the outline of ${lim.label}`} (${U.areaMetric(before)} → ${U.areaMetric(M.areaKm2(f))})`);
       }
       {
-        // The map editor can't hold holes. Fill them, and say so with the area it adds, rather than
-        // let the analyst swap the publisher's outline for an invented shape (Beatrice, 16 Nov).
-        const filled = G.fillHoles(f);
-        if (filled.holes) { f = filled.feature; steps.push(`${filled.holes} hole${filled.holes > 1 ? "s" : ""} in the outline filled (adds ${U.areaMetric(filled.addedKm2)}), because the map can't edit holes yet`); }
+        // What the publisher cuts out of an outline stays cut out (Rob, 2 Jan 2027), and is said.
         const main = G.largestPart(f);
         if (main.dropped) { f = main.feature; steps.push(`kept the main part; ${main.dropped} smaller part${main.dropped > 1 ? "s" : ""} (${U.areaMetric(main.droppedKm2)}, e.g. islands) left out, because the map can't edit multi-part shapes yet`); }
+        const cut = G.cutOuts(f).words;
+        if (cut) steps.push(cut);
       }
       if (i.rotation_deg && !["square", "rectangle", "point"].includes(i.shape)) { f = G.rotate(f, i.rotation_deg); steps.push(`rotated ${i.rotation_deg}°`); }
       else if (i.rotation_deg && ["square", "rectangle"].includes(i.shape)) steps.push(`rotated ${i.rotation_deg}°`);

@@ -36,7 +36,7 @@ import { siteChange, rerunInput, outOfDateText, runLines } from "../outofdate.js
 import { buildTree, runLine } from "../sitetree.js";
 import { W, $, places, runs, onRepaint, changed } from "./state.js";
 import { phone, drawFindings, featureList, pickOut, showFeatureSet, paintChecksOpen, showRunOnMap, fitRun, chooseRun, paintMask, highlight, fitTo, showHighlight, clearFindings } from "./map.js";
-import { withExtras, focusPlace, currentSite } from "./places.js";
+import { focusPlace, currentSite } from "./places.js";
 import { fillLayers, projectOf } from "./projects.js";
 import { openLibrary } from "./librarydrawer.js";
 import { host, screenSkill } from "./host.js";
@@ -58,7 +58,7 @@ const fmtKm = (km) => (km == null ? "" : km > 0 ? U.dist(km) : "on or touching t
 function treeModel() {
   const size = (p) => {
     if (p.kind === "Point") return "";
-    const g = withExtras(p, p.feature.geometry);
+    const g = p.feature.geometry;
     if (p.kind === "Line") return U.dist(M.lengthKm({ type: "Feature", properties: {}, geometry: g }));
     return U.area(M.areaKm2(g));
   };

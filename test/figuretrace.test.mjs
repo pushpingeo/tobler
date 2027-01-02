@@ -146,8 +146,8 @@ await test("the outline reaches the ground with its true size, and becomes a sit
   assert.ok(!saidOf({ said: { ...trace.said, pieces: 2 }, polygon: trace.polygon }, clean).some((t) => /pieces/.test(t)));
   assert.match(figurePlace({ file: "a.pdf", page: 1, record: record(), trace, ground: clean }).origin.steps.join(), /left out a speck/);
   const p = figurePlace({ file: "Figure 1.pdf", page: 3, record: record(), trace, ground: g }), o = p.origin;
-  assert.equal(p.name, "Figure 1"); assert.equal(o.method, "file"); near(areaKm2(p.feature.geometry), shoelace(SITE) * 4 / 1e6, 0.002);
-  assert.match(o.steps.join(), /hole filled/); assert.match(fileOriginText(o), /page 3's map, good to about \d+ m, traced from the figure, not an official boundary/);
+  assert.equal(p.name, "Figure 1"); assert.equal(o.method, "file"); near(areaKm2(p.feature.geometry), (shoelace(SITE) - shoelace(HOLE)) * 4 / 1e6, 0.002);
+  assert.match(o.steps.join(), /1 area inside it cut out/); assert.match(fileOriginText(o), /page 3's map, good to about \d+ m, traced from the figure, not an official boundary/);
   assert.equal(siteAccuracy(o).m, g.claimed_m, "on-the-site tests are held to how good the position is");
   assert.equal(o.figure.matched_to.licence, "ODbL 1.0");
   assert.ok(JSON.stringify(o).length < 3000, "only words and figures are kept: never the picture");
