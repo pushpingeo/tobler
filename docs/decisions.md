@@ -4,6 +4,12 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: v5.2 released, Tobler's own names back on the live map (F192)
+
+Rob's yes ("Do it now"). Only the font part of `b0979e7`, on `release/v5` (`f59fe77`): `boldFont` and the five layers that name the font. Names sit where they did in v5.1; the rest of U28 waits for the next full release. Gate `v5-2-uk-2027-01-02`: 65 of 65, no regressions; 172 tests; `browser-basemap`. The docs checklist and cold read of a full release weren't run: a one-fault hotfix.
+
+Seen on asktobler.com itself: before, a 404 for the font and no name drawn; after, the site's name at desktop and phone size, and on a real screen at Linlithgow the findings' names and ring distances. Cluster counts use the same font but none was in view. **Approximated:** nothing. **Not tested:** a real phone, Safari, Firefox.
+
 ## 1 Jan 2027 (night): the plan panel (F190, U28, sixth push)
 
 Rob's yes by card to the mock-up. It says "plan" throughout (the Figures tab is something else); how far along it is stays in view at the panel's foot, in Tobler's colours; and the site's name is asked for once it's saved, where the file's name used to stick.
