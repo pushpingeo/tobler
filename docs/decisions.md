@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: the bin's deletion is the person's, in the record and to the AI (the cold read of v5.3)
+
+Giving the bin an Undo (1 Jan) passed it through the path the analyst's removals use, so the site's history said "removed by Tobler" and the AI was told "I removed it". It now says the person did (`onDeleted`, `js/ws/places.js`; `browser-flow`). And signed in, a secured site kept only in this browser is no longer promised 7 days in an account that never held it. Found by the architect before release; nothing else it found stops one.
+
 ## 2 Jan 2027: two guards so the map's names can't go missing quietly (F192)
 
 Rob asked for a test. A unit test can't see another company's server, so there are two. `test/basemaplabels.test.mjs` fails if a label's font is typed in by hand instead of read from the basemap. `scripts/live-labels.mjs` opens asktobler.com and the preview every night (`release-watch.yml`), on both basemaps with nothing faked, and fails if a font is refused, the site's name isn't drawn or a label layer's font never arrived. Both fail on v5.1's code and pass on today's. It isn't part of a release's own check: a basemap outage shouldn't stop or roll back a deploy. **Known:** it asks twice, then opens an issue, so a long outage of either basemap will too.

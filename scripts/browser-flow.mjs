@@ -200,6 +200,10 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   check((await names()).length === 0 && /Delete North field\?[\s\S]*You can undo this until you reload the page/.test(binSays) && binned.inView && binned.says === "Deleted.", `${label}: the bin asks, then the site goes with an Undo in view (${JSON.stringify(binned)}; ${binSays.replace(/\n+/g, " ").slice(0, 90)})`);
   await page.evaluate(() => [...document.querySelectorAll(".shape.gone")].find((c) => c.querySelector("h2").textContent === "North field")?.querySelector('[data-op="undo"]')?.click()); await page.waitForTimeout(900);
   check((await names()).join() === "North field", `${label}: and Undo puts it back`);
+  // Whose act it was, as the AI reads it: the bin is the person's hand, never "I removed it" (2 Jan, the cold read of v5.3).
+  await turn("what just happened?", says("You deleted North field, then put it back."));
+  const told = read.at(-1);
+  check(told.includes("(I deleted North field.)") && !told.includes("I removed North field"), `${label}: the AI is told the person deleted it, not that it did`);
   check(errors.length === 0, `${label}, conversations: no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await ctx.close();
 }
