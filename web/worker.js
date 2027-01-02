@@ -27,7 +27,7 @@
 // per visitor (Cloudflare's rate-limiting binding, never KV). It takes nothing else, so it can't be used as a file store.
 
 import { checkCode, runIdOf, RUN_ID, MAX_CODE } from "../js/storedruns.js";
-import { handleAuth, fromD1, accountRequest } from "./accounts/auth.mjs";
+import { handleAuth, fromD1, accountRequest, readCookie } from "./accounts/auth.mjs";
 import { handleLogs } from "./accounts/logs.mjs";
 import { handlePlaces } from "./accounts/places.mjs";
 import { handleProjects } from "./accounts/projects.mjs";
@@ -217,9 +217,33 @@ export default {
     catch (e) { return new Response("Tobler had a problem answering that.", { status: 500, headers: { "x-tobler-error": String(e?.message || e).slice(0, 200).replace(/[^\x20-\x7e]/g, "?") } }); }
   },
 };
+
+// The front address and the app (2 Jan; docs/releasing.md, "The front page"). The app is at /app everywhere. What "/"
+// gives depends on FRONT_PAGE (wrangler.toml): "landing" shows about.html to people who are new here, and sends anyone
+// signed in, or whose link is for the app, on to it; without it "/" is the app, as it always was. People signed out with
+// sites kept in their browser are sent on by the page itself, before it draws (about.html): only the browser knows them.
+const APP_LINKS = ["open", "place", "app", "basemap", "prefetchAfter"]; // what links to the app's map carry
+const asset = async (request, env, path) => {
+  const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), request));
+  const out = new Response(res.body, res);
+  out.headers.set("cache-control", "no-cache"); // which page an address gives can change: always ask
+  out.headers.append("vary", "cookie");
+  return out;
+};
+const inApp = (res) => { res.headers.set("cross-origin-opener-policy", "same-origin"); res.headers.set("cross-origin-embedder-policy", "credentialless"); return res; };
+export async function front(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === "/app") return inApp(await asset(request, env, "/"));
+  if (env.FRONT_PAGE !== "landing") return inApp(await asset(request, env, "/"));
+  if (readCookie(request) || APP_LINKS.some((k) => url.searchParams.has(k)))
+    return new Response(null, { status: 302, headers: { location: `/app${url.search}`, "cache-control": "no-store" } });
+  return asset(request, env, "/about");
+}
+
 async function route(request, env) {
   {
     const url = new URL(request.url);
+    if ((url.pathname === "/" || url.pathname === "/app") && (request.method === "GET" || request.method === "HEAD")) return front(request, env);
     if (url.pathname.startsWith("/auth/")) return handleAuth(request, authDeps(env));
     if (url.pathname === "/places" || url.pathname.startsWith("/places/")) return handlePlaces(request, { db: env.ACCOUNTS ? fromD1(env.ACCOUNTS) : null, bucket: env.PLACES || null, runs: env.RUNS || null });
     if (url.pathname === "/projects" || url.pathname.startsWith("/projects/") || url.pathname === "/working-set")

@@ -14,6 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 const serve = async (route) => {
   const u = new URL(route.request().url());
   let p = decodeURIComponent(u.pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/app") p = "/index.html"; else if (p === "/about") p = "/about.html"; // as tobler-web serves them (2 Jan)
   // tobler-web's own headers (web/_headers): the report and briefing pages are cross-origin isolated, as live (5 Dec).
   try { let body = await readFile((/^\/test\//.test(p) ? ROOT : SERVED) + p);
     // Checks fake the atlas, never the publishers (16 Dec, invariant 15 phase 2): the page reads every kept layer through

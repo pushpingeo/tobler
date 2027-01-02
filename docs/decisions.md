@@ -4,6 +4,22 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: a landing page at the front address, the app at /app, and Sign in where people look (on the preview)
+
+Rob: a page that introduces Tobler and leads into it, for GIS people trying a site they know; people who use it often go straight in; sign-in and making an account easier to find. Design and his choices: the claude.ai project's `claude/intro-page-mockup-2027-01-02.md`.
+
+**Who gets what.** New: the landing page. Signed in: the server sends them to the app. Signed out with sites in this browser: the page sends them on before it draws, as only the browser knows. Having looked round once isn't enough: saved work is the test. `/about` always shows the page. `FRONT_PAGE` turns it on, for the preview only; asktobler.com waits for Rob's yes, whatever is released (`docs/releasing.md`).
+
+**The words typed there go in a note in the browser, not the address.** The first plan was the `#` part of the address. But then anyone could send a link that makes your Tobler act on words you never typed, signed in as you. The note is the page's own, used once, and dropped after two minutes.
+
+**index.html stays the app.** tobler-web maps the addresses, so the repo's checks and links didn't move.
+
+**Sign in** is a button in the header and a box of its own; signed in, the button is your initial and opens your account. Settings keeps the account (sign out, move in, delete). One form for signing in and making an account, as the server already had it.
+
+**Judgement calls:** Barlow Condensed for headings only (SIL OFL 1.1, one 22 KB file, vendored), the app's own font for the rest. Left off until they exist: the example PDFs, Rob's photo. The example is the stored Granary run of 30 Nov (`data/examples/`), so its figures are that day's: run it again before asktobler.com.
+
+**Approximated:** nothing that can change an answer. **Known:** an expired session still goes to the app, signed out.
+
 ## 2 Jan 2027: the bin's deletion is the person's, in the record and to the AI (the cold read of v5.3)
 
 Giving the bin an Undo (1 Jan) passed it through the path the analyst's removals use, so the site's history said "removed by Tobler" and the AI was told "I removed it". It now says the person did (`onDeleted`, `js/ws/places.js`; `browser-flow`). And signed in, a secured site kept only in this browser is no longer promised 7 days in an account that never held it. Found by the architect before release; nothing else it found stops one.

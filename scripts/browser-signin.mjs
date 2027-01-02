@@ -223,14 +223,20 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   // 2. Sign in from the settings dialog.
   const openSettings = async () => { await panel(); await page.click("#gear"); await page.waitForSelector("#settings[open]"); await page.click('#settings [data-tab="privacy"]'); }; // the Account box is on Privacy and account (20 Dec)
+  const openSignIn = async () => { await panel(); await page.click("#who-btn"); await page.waitForSelector("#signin[open]"); };
   await openSettings();
   check(await page.locator("#account").isVisible(), `${label}: the dialog shows the Account box where accounts are available`);
+  await page.click('[data-op="account-open"]');
+  check(await page.evaluate(() => !document.getElementById("settings").open && document.getElementById("signin").open && document.activeElement?.id === "account-email"), `${label}: Settings' button opens the sign-in box at the email`);
+  await page.click("#signin .close");
+  check((await page.locator("#who-btn").textContent()).trim() === "Sign in", `${label}: signed out, the header says Sign in`);
+  await openSignIn();
   await page.fill("#account-email", `rob+${label}@example.com`);
   const before = outbox.length;
   await page.click('[data-op="account-link"]');
-  await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
+  await page.waitForFunction(() => /on its way/.test(document.getElementById("signin-status").textContent), null, { timeout: 5000 });
   check(outbox.length === before + 1 && outbox.at(-1).to === `rob+${label}@example.com`, `${label}: one sign-in email goes to the address typed`);
-  check(await page.locator("#account .code-row").isVisible() && /\b\d{6}\b/.test(outbox.at(-1).text) && /6-digit code here to sign in this window/.test(await page.locator("#account-status").textContent()),
+  check(await page.locator("#signin .code-row").isVisible() && /\b\d{6}\b/.test(outbox.at(-1).text) && /6-digit code here to sign in this window/.test(await page.locator("#signin-status").textContent()),
     `${label}: the email carries a code too, and the dialog asks for it (Rob, 20 Dec: a link can open in another window)`);
   await page.screenshot({ path: `/tmp/signin-${label}-sent.png` });
   const mailView = await ctx.newPage();
@@ -594,25 +600,25 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(offerBack === 0 && /In your account: .+since .+Sign in to open/.test(lib.moved) && movedName && !lib.side.includes(movedName),
     `${label}: signed out, the moved project isn't offered back; the library says it's in the account and doesn't list it to open (${lib.moved || "nothing said"}; ${lib.side.join(", ")})`);
   // 5. Sign in again and delete the account.
-  await openSettings();
+  await openSignIn();
   await page.fill("#account-email", `rob+${label}@example.com`);
   const before5 = outbox.length;
   await page.click('[data-op="account-link"]');
-  await page.waitForFunction(() => /on its way/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
+  await page.waitForFunction(() => /on its way/.test(document.getElementById("signin-status").textContent), null, { timeout: 5000 });
   // Rob's case (20 Dec): Settings closed, off to the email, back to this tab. Coming back opens Settings at the code box.
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.getElementById("settings").open, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById("signin").open, null, { timeout: 5000 });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await page.waitForFunction(() => document.getElementById("settings").open && document.activeElement?.id === "account-code", null, { timeout: 5000 }).catch(() => {});
-  check(await page.evaluate(() => document.getElementById("settings").open && document.activeElement?.id === "account-code" && /to sign in this window/.test(document.getElementById("account-status").textContent)),
-    `${label}: back in the tab after asking for an email, Settings opens at the code box by itself`);
+  await page.waitForFunction(() => document.getElementById("signin").open && document.activeElement?.id === "account-code", null, { timeout: 5000 }).catch(() => {});
+  check(await page.evaluate(() => document.getElementById("signin").open && document.activeElement?.id === "account-code" && /to sign in this window/.test(document.getElementById("signin-status").textContent)),
+    `${label}: back in the tab after asking for an email, the sign-in box opens at the code by itself`);
   // This time by the email's code, typed in this window (the case where the link would open elsewhere): it signs this
   // window in and reloads it, with no link opened.
   const code5 = /type this code in the Tobler window where you asked: (\d{6})/.exec(outbox[before5].text)[1];
   await page.fill("#account-code", code5 === "000000" ? "111111" : "000000");
   await page.click('[data-op="account-code"]');
-  await page.waitForFunction(() => /isn't right/.test(document.getElementById("account-status").textContent), null, { timeout: 5000 });
-  const wrongSaid = await page.locator("#account-status").textContent();
+  await page.waitForFunction(() => /isn't right/.test(document.getElementById("signin-status").textContent), null, { timeout: 5000 });
+  const wrongSaid = await page.locator("#signin-status").textContent();
   await page.fill("#account-code", code5);
   await Promise.all([page.waitForEvent("load", { timeout: 20000 }), page.click('[data-op="account-code"]')]);
   check(/4 tries left/.test(wrongSaid) && (await page.evaluate(async () => (await (await fetch("/auth/me")).json()).signed_in)),

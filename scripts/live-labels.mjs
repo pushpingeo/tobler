@@ -25,7 +25,7 @@ async function look(base, basemap) {
       if (r.status() >= 400) refused.push(`${r.status()} ${decodeURIComponent(m[1])}`); else for (const f of decodeURIComponent(m[1]).split(",")) arrived.add(f);
     });
     const page = await context.newPage();
-    await page.goto(`${base}/?basemap=${basemap}`, { timeout: 60000 });
+    await page.goto(`${base}/?app=1&basemap=${basemap}`, { timeout: 60000 });
     await page.waitForFunction(() => window.__ws?.draw && window.__ws.map?.getLayer("aoi-pt"), null, { timeout: 60000 });
     await page.evaluate((feature) => window.__ws.host.addPlace({ feature, origin: { method: "drawn" } }), SITE);
     const drawn = () => page.evaluate(() => (window.__ws.map.getLayer("aoi-label") ? window.__ws.map.queryRenderedFeatures({ layers: ["aoi-label"] }).map((f) => f.properties.label) : []));

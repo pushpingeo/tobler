@@ -27,7 +27,7 @@ const which = arg("profile", "both");
 const runs = which === "both" ? ["none", "4g"] : [which];
 const DEVICE = arg("device", "phone");
 const BASEMAP = arg("basemap", "");
-const PATH = "/" + (BASEMAP ? `?basemap=${encodeURIComponent(BASEMAP)}` : "");
+const PATH = "/?app=1" + (BASEMAP ? `&basemap=${encodeURIComponent(BASEMAP)}` : "");
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const out = [];

@@ -36,7 +36,7 @@ here.*
   back by GDAL where the machine has it) and `scripts/geopdf-check.py` (every grid, GDAL and pyproj).
 - **Accounts (design `claude/place-model-design-2026-12-17.md` §9–12):** schema `web/accounts/schema.sql`
   (limits on `users`), `can()` in `web/accounts/can.mjs`, sign-in in `web/accounts/auth.mjs` via tobler-web `/auth/*`;
-  page side `js/ws/account.js` (Settings → Account, shown only where `/auth/me` says available). D1 `tobler-accounts`
+  page side `js/ws/account.js` (the header's Sign in and its box `#signin`; who's signed in, sign out, move in and delete in Settings → Account; all shown only where `/auth/me` says available). D1 `tobler-accounts`
   (WEUR, `accounts-setup.yml`), `MAILER` (Email Service, sender `sign-in@asktobler.com`) and `AUTH_LIMIT`. Tests
   `test/accounts.test.mjs`, `test/auth.test.mjs`, `scripts/browser-signin.mjs`.
   **MCP keys** in D1 (`whichKey` in `mcp/desk.mjs`; tobler-mcp binds `ACCOUNTS`; add, revoke, attach by

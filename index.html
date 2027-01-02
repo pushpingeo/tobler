@@ -10,7 +10,7 @@
 <link rel="icon" href="img/tobler.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="js/vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/workspace.css?v=0673d186">
+<link rel="stylesheet" href="css/workspace.css?v=9360a29e">
 <link rel="stylesheet" href="css/datatables.css?v=75532307">
 <script src="js/vendor/maplibre-gl.js"></script>
 <script type="importmap">
@@ -193,10 +193,11 @@
   "./js/workflows/screen.js": "./js/workflows/screen.js?v=b68a6636",
   "./js/workflows/study.js": "./js/workflows/study.js?v=89f669af",
   "./js/workingset.js": "./js/workingset.js?v=0d64c8eb",
-  "./js/workspace.js": "./js/workspace.js?v=8566dcb2",
-  "./js/ws/account.js": "./js/ws/account.js?v=ba814698",
+  "./js/workspace.js": "./js/workspace.js?v=4bb75507",
+  "./js/ws/account.js": "./js/ws/account.js?v=37e84ac6",
   "./js/ws/accountdelete.js": "./js/ws/accountdelete.js?v=9f7b428c",
   "./js/ws/accountsync.js": "./js/ws/accountsync.js?v=5d11b2fd",
+  "./js/ws/arrive.js": "./js/ws/arrive.js?v=64d7d854",
   "./js/ws/cards.js": "./js/ws/cards.js?v=187bd8fc",
   "./js/ws/chat.js": "./js/ws/chat.js?v=c9504d98",
   "./js/ws/confirm.js": "./js/ws/confirm.js?v=9cd7512e",
@@ -215,7 +216,7 @@
   "./js/ws/map.js": "./js/ws/map.js?v=35c1d113",
   "./js/ws/places.js": "./js/ws/places.js?v=37547978",
   "./js/ws/progress.js": "./js/ws/progress.js?v=8f422cb4",
-  "./js/ws/projects.js": "./js/ws/projects.js?v=f2265927",
+  "./js/ws/projects.js": "./js/ws/projects.js?v=1bcd1f62",
   "./js/ws/runcard.js": "./js/ws/runcard.js?v=39de97f6",
   "./js/ws/servicepanel.js": "./js/ws/servicepanel.js?v=7a57ab73",
   "./js/ws/sheet.js": "./js/ws/sheet.js?v=daad167a",
@@ -335,6 +336,7 @@
   <button class="handle" id="handle" aria-expanded="true" aria-controls="conversation"><span class="sr">Show or hide the conversation</span></button>
   <header class="brand">
     <h1><img class="mark" src="img/tobler.svg" alt="" width="30" height="30">Hi, I'm Tobler
+      <button type="button" class="who-btn" id="who-btn" hidden><span class="who-words">Sign in</span></button>
       <button type="button" class="gear help" id="help" title="How to use Tobler" aria-controls="conversation">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r="0.6"/></svg><span class="sr">How to use Tobler</span></button>
       <button type="button" class="gear" id="gear" title="Settings" aria-haspopup="dialog" aria-controls="settings">
@@ -469,9 +471,7 @@
         <fieldset id="account" hidden>
           <legend class="overline">Account (beta)</legend>
           <div class="signed-out">
-            <div class="keyrow"><label for="account-email" class="sr">Email address</label><input id="account-email" name="accountEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"><button type="button" class="chip" data-op="account-link">Email me a link</button></div>
-            <div class="keyrow code-row" hidden><label for="account-code" class="sr">The 6-digit code from the email</label><input id="account-code" name="accountCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false" placeholder="6-digit code"><button type="button" class="chip" data-op="account-code">Sign in</button></div>
-            <p class="hint-line">Sign in to save your sites to an account and use them on any device. Signed out, they're saved in this browser (up to 5 projects of 5 sites).</p>
+            <div class="account-in"><span>Your sites are saved in this browser only.</span><button type="button" class="chip" data-op="account-open">Sign in or create an account…</button></div>
           </div>
           <div class="signed-in" hidden>
             <div class="account-in"><span class="who-line">Signed in as <b class="who"></b></span><button type="button" class="chip" data-op="account-signout">Sign out</button></div>
@@ -502,11 +502,24 @@
         </fieldset>
         <fieldset>
           <legend class="overline">About</legend>
-          <p class="about">Tobler does the desk screening before the desk study: what's on or near a site, who says so, and what still needs checking. <a href="help/index.html" target="_blank" rel="noopener">Documentation</a></p>
+          <p class="about">Tobler does the desk screening before the desk study: what's on or near a site, who says so, and what still needs checking. <a href="help/index.html" target="_blank" rel="noopener">Documentation</a> · <a href="about" target="_blank" rel="noopener">About Tobler</a></p>
         </fieldset>
       </section>
     </div>
     <footer class="set-foot"><span id="release-line"></span><span>Saved in this browser as you go.</span></footer>
+  </form>
+</dialog>
+
+<!-- Signing in, and making an account: one form for both (2 Jan; js/ws/account.js). Opened from the header, Settings, the
+     landing page's Sign in, and the card that says this browser is full. -->
+<dialog class="dlg confirm signin" id="signin" aria-labelledby="signin-title">
+  <form method="dialog">
+    <header class="dlg-head"><h2 id="signin-title">Sign in or create an account</h2><button class="dlg-close close" value="close" title="Close" aria-label="Close">×</button></header>
+    <p>An account keeps your sites and analyses, so you can open them on any device. It's free, and there's no password: type your email and we'll send you a link and a code.</p>
+    <div class="keyrow"><label for="account-email" class="sr">Email address</label><input id="account-email" name="accountEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"><button type="button" class="chip primary" data-op="account-link">Email me</button></div>
+    <div class="keyrow code-row" hidden><label for="account-code" class="sr">The 6-digit code from the email</label><input id="account-code" name="accountCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false" placeholder="6-digit code"><button type="button" class="chip primary" data-op="account-code">Sign in</button></div>
+    <p class="hint-line status-line" id="signin-status" role="status"></p>
+    <p class="hint-line">You don't need one to use Tobler. Without it, your sites are saved in this browser (up to 5 projects of 5 sites). <a href="help/account.html" target="_blank" rel="noopener">What an account holds</a></p>
   </form>
 </dialog>
 
@@ -698,6 +711,6 @@
   </article>
 </template>
 
-<script type="module" src="js/workspace.js?v=8566dcb2"></script>
+<script type="module" src="js/workspace.js?v=4bb75507"></script>
 </body>
 </html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- The landing page (2 Jan; docs/releasing.md, "The front page"): served at "/" to people who are new here, and always at
+     /about. Someone with sites kept in this browser goes straight to the app, before anything is drawn. Anyone signed in
+     is sent on by the server (web/worker.js, front). -->
+<script>(function(l){if(!/^\/(index\.html)?$/.test(l.pathname))return;var on=false;try{on=!!(localStorage.getItem("tobler.kept")||localStorage.getItem("tobler.project"))}catch(e){}if(on||l.hash==="#signin")l.replace("app"+l.search+l.hash)})(location);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tobler: a GIS you can talk to</title>
+<meta name="description" content="Name a site and say what's planned. Tobler does the map work against public data, shows where every answer came from, and says what it couldn't check.">
+<link rel="icon" href="img/tobler.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/about/sheet.svg" as="image">
+<style>
+@font-face { font-family: "Public Sans"; src: url(fonts/public-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root { --ink: #15303c; --pop: #b81d66; --side: clamp(20px, 3vw, 44px); color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: clamp(10px, 1.6vw, 24px); background: #fff; color: var(--ink); font: 400 18px/1.55 "Public Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.sheet { max-width: 1680px; margin: 0 auto; border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 5px; }
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { color: var(--pop); }
+:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+h1, h2 { margin: 0; font: 600 1em/.95 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(46px, 5vw, 72px); }
+h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.3; }
+p { margin: 0; text-wrap: pretty; }
+section { padding: clamp(40px, 5vw, 80px) var(--side); border-top: 2px solid var(--ink); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 32px 64px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 28px 48px; }
+.stack { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.btn { display: inline-block; padding: 14px 26px; border: 2px solid var(--ink); background: var(--pop); color: #fff; font: 700 18px/1.3 "Public Sans", system-ui, sans-serif; text-decoration: none; cursor: pointer; border-radius: 0; }
+.btn:hover { background: var(--ink); color: #fff; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; padding: 10px var(--side); }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 24px; text-decoration: none; }
+.logo img { width: 38px; height: 38px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; font-weight: 600; font-size: 17px; }
+nav a { padding: 11px 0; text-decoration: none; }
+nav .in { padding: 8px 18px; border: 2px solid var(--ink); }
+nav .in:hover { background: var(--ink); color: #fff; }
+
+.hero { position: relative; display: flex; align-items: flex-end; min-height: min(860px, max(660px, calc(100vh - 110px))); padding: 0 var(--side) var(--side); overflow: hidden; }
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 96% 50%; }
+.plate { position: relative; width: 500px; max-width: 100%; background: #fff; border: 2px solid var(--ink); }
+.plate-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 24px; border-bottom: 2px solid var(--ink); font-weight: 700; font-size: 16px; }
+.plate-top button { border: 0; background: none; padding: 10px 0; color: inherit; font: 600 16px/1.3 "Public Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: right; }
+.plate-top button:hover { color: var(--pop); }
+.plate-in { padding: 28px 24px 24px; gap: 18px; align-items: stretch; }
+h1 { font-size: clamp(58px, 6.4vw, 88px); line-height: .9; }
+.ask { display: flex; flex-direction: column; gap: 8px; }
+.ask label { font-weight: 650; }
+.ask div { display: flex; flex-wrap: wrap; border: 2px solid var(--ink); }
+.ask input { flex: 1 1 200px; min-width: 0; border: 0; border-radius: 0; padding: 14px 16px; font: inherit; color: inherit; background: #fff; }
+.ask input::placeholder { color: #536a75; }
+.ask .btn { flex: 1 0 auto; border: 0; }
+.small { font-size: 16px; }
+
+.talk { background: #8fd0f5; }
+.talk-in { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+.said { align-self: flex-end; max-width: 24em; background: var(--pop); color: #fff; }
+.said, .reply { padding: 18px 24px; border: 2px solid var(--ink); font-size: clamp(20px, 1.8vw, 25px); line-height: 1.32; font-weight: 600; }
+.reply { background: #fff; align-self: flex-start; max-width: 30em; }
+.answer { display: flex; gap: 14px; align-items: flex-start; }
+.answer > img { flex: none; width: 52px; height: 52px; }
+.answer > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 18px; }
+.card { background: #fff; border: 2px solid var(--ink); }
+.card img { display: block; width: 100%; height: auto; border-bottom: 2px solid var(--ink); }
+.card p { padding: 14px 18px 18px; font-size: 17px; }
+.card strong { display: block; font-size: 18px; }
+
+.key { margin: 0; padding: 0; list-style: none; }
+.key li { display: flex; gap: 20px; align-items: center; padding: 13px 0; border-top: 1px solid var(--ink); }
+.key li:last-child { border-bottom: 1px solid var(--ink); }
+.key i { flex: none; width: 54px; height: 30px; border: 2px solid; display: flex; align-items: center; justify-content: center; font: 700 17px/1 "Public Sans", sans-serif; }
+.shot { display: block; width: 100%; height: auto; margin: 44px 0 36px; border: 2px solid var(--ink); }
+.ruled > div { border-top: 2px solid var(--ink); padding-top: 14px; }
+
+.limits { background: #ffc53d; }
+.limits li { padding: 16px 0; border-top: 2px solid var(--ink); }
+.limits li:last-child { border-bottom: 2px solid var(--ink); }
+.limits ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.works { background: #dcf3d2; }
+.who .stack { font-size: 20px; max-width: 36em; }
+.go { background: var(--pop); color: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px 48px; }
+.go h2 { font-size: clamp(50px, 6.4vw, 92px); max-width: 12em; }
+.go > div:first-child { flex: 1 1 320px; min-width: 0; }
+.go .btn { background: #fff; color: var(--ink); font-size: 22px; padding: 18px 38px; }
+.go .btn:hover { background: var(--ink); color: #fff; }
+.go a:not(.btn):hover { color: #fff; text-decoration-thickness: 3px; }
+.go a:focus-visible { outline-color: #fff; }
+footer { padding: 16px var(--side); border-top: 2px solid var(--ink); font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 48px; }
+footer p { max-width: 62em; }
+footer div { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 600; }
+@media (max-width: 760px) {
+  .hero { min-height: 0; padding-top: 400px; }
+  .hero > img { height: 430px; }
+  .answer > img { width: 40px; height: 40px; }
+  .answer { flex-direction: column; gap: 8px; }
+  nav a:not(.in) { display: none; } /* the sections are a scroll away; Sign in stays in sight beside the name */
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header>
+  <a class="logo" href="about"><img src="img/tobler.svg" alt="">Tobler</a>
+  <nav aria-label="Page">
+    <a href="#limits">What it can't do yet</a>
+    <a href="#who">Who made it</a>
+    <a class="in" href="app#signin">Sign in</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <img src="img/about/sheet.svg" alt="A map of Granary wind farm in Sutherland with a kilometre grid: nature sites hatched in green, water in blue, heritage in pink and power lines dashed.">
+  <div class="plate">
+    <div class="plate-top"><span>Granary wind farm</span><button type="button" id="example">Open its report</button></div>
+    <div class="plate-in stack">
+      <h1>A GIS you can talk to</h1>
+      <p>Name a site and say what's planned. Tobler does the map work against public data, shows you where every answer came from, and tells you what it couldn't check.</p>
+      <form class="ask" id="ask" action="app">
+        <label for="words">Start with somewhere you know</label>
+        <div><input id="words" type="text" maxlength="2000" autocomplete="off" placeholder="A place, or coordinates"><button class="btn">Try Tobler</button></div>
+        <p class="small">Free, and no account needed.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="talk" aria-label="An example conversation">
+  <div class="talk-in">
+    <p class="said">We're looking at a wind farm here, 18 km² south of Lairg. What's in the way?</p>
+    <div class="answer">
+      <img src="img/tobler.svg" alt="Tobler">
+      <div>
+        <p class="reply">Twelve things worth a look. I'd start with these three.</p>
+        <div class="cards">
+          <div class="card"><img src="img/about/nature.svg" width="640" height="360" alt="The site, with nature sites in green overlapping its eastern edge"><p><strong>Birds and habitat</strong>A Special Protection Area and an SSSI both overlap the site.</p></div>
+          <div class="card"><img src="img/about/water.svg" width="640" height="360" alt="The site, with lochs, burns and flood zones in blue"><p><strong>Water</strong>Flood zones on the site, with lochs and burns crossing its edge.</p></div>
+          <div class="card"><img src="img/about/power-lines.svg" width="640" height="360" alt="The site, with a power line crossing its southern side"><p><strong>Power lines</strong>Overhead lines cross the southern side, which matters for the layout.</p></div>
+        </div>
+      </div>
+    </div>
+    <p class="said">And what didn't you check?</p>
+    <div class="answer">
+      <img src="img/tobler.svg" alt="Tobler">
+      <div><p class="reply">Six things. Peat matters most: the national layer isn't licensed for commercial use, so I left it out. Don't read that as no peat.</p></div>
+    </div>
+    <p class="small">This conversation was written as an example. The findings in it are real.</p>
+  </div>
+</section>
+
+<section>
+  <div class="two">
+    <div class="stack">
+      <h2>58 seconds from a boundary to this</h2>
+      <p>One real wind farm site, 42 checks, 12 things worth a look. Six checks came back without an answer, and the one that matters most is on the key too.</p>
+    </div>
+    <div>
+      <h3>Key</h3>
+      <ul class="key">
+        <li><i style="border-color:#23853a;background:repeating-linear-gradient(135deg,#7cc885 0 3px,#dcf3d2 3px 9px)"></i><span><strong>Nature.</strong> A bird protection area and an SSSI overlap the site.</span></li>
+        <li><i style="border-color:#1877b8;background:#8fd0f5"></i><span><strong>Water.</strong> Flood zones on the site, lochs at its edge.</span></li>
+        <li><i style="border-color:#b81d66;background:#f6b8d3"></i><span><strong>Heritage.</strong> Listed buildings from 290 m, monuments from 360 m.</span></li>
+        <li><i style="height:0;border:0;border-top:4px dashed #15303c"></i><span><strong>Infrastructure.</strong> Overhead power lines cross the site.</span></li>
+        <li><i style="border-style:dashed;border-color:#536a75">?</i><span><strong>Not checked.</strong> Peat. That's a gap, not an all-clear.</span></li>
+      </ul>
+    </div>
+  </div>
+  <img class="shot" src="img/about/app.webp" width="2160" height="1350" loading="lazy" alt="The same site open in Tobler: the findings listed on the left, and mapped on the right.">
+  <div class="three ruled">
+    <div><h3>A report</h3><p>Findings, maps and sources. Save it as a PDF, with a map for each topic if you want them.</p></div>
+    <div><h3>The data</h3><p>A GeoPackage and a styled QGIS project, so you can check it properly in your own GIS. Please do.</p></div>
+    <div><h3>A link</h3><p>Send the whole thing to someone else. They don't need an account, or a GIS.</p></div>
+  </div>
+</section>
+
+<section class="limits" id="limits">
+  <div class="two">
+    <div class="stack">
+      <h2>“Not checked” is not “none”</h2>
+      <p>An empty map looks the same whether nothing's there or nobody looked. It's the easiest mistake to make with a GIS, so Tobler always tells you which one it was.</p>
+    </div>
+    <div>
+      <h3>What it can't do yet</h3>
+      <ul>
+        <li><strong>Peat.</strong> A big one for wind farms in Scotland. The national layer isn't licensed for commercial use, so it's off.</li>
+        <li><strong>Contamination.</strong> There's an early desk study in there. It misses a lot of what a consultant would find.</li>
+        <li><strong>Everywhere.</strong> The UK is strongest. The US, Australia and the Netherlands have their own checks. Beyond those it leans on global data, and it's thinner.</li>
+        <li><strong>Your judgement.</strong> It finds things and measures them. What they mean for a project is still your call.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="works">
+  <div class="stack" style="gap:32px;align-items:stretch">
+    <h2>The AI never does the geometry</h2>
+    <div class="three">
+      <div><h3>Skills</h3><p>Written instructions for how a job is done, the way you'd brief a new analyst. The AI follows them and decides what's worth raising.</p></div>
+      <div><h3>Tools</h3><p>Ordinary code. Distances, areas and overlaps are measured on the ellipsoid, and come out the same every time.</p></div>
+      <div><h3>A catalogue</h3><p>An open index of the world's public map services: who publishes each one, whether it's alive, and what its licence lets you do.</p></div>
+    </div>
+    <p><a href="help/index.html"><strong>Read how each check works</strong></a></p>
+  </div>
+</section>
+
+<section class="who" id="who">
+  <div class="two">
+    <h2>I got curious, and it got out of hand</h2>
+    <div class="stack">
+      <p>I'm Rob Dunfey. I've worked in GIS for over twenty years, five of them at Esri building ArcGIS Explorer. I wanted to know how far AI could really take the work GIS people do every day, so I started building something to find out.</p>
+      <p>This is where it's got to. It's an experiment, built with a lot of help from AI, and it's open for anyone to use. Some of it is better than I expected. Some of it will be wrong, and I'd like to know which bits.</p>
+      <p><strong>Rob, Linlithgow</strong></p>
+    </div>
+  </div>
+</section>
+
+<section class="go">
+  <div class="stack">
+    <h2>Try it on a site you know. Tell me what it got wrong.</h2>
+    <p>There's a daily limit, because the AI costs me money.</p>
+  </div>
+  <div class="stack" style="gap:12px">
+    <a class="btn" href="app">Try Tobler</a>
+    <a href="mailto:hello@asktobler.com"><strong>hello@asktobler.com</strong></a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>British National Grid, 1 km squares. Contains NatureScot, Historic Environment Scotland and SEPA information licensed under the Open Government Licence v3.0. © OpenStreetMap contributors. Basemap © OpenMapTiles, OpenFreeMap. Analysis run 30 November 2026.</p>
+  <div><a href="help/index.html">Documentation</a><a href="help/account.html#kept">What Tobler keeps</a></div>
+</footer>
+</div>
+<script src="js/aboutpage.js"></script>
+</body>
+</html>

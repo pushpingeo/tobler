@@ -28,6 +28,15 @@
   check redeploys the commit that served before (`mcp-deploy.yml`). Each deploy workflow takes `fail_check=yes` by
   hand to show the failure path.
 
+## The front page
+
+`FRONT_PAGE = "landing"` (`web/wrangler.toml`) makes `/` the landing page for new people; anyone signed in (the session
+cookie) or on a link for the map (`?open=`, `?place=`…) is sent on to `/app` by `front` in `web/worker.js`, and anyone with sites
+kept in the browser by the page itself. It's set for the preview only, so a release carries the page (at `/about`) and the
+app at `/app`, but `/` on asktobler.com stays the app. **To switch asktobler.com over: Rob's yes, then a `[vars]` table with
+the same line above `[env.beta]`, and a release.** A script that wants the app's own page opens `/?app=1`, which works before and
+after the switch.
+
 ## At each release: the docs checklist (Rob, 21 Dec; the docs diet)
 
 *Written here, not moved from `CLAUDE.md`.* A release is the weekly beat. Before Rob's yes, the chat cutting it does

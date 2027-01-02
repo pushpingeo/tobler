@@ -10,7 +10,7 @@ Third-party parts keep their own licences and are not covered by this notice:
 - vendored libraries in js/vendor/ (MapLibre GL JS, Turf.js, Terra Draw,
   FlatGeobuf, osmtogeojson and others), each under the licence in its file or
   its project;
-- the fonts in fonts/ (Public Sans, SIL Open Font License 1.1);
+- the fonts in fonts/ (Public Sans and Barlow Condensed, SIL Open Font License 1.1);
 - data from other publishers, which keeps its publisher's terms, as recorded
   with each source (for example OpenStreetMap data is © OpenStreetMap
   contributors, ODbL).

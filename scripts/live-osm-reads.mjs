@@ -85,7 +85,7 @@ const page = ctx.pages()[0] || await ctx.newPage();
 const seen = []; // what the browser was told, cache included
 page.on("response", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/hosted/osm/") && u.pathname.endsWith(".fgb"))
   seen.push({ path: u.pathname.slice(8), method: r.request().method(), range: r.request().headers().range || null, status: r.status(), length: Number(r.headers()["content-length"]) || null, cached: r.fromCache?.() ?? null }); });
-await page.goto(base + "/");
+await page.goto(base + "/?app=1");
 console.log(`${safari ? "WebKit" : "Chrome"} ${ctx.browser()?.version() || ""}, ${base}${own ? ` (this repo at ${ROOT}; door: ${arg("door") === "old" ? "the live one, passed through" : "web/worker.js"})` : ""}; kind "${kind}"`);
 
 let bad = 0;

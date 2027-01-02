@@ -23,6 +23,7 @@ import { initAccountSync } from "./ws/accountsync.js";
 import { initKeptWork } from "./ws/keptwork.js";
 import { initTabs } from "./ws/tabs.js";
 import { initLibrary } from "./ws/librarydrawer.js";
+import { initArrive } from "./ws/arrive.js";
 import { initRunCards } from "./ws/runcard.js";
 
 initSettings();
@@ -49,3 +50,4 @@ initAccountSync();
 initKeptWork();
 initTabs();
 initLibrary();
+initArrive();

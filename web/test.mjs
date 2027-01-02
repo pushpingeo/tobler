@@ -216,3 +216,22 @@ console.log("tobler-web tests pass");
   } finally { rm(tmp, { recursive: true, force: true }); }
 }
 console.log("bundles: ok");
+
+// The front address and the app (2 Jan; worker.js, front).
+{
+  const { front } = await import("./worker.js");
+  const asked = [];
+  const ASSETS = { fetch: async (r) => { asked.push(new URL(r.url).pathname); return new Response(`page ${new URL(r.url).pathname}`, { headers: { "content-type": "text/html" } }); } };
+  const at = async (path, { cookie, FRONT_PAGE } = {}) => front(new Request(`https://tobler.example${path}`, { headers: cookie ? { cookie } : {} }), { ASSETS, FRONT_PAGE });
+  const on = { FRONT_PAGE: "landing" }, isolated = (r) => r.headers.get("cross-origin-embedder-policy") === "credentialless" && r.headers.get("cross-origin-opener-policy") === "same-origin";
+  let r = await at("/");
+  assert.equal(await r.text(), "page /", "no FRONT_PAGE: the front address is the app, as before"); assert.ok(isolated(r), "and isolated, for the voice");
+  r = await at("/app"); assert.equal(await r.text(), "page /", "/app is the app everywhere"); assert.ok(isolated(r));
+  r = await at("/", on); assert.equal(await r.text(), "page /about", "someone new gets the landing page"); assert.ok(!isolated(r)); assert.equal(r.headers.get("cache-control"), "no-cache"); assert.match(r.headers.get("vary"), /cookie/);
+  r = await at("/?utm_source=linkedin&fbclid=1", on); assert.equal(await r.text(), "page /about", "a link with someone's tracking on it is still someone new");
+  r = await at("/", { ...on, cookie: "__Host-tobler_session=abc" }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), "/app", "signed in: the app"); assert.equal(r.headers.get("cache-control"), "no-store");
+  for (const q of ["?place=p1", "?open=x", "?app=1&basemap=openfreemap"]) { r = await at(`/${q}`, on); assert.equal(r.headers.get("location"), `/app${q}`, `a link to the map goes to the app: ${q}`); }
+  r = await at("/app?place=p1", { ...on, cookie: "__Host-tobler_session=abc" }); assert.equal(r.status, 200, "/app never redirects");
+  const dashes = asked.length; await worker.fetch(new Request("https://tobler.example/"), { ASSETS, ...on }); assert.equal(asked.length, dashes + 1); assert.equal(asked.at(-1), "/about");
+  console.log("the front address: new people, signed-in people, map links, and the app at /app");
+}

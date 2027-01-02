@@ -87,10 +87,10 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const libSaid = await page.locator("#library .lib-status").textContent();
   check(/holds 5 projects already/.test(libSaid) && (await projects()).length === 5, `${label}: New project in the library at the cap is refused with the cap's words; nothing is made (${libSaid.slice(0, 80)})`);
   await page.evaluate(() => window.__toblerLibrary.close());
-  // Sign in from the card: Settings opens at the Account box.
+  // Sign in from the card: the sign-in box opens (2 Jan; it was the Account box in Settings).
   await page.locator(".cap-card").last().locator('[data-op="cap-signin"]').click();
   await page.waitForTimeout(300);
-  check(await page.evaluate(() => document.querySelector("dialog[open]")?.contains(document.getElementById("account")) ?? false), `${label}: "Sign in to keep more" opens Settings with the Account box`);
+  check(await page.evaluate(() => document.querySelector("dialog[open]")?.id === "signin"), `${label}: "Sign in to save more" opens the sign-in box`);
   await page.keyboard.press("Escape");
 
   // A full project (5 sites): it opens with all five; a sixth site isn't added.

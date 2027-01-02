@@ -12,9 +12,9 @@ import { host } from "./host.js";
 import { showRun, checkRuns, holdRun, openHeld, takeOffRuns } from "./runcard.js";
 import { paintStatus, paintNote, refreshCard } from "./cards.js";
 import { el, note } from "./chat.js";
-import { expandSheet, openSettings } from "./sheet.js";
+import { expandSheet } from "./sheet.js";
 import { CHANNEL } from "../runnav.js";
-import { accountState, signedIn, accountsHere } from "./account.js";
+import { accountState, signedIn, accountsHere, openSignIn } from "./account.js";
 import { restoreAccount, syncAccount, baselineRestored, offerMove, cleanMovedCopies, isSlim, isAway, readLibrary, sentWorkingSet, flushAccount, accountSaved, accountWhy, keepMine, takeSaved } from "./accountsync.js";
 import { startSet, savedHere } from "./workingset.js";
 import { sayUnsaved, replayNotes, afterSave } from "./keptwork.js";
@@ -67,7 +67,7 @@ function showCapCard(c, adding) {
   card.append(el("p", capWords(c, adding)));
   const row = el("div", null, "picks");
   const go = el("button", "Sign in to save more", "chip primary"); go.type = "button"; go.dataset.op = "cap-signin";
-  go.addEventListener("click", () => openSettings("privacy", "#account-email"));
+  go.addEventListener("click", () => openSignIn());
   row.append(go);
   card.append(row);
   $("conversation").append(card);
@@ -148,6 +148,7 @@ export function saveBrowser() {
 function byProject() {
   const needsHome = [...places.keys()].some((id) => !home.has(id)) || [...runs.values()].some((e) => !home.has(e.record.tobler_run.place_id));
   if (needsHome && !project.id) { project.id = newProjectId(); project.created_at = new Date().toISOString(); store.set("project", project.id); }
+  if (places.size) store.set("kept", "yes"); // this browser holds work, so the front address opens the app (about.html)
   for (const id of places.keys()) if (!home.has(id)) home.set(id, project.id);
   const by = new Map();
   const of = (pid) => { if (!by.has(pid)) by.set(pid, { snaps: new Map(), runs: [], deleted: new Set() }); return by.get(pid); };
@@ -346,10 +347,13 @@ async function gatherSet(ids) {
   const newest = [...records].map((x) => x.updated_at).sort().at(-1);
   return dropArchived({ name: chosen.length ? projectName(chosen.map((x) => x.snap)) : active?.name, updated_at: newest, created_at: active?.created_at, places: [...chosen].reverse().map((x) => x.snap), runs: runsOf, counts: countsOf, homes, order: chosen.map((x) => x.id) });
 }
+let settled = false;
+/** Whether what was kept has been opened (or offered) yet: nothing is sent for the person before it has. */
+export const projectSettled = () => settled;
 export async function restoreProject() {
   // What a page left behind when it was closed or reloaded goes into its browser project first, signed in or not (F160).
   const askWhatsLeft = await replayNotes();
-  try { await openKept(); } finally { askWhatsLeft(); }
+  try { await openKept(); } finally { settled = true; askWhatsLeft(); }
 }
 async function openKept() {
   await readHeld();
@@ -357,6 +361,7 @@ async function openKept() {
   // Signed out, the page opens the working set (19 Dec): the sites last open, from whichever browser projects hold
   // them, never a whole project by itself. Nothing kept yet: the active project's sites, as before.
   const kept = new Map(browserSites().map((x) => [x.id, x]));
+  store.set("kept", kept.size ? "yes" : null);
   const active = project.id ? (held || []).find((p) => p.id === project.id) : null;
   if (active && movedOut(active)) { project.id = null; store.set("project", null); } // in an account now: never opened here
   // A project opened on purpose (Earlier projects, or a report's ?open=): its sites are the set, opened at once.

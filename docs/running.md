@@ -94,6 +94,7 @@ Releases are in `docs/releasing.md`.
   `r2-runs-setup.yml`) holds a run's share code under its hash; pages read `?run=<id>` (`js/storedruns.js`,
   `pageCode` in `js/runsource.js`); Copy link stores and copies the short link (`js/copylink.js`). A run with a
   secured service's data is never stored. `browser-web` checks it against `wrangler dev` and the live address.
+  `browser-about` (the landing page and the way into the app) needs a real server too: `npx wrangler dev --env beta --port 8787` in `web/`, or the preview.
 - **Pushing:** fetch and rebase first (several chats push to main); `git -c push.negotiate=true push origin
   HEAD:main`. A push lands on beta.asktobler.com, not asktobler.com (above); say "on the preview" when reporting it. On a conflict in `index.html` or `report.html` take main's and re-run `node scripts/stamp.mjs`. (Test files
   aren't listed in `package.json` any more, so its test line no longer conflicts.) Bring a clone up to date with `git merge --ff-only

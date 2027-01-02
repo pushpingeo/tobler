@@ -2,7 +2,7 @@ name: Browser checks, nightly
 # Every browser check in Chromium, every night, on main (H15; Rob, 16 Dec: nightly, an issue on a failure, so a
 # flaky check never blocks a push). The checks fake the model, the atlas and ArcGIS, so they prove the page, not the
 # answer, and cost nothing but runner minutes (free on a public repo's standard runners).
-# Left out: browser-web (it needs a real server; release-watch runs it against asktobler.com every night).
+# Left out: browser-web and browser-about (they need a real server; release-watch runs it against asktobler.com every night).
 # browser-voice-speed serves the repo itself (a real origin for the service worker), so it runs without route-local.
 # browser-voice and voice-speed use the real voice files, fetched and checked by scripts/voice-copy.mjs. browser-mcp-map needs the private skills.
 # A failure opens an issue titled "Browser checks:" (or comments on the open one). Screenshots and logs are an artifact.
@@ -43,7 +43,7 @@ jobs:
           set +e  # one failing check mustn't end the loop
           mkdir -p logs
           CHECKS="${{ inputs.checks }}"
-          [ -n "$CHECKS" ] || CHECKS=$(ls scripts/browser-*.mjs | sed 's#scripts/browser-##; s#\.mjs$##' | grep -vx web)
+          [ -n "$CHECKS" ] || CHECKS=$(ls scripts/browser-*.mjs | sed 's#scripts/browser-##; s#\.mjs$##' | grep -vxE "web|about")
           for c in $CHECKS; do
             [ "$c" = "osm-reads-live" ] && continue  # not a browser-*.mjs check: it runs below, with no routes
             echo "::group::browser-$c"

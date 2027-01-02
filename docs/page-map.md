@@ -86,6 +86,15 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   its own source, `aoi-live`. Nothing that runs on a pointer move may grow with the project
   (`scripts/browser-draw.mjs`).
 
+## The front address, and arriving in the app
+
+- `about.html` (script `js/aboutpage.js`, styles inside the page) is the landing page. tobler-web serves it at `/` to people who
+  are new, and always at `/about`; the app (`index.html`) is at `/app`. Who gets which: `docs/releasing.md`.
+- `js/ws/arrive.js` (`initArrive`, last to start) takes the words typed on the landing page from a note in this browser
+  (`tobler.ask`: once, two minutes at most, never an address) and sends them as typed; `app#signin` opens the sign-in box.
+- `tobler.kept` (`js/ws/projects.js`) says this browser holds sites, so the landing page steps aside before it draws.
+- Checked by `test/arrive.test.mjs`, `web/test.mjs` (`front`) and `scripts/browser-about.mjs` (needs a real server).
+
 ## The three nouns, as they stood
 
 - **Queries, entities, statements** (Rob, 7 Dec; *built*, the consolidation, merged 8 Dec; design in

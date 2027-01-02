@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { siteInFocus } from "./site-in-focus.mjs";
 
-const DIR = process.env.JOURNEY_DIR || "/tmp/journey", URL_ = process.env.JOURNEY_URL || "https://beta.asktobler.com/";
+const DIR = process.env.JOURNEY_DIR || "/tmp/journey", URL_ = process.env.JOURNEY_URL || "https://beta.asktobler.com/?app=1";
 const [cmd, ...args] = process.argv.slice(2);
 const addr = `${DIR}/address`;
 const ask = async (body) => (await fetch(readFileSync(addr, "utf8"), { method: "POST", body: JSON.stringify(body) })).text();
