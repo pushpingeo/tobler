@@ -7,6 +7,13 @@ Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-a
 ## 2 Jan 2027: the bin's deletion is the person's, in the record and to the AI (the cold read of v5.3)
 
 Giving the bin an Undo (1 Jan) passed it through the path the analyst's removals use, so the site's history said "removed by Tobler" and the AI was told "I removed it". It now says the person did (`onDeleted`, `js/ws/places.js`; `browser-flow`). And signed in, a secured site kept only in this browser is no longer promised 7 days in an account that never held it. Found by the architect before release; nothing else it found stops one.
+## 2 Jan 2027: v5.3, everything on the preview goes live
+
+Rob's yes ("lets release it now as v5.3"). Everything on main since v5.1: the findings card and new-site changes (U25, U26), the map figure fixes (F169 to F171, F180, F182, F184, U27), the coherence pass (U28) and the guards for the map's names (F192). The copying card stays on the preview (`FIGURE_COPY`, `js/config.js`) until ten new figures have been run (T15); its route on tobler-api ships with it, unused by the live page.
+
+**How it was cut.** release.yml takes vN.M only from `release/vN`, and this is a full release under a hotfix's number. So main was merged into `release/v5`: the same files as main, both histories kept, no rule or history changed. It can be told apart from a hotfix by this entry.
+
+**Known when it went out:** none of it has been used on a real phone or in Safari itself.
 
 ## 2 Jan 2027: two guards so the map's names can't go missing quietly (F192)
 
