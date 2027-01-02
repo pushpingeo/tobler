@@ -245,7 +245,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "3cd67883c1e7",
+        "CLAUDE.md": "1ee710165289",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -261,7 +261,7 @@
         "catalogue/readable-crs.json": "1fb45a606dc5",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2027-01-01"
+      "reviewed": "2027-01-02"
     },
     "projects.html": {
       "sources": {

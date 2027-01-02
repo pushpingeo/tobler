@@ -16,7 +16,7 @@
 <nav id="docs-nav" aria-label="Docs"><a href="index.html">All documentation pages</a></nav>
 <main>
 <h1>Finding and marking a site</h1>
-<p class="lead">Every job starts with a site. Tobler can make one from a name, a description, a drawing, a boundary file, a feature in a map service or typed coordinates, and it records which.</p>
+<p class="lead">Every job starts with a site. Tobler can make one from a name, a description, a drawing, a boundary file, a feature in a map service, your phone's location or typed coordinates, and it records which.</p>
 <p>This step matters more than any other. A site placed a few kilometres out puts every distance on the wrong things. So nothing runs on a site until you've seen it on the map.</p>
 
 <h2 id="ways">Ways to give a site</h2>
@@ -26,6 +26,7 @@
   <tr><td>A drawing</td><td>Point, area or rectangle on the map.</td><td>The outline as drawn.</td></tr>
   <tr><td>A boundary file</td><td>Drop it on the map, or use "Use a site file". GeoJSON, KML, KMZ, a shapefile (zipped, or its parts together), or a GeoPDF map from an EIA or planning document.</td><td>The outline in the file. Read in your browser; never uploaded.</td></tr>
   <tr><td>A map service</td><td>Paste an ArcGIS REST address and pick the feature on the map.</td><td>That feature's outline. The site keeps the geometry and where it came from, and lets go of the service.</td></tr>
+  <tr><td>Where you are</td><td>On a phone or tablet: the draw button, then "Use my location". Your browser asks you first.</td><td>A point, with the phone's own estimate of how accurate it is on the card. If that's worse than 100 m, Tobler shows the circle you could be in and asks before using it. The point is saved like any other site; session logs never hold where it is.</td></tr>
   <tr><td>Coordinates</td><td>Decimal degrees, degrees minutes seconds, or a British National Grid reference, typed into the conversation.</td><td>A point, read by Tobler, not by the AI.</td></tr>
 </table></div>
 

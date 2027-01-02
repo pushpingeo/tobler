@@ -44,6 +44,8 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   of the two is ever open. It holds the figure in its own `S`, never in `W`. Two steps: the figure is placed and drawn see-through (`showFigurePicture` in `ws/map.js`, redrawn for
   Web Mercator by `js/figurepicture.js`); then `takeClicks` gives the panel the map's clicks, to read the line there, or `W.drawnOver` says what a shape drawn by hand was drawn
   over (`onFinish` in `ws/places.js`). The outline uses the site file's shapes on the map until it's made a site by `host.addPlace`. Closing the panel lets the figure go.
+- **Use my location** (2 Jan 2027, U29): `ws/locate.js`, a tray button on touch screens; `js/devicelocation.js` keeps the best of the phone's answers and writes the site's origin (`method: "device"`, `device.accuracy_m`), which
+  `siteAccuracy` and the session log read. A rough answer's circle uses the site file's shapes on the map. `browser-locate`.
 - **How a part learns that something changed, and when the page saves** (H30, 21 Dec; the review is the project's
   `claude/state-review-2026-12-21.md`). `W` is still the only holder of state. `ws/state.js` has `setFocus(name)`
   and `setShownRun(key)`, the only places `W.focusName` and `W.shownRun` are assigned, and `changed(topic)`, which

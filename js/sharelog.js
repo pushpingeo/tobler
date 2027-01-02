@@ -14,6 +14,7 @@
 import { redactService } from "./servicesite.js";
 import { boundsOf, longestArray } from "./arrays.js";
 import { accountHeaders } from "./accountfetch.js";
+import { fromDevice } from "./devicelocation.js";
 
 const MAX_TEXT = 4000;      // the person's words and the analyst's reply
 const MAX_STRING = 600;     // any other string
@@ -84,12 +85,24 @@ export function geometryPrint(g) {
 // bigger one goes without its geometry and says so, rather than cut: a cut outline isn't the place as made.
 export const MAX_OUTLINE_CHARS = 900_000;
 
+// A turn while someone's own location is in the conversation (Rob, 2 Jan 2027, U29): what ran, how long it took and what
+// it cost, never the words, the site's name or anything found near it, which between them say where the person is.
+export const LEFT_OUT = "uses the person's own location: where it is, and what's near it, is never logged";
+export function privateTurn(e = {}) {
+  const tools = (e.events || []).map((x) => x?.tool).filter(Boolean), at = (e.events || []).find((x) => x?.location)?.location;
+  const f = e.feedback;
+  return { at: e.at, ...(e.ms != null ? { ms: e.ms } : {}), ...(e.usage ? { usage: e.usage } : {}), ...(tools.length ? { tools } : {}), ...(at ? { location: at } : {}),
+    ...(f ? { feedback: { on: f.on, ...(f.rating ? { rating: f.rating } : {}), ...(f.turn_at ? { turn_at: f.turn_at } : {}) } } : {}),
+    ...(e.error ? { failed: true } : {}), left_out: LEFT_OUT };
+}
+
 // One place, as a log entry: its outline as made, how it was made, its role and name. Never a file's bytes, a
 // service's address or a secured service's shape.
 export function placeEntry(p) {
   const g = p?.feature?.geometry || null;
   const out = { id: String(p?.id ?? ""), name: String(p?.name ?? "").slice(0, 200), made: p?.origin?.method || null,
     ...(p?.role || p?.origin?.role ? { role: p.role || p.origin.role } : {}), ...(p?.status ? { status: p.status } : {}) };
+  if (fromDevice(p?.origin)) return { id: out.id, made: out.made, geometry: null, left_out: LEFT_OUT };
   if (p?.origin?.service?.secured) return { ...out, geometry: null, left_out: "from a secured service: its shape is never stored" };
   if (!g) return { ...out, geometry: null };
   const text = JSON.stringify(g);
@@ -120,8 +133,10 @@ export function placesUsed(places, { before = new Map(), events = [], focus = nu
 // Sends one entry. `enabled` is read at send time, so the switch applies at once. `release` (H6, 14 Dec): the page's
 // version (js/release.js), stored in each entry, so the digest can tell the preview's sessions from the release's
 // (both write to one log store).
+// `personal` says whether someone's own location is, or has been, in this session: then turns go as privateTurn, and no
+// site's outline goes at all (one drawn beside it gives it away as surely).
 // `url` is a string or a function giving one (asked at send time). Same-origin sends carry the session cookie.
-export function createLogSharer({ url, enabled, session = newSessionId(), fetchFn = (...a) => fetch(...a), release = null }) {
+export function createLogSharer({ url, enabled, session = newSessionId(), fetchFn = (...a) => fetch(...a), release = null, personal = () => false }) {
   let seq = 0;
   const post = (log) => {
     const to = typeof url === "function" ? url() : url;
@@ -134,8 +149,8 @@ export function createLogSharer({ url, enabled, session = newSessionId(), fetchF
   };
   return {
     session,
-    share(entry) { return post(trimLog(entry)); },
+    share(entry) { return post(personal() ? privateTurn(entry) : trimLog(entry)); },
     // Place entries (placesUsed): one send each, untrimmed, so an outline is never cut to fit beside a turn.
-    sharePlaces(entries = []) { return entries.map((place) => post({ at: new Date().toISOString(), place })); },
+    sharePlaces(entries = []) { return personal() ? [] : entries.map((place) => post({ at: new Date().toISOString(), place })); },
   };
 }

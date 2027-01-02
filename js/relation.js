@@ -63,6 +63,8 @@ export function fetchedAccuracy({ binding = null, geodesy = null, feature = null
 // A site's positional accuracy from its origin: a typed grid reference's square, a file's or service's transformation;
 // drawn and named sites state nothing.
 export function siteAccuracy(origin = {}) {
+  // A point where a phone said it was, or a shape built on one (js/devicelocation.js): no better than the phone's own figure.
+  if (origin?.device?.accuracy_m > 0) return accuracyOf(origin.device.accuracy_m, "the phone's own estimate of its location");
   if (origin?.grid_square_m > 0) return { m: Math.max(+origin.grid_square_m, DEFAULT_ACCURACY_M), basis: `the grid reference's ${origin.grid_square_m} m square` };
   // An outline fetched from the atlas (phase B): how its positions were reached, as for any fetched layer.
   const og = origin?.outline_detail?.geodesy;

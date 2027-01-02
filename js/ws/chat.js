@@ -18,6 +18,7 @@ import * as U from "../units.js";
 import { pickStarts } from "../examples.js";
 import { industryNote } from "../industry.js";
 import { placeRole } from "../siterole.js";
+import { fromDevice } from "../devicelocation.js";
 import { createLogSharer, placesUsed, geometryPrint } from "../sharelog.js";
 import { logsUrl } from "./account.js";
 import { feedbackRow } from "../feedback.js";
@@ -171,6 +172,17 @@ export function summaryNow(waiting = tools.pendingLines()) {
 // Each finished turn also goes, trimmed, to Tobler's Worker while "Share my sessions" is on (on unless turned off
 // in settings; the welcome card says so). Read weekly to see what people ask and where the analyst goes wrong.
 export let sharer;
+// Once a site made from someone's own location has been on the page, this page load's logs say nothing of where (U29): the
+// conversation goes on holding its name and what's near it after the site is gone.
+let personal = false;
+const isPersonal = () => (personal ||= [...places.values()].some((p) => fromDevice(p.origin)));
+/** "Use my location" was pressed, and how it went: never where. */
+export function logLocation(outcome, accuracy_m = null) {
+  if (accuracy_m != null) personal = true;
+  const entry = { at: new Date().toISOString(), user: "[use my location]", events: [{ location: { outcome, ...(accuracy_m != null ? { accuracy_m } : {}) } }], reply: `[${outcome}]` };
+  sessionLog.push(entry);
+  sharer.share(entry);
+}
 // Which outline of each place this session's log already holds (id → fingerprint), so each goes once until it changes.
 const sentOutlines = new Map();
 function downloadLog() {
@@ -811,7 +823,7 @@ export function initChat() {
   }));
   window.toblerLog = sessionLog;
   // Where accounts are open, tobler-web's own /logs (it adds the account's id from the session); elsewhere tobler-api's.
-  sharer = createLogSharer({ url: () => logsUrl(CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`), enabled: () => store.get("shareSessions") !== "no", release: pageRelease() });
+  sharer = createLogSharer({ url: () => logsUrl(CONFIG.proxyUrl && `${CONFIG.proxyUrl}/logs`), enabled: () => store.get("shareSessions") !== "no", release: pageRelease(), personal: isPersonal });
   window.toblerSharer = sharer; // for tests
   // When what's planned there isn't known yet, the chip asks with quick picks first (no model call); once a place
   // has been screened, it fills the input as before.

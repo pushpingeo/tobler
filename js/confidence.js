@@ -71,7 +71,7 @@ export function rateConfidence({ cand, match = "none", checks = [], offset = fal
     // Built on a place already on the map (a circle round Point 1): the anchor rules don't apply; it starts from
     // that place's confidence. Checks and offsets still count below.
     level = Math.max(0, LEVELS.indexOf(inherit.confidence || "high"));
-    rules.push(inherit.drawn ? `built on ${inherit.name}, which the person drew: high` : `built on ${inherit.name}, which is ${LEVELS[level]} confidence`);
+    rules.push(inherit.how ? `built on ${inherit.name}, ${inherit.how}: ${LEVELS[level]}` : inherit.drawn ? `built on ${inherit.name}, which the person drew: high` : `built on ${inherit.name}, which is ${LEVELS[level]} confidence`);
     return finish(level, rules, { checks, offset, shape: null, cand: null, match: "inherited" });
   }
   // An asset "found" as a town or village is the town, not the asset (Sierra Rutile in v3: a town sharing the project area's name).
