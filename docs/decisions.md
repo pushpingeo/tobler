@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: two guards so the map's names can't go missing quietly (F192)
+
+Rob asked for a test. A unit test can't see another company's server, so there are two. `test/basemaplabels.test.mjs` fails if a label's font is typed in by hand instead of read from the basemap. `scripts/live-labels.mjs` opens asktobler.com and the preview every night (`release-watch.yml`), on both basemaps with nothing faked, and fails if a font is refused, the site's name isn't drawn or a label layer's font never arrived. Both fail on v5.1's code and pass on today's. It isn't part of a release's own check: a basemap outage shouldn't stop or roll back a deploy. **Known:** it asks twice, then opens an issue, so a long outage of either basemap will too.
+
 ## 2 Jan 2027: v5.2 released, Tobler's own names back on the live map (F192)
 
 Rob's yes ("Do it now"). Only the font part of `b0979e7`, on `release/v5` (`f59fe77`): `boldFont` and the five layers that name the font. Names sit where they did in v5.1; the rest of U28 waits for the next full release. Gate `v5-2-uk-2027-01-02`: 65 of 65, no regressions; 172 tests; `browser-basemap`. The docs checklist and cold read of a full release weren't run: a one-fault hotfix.

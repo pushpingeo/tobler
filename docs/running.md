@@ -19,6 +19,8 @@ Releases are in `docs/releasing.md`.
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
   will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
   button.
+- **Tobler's names on the real map** (`scripts/live-labels.mjs`, F192): a deployed page, both basemaps, nothing faked; is the site's name drawn, and does every label font arrive? The browser checks refuse the basemaps, so only this can say.
+  Nightly in `release-watch.yml`, for asktobler.com and the preview; an issue if it fails. Run it by hand after a basemap change.
 - **Reading the OpenStreetMap copy in a real browser, cache on** (`scripts/live-osm-reads.mjs`, F137 and F138): no routes, since Playwright switches the cache off
   when it serves a page itself. It serves the repo on 127.0.0.1 with the real door (`web/worker.js`), or takes `--base=https://beta.asktobler.com`; WebKit
   through `browser-webkit.yml` with `checks=osm-reads`. Run it after any change to `js/osmsnapshot.js`, `js/wholerange.js`, the FlatGeobuf bundle or the
