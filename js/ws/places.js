@@ -311,21 +311,21 @@ function offerUndo(p, byHand) {
 }
 
 export function onDeleted(id, by = null) {
-  const p = places.get(id);
+  const p = places.get(id), tobler = by && !by.hand ? by : null; // the bin's has an Undo too, but the person did it
   if (!p) return;
   if (W.adjustingId === id) { W.adjustingId = null; p.card.querySelector(".adjust").hidden = true; }
   W.deleted.add(id); // a tombstone: the save takes it out of its project or the account (absent alone never does)
   p.card.classList.add("gone");
   p.card.classList.remove("active");
-  p.card.querySelector(".summary").textContent = by && !by.hand ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
+  p.card.querySelector(".summary").textContent = tobler ? `Removed by Tobler${tobler.reason ? `: ${tobler.reason}` : ""}.` : "Deleted.";
   p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
   if (by?.undo) offerUndo(p, !!by.hand);
   const was = currentSite() === p;
   places.delete(id);
   if (was) moveOn();
   changed("places");
-  if (by) logEdit(p, `removed by Tobler: ${by.reason || "no reason given"}`);
-  remember(by ? "assistant" : "user", by ? `(I removed ${p.name}: ${by.reason || ""})` : `(I deleted ${p.name}.)`);
+  if (tobler) logEdit(p, `removed by Tobler: ${tobler.reason || "no reason given"}`);
+  remember(tobler ? "assistant" : "user", tobler ? `(I removed ${p.name}: ${tobler.reason || ""})` : `(I deleted ${p.name}.)`);
   if (W.selectedId === id) onSelect(null);
   checkRuns();
   // Saved by hand as well (20 Dec): signed out, the repaint's save runs only while a site or an analysis is on the
@@ -357,7 +357,8 @@ export async function askDelete(id, { ask = (words) => { const [w, note] = words
   const p = places.get(id);
   if (!p) return false;
   const screens = [...runs.values()].filter((e) => String(e.record?.tobler_run?.place_id) === String(id)).length;
-  if (!(await ask(binWords({ name: p.name, screens, account: signedIn() })))) return false;
+  const service = p.origin?.method === "service" ? p.origin.service : null; // a secured site not said yes to is never in the account
+  if (!(await ask(binWords({ name: p.name, screens, account: signedIn() && !(service?.secured && !service.kept_yes_at) })))) return false;
   if (!places.has(id)) return false; // gone while the dialog was open
   removePlace(id, { hand: true, undo: true });
   return true;
