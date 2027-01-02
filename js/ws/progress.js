@@ -133,7 +133,7 @@ export function progressEvent(ev) {
 function paintProgress() {
   const p = W.progress;
   if (!p?.box.isConnected) return;
-  const secs = (Date.now() - p.t0) / 1000;
+  const secs = (Date.now() - p.t0) / 1000, tall = p.box.offsetHeight;
   // Steps: the baseline is about a fifth; the analyst usually takes 5 to 8 rounds; writing up is the last bit.
   const stepFrac = p.writing ? 0.92 : p.judging ? 0.3 : p.round ? 0.2 + 0.65 * (1 - Math.exp(-p.round / 3)) : p.base ? 0.2 * (p.baseDone / p.base) : 0.02;
   const frac = Math.min(0.96, Math.max(stepFrac, 0.9 * Math.min(1, secs / p.est) * (p.writing ? 1 : 0.9)));
@@ -143,6 +143,10 @@ function paintProgress() {
   // "12 of 29 layers" while the must-check layers are being read; the time so far, its unit kept on the same line.
   const count = p.base && !p.round && !p.writing && p.step.startsWith("Checking the required") ? `: ${Math.min(p.baseDone, p.base)} of ${p.base} done` : "";
   p.box.querySelector(".progress-step").textContent = `${p.step}${count}${p.step ? " · " : ""}${Math.round(secs)}\u00a0s so far${over ? " · taking longer than usual: busy areas need more searches" : ""}`;
+  // A longer line can wrap and put the card's foot behind the line below: kept in view if it was (U28), never pulled back
+  // to someone who has scrolled away.
+  const grew = p.box.offsetHeight - tall, past = p.box.getBoundingClientRect().bottom - $("conversation").getBoundingClientRect().bottom;
+  if (grew > 0 && past > 0 && past <= grew) showCard(p.box, { again: false });
 }
 // record: the finished run (its time is kept for the next estimate), or null when the turn failed.
 export function stopProgress(record) {

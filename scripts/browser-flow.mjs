@@ -165,7 +165,7 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   await turn("get rid of the other one", calls(use("remove_place", { place: "Low field", reason: "asked" })));
   const card = () => page.evaluate(() => { const c = [...document.querySelectorAll(".remove-card")].at(-1); return c && { text: c.querySelector("p")?.textContent, buttons: [...c.querySelectorAll("button")].map((b) => ({ t: b.textContent, h: Math.round(b.getBoundingClientRect().height) })) }; });
   let c = await card();
-  check((await names()).length === 2 && /^Remove Low field \(.+, drawn on the map\)\?$/.test(c?.text || "") && c.buttons.map((b) => b.t).join() === "Remove Low field,Keep it", `${label}: rule 6: nothing goes; it asks by name (${JSON.stringify(c)})`);
+  check((await names()).length === 2 && /^Delete Low field \(.+, drawn on the map\)\?$/.test(c?.text || "") && c.buttons.map((b) => b.t).join() === "Delete Low field,Keep it", `${label}: rule 6: nothing goes; it asks by name (${JSON.stringify(c)})`);
   await page.screenshot({ path: `${SHOTS}/flow-${label}-remove.png` });
   await on("North field", "rule 6, asking about the other one isn't going to it");
   await page.click('.remove-card [data-op="remove-no"]');
@@ -190,6 +190,16 @@ for (const [label, viewport, touch] of [["desktop", { width: 1280, height: 820 }
   await turn("yes", calls(use("remove_place", { place: "Low field", reason: "asked" })), says("Removed."));
   check((await names()).join() === "North field", `${label}: rule 6: a yes in words removes it`);
   await on("North field", "after the current site goes, the one used before it");
+  // The bin does as asking does (U28, 1 Jan): one question, then an Undo where the card was.
+  await page.evaluate(() => [...window.__ws.places.values()][0].card.querySelector('[data-op="delete"]').click());
+  await page.waitForSelector("#ask-confirm[open]");
+  const binSays = await page.evaluate(() => document.getElementById("ask-confirm").innerText);
+  await page.screenshot({ path: `${SHOTS}/flow-${label}-bin.png` });
+  await page.locator("#ask-confirm .danger").last().click(); await page.waitForTimeout(1200);
+  const binned = await page.evaluate(() => { const b = [...document.querySelectorAll(".shape.gone")].find((c) => c.querySelector("h2").textContent === "North field")?.querySelector('[data-op="undo"]'), r = b?.getBoundingClientRect(), c = document.getElementById("conversation").getBoundingClientRect(); return { inView: !!r && r.top >= c.top && r.bottom <= c.bottom, says: b?.closest(".shape").querySelector(".summary").textContent }; });
+  check((await names()).length === 0 && /Delete North field\?[\s\S]*You can undo this until you reload the page/.test(binSays) && binned.inView && binned.says === "Deleted.", `${label}: the bin asks, then the site goes with an Undo in view (${JSON.stringify(binned)}; ${binSays.replace(/\n+/g, " ").slice(0, 90)})`);
+  await page.evaluate(() => [...document.querySelectorAll(".shape.gone")].find((c) => c.querySelector("h2").textContent === "North field")?.querySelector('[data-op="undo"]')?.click()); await page.waitForTimeout(900);
+  check((await names()).join() === "North field", `${label}: and Undo puts it back`);
   check(errors.length === 0, `${label}, conversations: no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
   await ctx.close();
 }

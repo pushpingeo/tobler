@@ -35,7 +35,8 @@
     },
     "method.html": {
       "sources": {
-        "test/invariants.test.mjs": "c550f126071d",
+        "test/invariants.test.mjs": "cf657a39fe38",
+        "js/figurecopy.js#askForCopy": "a80422e908b9",
         "js/run/trace.js#traceResult": "119abacff939",
         "js/storedruns.js#KEPT_DAYS": "f0c2edfa6714",
         "js/query.js#completenessOf": "440937a3f576",
@@ -52,7 +53,7 @@
         "catalogue/readers.json#fallback": "30a0924a3360",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-24"
+      "reviewed": "2026-12-31"
     },
     "countries.html": {
       "sources": {
@@ -135,12 +136,12 @@
         "js/browsercap.js#capWords": "bdee569ddf40",
         "js/library.js#archiveSites": "8b28853b360f",
         "js/ws/librarydrawer.js#archiveView": "943eb79d5ade",
-        "js/library.js#deleteNote": "67e5e89c9e11",
+        "js/library.js#deleteNote": "41c48f4a470b",
         "js/library.js#deleteProjectWords": "3afd905a9cfc",
         "web/accounts/erase.mjs#GRACE_DAYS": "d9de725bc6bb",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2027-01-01"
     },
     "constraints-screen.html": {
       "sources": {
@@ -244,7 +245,7 @@
     },
     "geodesy.html": {
       "sources": {
-        "CLAUDE.md": "aac6e36101f5",
+        "CLAUDE.md": "3cd67883c1e7",
         "catalogue/geodesy-practice.json#rows": "894925589736",
         "catalogue/grids.json": "6f026df3376a",
         "js/relation.js#DEFAULT_ACCURACY_M": "ffff6018e2b7",
@@ -260,7 +261,7 @@
         "catalogue/readable-crs.json": "1fb45a606dc5",
         "docs/words.md": "4934b0492cf2"
       },
-      "reviewed": "2026-12-21"
+      "reviewed": "2027-01-01"
     },
     "projects.html": {
       "sources": {
@@ -268,7 +269,7 @@
         "js/sitetree.js#switcherHead": "5da779859a08",
         "js/library.js#newSitesInto": "cb232fa0668e",
         "js/library.js#archiveSites": "8b28853b360f",
-        "js/library.js#deleteNote": "67e5e89c9e11",
+        "js/library.js#deleteNote": "41c48f4a470b",
         "js/library.js#deleteProjectWords": "3afd905a9cfc",
         "js/library.js#namesMatch": "9e381d711474",
         "js/browsercap.js#CAP": "bfa45c21d5a9",
@@ -278,7 +279,7 @@
         "docs/words.md": "4934b0492cf2",
         "js/ws/librarydrawer.js#onMapView": "c6c83167343f"
       },
-      "reviewed": "2026-12-24"
+      "reviewed": "2027-01-01"
     },
     "account.html": {
       "sources": {
@@ -293,7 +294,7 @@
         "docs/words.md": "4934b0492cf2",
         "web/accounts/auth.mjs#CODE_TRIES": "180b4fa6a4cb"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2027-01-01"
     }
   },
   "repo": {
@@ -301,18 +302,18 @@
       "sources": {
         "js/run/": "539c22cbb8a3",
         "js/workflows/": "ba82b84099f7",
-        "js/ws/": "3b2a2a5f2ed0",
+        "js/ws/": "078a5b699c72",
         "catalogue/config/": "71aecb284e9e",
         "data/ref/*-areas.json": "4e62fe4bcddb",
-        "test/invariants.test.mjs": "c550f126071d"
+        "test/invariants.test.mjs": "cf657a39fe38"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2027-01-01"
     },
     "docs/page-map.md": {
       "sources": {
-        "js/ws/": "3b2a2a5f2ed0"
+        "js/ws/": "078a5b699c72"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2027-01-01"
     },
     "docs/configuration.md": {
       "sources": {
@@ -322,11 +323,11 @@
     },
     "docs/running.md": {
       "sources": {
-        "scripts/browser-*.mjs": "deaf34f076a8",
+        "scripts/browser-*.mjs": "4413de9abf03",
         ".github/workflows/": "1ec28f22bbac",
         "package.json#scripts": "3a70a9b4d6d4"
       },
-      "reviewed": "2026-12-26"
+      "reviewed": "2027-01-01"
     },
     "docs/releasing.md": {
       "sources": {

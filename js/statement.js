@@ -41,6 +41,16 @@ export function partlyRead(r = {}) { const st = statementOf(r); return !!(st.par
 // What the old maps weren't read for (F127, invariant 4): the service lists, for each edition, the kinds nobody looked for
 // on it and how much of the area was read. Said beside the answer, found or none, so a none from the six-inch maps never
 // reads as a none from the later ones. An edition the library has no sheet of here isn't a gap in the reading: left out.
+/** What a contamination linkage's source is and where it lies, for its line on the card (U28, F185; the consultant reviewer, 1 Jan).
+ *  name, where: its nearest source and that one's distance words; more: how many others it rests on; area: a mapped risk area the
+ *  site lies in ({ label, share }), which is never called "not mapped". Null words never stand in for "none". */
+export function sourceWords({ name = "", where = "", more = 0, area = null } = {}) {
+  const low = (t) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+  if (name) return `${name}${where ? ` ${where}` : ""}${more ? `, and ${more} more` : ""}`;
+  if (area) return `${low(area.label)}, ${areaShare(area)}`;
+  return "no source located";
+}
+export const areaShare = (a) => (a.share == null ? "on the site" : a.share >= 0.995 ? "all of the site" : `${shareWords(a.share)} of the site`);
 export const kindList = (ks) => ks.map(kindWords).join("; ");
 export function mapGapsOf(maps = []) {
   const rs = maps.map(readingOf).filter((x) => !x.no_sheet && (x.read !== "all" || x.not_for.length));

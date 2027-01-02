@@ -28,6 +28,14 @@ for (const [label, vp] of [["desktop", { width: 1280, height: 800 }], ["phone", 
   await page.waitForFunction(() => window.__ws?.draw, null, { timeout: 40000 });
   if (label === "phone") await page.evaluate(() => document.getElementById("panel").classList.remove("collapsed"));
   await page.setInputFiles("#site-file", FIX);
+  await page.waitForSelector(".figure-offer .question", { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1200); // the card scrolls into view
+  const both = await page.evaluate(() => { const c = document.querySelector(".figure-offer"), v = document.querySelector("#conversation").getBoundingClientRect(), b = [...(c?.querySelectorAll("button") || [])]; return { words: b.map((x) => x.textContent), seen: b.length > 0 && b.every((x) => { const r = x.getBoundingClientRect(); return r.top >= v.top && r.bottom <= v.bottom; }), other: document.querySelectorAll(".docread").length }; });
+  check(both.words[0] === "Use a map in it" && both.words[1] === "Read its text" && both.seen && !both.other, `${label}: one card offers its maps first, then its text, both in view (${both.words.join(" / ")})`);
+  await page.screenshot({ path: `/tmp/browser-docread-offer-${label}.png` });
+  await page.click('[data-op="figure-offer"]'); await page.locator("#figure .fig-choose").waitFor({ timeout: 30000 }).catch(() => {});
+  check((await page.locator("#figure .fig-pictures button").count()) === 3 && !(await page.locator("#figure .fig-body").isVisible()), `${label}: its maps: the figure panel opens with its pages to choose from`);
+  await page.click('#figure [data-op="close"]');
   await page.waitForSelector(".docread .question", { timeout: 60000 }).catch(() => {});
   const offer = await page.evaluate(() => document.querySelector(".docread")?.textContent || "");
   check(/scoping-text\.pdf: 3 pages/.test(offer) && /Anthropic/.test(offer) && /The file stays here\. Only what.s read from it/.test(offer), `${label}: the offer says what goes where (${offer.slice(0, 90)})`);

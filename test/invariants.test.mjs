@@ -89,13 +89,30 @@ await test("I7 the person's files stay in the browser: the file readers make no 
   // reading route (and /skills for the method's version); the page's log of it holds no text; the Worker's reading
   // route stores nothing.
   const dr = read("js/docread.js").replace(/\/\/.*$/gm, "");
-  const urls = [...dr.matchAll(/fetchFn\(`([^`]*)`/g)].map((m) => m[1].replace(/^\$\{[^}]*\}/, ""));
+  const urls = [...[...dr.matchAll(/fetchFn\(`([^`]*)`/g)].map((m) => m[1].replace(/^\$\{[^}]*\}/, "")), ...[...dr.matchAll(/\bpath: "([^"]*)"/g)].map((m) => m[1])];
   assert.deepEqual(urls.sort(), ["/skills", "/v1/read"], "js/docread.js reaches somewhere other than the reading route");
   assert.ok(!/XMLHttpRequest|sendBeacon|WebSocket/.test(dr));
+  // One sender (js/askclaude.js, 31 Dec): it goes only where its caller says, and only these callers use it.
+  const ask = read("js/askclaude.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok((ask.match(/fetchFn\(/g) || []).length === 1 && /fetchFn\(proxyUrl\.replace\([^)]*\) \+ path,/.test(ask) && !/https?:|XMLHttpRequest|sendBeacon|WebSocket/.test(ask), "js/askclaude.js reaches somewhere its caller didn't name");
+  assert.deepEqual(pageCode.filter((f) => /\baskClaude\b/.test(read(f)) && f !== "js/askclaude.js").sort(), ["js/claude.js", "js/docread.js", "js/figurecopy.js"], "another file sends to the model");
   const log = read("js/ws/docreader.js").match(/sessionLog\.push\(([^\n]*)\)/)?.[1] || "";
   assert.ok(log && !/\btext\b|\bpages:\s*sent\.pages(?!\.length)|\bsummary\b|\bdata\b/.test(log), "the session log of a reading carries document text");
   const wk = read("worker/worker.js"); const at = wk.indexOf('if (route === "/v1/read") {');
   assert.ok(at > 0 && !/LOGS|\.put\(|\.add\(/.test(wk.slice(at, wk.indexOf("\n    }\n", at))), "the Worker's reading route stores something");
+  // One picture of a map figure's page, and what's copied off it (invariants 3 and 7 as reworded with Rob, 30 Dec): sent only by js/figurecopy.js,
+  // only to its own route, holding the picture and nothing else; asked for in one place, the panel's button; the page's log says that it was read,
+  // never what; the Worker's route stores nothing, and the general route refuses pictures.
+  const fc = read("js/figurecopy.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.deepEqual([...fc.matchAll(/\bpath: "([^"]*)", body: (\{[^}]*\})/g)].map((m) => [m[1], m[2]]), [["/v1/figure", "{ picture: picture.data }"]], "js/figurecopy.js sends something other than one picture to its route");
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|sessionLog|localStorage|indexedDB/.test(fc), "js/figurecopy.js reaches the network, a log or a store by itself"); assert.match(fc, /retry: false/, "a figure's picture could go twice for one yes");
+  assert.deepEqual(pageCode.filter((f) => /\baskForCopy\b/.test(read(f)) && f !== "js/figurecopy.js"), ["js/ws/figurepanel.js"]);
+  const fp = read("js/ws/figurepanel.js"), body = (n) => { const i = fp.indexOf(`function ${n}(`); return fp.slice(i, fp.indexOf("\n}\n", i)); };
+  assert.equal((fp.match(/askForCopy\(/g) || []).length, 1); assert.ok(body("readIt").includes("askForCopy(") && (fp.match(/\breadIt\b/g) || []).length === 2 && /on\("read", readIt\)/.test(fp), "a figure is read without a press of its button");
+  const logged = body("logCopy").match(/sessionLog\.push\((.*)\);/)?.[1] || ""; assert.ok(logged && !/\.read\b|\.copy\b|\.data\b|\.said\b|\.text\b|\.names\b/.test(logged), "the session log of a figure's reading carries what was copied");
+  const fr = wk.indexOf("function figureReply("), fa = wk.indexOf('if (route === "/v1/figure") {'); assert.ok(fr > 0 && fa > 0);
+  for (const part of [wk.slice(fr, wk.indexOf("\n}\n", fr)), wk.slice(fa, wk.indexOf("\n    }\n", fa))]) assert.ok(!/LOGS|\.put\(|\.add\(|console\./.test(part), "the Worker's figure route stores or logs something");
+  assert.match(wk, /route === "\/v1\/messages" && \(body\?\.prompt\?\.kind === "figure" \|\| holdsPicture\(body\?\.messages\)\)/, "the general route takes pictures");
 });
 
 await test("I8 one model setting: the model id lives only in js/config.js (and the Worker's env)", () => {

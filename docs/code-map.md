@@ -12,15 +12,20 @@ here.*
 - **The current site and safe removal (24 Dec):** `js/currentsite.js` (which site after a turn, or after one goes; `siteAfterReply`, 25 Dec, for a turn that called no tool, reading figures with `areasIn` in `js/units.js`), `currentSite` and `offerUndo` in
   `js/ws/places.js`, `followTurn` and `showRemoveCard` in `js/ws/chat.js`, the hold in `js/placetools.js` (`remove_place`), `restorePlace` in
   `web/accounts/erase.mjs`. Checked by `browser-flow`; the eval is `scripts/followups.mjs`.
-- **A site from a map figure (V1; a trial on the preview only, 25 Dec; `figureTrial` in `js/config.js`):** the ways in `js/ws/figureentry.js`, the panel
-  `js/ws/figurepanel.js` (loaded when first opened), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
-  and its doubts, `offerOf`; the outline to the ground; two scales that disagree; the site and what it says of itself), the figure redrawn for the map `js/figurepicture.js`. The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
+- **Every call that reaches the model goes through one sender (31 Dec):** `js/askclaude.js` (address, own key, time limit, one retry of a dropped connection, refusals in words), used by `js/claude.js` (the analyst) `js/docread.js` (a document)
+  and `js/figurecopy.js` (a figure's picture). A caller brings what it asks, what the answer means, and its own words where they differ. Test: `test/askclaude.test.mjs`.
+- **A site from a map figure (V1; marked "Trial"; `figureTrial` in `js/config.js` turns it off):** the ways in `js/ws/figureentry.js`, the panel
+  `js/ws/figurepanel.js` (loaded when first opened), a longer PDF's pages to choose from `js/ws/figurepages.js` (test: `scripts/browser-figure-pages.mjs`), the joining up `js/figuresite.js` (the figure to the ground, `figureOnGround`; what a reading offers
+  and its doubts, `offerOf`; whether a placing is offered, and what to check, `figureOnGround` and `whatToCheck`; the outline to the ground; two scales that disagree; the site and what it says of itself), the figure redrawn for the map `js/figurepicture.js`. The outline: `js/figuretrace.js` (off the picture, from one click), `js/figurevectors.js` (a PDF's own lines), `js/strokes.js` (yes/no picture
   arithmetic, OpenCV's to the pixel), `js/planeshapes.js` (plane geometry on the page). Held to the Python in `tobler-skills` `eval/figures/runner/tracer.py`:
   a rule changes there first. Tests: `test/figuretrace.test.mjs`, `scripts/browser-figure.mjs` (worked by `scripts/figure-panel.mjs`).
+- **Copying what's printed on a figure (V1, 31 Dec; `FIGURE_COPY` in `js/config.js`, the preview only):** `js/figurecopy.js` makes the one picture, sends it, reads each field and checks it (the bar against the scale, a PDF's own
+  text through `pageText` in `js/figureplace.js`, names against each other), and has the words under each field. Two bare numbers wait for the country (`COUNTRIES`, `readIn`: the person is asked when the figure is added), are read through the registry, and must land in it. The method is the private skill `figure-copying`; the Worker's route is `/v1/figure`. Tests: `test/figurecopy.test.mjs`, and
+  every stored reply of both trials, privately: `tobler-skills` `eval/figures/runner/copy_reader.py`. After a change to any check, run that too.
 - **Placing a map figure (V1), under it:** `js/figureplace.js` (the page's side: pdf.js draws the page, starts the
-  worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order), `js/figureread.js`
+  worker, takes a printed grid to WGS 84, settles the answer), `js/figureworker.js`, `js/figurefit.js` (the fit, in order; a site plan in doubt is tried again without its buildings), `js/figureread.js`
   (tilt, frame, scale bar, printed grid), `js/figurematch.js` (the search and the refits), `js/figureground.js` (OpenStreetMap's lines, from
-  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed), `js/pixels.js` (picture arithmetic),
+  the pinned copy through `js/osmsnapshot.js`), `js/figurerule.js` (accept or refuse: fixed; `judged` always asks about a second try), `js/pixels.js` (picture arithmetic),
   `js/figurefast.js` with `js/figuresearch.wasm` (the heavy part, our own C: `scripts/wasm/`; how to build it: `docs/running.md`). Tests:
   `test/figurefit.test.mjs`, `test/figurefast.test.mjs`. `figure-time.html` (`js/figuretimepage.js`) times a made-up figure on a phone. Real figures are private: `tobler-skills` `eval/figures/runner/run.py --fit=js` or `--fit=chrome`
   (`scripts/figure-chrome.mjs`).

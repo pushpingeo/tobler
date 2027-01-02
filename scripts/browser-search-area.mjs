@@ -97,9 +97,9 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   check(/search_area/.test(map.solidFilter || "") && map.dashed === "[2.5,2]", `${label}: drawn thin and dashed, not as a ranging pole`);
   // The card fills once the place is measured; since the nearest town comes from GeoNames (2 Dec) that's later than
   // the 400 ms above, so wait for it rather than guess (4 Dec: the check failed here, the page was right).
-  await page.waitForSelector(".shape .facts dd", { timeout: 15000 });
-  const what = await page.evaluate(() => { const c = document.querySelector(".shape .facts"); const dts = [...c.querySelectorAll("dt")].map((e) => e.textContent); return { first: dts[0], text: c.querySelector("dd").textContent }; });
-  check(what.first === "What it is" && /^A search area \(built from clues round Bellochantuy\), used because no outline was found/.test(what.text), `${label}: the place card says what it is`);
+  await page.waitForSelector(".shape .stand-in:not([hidden])", { timeout: 15000 });
+  const what = await page.evaluate(() => { const c = document.querySelector(".shape .stand-in"); return { shown: c.checkVisibility(), text: c.textContent }; });
+  check(what.shown && /^A search area \(built from clues round Bellochantuy\), used because no outline was found/.test(what.text), `${label}: the place card says what it is`);
   await page.fill("#say", "Screen Cnoc Buidhe for environmental constraints, for a wind farm");
   await page.click("#ask button[type=submit]");
   await goPlan(page, { timeout: 15000 }); // the plan first (1 Dec), then its button
@@ -108,7 +108,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   const card = await page.evaluate(() => ({
     note: document.querySelector(".run .search-note").hidden ? "" : document.querySelector(".run .search-note").textContent,
     setup: document.querySelector(".run .setup").textContent,
-    flags: [...document.querySelectorAll(".run .flag")].map((li) => ({ risk: li.querySelector(".risk").textContent, conf: li.dataset.conf, sev: li.querySelector(".sev")?.textContent || "", cw: li.querySelector(".cw")?.textContent || "", rel: li.dataset.rel || "", badge: li.querySelector(".rel")?.textContent || "", rl: li.querySelector(".rl")?.textContent || "", src: li.querySelector(".srcnote")?.textContent || "", dist: li.querySelector(".dist").textContent, why: li.querySelector(".why").textContent, ev: li.querySelector(".ev li").textContent })),
+    flags: [...document.querySelectorAll(".run .flag")].map((li) => ({ risk: li.querySelector(".risk").textContent, conf: li.dataset.conf, sev: li.querySelector(".sev")?.textContent || "", cw: li.querySelector(".cw")?.textContent || "", rel: li.dataset.rel || "", badge: li.querySelector(".rel")?.textContent || "", rl: li.querySelector(".rl")?.textContent || "", src: li.querySelector(".srcnote")?.textContent || "", dist: li.querySelector(".dist").textContent, why: li.querySelector(".why").textContent, ev: [...li.querySelectorAll(".body > .feat-list .feat-dist, .count-line")].map((x) => x.textContent).join(" ") })),
     sea: document.querySelector(".run .sea").hidden ? "" : document.querySelector(".run .sea").textContent,
     body: document.querySelector(".run").textContent,
   }));

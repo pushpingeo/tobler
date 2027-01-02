@@ -2,7 +2,7 @@
 // claude/figure-fit-js-design-2026-12-24.md in the claude.ai project). In order: straighten the page, find the frames the
 // map might be in and the scale bar, read OpenStreetMap round the starting place, search roughly over scale and rotation,
 // refine the three best places, refit on random halves of the lines, and check each half of the map. js/figurerule.js then
-// accepts or refuses. The scale is always fitted: a printed scale or bar only says where to start (a printed bar has been
+// accepts or refuses. A site plan that rule doubts gets one second try, without its buildings. The scale is always fitted: a printed scale or bar only says where to start (a printed bar has been
 // 8% out). No model, no control points, no DOM: it runs in js/figureworker.js, and in Node for scoring.
 //
 // Scored by tobler-skills eval/figures/runner/run.py --fit=js, against the Python it was worked out in.
@@ -11,10 +11,12 @@ import { frames, gridLines, MAX_SIDE, scaleBar, straighten } from "./figureread.
 import { centreOf, channels, eachHalf, refine, refitOnHalves, roughSearch, toPlane } from "./figurematch.js";
 import { newFast } from "./figurefast.js";
 import { kindsFor, metresAbout, readGround } from "./figureground.js";
+import { decide, MOST_FAILED } from "./figurerule.js";
 import { shrink } from "./pixels.js";
 
-export const FIT_VERSION = "1 (24 Dec 2026)";
+export const FIT_VERSION = "2 (31 Dec 2026)";
 const SHEET_MM = { A4: 297, A3: 420, A2: 594, A1: 841 }; // long side; all are 1 to √2
+const SITE_PLAN = 5000; // buildings are matched to this scale and larger (kindsFor): what the second try is judged at
 const TOL = 0.15; // how far the printed scale may be out, either way
 const INCH = 0.0254;
 const range = (a, b, d) => Array.from({ length: Math.round((b - a) / d) + 1 }, (_, i) => a + i * d);
@@ -81,28 +83,55 @@ export async function placeFigure({ im, printed = {}, start, near = false, marke
   }
   lap("choose the frame");
 
-  // ---- the search
-  const ch = channels(fast, im, fr), n = Math.round(TOL / 0.02);
-  const { found } = roughSearch(ch, g.lines, m0, reach, range(-n, n, 1).map((i) => Math.exp(i * 0.02)), range(-4, 4, 0.5).map(rad), { onStep: (s) => onProgress({ step: "matching the figure to the ground", share: 0.25 + 0.55 * s }) });
-  lap("rough search");
-  if (!found.length) return no("nothing on the figure matches the ground here");
-  ev.coarse = found.map((f) => f.v);
-  onProgress({ step: "refining", share: 0.82 });
-  // the three best places, each refined; then the best against the next best at the same sharpness
-  let fine = refine(ch, g.lines, found.slice(0, 3)).sort((a, b) => b.value - a.value);
-  const { fit } = fine[0], w = fr[2] - fr[0];
-  fine = [fine[0], ...fine.slice(1).filter((r) => Math.hypot(r.fit[2] - fit[2], r.fit[3] - fit[3]) > 0.05 * w * fit[0])]; // two that end in one place are one
-  Object.assign(ev, { fine: fine.map((r) => r.value), points: fine[0].points, scale_vs_start: fit[0] / m0, rotation_deg: (fit[1] * 180) / Math.PI });
-  lap("refine");
-  onProgress({ step: "checking how steady it is", share: 0.88 });
-  Object.assign(out, { fit, frame: fr, centre: centreOf(fr), refits: refitOnHalves(ch, g.lines, fit) });
-  lap("refit on halves");
-  ev.halves = eachHalf(ch, g.lines, fit);
-  lap("each half of the map");
+  // ---- the search, once, and again without buildings where that's in doubt
+  const again = g.lines.some((l) => l.kind === "buildings") && g.lines.some((l) => l.kind !== "buildings"), clean = fast.c.mark();
+  const first = attempt({ fast, im, fr, lines: g.lines, m0, reach, lap, tell: (step, s) => onProgress({ step, share: 0.2 + s * (again ? 0.38 : 0.78) }) });
+  let use = first;
+  const failed = (a) => (a.fit ? decide({ ...a.ev, spread_m: movement({ ...out, ...a.placed }, overFrame(a.placed)) }, SITE_PLAN).failed : null);
+  // A plan of homes not built yet: its many new houses can fit the estate next door better than its few real roads fit the
+  // ground (Cheltenham, 31 Dec). Tried on roads and water, over the whole of the biggest frame, since a block of colour on the
+  // plan can be taken for the map's edge. Only for a placing that would be shown and asked about: a refused one stays refused (a
+  // must-refuse case came back 1 km out as "not sure", 31 Dec). Taken only where it fails fewer of the rule's tests, and never as certain
+  // (js/figurerule.js judged): the rule's limits were set on one try.
+  const f1 = failed(first);
+  if (again && f1?.length && f1.length <= MOST_FAILED) {
+    fast.c.release(clean); // the same memory again, not twice as much
+    const whole = frame || cands.reduce((a, b) => (size(b) > size(a) ? b : a));
+    const second = attempt({ fast, im, fr: whole, lines: g.lines.filter((l) => l.kind !== "buildings"), m0, reach, lap: (k) => lap(`${k}, without buildings`), tell: (step, s) => onProgress({ step: `${step}, without buildings`, share: 0.6 + s * 0.38 }) });
+    const f2 = failed(second), better = !!f2 && f2.length < f1.length, brief = (a, f) => ({ fit: a.fit, coarse: a.ev.coarse?.slice(0, 2), fine: a.ev.fine?.slice(0, 2), failed: f });
+    ev.second_try = { left_out: "buildings", used: better, first: brief(first, f1), second: brief(second, f2) };
+    if (better) use = second;
+  }
+  Object.assign(ev, use.ev);
+  if (!use.fit) return no("nothing on the figure matches the ground here");
+  Object.assign(out, use.placed);
   ev.memory_mb = Math.round(fast.c.memory.buffer.byteLength / 1e6); // the most the matching held at once (its own memory never shrinks)
   took.all = Date.now() - t0;
   onProgress({ step: "placed", share: 1 });
   return out;
+}
+
+// One go at it: slid over these lines inside this frame, the three best places refined, and the best of them checked.
+// { fit, placed: { fit, frame, centre, refits }, ev }, or { ev } where nothing matches.
+function attempt({ fast, im, fr, lines, m0, reach, lap, tell }) {
+  const ch = channels(fast, im, fr), n = Math.round(TOL / 0.02), ev = {};
+  const { found } = roughSearch(ch, lines, m0, reach, range(-n, n, 1).map((i) => Math.exp(i * 0.02)), range(-4, 4, 0.5).map(rad), { onStep: (s) => tell("matching the figure to the ground", 0.75 * s) });
+  lap("rough search");
+  if (!found.length) return { ev };
+  ev.coarse = found.map((f) => f.v);
+  tell("refining", 0.8);
+  // the three best places, each refined; then the best against the next best at the same sharpness
+  let fine = refine(ch, lines, found.slice(0, 3)).sort((a, b) => b.value - a.value);
+  const { fit } = fine[0], w = fr[2] - fr[0];
+  fine = [fine[0], ...fine.slice(1).filter((r) => Math.hypot(r.fit[2] - fit[2], r.fit[3] - fit[3]) > 0.05 * w * fit[0])]; // two that end in one place are one
+  Object.assign(ev, { fine: fine.map((r) => r.value), points: fine[0].points, scale_vs_start: fit[0] / m0, rotation_deg: (fit[1] * 180) / Math.PI });
+  lap("refine");
+  tell("checking how steady it is", 0.9);
+  const placed = { fit, frame: fr, centre: centreOf(fr), refits: refitOnHalves(ch, lines, fit) };
+  lap("refit on halves");
+  ev.halves = eachHalf(ch, lines, fit);
+  lap("each half of the map");
+  return { fit, placed, ev };
 }
 
 // ---- reading a placed figure: page positions (the straightened picture's pixels) to WGS 84 longitude and latitude

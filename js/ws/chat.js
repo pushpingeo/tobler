@@ -26,7 +26,7 @@ import { picksFor, pickMessage } from "../assetpicks.js";
 import { focusAfterPick } from "../assetwords.js";
 import { withSpeech, speechProblem } from "../speechtext.js";
 import { W, $, store, ref, places, runs, onRepaint, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showRunOnMap, shapeInView, fitTo, putAside } from "./map.js";
 import { placeByName, placeNamed, currentSite, focusPlace, drawReady, openTray } from "./places.js";
 import { fillLayers } from "./projects.js";
 import { fullRun } from "./accountsync.js";
@@ -36,6 +36,8 @@ import { stopProgress } from "./progress.js";
 import { sendFeedback, runSummaryLines } from "./runcard.js";
 import { paintStatus } from "./cards.js";
 import { expandSheet } from "./sheet.js";
+import { paintAsk } from "./find.js";
+import { openTab, reportNow } from "./tabs.js";
 
 // ---- conversation ---------------------------------------------------------------------
 export function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
@@ -47,17 +49,25 @@ export function note(text) { $("conversation").append(el("p", text, "msg note"))
 export function activity(text, isBusy = false, icon = "dot") {
   // A run's progress card is the indicator while it's up: no "Thinking…" or step line underneath as well.
   if (isBusy && W.progress?.box.isConnected) text = "", isBusy = false;
-  const a = $("activity");
+  const a = $("activity"), conv = $("conversation"), tall = conv?.clientHeight || 0;
   a.querySelector(".activity-text").textContent = text;
   a.classList.toggle("busy", isBusy);
   a.classList.toggle("empty", !text);
   a.classList.toggle("with-pulse", icon === "pulse");
   a.classList.toggle("with-search", icon === "search");
   W.lineAbout = null;
+  // The line takes its room from the conversation: what was at its foot stays in view, not behind the line (U28).
+  const lost = tall - (conv?.clientHeight || 0);
+  if (lost > 0) conv.scrollTop += lost;
 }
 // The site the line describes, when it's one (cards.js refreshCard): the line goes when that site is closed or deleted
 // (H34, 22 Dec: a phone read "Area 2: 1.01 km²…" under "No sites open").
 export function activityAbout(id, text) { activity(text); W.lineAbout = id; }
+/** The site was renamed: the line about it says its new name (U28: "Area 2: 27 ha" stayed under "Area near Carsie"). */
+export function activityRenamed(id, was, now) {
+  const line = $("activity").querySelector(".activity-text");
+  if (W.lineAbout === id && line.textContent.startsWith(`${was}:`)) line.textContent = now + line.textContent.slice(was.length);
+}
 let MEASURES;
 const SEARCHES = new Set(["find_place", "find_features_near"]);
 const iconFor = (name) => (MEASURES.has(name) ? "pulse" : SEARCHES.has(name) ? "search" : "dot");
@@ -179,6 +189,7 @@ export const said = [];
 // held run (plan item 1, 25 Nov), which runs exactly what was asked.
 export async function send(text, forModel = text, direct = null) {
   if (!text || W.busy || !drawReady()) return;
+  W.planShown?.(); // a plan left on the map to compare with its site: the person has moved on
   // Sending ends dictation, and words that arrive late don't go into the emptied box.
   stopMic({ drop: true });
   // A service address opens the service panel and isn't sent to the analyst (it may be a private address).
@@ -296,6 +307,8 @@ export async function send(text, forModel = text, direct = null) {
 // failed turn. Its newest analysis comes with it, as when a site is opened, unless the turn drew something of its own
 // that this would wipe.
 const DRAWS = new Set(["find_features_near", "get_data", "measure", "show_on_map", "bring_in_layers"]);
+const MAKES = ["make_place", "use_file_features"];
+const siteRuns = (id) => [...runs.values()].filter((e) => e.record.tobler_run.place_id === id);
 function followTurn(turnLog, touches) {
   if (W.touches !== touches) return;
   const siteOfRun = (run, site) => host.screening?.resolve(run, { site: site || null, write: true })?.record?.tobler_run.place_id ?? null;
@@ -305,6 +318,8 @@ function followTurn(turnLog, touches) {
     ...(/Polygon/.test(x.feature.geometry.type) ? { km2: () => M.areaKm2(x.feature) } : /LineString/.test(x.feature.geometry.type) ? { km: () => M.lengthKm(x.feature) } : {}) }));
   const p = places.get(siteAfterTurn(turnLog.events, { find: placeNamed, siteOfRun, reply: turnLog.reply, sites }));
   const was = currentSite();
+  // A site this turn made: another site's findings leave the map now the turn is over (U26; by hand, as it's made).
+  if (was && MAKES.some((t) => turnLog.events.some((e) => e.tool === t && !e.error)) && (!p || p === was) && !siteRuns(was.id).length) putAside(was);
   if (!p || p === was) return;
   focusPlace(p, { scroll: false, by: "code" });
   // by: what moved it, so the weekly read of the logs can count moves made from a reply's words apart.
@@ -358,9 +373,20 @@ async function runDirect({ name, input }, turnLog, steps) {
 
 // Bring a card that has just arrived or grown into view (Rob, 9 Dec): all of it when it fits, and its top when it
 // doesn't, so a new part of the conversation is read from its start and never left half under the composer.
-export function showCard(card) {
+export function showCard(card, { again = true } = {}) {
   const conv = $("conversation");
   if (!card?.isConnected || !conv) return;
+  // Once more when things have settled: a card above it can fold, or another smooth scroll cut this one short, and then
+  // it's off the bottom with nothing to say so (U28: a study's progress card). Not if the person scrolls
+  // meanwhile, and not once something newer is at the foot: an older card never takes the view from it (but
+  // a running analysis keeps its own progress in view: what it finds arrives round it).
+  if (again) {
+    let theirs = false;
+    const foot = conv.lastElementChild;
+    const mark = () => { theirs = true; };
+    for (const ev of ["wheel", "touchmove", "keydown"]) conv.addEventListener(ev, mark, { once: true, passive: true });
+    setTimeout(() => { for (const ev of ["wheel", "touchmove", "keydown"]) conv.removeEventListener(ev, mark); if (!theirs && (conv.lastElementChild === foot || card === W.progress?.box)) showCard(card, { again: false }); }, 700);
+  }
   requestAnimationFrame(() => {
     const c = conv.getBoundingClientRect(), r = card.getBoundingClientRect();
     const toTop = r.top - c.top - 8, toBottom = r.bottom - c.bottom + 8;
@@ -375,6 +401,9 @@ function showTurnTop(asked) {
   const conv = $("conversation");
   const first = asked?.nextElementSibling;
   if (!first) return;
+  // A card that waits for an answer (a plan, a yes or no) is what the turn came to: it's shown whole, its buttons above all,
+  // not pushed out of view by what was made on the way to it (U28: "Run the study" under a site's card).
+  for (let n = asked.nextElementSibling; n; n = n.nextElementSibling) if (n.matches(".plan-card:not(.done), .remove-card")) { showCard(n); return; }
   const top = first.getBoundingClientRect().top - conv.getBoundingClientRect().top + conv.scrollTop - 8;
   const fits = conv.scrollHeight - top <= conv.clientHeight;
   conv.scrollTo({ top: fits ? conv.scrollHeight : top, behavior: "smooth" });
@@ -429,18 +458,31 @@ function fillFor(words) {
   say.setSelectionRange(say.value.length, say.value.length);
 }
 export function paintChips() {
-  if (W.lineAbout && !places.has(W.lineAbout)) activity(""); // the line about a site no longer open (H34)
+  // The line describes one site: it goes when that site is closed (H34) or another becomes current (U28).
+  if (W.lineAbout && W.lineAbout !== currentSite()?.id) activity("");
   const row = document.querySelector(".chips");
   row.hidden = !places.size;
   const p = currentSite();
   if (filled && say.value !== filled.text) filled = null;
   else if (filled && p && filled.words(p) !== filled.text) { filled.text = filled.words(p); say.value = filled.text; grow(); }
   const role = p ? placeRole(p.origin || {}, p.feature.geometry).role : null;
-  row.querySelectorAll(".chip[data-skill]").forEach((b) => b.remove());
+  row.querySelectorAll(".chip[data-skill], .chip[data-report]").forEach((b) => b.remove());
+  // Once a site has a result, reading it is the next thing, and running the same again the last (Rob, 1 Jan, U28).
+  const done = p ? siteRuns(p.id).filter((e) => !e.record.tobler_run.replaced_by).at(-1)?.record.tobler_run : null;
+  const last = done ? done.study?.id || "screen" : null, screen = row.querySelector(".chip[data-screen]");
+  const report = !!done && reportNow();
+  paintAsk(!!done);
+  if (report) {
+    const b = el("button", "Open the report", "chip primary");
+    b.type = "button"; b.dataset.report = ""; b.addEventListener("click", () => openTab("report"));
+    row.prepend(b);
+  }
+  screen.textContent = last === "screen" ? "Screen again" : W.profile?.wording?.screen_chip || "Screen for environmental constraints";
+  if (last !== "screen") row.insertBefore(screen, row.querySelector("[data-report]")?.nextSibling || row.firstChild);
   for (const s of W.profile?.skills_offered || []) {
     if (s.id === "screen") continue; // the screen's chip is in the page, with its asset-type questions
     const soon = s.status !== "ready";
-    const b = el("button", s.label, soon ? "chip soon" : "chip");
+    const b = el("button", s.id !== last ? s.label : s.kind === "budget" ? `${s.label} again` : "Run the study again", soon ? "chip soon" : "chip");
     if (soon) { b.append(el("span", "soon", "soon-tag")); b.title = "Coming soon"; }
     b.type = "button";
     b.dataset.skill = s.id;
@@ -455,6 +497,8 @@ export function paintChips() {
     });
     row.append(b);
   }
+  const again = last === "screen" ? screen : row.querySelector(`.chip[data-skill="${last}"]`);
+  if (again) row.append(again);
 }
 function skillSoon(s) {
   const card = el("div", null, "msg analyst soon-note");
@@ -467,6 +511,20 @@ function skillSoon(s) {
   expandSheet();
 }
 
+/** The analyses on offer for a site, from the profile's list (skills_offered), so a new kind of analysis shows wherever this
+ *  is read: the "What would you like…" card and a new site's own card (U26). → [{ id, label, ready, start() }] */
+export function analysesFor(p) {
+  const { role } = placeRole(p.origin || {}, p.feature.geometry);
+  return (W.profile?.skills_offered || []).filter((s) => !s.roles || s.roles.includes(role)).map((s) => ({
+    id: s.id, ready: s.status === "ready",
+    label: s.id === "screen" ? W.profile.wording?.screen_chip || "Screen for environmental constraints" : s.label,
+    start: () => {
+      if (W.busy) return;
+      if (s.status !== "ready") skillSoon(s);
+      else send(s.id === "screen" ? `Screen ${p.name} for environmental constraints.` : `Run the ${s.label.toLowerCase()} for ${p.name}.`);
+    },
+  }));
+}
 // "What would you like for <place>?": the profile's skills as buttons, when the person hasn't said which analysis
 // (Rob, 24 Nov). A ready skill sends its request as the person's next message; a "soon" one says what it will do.
 export function offerSkills(name) {
@@ -475,19 +533,15 @@ export function offerSkills(name) {
   const card = el("div", null, "msg analyst skill-pick");
   card.append(el("p", `What would you like for ${p.name}?`));
   const row = el("div", null, "picks");
-  const offered = (W.profile?.skills_offered || []).filter((s) => !s.roles || s.roles.includes(placeRole(p.origin || {}, p.feature.geometry).role));
+  const offered = analysesFor(p);
   for (const s of offered) {
-    const ready = s.status === "ready";
-    const label = s.id === "screen" ? (W.profile.wording?.screen_chip || "Screen for environmental constraints") : s.label;
-    const b = el("button", label, ready ? "chip" : "chip soon");
+    const b = el("button", s.label, s.ready ? "chip" : "chip soon");
     b.type = "button";
-    if (!ready) b.append(el("span", "soon", "soon-tag"));
+    if (!s.ready) b.append(el("span", "soon", "soon-tag"));
     b.addEventListener("click", () => {
       if (W.busy) return;
-      if (!ready) { skillSoon(s); return; }
-      card.classList.add("done");
-      card.querySelectorAll("button").forEach((x) => { x.disabled = true; });
-      send(s.id === "screen" ? `Screen ${p.name} for environmental constraints.` : `Run the ${s.label.toLowerCase()} for ${p.name}.`);
+      if (s.ready) { card.classList.add("done"); card.querySelectorAll("button").forEach((x) => { x.disabled = true; }); }
+      s.start();
     });
     row.append(b);
   }
@@ -496,7 +550,7 @@ export function offerSkills(name) {
   else $("conversation").append(card);
   card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   expandSheet();
-  return { place: p.name, offered: offered.map((s) => `${s.label || "screen"}${s.status === "ready" ? "" : " (not built yet)"}`) };
+  return { place: p.name, offered: offered.map((s) => `${s.id === "screen" ? "screen" : s.label}${s.ready ? "" : " (not built yet)"}`) };
 }
 
 // Layers offered after a run (plan item 1, 26 Nov; js/bringin.js): one button per layer, all of them, or no. A tap runs
@@ -582,7 +636,8 @@ export function showPlanCard(o) {
   if (!p) return;
   // One plan per place at a time: an earlier one for this place that wasn't answered gives way to this one.
   document.querySelectorAll(".plan-card:not(.done)").forEach((c) => { if (c.dataset.place === String(p.id)) c.remove(); });
-  const words = planLines(o);
+  const asked = tools.pendingFor(p)?.input; // what's planned, when it's said and isn't one of the method's own kinds
+  const words = planLines(o, { outside: asked?.asset_type === "other" && asked.planned && !o.planned?.ask ? String(asked.planned).replace(/^(a|an|the)\s+/i, "") : null });
   const card = el("div", null, "msg analyst plan-card");
   card.dataset.place = String(p.id);
   const d = document.createElement("details");
@@ -620,11 +675,12 @@ export function showPlanCard(o) {
   if (words.asks) {
     if (o.planned?.ask !== "guess") acts.querySelector(".go").className = "chip general go";
     const done = askAssetType(p.name, o.question || `What's planned at ${p.name}? A pick runs the screening.`, { first: o.first || [], into: card, general: false });
-    done.then(() => card.append(acts), () => {});
-  }
+    // The question comes once the place is described (land or sea), so what goes under it waits for that too.
+    done.then(() => { card.append(acts); if (words.limit) card.querySelector(".pick-q").after(el("p", words.limit, "plan-limit")); showCard(card); }, () => {});
+  } else if (words.limit) d.after(el("p", words.limit, "plan-limit"));
   // On a phone the plan needs the tall sheet, as a run card does: it's read before anything is pressed.
   expandSheet({ tall: true });
-  card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  showCard(card);
 }
 
 // Before a site the person drew, loaded or accepted is removed in words: its name, and a yes or a no (F132, 24 Dec).
@@ -638,10 +694,10 @@ function showRemoveCard(o) {
   card.append(renderText(removeQuestion(o)));
   const row = el("div", null, "plan-acts");
   const btn = (label, cls, op, fn) => { const b = el("button", label, cls); b.type = "button"; b.dataset.op = op; b.addEventListener("click", () => { if (!W.busy && places.has(p.id)) fn(); }); row.append(b); };
-  btn(`Remove ${p.name}`, "chip danger", "remove-yes", () => {
+  btn(`Delete ${p.name}`, "chip danger", "remove-yes", () => {
     tools.approveRemoval(p);
     card.remove();
-    const t = `Yes, remove ${p.name}.`;
+    const t = `Yes, delete ${p.name}.`;
     send(t, t, { name: "remove_place", input: { place: p.name, reason: "you asked" } });
   });
   btn("Keep it", "chip", "remove-no", () => { tools.dropRemoval(p); card.remove(); remember("user", `(I kept ${p.name}.)`); });

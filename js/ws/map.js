@@ -18,7 +18,7 @@ import * as U from "../units.js";
 import { relationPart, whereWords, meetsSite, isOnSite } from "../relation.js";
 import { runRings, runFurthest, isLegacy, sliderSteps } from "../reach.js";
 import { placeRole, whereText, SEARCH_BAND } from "../siterole.js";
-import { W, $, C, store, ref, places, runs, setShownRun, changed } from "./state.js";
+import { W, $, C, store, ref, places, runs, setShownRun, changed, onRepaint } from "./state.js";
 import { withExtras, drawStyles, setMode, focusPlace, currentSite, onFinish, onSelect, onDeleted } from "./places.js";
 import { project, restoreProject } from "./projects.js";
 import { host } from "./host.js";
@@ -139,6 +139,7 @@ let startView = null; // where the map opened, and why (js/startview.js)
 // turned back on whenever the tool returns to select (8 Dec).
 export function doubleClickZoom(on) { if (map) on ? map.doubleClickZoom.enable() : map.doubleClickZoom.disable(); }
 export function initMap() {
+  onRepaint("sites", paintSiteStrength);
   if (!hasWebGL()) return noMap("this browser has switched off or doesn't support");
   try {
     map = new maplibregl.Map({
@@ -182,18 +183,18 @@ function start() {
   // each map tile the shape crosses, so a big site straddling a tile edge after a zoom showed its name twice (Rob, in
   // Safari, after Run the screen).
   map.addSource("aoi-labels", { type: "geojson", data: turf.featureCollection([]) });
-  const proposed = ["==", ["get", "status"], "proposed"];
   // A search area (a stand-in for an outline nobody found) is drawn lighter: a thin dashed line, no ranging pole.
   const search = ["==", ["get", "role"], "search_area"];
   const solid = ["all", ["!=", ["geometry-type"], "Point"], ["!", search]];
-  map.addLayer({ id: "aoi-fill", type: "fill", source: "aoi", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole, "fill-opacity": ["case", search, 0.03, proposed, 0.04, 0.07] } });
-  map.addLayer({ id: "aoi-halo", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.ink, "line-width": 6.5, "line-opacity": ["case", proposed, 0.45, 0.85] } });
+  map.addLayer({ id: "aoi-fill", type: "fill", source: "aoi", filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], paint: { "fill-color": C.pole } });
+  map.addLayer({ id: "aoi-halo", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.ink, "line-width": 6.5 } });
   map.addLayer({ id: "aoi-white", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.white, "line-width": 4.5 } });
-  map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6], "line-opacity": ["case", proposed, 0.6, 1] } });
+  map.addLayer({ id: "aoi-red", type: "line", source: "aoi", filter: solid, paint: { "line-color": C.pole, "line-width": 4.5, "line-dasharray": [1.6, 1.6] } });
   map.addLayer({ id: "aoi-search-halo", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.white, "line-width": 4, "line-opacity": 0.85 } });
-  map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2], "line-opacity": ["case", proposed, 0.7, 1] } });
+  map.addLayer({ id: "aoi-search", type: "line", source: "aoi", filter: ["all", ["!=", ["geometry-type"], "Point"], search], paint: { "line-color": C.pole, "line-width": 2.2, "line-dasharray": [2.5, 2] } });
   // A point place at rest (the drawing tool drew points itself while it held every place).
   map.addLayer({ id: "aoi-pt", type: "circle", source: "aoi", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 8, "circle-color": C.pole, "circle-stroke-color": C.white, "circle-stroke-width": 2.5 } });
+  siteStrength.for = null; paintSiteStrength(); // their strengths, which follow the current site
   // A click on a place brings its card forward (the drawing tool did this when it held every place). Not while
   // drawing, and not on the place being adjusted, whose clicks are the tool's.
   for (const id of ["aoi-fill", "aoi-red", "aoi-search", "aoi-pt"]) {
@@ -309,7 +310,10 @@ function start() {
     map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": [bold] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
-    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"], "text-optional": false,
+      // An area's name stands above it, clear of what was found inside; a point's or a line's hangs under its spot.
+      "text-anchor": ["case", ["==", ["get", "at"], "top"], "bottom", "top"], "text-offset": ["case", ["==", ["get", "at"], "top"], ["literal", [0, -0.5]], ["literal", [0, 1.3]]] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
+    siteStrength.for = null; paintSiteStrength();
   }
 
   const st = drawStyles();
@@ -488,13 +492,35 @@ export function scheduleRefresh() {
       return { type: "Feature", geometry: g, properties: { pid: p.id, label: `${p.name}${role === "search_area" ? " · search area" : ""}${p.status === "proposed" ? " (proposed)" : ""}${size ? `\n${size}` : ""}`, status: p.status || "", role } };
     });
     map.getSource("aoi")?.setData(turf.featureCollection(feats));
-    map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(nameAt).filter(Boolean)));
+    map.getSource("aoi-labels")?.setData(turf.featureCollection(feats.map(siteNameAt).filter(Boolean)));
     // A place was made, changed, renamed or removed: the site header follows, and the save (ws/state.js). Once per
     // refresh, and a drag gets here only as it starts and when the pointer lifts (the return above), never per move.
     changed("places");
   });
 }
-// Where a place's name goes: its own point, a line's middle, an area's inside (labelAt). Kept per geometry object, so
+// Which site is current shows on the map (Rob, 1 Jan, U28): the others keep their outlines and names, quieter. A step of the
+// repaint ("sites"); it only touches the map when the current site changed.
+const siteStrength = { for: null };
+export function paintSiteStrength() {
+  if (!map?.getLayer?.("aoi-pt")) return;
+  const pid = currentSite()?.id ?? "";
+  if (siteStrength.for === pid) return;
+  siteStrength.for = pid;
+  const other = pid ? ["!=", ["get", "pid"], pid] : false, proposed = ["==", ["get", "status"], "proposed"], search = ["==", ["get", "role"], "search_area"];
+  const by = (quiet, ...rest) => (pid ? ["case", other, quiet, ...rest] : rest.length > 1 ? ["case", ...rest] : rest[0]);
+  map.setPaintProperty("aoi-fill", "fill-opacity", by(0.03, search, 0.03, proposed, 0.04, 0.07));
+  map.setPaintProperty("aoi-halo", "line-opacity", by(0.25, proposed, 0.45, 0.85));
+  map.setPaintProperty("aoi-white", "line-opacity", by(0.7, 1));
+  map.setPaintProperty("aoi-red", "line-opacity", by(0.45, proposed, 0.6, 1));
+  map.setPaintProperty("aoi-search-halo", "line-opacity", by(0.5, 0.85));
+  map.setPaintProperty("aoi-search", "line-opacity", by(0.45, proposed, 0.7, 1));
+  map.setPaintProperty("aoi-pt", "circle-opacity", by(0.5, 1));
+  map.setPaintProperty("aoi-pt", "circle-stroke-opacity", by(0.7, 1));
+  if (!map.getLayer("aoi-label")) return;
+  map.setPaintProperty("aoi-label", "text-color", by("#536a75", C.ink));
+  map.setLayoutProperty("aoi-label", "symbol-sort-key", by(1, 0)); // where names crowd, the current site's stays
+}
+// Where a place's name goes: its own point, a line's middle, over an area's top; for other layers, an area's inside (labelAt). Kept per geometry object, so
 // a refresh doesn't search a big outline again unless it changed.
 const nameSpots = new WeakMap();
 function nameAt(f) {
@@ -503,6 +529,19 @@ function nameAt(f) {
   let at = g.type === "Point" ? g.coordinates : nameSpots.get(g);
   if (!at) { at = labelAt(g) || turf.centroid(f).geometry.coordinates; nameSpots.set(g, at); }
   return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: f.properties };
+}
+const topSpots = new WeakMap();
+function siteNameAt(f) {
+  const g = f.geometry;
+  if (!/Polygon/.test(g?.type || "")) return nameAt(f);
+  let at = topSpots.get(g);
+  if (!at) {
+    let w = Infinity, e = -Infinity, n = -Infinity;
+    for (const poly of g.type === "Polygon" ? [g.coordinates] : g.coordinates) for (const [x, y] of poly[0] || []) { if (x < w) w = x; if (x > e) e = x; if (y > n) n = y; }
+    if (!Number.isFinite(n)) return null;
+    at = [(w + e) / 2, n]; topSpots.set(g, at);
+  }
+  return { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { ...f.properties, at: "top" } };
 }
 const isGuide = (f) => ["selectionPoint", "midPoint", "closingPoint", "snappingPoint", "coordinatePoint"].some((k) => f.properties?.[k]);
 
@@ -705,7 +744,7 @@ export function clearCandidateFindings() {
 export function clearFindings() {
   asked++; // one still being opened isn't put on the map after this
   stopBuild();
-  pickOut(null);
+  pickOut(null); hideSteps(); popup?.remove();
   findings.clear(); hiddenThemes.clear(); ringsAround = null; W.findingLimit = Infinity;
   // The tabs aren't painted here: the repaint setShownRun asks for does it, at the end of the task. A view left open
   // with nothing to show closes with a note (ws/tabs.js), and that note is about the page as the task left it: when
@@ -714,6 +753,34 @@ export function clearFindings() {
   map.getSource("hl")?.setData(turf.featureCollection([])); hlIds = new Set();
   map.getSource("rings")?.setData(turf.featureCollection([]));
   drawFindings();
+}
+// A new site is made while another site's analysis is on the map: that analysis's findings, rings and place in the key leave
+// (U26; Rob, by card, 27 Dec: the map and its key are about the site being worked on), and come back when its site is chosen
+// again (bringBack, from focusPlace, which also calls this for a site with no analysis). Nothing is deleted, and what a search in the conversation found stays. Not while an
+// analysis is running: its findings are still arriving, and it puts itself on the map when it lands.
+const aside = new Map(); // a site's id → the key of its analysis that was on the map
+export function putAside(p) {
+  const e = shownEntry(), old = e?.record.tobler_run.place_id;
+  if (!p || !e || W.interim || old == null || old === p.id) return;
+  aside.set(old, W.shownRun);
+  stopBuild(); pickOut(null); hideSteps(); popup?.remove();
+  for (const [id, f] of findings) if (f.properties.run) findings.delete(id);
+  ringsAround = null; W.findingLimit = Infinity;
+  setShownRun(null); paintMask();
+  setHl([]);
+  for (const src of ["rings", "budget"]) map.getSource(src)?.setData(turf.featureCollection([]));
+  drawFindings();
+}
+/** A site is chosen, however it was: the map follows it (U28, 1 Jan). Its analysis comes back, the one it had on the map or its
+ *  newest; with none of its own, another site's findings leave (a tap left them there, under the new site's name). */
+export function bringBack(p) {
+  const now = shownEntry(), other = now?.record.tobler_run.place_id;
+  if (W.interim) return;
+  if (other === p.id) { aside.delete(p.id); return; }
+  const mine = runs.get(aside.get(p.id)), e = mine?.card ? mine : [...runs.values()].filter((x) => x.card && !x.held && x.record.tobler_run.place_id === p.id).at(-1);
+  if (!e) { putAside(p); return; }
+  if (other != null) aside.set(other, W.shownRun);
+  showRunOnMap(e.record, { fit: false, keepFocus: true, keepFound: true });
 }
 export function showFindings(ids) {
   const feats = ids?.length ? ids.map((id) => findings.get(String(id).toUpperCase())).filter(Boolean) : [...findings.values()];
@@ -868,19 +935,28 @@ export function groupParts(items) {
   }
   return rows;
 }
-export function featureList(rawItems, { record = null, label = "" } = {}) {
+// all: whether it ends with "Show these on the map" (a finding's own rows are outlined already). step: on a phone, a tapped
+// row can be followed by the next from a strip over the map; the words that say which list it's stepping through.
+export function featureList(rawItems, { record = null, label = "", all: withAll = true, step = "" } = {}) {
   const box = el("div", null, "feat-list");
   const items = groupParts(rawItems);
   // One layer for the whole list: name it once above the rows instead of on each.
   const layers = [...new Set(items.map(layerTitle).filter(Boolean))];
   const one = layers.length === 1 ? (rawItems.find((f) => f.dataset || f.publisher)?.dataset || rawItems.find((f) => f.publisher)?.publisher) : null;
   const ol = el("ol");
+  const rowOf = new Map();
+  // The row the map is on is lit, here and when the strip moves on.
+  const go = (i) => {
+    for (const [f, b] of rowOf) if (f === items[i]) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    const strip = step && showSteps(items, i, { record, step, go });
+    flyToFinding(items[i].id, record, { pop: !strip });
+  };
   const row = (f) => {
     const li = el("li");
     const b = el("button", null, "feat");
     b.type = "button";
     // Short words for a narrow list (Rob, 27 Nov: the key was too wordy); the card's check lines keep the long form.
-    const where = (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (isOnSite(f) ? "on site" : U.dist(f.distance_km)))
+    const where = f.where ?? (f.around ? "around the site" : f.coverage ? `${U.shareWords(f.coverage)} of the site` : f.distance_km == null ? "" : whereWords(f, U.dist) || (isOnSite(f) ? "on site" : U.dist(f.distance_km)))
       .replace("next to the site (touching its edge)", "touching the site");
     const layer = layerTitle(f);
     // A feature named only by its layer (unnamed flood areas carry the layer's title) when the list already says
@@ -893,7 +969,10 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     head.append(...(where ? [el("strong", where, "feat-dist")] : []), ...(name ? [el("span", name, "feat-name")] : []));
     b.append(head, ...(meta ? [el("span", meta, "feat-meta")] : []));
     if (!f.id) { b.disabled = true; b.title = "Not on the map in this view"; }
-    b.addEventListener("click", (e) => { e.stopPropagation(); flyToFinding(f.id, record); });
+    if (where.length > 16) b.classList.add("long-where");
+    f.said = where; // for the strip, which names a row the way the list does
+    b.addEventListener("click", (e) => { e.stopPropagation(); go(items.indexOf(f)); });
+    rowOf.set(f, b);
     li.append(b);
     return li;
   };
@@ -916,9 +995,31 @@ export function featureList(rawItems, { record = null, label = "" } = {}) {
     pickOut(ids, box);
   });
   box.setAttribute("aria-label", label ? `${label}: features by distance from the site` : "Features by distance from the site");
-  box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, onMap);
+  box.append(...(one ? [el("p", `From ${one}`, "feat-src")] : []), ol, more, ...(withAll ? [onMap] : []));
   paint();
   return box;
+}
+// On a phone the sheet drops when a feature is tapped, so its list is out of reach: a strip over the map steps to the next
+// one (U25; Rob, by card, 27 Dec). It sits on the lowered sheet and goes when the sheet is raised (css .steps), when another
+// analysis is shown or when the map is cleared. It stands in for the popup, which covered the ground between a feature and
+// the site; tapping the name opens it. → is it up?
+let steps = null;
+function hideSteps() { steps?.remove(); steps = null; }
+function showSteps(items, at, { record, step, go }) {
+  hideSteps();
+  const can = items.map((f, i) => (f.id ? i : -1)).filter((i) => i >= 0), n = can.indexOf(at);
+  if (!phone || can.length < 2 || n < 0) return false;
+  const f = items[at];
+  steps = el("div", null, "steps");
+  steps.setAttribute("role", "group"); steps.setAttribute("aria-label", `Features of ${step}`);
+  const arrow = (words, sign, to) => { const b = el("button", sign, "step"); b.type = "button"; b.setAttribute("aria-label", words); b.disabled = to == null; b.addEventListener("click", () => go(to)); return b; };
+  const mid = el("button", null, "step-name");
+  mid.type = "button"; mid.title = "Its details"; mid.setAttribute("aria-live", "polite");
+  mid.append(el("b", f.name || "Unnamed"), el("span", [f.said, `${n + 1} of ${can.length}`, step].filter(Boolean).join(" · ")));
+  mid.addEventListener("click", () => flyToFinding(f.id, record));
+  steps.append(arrow("Previous feature", "‹", can[n - 1]), mid, arrow("Next feature", "›", can[n + 1]));
+  $("panel")?.append(steps);
+  return true;
 }
 // "Show these on the map" (Rob, 24 Nov: it seemed to do nothing, as the set was already on the map): only the set at
 // full strength, every other finding faded, until "Show all findings" or the list closes. focus: finding ids.
@@ -961,9 +1062,9 @@ export function showFeatureSet(record, idsOrFids, { fit = true, ids = false } = 
   moveMap().fitBounds(turf.bbox(turf.featureCollection([...(near.length ? near : feats), ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15 });
 }
 // One feature: fly to it, outline it and open its popup. On a phone the sheet lowers so the map shows.
-function flyToFinding(id, record) {
+function flyToFinding(id, record, { pop = true } = {}) {
   if (!id) return;
-  if (whenShown(record, () => flyToFinding(id, record))) return;
+  if (whenShown(record, () => flyToFinding(id, record, { pop }))) return;
   if (record) chooseRun(record, { fit: false });
   const f = findings.get(id);
   if (!f) return;
@@ -976,7 +1077,7 @@ function flyToFinding(id, record) {
   const site = (record || (W.shownRun ? runs.get(W.shownRun)?.record : null))?.features.find((x) => x.properties.role === "site");
   if (f.properties.surrounds) moveMap().flyTo({ center: at, zoom: Math.max(map.getZoom(), 8) });
   else moveMap().fitBounds(turf.bbox(turf.featureCollection([f, ...(site ? [site] : [])])), { padding: fitPadding(), maxZoom: 15, duration: 600 });
-  openPopup(f.properties, at);
+  if (pop) openPopup(f.properties, at); else popup?.remove();
 }
 // Which check's list is open on a run card (one at a time).
 export function paintChecksOpen(card, entry) {
@@ -1016,11 +1117,14 @@ export function showRunOnMap(record, opts = {}) {
   // On a phone another site's analysis has its shapes away (js/shapesaway.js): they come back first, and until then, or if they
   // can't, the map stays as it was. Not shown after all if another analysis or site was chosen meanwhile.
   if (isAway(record)) { openShapes(record).then((ok) => { if (ok && mine === asked && touches === W.touches) showRunOnMap(record, opts); }); return; }
-  const { fit = true, instant = false, staged = false, keepFocus = false, by = "person" } = opts;
+  const { fit = true, instant = false, staged = false, keepFocus = false, keepFound = false, by = "person" } = opts;
   const r = record.tobler_run;
   const key = runKey(record);
-  if (W.shownRun !== key) pickOut(null);
-  findings.clear(); hiddenThemes.clear();
+  aside.delete(r.place_id); // on the map again, however it was asked for
+  if (W.shownRun !== key) { pickOut(null); hideSteps(); }
+  // keepFound: what a search in the conversation found stays beside it (bringBack: the person only chose a site).
+  if (keepFound) { for (const [id, f] of findings) if (f.properties.run) findings.delete(id); } else findings.clear();
+  hiddenThemes.clear();
   // What the label rule needs for each row: a name of its own, its flag, the real thing it's a piece of.
   const facts = labelFacts(record);
   const siteOnly = siteOnlyFids(record);
@@ -1318,6 +1422,14 @@ export function hideFigurePicture() {
   if (figureUrl) URL.revokeObjectURL(figureUrl);
   figureUrl = null;
 }
+// A few words on the map, just above a place the person is asked to click. Clicks go through it.
+let hintMark = null;
+export function showMapHint(lonlat, words) {
+  hideMapHint();
+  const box = document.createElement("div"); box.className = "map-hint"; box.textContent = words;
+  hintMark = new maplibregl.Marker({ element: box, anchor: "bottom", offset: [0, -22] }).setLngLat(lonlat).addTo(map);
+}
+export function hideMapHint() { hintMark?.remove(); hintMark = null; }
 // How many screen pixels lie between two positions, for judging whether a click there can be exact.
 export function screenBetween(a, b) { const p = map.project(a), q = map.project(b); return Math.hypot(p.x - q.x, p.y - q.y); }
 export function showSiteFileShapes(features = []) {

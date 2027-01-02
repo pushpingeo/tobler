@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { blur, boxMean, lab, shrink } from "../js/pixels.js";
 import { nelderMead, numpyRandom, toPlane } from "../js/figurematch.js";
 import { gridLines, toGrid } from "../js/figureread.js";
-import { decide, LIMITS, passMark, positionFrom, RULE_VERSION } from "../js/figurerule.js";
+import { decide, judged, LEFT_OUT, LIMITS, passMark, positionFrom, RULE_VERSION } from "../js/figurerule.js";
 import { lonLatOf, movement, overFrame, placeFigure } from "../js/figurefit.js";
 import { kindsFor, metresAbout, readGround } from "../js/figureground.js";
 import { gridFromFit, gridToWgs84, settle, startFigure } from "../js/figureplace.js";
@@ -47,6 +47,9 @@ await test("the refusal rule is version 1, with the limits Rob fixed on 24 Dec 2
   assert.match(decide({ ...good, halves: { left: [1, 90], right: null } }, 10000).why.join(), /too little/);
   for (const k of ["coarse", "fine", "spread_m", "halves"]) assert.ok(!decide({ ...good, [k]: null }, 10000).accept, `accepted with no ${k}`);
   assert.ok(!decide(good, null).accept, "accepted with no scale to judge it by");
+  assert.deepEqual(d.failed, []); const two = decide({ ...good, coarse: [0.3, 0.26], fine: [1, 0.9] }, 10000);
+  assert.deepEqual([two.failed, two.why.length], [["rough", "fine"], 1], "two tests share one reason: the count is of tests");
+  assert.match(decide({ ...good, spread_m: null }, 10000).why.join(), /too little to match to check how good/, "it never moved: it couldn't be fitted again");
   assert.deepEqual([positionFrom(4.9, 10000).from, positionFrom(5.1, 10000).from, positionFrom(null, 10000).from], ["grid", "match", "match"]);
 });
 
@@ -122,6 +125,35 @@ await test("a printed grid is found, sets the position where it agrees, and does
   assert.deepEqual([a.position_from, a.grid_says], ["grid", "agrees"]); assert.ok(a.grid.to_match_mean_m < 2 && a.grid.operation.source_crs.code === 4277);
   assert.deepEqual([b.position_from, b.grid_says], ["match", "disagrees"]); near(b.grid.to_match_mean_m, 8 * 2.45, 2.5);
   assert.equal(gridLines(blank, FR, s0), null);
+});
+
+// A plan of homes not built yet (F182, 31 Dec): its houses fit an estate that's built next door, its roads fit the ground.
+const box = (x, y, a) => [[-15, -9], [15, -9], [15, 9], [-15, 9], [-15, -9]].map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
+const ESTATE = Array.from({ length: 330 }, () => box(-900 + 1800 * rnd(), -600 + 1200 * rnd(), rnd() * 3)), AWAY = [310, 420];
+const estate = (dx, dy) => ESTATE.map((b, i) => ({ type: "way", id: `b${i}`, tags: { building: "house" }, geojson: { type: "Polygon", coordinates: [b.map(([x, y]) => inv([x + dx, y + dy]))] } }));
+const town = (homes) => async (kinds) => (kinds[0] === "building" ? { ...(await answer()(kinds)), elements: homes } : answer()(kinds));
+const plan = { ...job, near: false, kinds: ["roads", "water", "buildings"] };
+const offBy = (r) => { const pts = overFrame(r); return Math.max(...lonLatOf(r, pts).map((p, i) => distanceKm(p, inv(toPlane(TRUE, pts[i], MID))) * 1000)); };
+
+await test("a plan whose new houses fit the estate next door is tried again without buildings, lands right, and is still asked about", async () => {
+  const im = () => draw(ESTATE, {}, draw(ROADS, { colour: [205, 205, 205] })), shares = [];
+  const r = await placeFigure({ ...plan, im: im(), read: town(estate(...AWAY)), onProgress: (p) => shares.push(p.share) }), e = r.evidence.second_try;
+  assert.ok(e?.used, JSON.stringify(e)); assert.ok(e.first.failed.length > e.second.failed.length);
+  assert.ok(offBy(r) < 6, `${offBy(r).toFixed(1)} m out`); assert.ok(shares.every((v, i) => !i || v >= shares[i - 1]) && shares.at(-1) === 1);
+  const v = await settle(r, { scale: 5000, ...how });
+  assert.ok(!v.accept && v.why.includes(LEFT_OUT), "a second try is never certain");
+});
+await test("a plan that fits with its buildings gets no second try, and nor does a map matched without them", async () => {
+  const r = await placeFigure({ ...plan, im: draw(ESTATE, {}, draw(ROADS)), read: town(estate(0, 0)) });
+  assert.equal(r.evidence.second_try, undefined); assert.ok(offBy(r) < 6); assert.ok((await settle(r, { scale: 5000, ...how })).accept);
+  const m = await placeFigure({ ...job, im: draw(ROADS.map((l) => l.map(([x, y]) => [320 - x, y]))), read: answer() });
+  assert.equal(m.evidence.second_try, undefined);
+});
+await test("a second try only ever adds a doubt: the rule's own verdict and count are unchanged", () => {
+  const ev = { coarse: [0.3, 0.1], fine: [1, 0.4], spread_m: 2, halves: { left: [1, 90], right: [0.6, 90] } };
+  assert.deepEqual(judged(ev, 1250), decide(ev, 1250)); assert.deepEqual(judged({ ...ev, second_try: { used: false } }, 1250), decide(ev, 1250));
+  const v = judged({ ...ev, second_try: { used: true } }, 1250);
+  assert.deepEqual([v.accept, v.failed, v.why], [false, [], [LEFT_OUT]]);
 });
 
 await test("a big picture is shrunk by averaging, and a small one left alone", () => {

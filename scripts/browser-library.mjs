@@ -259,7 +259,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.waitForTimeout(1800);
   pr = await projects();
   const lothianNow = Object.values(pr).find((v) => v.name === "Lothian");
-  check(!(await onPage()).includes("Delta") && lothianNow && !lothianNow.places.includes("Delta") && /^Delete Delta from this browser\?/.test(asked[2] || ""),
+  check(!(await onPage()).includes("Delta") && lothianNow && !lothianNow.places.includes("Delta") && /^Delete Delta\?[\s\S]*You can undo this/.test(asked[2] || ""),
     `${label}, signed out: the card's bin asks first, then the site leaves the page and its record (${JSON.stringify(lothianNow)}; on page ${(await onPage()).join()}; asked ${asked.length}: ${(asked[2] || "").slice(0, 60)})`);
   await openDrawer();
   await pick("Fife farms");
@@ -426,14 +426,14 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   await page.screenshot({ path: `/tmp/library-${label}-open-all-done.png` });
   check(["West field", "Fresh field", "Farm 1", "Farm 2"].every((n) => nowOpen.includes(n)) && !(await lib()).shown && (nowOpen.length <= 3 || nudgeShown === 1),
     `${label}, signed in: Open all opens the project's kept sites and closes the drawer; above three the nudge asks (${nowOpen.join(", ")}; nudge ${nudgeShown})`);
-  // The card's bin signed in erases at once; the analyst's removal is soft (hidden now, erased after 7 days).
+  // The card's bin and the analyst's removal are both soft signed in (hidden now, erased after 7 days; the bin since 1 Jan).
   const f1 = more[0], f2 = more[1];
   await page.evaluate(() => { const p = [...window.__ws.places.values()].find((x) => x.name === "Farm 1"); p.card.querySelector('[data-op="delete"]').click(); });
   await page.evaluate(() => window.__ws.host.removePlace("Farm 2", { by: "analyst", reason: "not needed" }));
   let r1 = null;
-  for (let k = 0; k < 40; k++) { await page.waitForTimeout(300); r1 = sql.prepare("SELECT erased_at FROM places WHERE id = ?").get(f1); if (r1?.erased_at && sql.prepare("SELECT deleted_at FROM places WHERE id = ?").get(f2)?.deleted_at) break; }
+  for (let k = 0; k < 40; k++) { await page.waitForTimeout(300); r1 = sql.prepare("SELECT deleted_at, erase_after, erased_at FROM places WHERE id = ?").get(f1); if (r1?.deleted_at && sql.prepare("SELECT deleted_at FROM places WHERE id = ?").get(f2)?.deleted_at) break; }
   const r2 = sql.prepare("SELECT deleted_at, erase_after, erased_at FROM places WHERE id = ?").get(f2);
-  check(!!r1?.erased_at && ![...objects.keys()].some((k) => k.startsWith(`p/${f1}/`)), `${label}, signed in: the card's bin, confirmed, erases the site from the account now`);
+  check(r1?.deleted_at && !r1.erased_at && Date.parse(r1.erase_after) - Date.parse(r1.deleted_at) >= 6.9 * 864e5 && [...objects.keys()].some((k) => k.startsWith(`p/${f1}/`)), `${label}, signed in: the card's bin, confirmed, hides the site now and keeps it 7 days for its Undo (${JSON.stringify(r1)})`);
   check(r2?.deleted_at && !r2.erased_at && Date.parse(r2.erase_after) - Date.parse(r2.deleted_at) >= 6.9 * 864e5 && [...objects.keys()].some((k) => k.startsWith(`p/${f2}/`)),
     `${label}, signed in: the analyst's removal is soft: hidden now, its data kept for the 7 days (${JSON.stringify(r2)})`);
   check(!errors.length, `${label}: no page errors${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);

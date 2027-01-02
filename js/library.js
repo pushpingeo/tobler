@@ -143,6 +143,13 @@ export function deleteNote({ account = false } = {}) {
     ? "Share links made from its analyses while you were signed in stop working. Long links, and links made while signed out, can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days."
     : "Links already shared can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days.";
 }
+/** The bin's confirm (the card's and the map toolbar's; Rob, 1 Jan, U28): the site can be put back until the page is reloaded,
+ *  and the account erases it after 7 days, as when it's asked for in words. The library's Delete still erases at once. */
+export function binWords({ name, screens = 0, account = false }) {
+  return `Delete ${name || "this site"}${screens ? ` and its ${many(screens, "analysis", "analyses")}` : ""}?\n\nYou can undo this until you reload the page. ${account
+    ? "Your account erases it after 7 days, and share links made from its analyses while you were signed in stop working then. To erase it now, use Delete in All sites and projects. Long links, and links made while signed out, can't be called back, and session logs (if you share sessions) keep its outline for up to 90 days."
+    : deleteNote({ account })}`;
+}
 /** A site's plain confirm (Rob's card: plain for a site, naming its screens). */
 export function deleteSiteWords({ name, screens = 0, account = false }) {
   return `Delete ${name || "this site"}${screens ? ` and its ${many(screens, "analysis", "analyses")}` : ""} from ${account ? "your account" : "this browser"}? This can't be undone.\n\n${deleteNote({ account })}`;

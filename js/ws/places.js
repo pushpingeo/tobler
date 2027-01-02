@@ -6,15 +6,15 @@ import * as R from "../reference.js";
 import { settlementNear } from "../gazetteer.js";
 import { siteAfterRemoval } from "../currentsite.js";
 import { W, $, C, store, applyColourCss, places, counts, runs, setFocus, changed } from "./state.js";
-import { deleteSiteWords } from "../library.js";
+import { binWords } from "../library.js";
 import { placeSnapshot } from "../projectstore.js";
 import { signedIn } from "./account.js";
 import { endFind } from "./find.js";
-import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo } from "./map.js";
+import { viewBounds, scheduleRefresh, paintPlaceColour, setMeasured, doubleClickZoom, viewCentre, fitTo, putAside, bringBack } from "./map.js";
 import { host } from "./host.js";
 import { makeCard, refreshCard } from "./cards.js";
 import { checkRuns } from "./runcard.js";
-import { activity, note, remember } from "./chat.js";
+import { activity, activityRenamed, note, remember, showCard } from "./chat.js";
 import * as M from "../measure.js";
 import { roomFor, saveSoon, putBack } from "./projects.js";
 import { askConfirm } from "./confirm.js";
@@ -57,6 +57,7 @@ export function renameTo(p, to, by) {
   p.name = uniqueName(clean, p);
   if (W.focusName === was) setFocus(p.name, { by: "code" });
   p.card.querySelector("h2 .name").textContent = p.name;
+  activityRenamed(p.id, was, p.name);
   logEdit(p, `renamed from ${was} to ${p.name}${by ? ` (${by})` : ""}`);
   scheduleRefresh();
   return true;
@@ -68,7 +69,7 @@ async function nameFromSettlement(p) {
   try {
     const at = p.kind === "Point" ? p.feature.geometry.coordinates : turf.centroid(p.feature).geometry.coordinates;
     const town = await settlementNear(at, { headers: host.headers });
-    if (town && places.has(p.id) && p.name === p.alias) renameTo(p, `${p.kind} near ${town}`);
+    if (town && places.has(p.id) && p.name === p.alias) { renameTo(p, `${p.kind} near ${town}`); W.planNamed?.(p); }
   } catch { /* no name to give: keep the counted one */ }
 }
 // ---- drawing (Terra Draw), in Tobler's own terms: other files draw through these, never through the library --------
@@ -222,6 +223,7 @@ export function focusPlace(p, { scroll = true, by = "person" } = {}) {
   // The chips, the tabs and the site header follow by themselves (ws/state.js: one repaint at the end of this task).
   // A place already in focus still asks for it, as this always repainted the chips.
   if (!setFocus(p.name, { by })) changed("focus");
+  bringBack(p); // the map follows: its analysis, or none (U26, U28)
   places.forEach((q) => q.card.classList.toggle("active", q === p));
   if (scroll) p.card.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -251,9 +253,11 @@ export function onFinish(id, ctx) {
     const p = newPlace(id, feature, W.drawnOver ? { origin: W.drawnOver() } : {});
     setMode("select");
     focusPlace(p);
+    putAside(p); // another site's findings leave the map (U26)
     setMeasured(p.id, { hold: true }); // its size shows under its name until the next click on the map
     nameFromSettlement(p);
     W.drawnOver?.done?.(p);
+    openTray(false); // the shape is finished, so the tools go (rule 9 of the conversation rules; U28)
     return;
   }
   const p = places.get(id);
@@ -284,10 +288,10 @@ export function onSelect(id) {
   document.querySelector('.tools [data-action="delete"]').disabled = !W.selectedId;
 }
 
-// A removal asked for in words can be undone, from the line its card folds to, until the page is reloaded (F132, 24
-// Dec). The site comes back as a save would keep it, with its id, so its analyses are its own again. The card's Delete and
-// the library's aren't undone: they're asked by name and erase at once (Rob, 20 Dec).
-function offerUndo(p) {
+// A site deleted in words or with the bin can be put back, from the line its card folds to, until the page is reloaded (F132,
+// 24 Dec; the bin since 1 Jan, U28). It comes back as a save would keep it, with its id, so its analyses are its own again.
+// The library's Delete isn't undone: it's asked by name and erases at once (Rob, 20 Dec).
+function offerUndo(p, byHand) {
   const snap = placeSnapshot(p), card = p.card;
   const b = document.createElement("button");
   b.type = "button"; b.className = "chip undo"; b.dataset.op = "undo"; b.textContent = "Undo";
@@ -300,7 +304,9 @@ function offerUndo(p) {
     remember("user", `(I put ${snap.name} back.)`);
   });
   card.append(b);
-  // Beside the reply that says it went, not up where the site was first made: an Undo nobody sees is no Undo.
+  // The bin's stays where its card was, brought into view for the toolbar's. One asked for in words goes beside the reply that
+  // says it went, not up where the site was first made: an Undo nobody sees is no Undo.
+  if (byHand) { showCard(card); return; }
   if (W.pendingReply?.isConnected) $("conversation").insertBefore(card, W.pendingReply); else $("conversation").append(card);
 }
 
@@ -311,9 +317,9 @@ export function onDeleted(id, by = null) {
   W.deleted.add(id); // a tombstone: the save takes it out of its project or the account (absent alone never does)
   p.card.classList.add("gone");
   p.card.classList.remove("active");
-  p.card.querySelector(".summary").textContent = by ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
+  p.card.querySelector(".summary").textContent = by && !by.hand ? `Removed by Tobler${by.reason ? `: ${by.reason}` : ""}.` : "Deleted.";
   p.card.title = `${p.name}: ${p.card.querySelector(".summary").textContent}`; // the folded line can cut the reason short
-  if (by?.undo) offerUndo(p);
+  if (by?.undo) offerUndo(p, !!by.hand);
   const was = currentSite() === p;
   places.delete(id);
   if (was) moveOn();
@@ -344,16 +350,16 @@ export function takeOffPlace(id) {
   scheduleRefresh();
 }
 export function removePlace(id, by = null) { onDeleted(id, by); if (inDraw(id)) W.draw.removeFeatures([id]); scheduleRefresh(); }
-/** The person's Delete (the card's bin, the map toolbar's; Rob's card, 20 Dec): asks, naming its screens, then deletes for
- *  good (signed in, erased from the account now, W.erase; the analyst's removals wait 7 days). Returns whether it went. */
+/** The person's Delete (the card's bin, the map toolbar's; Rob's card, 20 Dec): asks, naming its screens, then deletes
+ *  it with an Undo (signed in, erased from the account after 7 days, as when it's asked for in words; Rob, 1 Jan). Returns
+ *  whether it went. */
 export async function askDelete(id, { ask = (words) => { const [w, note] = words.split("\n\n"); return askConfirm({ title: "Delete site", words: w, note }); } } = {}) {
   const p = places.get(id);
   if (!p) return false;
   const screens = [...runs.values()].filter((e) => String(e.record?.tobler_run?.place_id) === String(id)).length;
-  if (!(await ask(deleteSiteWords({ name: p.name, screens, account: signedIn() })))) return false;
+  if (!(await ask(binWords({ name: p.name, screens, account: signedIn() })))) return false;
   if (!places.has(id)) return false; // gone while the dialog was open
-  W.erase.add(String(id));
-  removePlace(id);
+  removePlace(id, { hand: true, undo: true });
   return true;
 }
 

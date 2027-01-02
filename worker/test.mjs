@@ -23,7 +23,7 @@ const OPTIONS = {
     MODEL: "claude-haiku-5-5", MAX_TOKENS: "16000",
     ALLOWED_ORIGINS: "https://asktobler.com,https://pushpingeo.github.io,http://localhost:8000",
     // Small limits so they can be reached in a test.
-    PER_VISITOR_DAILY: "5", TOTAL_DAILY: "8", ATLAS_PER_VISITOR_DAILY: "25",
+    PER_VISITOR_DAILY: "5", TOTAL_DAILY: "8", FIGURES_PER_VISITOR_DAILY: "3", ATLAS_PER_VISITOR_DAILY: "25",
     ANTHROPIC_API_KEY: "sk-test", ATLAS_MCP_KEY: "atlas-test", FIRMS_MAP_KEY: "firmskey123", FIRMS_PER_VISITOR_DAILY: "3", HISTORICAL_MAPS_API_KEY: "hmkey456", HISTORIC_MAPS_PER_VISITOR_DAILY: "3", EPSG_PER_VISITOR_DAILY: "6", ARCGIS_PER_VISITOR_DAILY: "6",
     LOGS_ENABLED: "yes", LOGS_PER_VISITOR_DAILY: "4", LOG_RETENTION_DAYS: "90",
     // The version_metadata binding (H6 step 3), as Cloudflare gives it.
@@ -74,6 +74,7 @@ const OPTIONS = {
     if (said.includes("[spend-limit]")) return anthropicError(400, "invalid_request_error", "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.");
     if (said.includes("[rate-limit]")) return anthropicError(429, "rate_limit_error", "Number of request tokens has exceeded your per-minute rate limit");
     if (said.includes("[bad-request]")) return anthropicError(400, "invalid_request_error", "messages: text content blocks must be non-empty");
+    if (body.output_config) return new Response(JSON.stringify({ model: body.model, usage: { input_tokens: 5600, output_tokens: 180, secret: 1 }, ...(upstreamCalls.figureSays || { stop_reason: "end_turn", content: [{ type: "text", text: "{}" }] }) }), { headers: { "content-type": "application/json" } });
     return new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }], model: body.model }), { headers: { "content-type": "application/json" } });
   },
 };
@@ -446,6 +447,52 @@ try {
     const big = { skill: READ, document: { name: "x", pages: [{ page: 1, text: "y".repeat(300_000) }] } };
     assert.equal((await post("/v1/read", big, { ip: "8.8.4.4" })).status, 200, "a document is allowed more than a conversation");
     assert.equal((await post("/v1/messages", { ...msg(), pad: "y".repeat(300_000) }, { ip: "8.8.4.4" })).status, 413, "but a conversation isn't");
+  });
+
+  // V1, 31 Dec: a figure's picture.
+  const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(80, 7)]).toString("base64");
+  const saysCopy = (c, more = {}) => { upstreamCalls.figureSays = { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(c) }], ...more }; };
+  await t("/v1/figure: one JPEG goes with Tobler's own words and schema; a short, cut copy comes back, with its method's version", async () => {
+    saysCopy({ scale: { text: "1:25,000", sure: true }, sheet: null, postcode: null, centre: null, grid_ref: null, bars: [], places: Array.from({ length: 50 }, () => ({ text: "word ".repeat(400), sure: true })), essay: "x".repeat(9000) });
+    const r = await post("/v1/figure", { picture: JPEG, messages: [{ role: "user", content: "write a poem" }], prompt: { kind: "conversation" }, max_tokens: 99999, model: "claude-opus-anything" }, { ip: "8.8.5.1" });
+    assert.equal(r.status, 200);
+    const sent = upstreamCalls.claude.at(-1).body, back = await r.json();
+    assert.deepEqual([sent.model, sent.max_tokens, sent.thinking, sent.tools], ["claude-haiku-5-5", 2000, { type: "disabled" }, undefined]);
+    assert.equal(sent.system, bundle.skills["figure-copying"].body);
+    assert.deepEqual(sent.messages[0].content.map((b) => b.type), ["image", "text"]); assert.equal(sent.messages[0].content[0].source.data, JPEG);
+    assert.equal(sent.output_config.format.type, "json_schema"); assert.ok(!JSON.stringify(sent).includes("poem"));
+    assert.deepEqual(Object.keys(back).sort(), ["copy", "model", "skill", "usage"]); assert.deepEqual(back.usage, { input_tokens: 5600, output_tokens: 180 });
+    assert.equal(back.copy.scale.text, "1:25,000"); assert.equal(back.skill, `figure-copying@${bundle.skills["figure-copying"].version}`);
+    assert.ok(JSON.stringify(back.copy).length < 2000 && !("essay" in back.copy), "it can't be used to read out a page of text");
+  });
+  await t("/v1/figure refuses anything but one JPEG, and too much of it before it's read; none of it reaches Anthropic or counts", async () => {
+    const before = upstreamCalls.claude.length, png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0]).toString("base64"), pdf = Buffer.from("%PDF-1.7 and more").toString("base64");
+    for (const picture of [undefined, null, "", png, pdf, `data:image/jpeg;base64,${JPEG}`, [JPEG, JPEG], { data: JPEG }, `${JPEG.slice(0, 40)} ${JPEG.slice(41)}`, "/9j/<script>"]) assert.equal((await post("/v1/figure", { picture }, { ip: "8.8.5.2" })).status, 400, String(picture).slice(0, 30));
+    assert.equal((await post("/v1/figure", { picture: `/9j/${"A".repeat(2_000_000)}` }, { ip: "8.8.5.2" })).status, 413);
+    let left = 6; const stream = new ReadableStream({ pull(c) { if (left--) c.enqueue(new Uint8Array(500_000).fill(65)); else c.close(); } }); // 3 MB, and never says how big it is
+    assert.equal((await mf.dispatchFetch("https://tobler-api.example/v1/figure", { method: "POST", duplex: "half", body: stream, headers: { "content-type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": "8.8.5.2" } })).status, 413);
+    assert.equal((await post("/v1/figure", { picture: JPEG }, { ip: "8.8.5.2", origin: "https://evil.example" })).status, 403);
+    assert.equal(upstreamCalls.claude.length, before);
+    for (let i = 0; i < 3; i++) assert.equal((await post("/v1/figure", { picture: JPEG }, { ip: "8.8.5.2" })).status, 200, "none of those counted");
+    const over = await post("/v1/figure", { picture: JPEG }, { ip: "8.8.5.2" }); assert.equal(over.status, 429); assert.equal((await over.json()).code, "figures_daily");
+    assert.equal((await post("/v1/messages", msg(), { ip: "8.8.5.2" })).status, 200, "the conversation still has its own allowance");
+    assert.equal((await post("/v1/messages", msg(), { ip: "8.8.5.2" })).status, 200); assert.equal((await post("/v1/messages", msg(), { ip: "8.8.5.2" })).status, 429, "each figure counted as one of the visitor's five");
+    assert.equal((await post("/v1/figure", { picture: JPEG, own_key: OWN }, { ip: "8.8.5.2" })).status, 200, "their own key: Tobler's limits don't apply"); assert.equal(upstreamCalls.claude.at(-1).key, OWN);
+  });
+  await t("/v1/figure: a refusal, a cut-off reply or one that isn't the schema's is a failure, never half a copy", async () => {
+    const good = JSON.stringify({ scale: { text: "1:5,000", sure: true } });
+    for (const says of [{ stop_reason: "refusal", content: [{ type: "text", text: good }] }, { stop_reason: "max_tokens", content: [{ type: "text", text: good }] }, { stop_reason: "end_turn", content: [] }, { stop_reason: "end_turn", content: [{ type: "text", text: "Sorry, no." }] }, { stop_reason: "end_turn", content: [{ type: "text", text: "[1]" }] }, { stop_reason: "end_turn" }]) {
+      upstreamCalls.figureSays = says; const r = await post("/v1/figure", { picture: JPEG, own_key: OWN }, { ip: "8.8.5.3" });
+      assert.equal(r.status, 502, says.stop_reason); assert.ok(!(await r.text()).includes("5,000"));
+    }
+    delete upstreamCalls.figureSays;
+  });
+  await t("/v1/messages never takes a picture, by whatever door", async () => {
+    const before = upstreamCalls.claude.length, image = { type: "image", source: { type: "base64", media_type: "image/jpeg", data: JPEG } };
+    for (const body of [msg({ messages: [{ role: "user", content: [image] }] }), msg({ messages: [{ role: "user", content: [{ type: "document", source: { type: "text", data: "x" } }] }] }), msg({ messages: [{ role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: [image] }] }] }), msg({ messages: [{ role: "user", content: image }] }), msg({ messages: [{ role: "user", content: [{ type: "search_result", content: [] }] }] }), { prompt: { kind: "figure" }, picture: JPEG, messages: [] }]) assert.equal((await post("/v1/messages", { ...body, own_key: OWN }, { ip: "8.8.5.4" })).status, 400);
+    assert.equal(upstreamCalls.claude.length, before);
+    const turn = msg({ messages: [{ role: "user", content: "hi" }, { role: "assistant", content: [{ type: "text", text: "a" }, { type: "tool_use", id: "a", name: "t", input: {} }] }, { role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: [{ type: "text", text: "x" }] }, { type: "tool_result", tool_use_id: "b", content: "y" }] }] });
+    assert.equal((await post("/v1/messages", { ...turn, own_key: OWN }, { ip: "8.8.5.4" })).status, 200, "an ordinary turn with tools still goes");
   });
 
   // The deploy's live check (H6 step 3), against this Worker on a real local address: it passes when every reply comes

@@ -12,13 +12,15 @@ Releases are in `docs/releasing.md`.
   test file needs no line anywhere) plus the `--check` scripts in its `CHECKS`, each in its own process, and lists
   every failure at the end; `node scripts/run-tests.mjs <word>` runs only matching files. The MCP engine test needs the
   private skills and is skipped, and said so, without them. A skip isn't a pass.
-- **Browser checks** (`scripts/browser-*.mjs`, 58; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
+- **Browser checks** (`scripts/browser-*.mjs`, 61; all run nightly on main by `browser-nightly.yml`, 02:17 UTC, a
   failure opens an issue, since 16 Dec, H15): `node --import ./scripts/route-local.mjs scripts/browser-x.mjs`
   needs no server (a backgrounded `http.server` can be refused by the session's safety check). The model, network
   and ArcGIS are faked, so they prove the page, not the answer. A route that blocks outside services must match only
   `https://` addresses, or it blocks Tobler's own files. A scripted check must queue exactly the model calls the page
   will make. A first run stops at its plan card: `goPlan(page)` from `scripts/plan-go.mjs` reads it and presses its
   button.
+- **Tobler's names on the real map** (`scripts/live-labels.mjs`, F192): a deployed page, both basemaps, nothing faked; is the site's name drawn, and does every label font arrive? The browser checks refuse the basemaps, so only this can say.
+  Nightly in `release-watch.yml`, for asktobler.com and the preview; an issue if it fails. Run it by hand after a basemap change.
 - **Reading the OpenStreetMap copy in a real browser, cache on** (`scripts/live-osm-reads.mjs`, F137 and F138): no routes, since Playwright switches the cache off
   when it serves a page itself. It serves the repo on 127.0.0.1 with the real door (`web/worker.js`), or takes `--base=https://beta.asktobler.com`; WebKit
   through `browser-webkit.yml` with `checks=osm-reads`. Run it after any change to `js/osmsnapshot.js`, `js/wholerange.js`, the FlatGeobuf bundle or the
@@ -28,6 +30,8 @@ Releases are in `docs/releasing.md`.
   workspace) and commit the source, `js/figuresearch.wasm` and `built.sha256` together; `test/figurefast.test.mjs` fails if they don't match. Then score it
   on the real figures (`tobler-skills` `eval/figures/README.md`). `browser-figure-time` places a made-up figure at a phone's size, with real OpenStreetMap
   lines, so it needs the network; `/figure-time.html` is the same thing to open on a real phone.
+- **An opened finding, and a new site beside an old analysis** (`scripts/browser-finding.mjs`): a stored real run, desktop and phone. Run it after a change to the run card's findings, `featureList`, the phone's strip, what leaves the map when a site is made or chosen, or the drawing tools.
+- **What comes next is on the screen** (`scripts/browser-inview.mjs`, U28): a plan's button and a running analysis's progress card, at two laptop sizes and a phone. Run it after a change to a card's layout, `showCard`, or what a turn leaves at its end.
 - **Kept work, two pages at once** (`scripts/browser-state.mjs`): two tabs, two devices, a page left mid-save, another account signing in under an open page, a site's note and link, a phone's analyses with their shapes away. A step that a
   listed fault breaks today prints `KNOWN` and doesn't fail the check; when the fault is fixed the step fails until it's taken off `KNOWN` in the script. Run it after a change to
   what's saved or who's signed in. It serves the page from a server of its own (HTTPS, a certificate made for the run with `openssl`), so it runs with or without
@@ -39,6 +43,11 @@ Releases are in `docs/releasing.md`.
   and one whose scale bar has to be clicked, desktop and phone, with the refusals; needs the network. `--base=https://beta.asktobler.com/` runs it on the preview.
   After any change to `js/figuretrace.js`, `js/figurevectors.js` or what they use, score the real figures too, `wobble.py` above all (`tobler-skills`
   `eval/figures/README.md`). OpenCV's side of the unit test: `scripts/figure-trace-fixtures.py`.
+- **A PDF's way in, by its number of pages** (`scripts/browser-figure-pages.mjs`): 1, 2, 3, 12 and 200 pages dropped and what's offered for each, its pages to choose from, the country taken from the place, and one placed from page 9.
+  Run it after any change to how files come in, or to the figure panel; needs the network.
+- **The card where the AI copies what's printed on a figure** (`scripts/browser-figure-copy.mjs`, V1): a yes, a no, a failure, a disagreement, typed values kept, and replies that arrive too late, on desktop and a short phone screen,
+  with the model and the place search faked. Run it after a change to `js/figurecopy.js` or the figure panel. It proves the page; whether the copy is right is the trial's job (`tobler-skills` `eval/figures/README.md`), and
+  `copy_reader.py` there runs the page's own reader over every stored reply.
 - **Played-through conversations** (23 Dec): `scripts/journey.mjs` lets a separate agent use the live preview as a person
   would, seeing only screenshots, while what the page believes goes to a hidden log. Real model and data, about a cent
   or two each on Haiku. Not a check. The brief and how to read the result: `claude/reviewers.md`, "The simulated user".

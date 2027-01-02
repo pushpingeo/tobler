@@ -102,9 +102,13 @@ asking. Each entry's dates, file lists and history: `docs/invariants-detail.md`.
    points; a box may only narrow a search. Accepted exception: the Worker's historic-maps request-size guard measures
    on a sphere; no answer reads it.
 3. **The model never does geometry** (*tested*: tool inputs and the summaries it reads). The analyst sees names,
-   sizes and at most a centre, never coordinate lists. **The model may copy coordinates, never work them out.** Two
-   exceptions, each a copy: `transform.points`, numbers the person typed; and a document's coordinates, copied by the
-   reading route (`js/docread.js`) with their page, which code checks against the page before anything is built.
+   sizes and at most a centre, never coordinate lists. **The model may copy coordinates, never work them out.** Three
+   exceptions, each a copy: `transform.points`, numbers the person typed; a document's coordinates, copied by the reading
+   route (`js/docread.js`) with their page, which code checks against the page before anything is built; and what's
+   printed on a map figure (`js/figurecopy.js`): its scale, paper size, scale bar labels, place names or postcode, and
+   map centre or grid reference. It gives no position of its own: none on the picture, and on the ground only a centre
+   or reference printed there. Code checks the copy where it can, the person sees each value and can change it, and
+   nothing is placed until they say so.
 4. **Honest about gaps** (*tested* in `data.test.mjs` and `ntrrun.test.mjs`). A source that failed or wasn't checked
    is "not checked", never "none found". A licence that isn't stated stays "unknown".
 5. **Provenance travels.** Every place records how it was made (`origin.method`), and every run feature carries its
@@ -117,13 +121,16 @@ asking. Each entry's dates, file lists and history: `docs/invariants-detail.md`.
      servers except what the person shares with Copy link.
    - Signed in, the account's places and full run records are kept as made until deleted. Moving work from the
      browser into the account is offered once, with a yes; never both live.
-   - A file's bytes are never stored, only the place made from it. A document's text goes to the model once, with a
-     yes, and is kept nowhere.
+   - A file's bytes are never stored, only the place made from it. A document's text, or one picture of a map figure's
+     page, goes to the model once, with a yes, and Tobler keeps it nowhere. What was copied from a figure is kept with
+     the site made from it.
    - Secured-service data is never stored, except a place the signed-in person says yes to (its outline and the
      service's name, never its address or token). Runs that read a secured layer stay in the browser.
    - Session logs (while "Share my sessions" is on) are kept 90 days: what was typed, what the analyst did, the
-     outlines of places used; never a file's bytes, a document's text or a key.
-   - Deleting a site, a project or an account erases it from Tobler's servers, with the share links made from it;
+     outlines of places used; never a file's bytes, a document's text, a figure's picture or the values copied from
+     it, or a key.
+   - Deleting a site, a project or an account erases it from Tobler's servers, with the share links made from it: at once
+     from the library or for an account, after 7 days where the page offers an Undo (the bin, or asked for in words);
      `web/accounts/erase.mjs` and `deleteaccount.mjs` are the only owners.
 8. **One model setting** (*tested*). The model id is set in `js/config.js` and the Worker's environment only.
 9. **Rules live in skills, not prompts.** Expertise goes in `skills/*/SKILL.md`; tools stay deterministic and

@@ -39,6 +39,10 @@ export const oldMapPictures = (host = globalThis.location?.hostname || "", setti
 // from v5, still marked "Trial". "off" here takes it away. The page's entry (js/ws/figureentry.js) is the one place that asks.
 export const FIGURES = "on";
 export const figureTrial = (host = globalThis.location?.hostname || "", setting = FIGURES) => setting === "on" || (setting === "preview" && (isBetaHost(host) || host === "localhost" || host === "127.0.0.1"));
+// The card where the AI copies what's printed on a figure (V1, 31 Dec 2026): "off", "preview" or "on". It goes on everywhere only once ten new
+// figures have been run (T15; Rob, 30 Dec). js/ws/figurepanel.js is the one place that asks.
+export const FIGURE_COPY = "preview";
+export const figureCopying = (host = globalThis.location?.hostname || "", setting = FIGURE_COPY) => figureTrial(host, setting);
 export const BETA_API = "https://tobler-api-beta.robdunfey.workers.dev";
 export function apiFor(loc = globalThis.location) {
   return loc && isBetaHost(loc.hostname) ? BETA_API : API;
@@ -49,6 +53,9 @@ export const CONFIG = {
   // To switch back to demo 1's Worker: "https://north-sea-geo-demo.robdunfey.workers.dev".
   proxyUrl: apiFor(),
   model: "claude-haiku-5-5",
+  // What that model sees of a picture: at most this many pixels a side and this many tokens, one for each 28 × 28 pixel square (Anthropic's vision
+  // page, read 29 Dec 2026). They change with the model, so they sit beside it; js/figurecopy.js shrinks a figure to them.
+  modelSees: { side: 2576, tokens: 4784, patch: 28 },
   maxTokens: 8000,
   // Screening runs get more room: Haiku thinks before it writes, and on busy sites the thinking used most of 8,000
   // tokens before the write-up ended (Kelso, 20 Nov). The cap costs nothing unless used. The Worker allows up to this.

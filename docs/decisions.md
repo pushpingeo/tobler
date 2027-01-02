@@ -4,10 +4,220 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
-## 2 Jan 2027: v5.2, Tobler's own names back on the map (F192)
+## 2 Jan 2027: v5.3, everything on the preview goes live
 
-Rob's yes: a small release with this fix alone. Site names, findings' names, the rings' distances and the cluster counts asked for the font by OpenFreeMap's name; VersaTiles, the default basemap since 19 Dec, answers that with 404 and MapLibre then draws nothing. The font is now read from the style in use (`boldFont`, `js/basemaplabels.js`). Made on main first (`b0979e7`); only the font part is here, so names sit where they did before. Seen on asktobler.com before (404, no name drawn) and on this branch after. No answer changes.
+Rob's yes ("lets release it now as v5.3"). Everything on main since v5.1: the findings card and new-site changes (U25, U26), the map figure fixes (F169 to F171, F180, F182, F184, U27), the coherence pass (U28) and the guards for the map's names (F192). The copying card stays on the preview (`FIGURE_COPY`, `js/config.js`) until ten new figures have been run (T15); its route on tobler-api ships with it, unused by the live page.
 
+**How it was cut.** release.yml takes vN.M only from `release/vN`, and this is a full release under a hotfix's number. So main was merged into `release/v5`: the same files as main, both histories kept, no rule or history changed. It can be told apart from a hotfix by this entry.
+
+**Known when it went out:** none of it has been used on a real phone or in Safari itself.
+
+## 2 Jan 2027: two guards so the map's names can't go missing quietly (F192)
+
+Rob asked for a test. A unit test can't see another company's server, so there are two. `test/basemaplabels.test.mjs` fails if a label's font is typed in by hand instead of read from the basemap. `scripts/live-labels.mjs` opens asktobler.com and the preview every night (`release-watch.yml`), on both basemaps with nothing faked, and fails if a font is refused, the site's name isn't drawn or a label layer's font never arrived. Both fail on v5.1's code and pass on today's. It isn't part of a release's own check: a basemap outage shouldn't stop or roll back a deploy. **Known:** it asks twice, then opens an issue, so a long outage of either basemap will too.
+
+## 2 Jan 2027: v5.2 released, Tobler's own names back on the live map (F192)
+
+Rob's yes ("Do it now"). Only the font part of `b0979e7`, on `release/v5` (`f59fe77`): `boldFont` and the five layers that name the font. Names sit where they did in v5.1; the rest of U28 waits for the next full release. Gate `v5-2-uk-2027-01-02`: 65 of 65, no regressions; 172 tests; `browser-basemap`. The docs checklist and cold read of a full release weren't run: a one-fault hotfix.
+
+Seen on asktobler.com itself: before, a 404 for the font and no name drawn; after, the site's name at desktop and phone size, and on a real screen at Linlithgow the findings' names and ring distances. Cluster counts use the same font but none was in view. **Approximated:** nothing. **Not tested:** a real phone, Safari, Firefox.
+
+## 1 Jan 2027 (night): the plan panel (F190, U28, sixth push)
+
+Rob's yes by card to the mock-up. It says "plan" throughout (the Figures tab is something else); how far along it is stays in view at the panel's foot, in Tobler's colours; and the site's name is asked for once it's saved, where the file's name used to stick.
+
+- **A speck beside the site is left out** (F190: "7.3 ha in 2 parts, 7.3 ha and 0 m²"): a piece under four pixels of the picture, beside one that isn't (`withoutSpecks`, `js/figuresite.js`), said in how the site was made. The tracer itself is unchanged.
+- The record of how a site was made still says "figure": it's kept with stored sites and read by the model.
+- **Approximated:** four pixels is a judgement: under a square metre on a site plan, more on a small-scale map (about 100 m² at 5 m a pixel), always far below the line's own width. It can't change which site is offered, only drop a dot from it.
+- **Not tested:** Harestonhill's plan itself since the change is checked below; a real phone; Safari.
+
+## 1 Jan 2027 (night): the bin has an Undo, and the account waits 7 days (U28, fifth push; no answer changes)
+
+Rob, by card: "Undo, erased after 7 days", the same as asking in words. It replaces his 20 Dec choice that the bin erases at once; invariant 7's wording, `docs/accounts-and-privacy.md` and two help pages say so.
+
+- There were two ways to delete a site that behaved differently: in words, an Undo and 7 days; with the bin, gone for good. Now both ask by name, say "Delete", and leave an Undo until the page is reloaded.
+- **Delete in All sites and projects still erases at once** and says it can't be undone: a closed site has no card to hold an Undo, and someone who wants a site gone now needs a way. The bin's question names it, signed in.
+- **What it costs:** share links made from the site's analyses while signed in keep working until it's erased. The question says so.
+- **Approximated:** nothing. **Not tested:** a real account on the preview; a real phone; Safari.
+
+## 1 Jan 2027 (night): which site is current shows on the map, and the next step comes first (U28, fourth push; no answer changes)
+
+Rob's yes by card to the mock-ups.
+
+- **Tobler's own names had not been drawn on the workspace's map since 19 Dec.** Site names, findings' names, the distance rings' figures and the cluster counts asked for the font by OpenFreeMap's name; VersaTiles, the default basemap since that day, answers that with 404, and MapLibre then draws nothing and says nothing. Found while building the names in the mock-up. The font is now read from the style in use (`boldFont`, `js/basemaplabels.js`). Our browser checks refuse both basemaps, so none of them could see it; `browser-basemap` now holds which font is asked for. The report, Figures, sheet and briefing stay on OpenFreeMap and weren't affected.
+- **The current site is drawn in full, the others quieter,** each with its name above it (an area's used to be inside, on top of what was found there). One writer, `paintSiteStrength` (`js/ws/map.js`), a new "sites" step in the repaint.
+- **A site's card puts its actions under the summary,** with the measurements and edits behind "Measurements". "Screen it" was up to 133 px below the fold on a laptop. A stand-in outline still says what it is in the open, never behind the fold.
+- **Once a site has an analysis** the buttons above the box lead with "Open the report", and the one just run goes last as "Screen again" or "Run the study again". The box asks for a question about the site, or another.
+- **Approximated:** an area's name stands over the middle of its outer box, at its northernmost point, so beside a slanted shape it can sit a little off the outline. Display only.
+- **Not tested:** a real phone, Safari.
+
+## 1 Jan 2027 (night): the contamination card says where each source is, and its limits come first (F185, U28, third push)
+
+Rob's yes by card to the mock-up; the words went past the consultant reviewer first. No check, decision or prompt changed.
+
+- **The card's distance was the nearest thing a linkage cites,** often the flood zone or coal area the site is in, so docks 140 m away read "on or touching the site" while the report said "within 150 m". The card now names the linkage's nearest source and where it is, and how many more it rests on, with the report's own rule (`sourceLine`, `js/deskreport.js`; the words, `sourceWords`, `js/statement.js`).
+- **A coal mining risk area is a source with a share, not a place.** The report said "Not mapped" beside it. Both now say how much of the site it covers. The reviewer turned down "source not mapped" for it: a mining report turns on that fact.
+- **"no source located"** where a linkage names nothing a source check found; the report still says "Not mapped" beside those.
+- **What the study misses is the card's first line** (15 of 154 sources). It was only in the report. A screen of a kind the method wasn't built for says so on the plan card, before the run, as well as on the result.
+- **Left alone (⚠ read by the model):** re-assessing still sends a linkage's nearest cited distance (`top_flags`, `js/run/reassess.js`), 0 km for these. On the list.
+- **Approximated:** nothing. **Not tested:** a real phone, Safari.
+
+## 1 Jan 2027 (evening): what you have to press or read next is on the screen (U28, second push; no answer changes)
+
+- **Reproduced:** a contamination study asked for in the message that also makes the site left "Run the study" off the bottom of the panel at three window sizes (none of the button in view), and its progress card cut off. `browser-inview` is the check; six of its twelve fail on the code before.
+- **Two causes.** At the end of a turn the page puts the first thing the turn made at the top, which pushed out the card waiting for an answer: now the waiting card is shown whole instead (`showTurnTop`, `js/ws/chat.js`). And two smooth scrolls at once cut each other short: `showCard` looks once more 0.7 s later.
+- **The second look was wrong at first.** It took the view back from a newer card to an older one, and hid half of the "signed in to a different account" warning. `browser-state` S4 caught it. It now stands down if anything newer has arrived or the person has scrolled; a running analysis's own progress card is the one exception.
+- The line above the buttons takes its room from the conversation: what was at the foot stays in view when it appears. The progress card does the same when its last line wraps.
+- **Not done here:** "Screen it" on a drawn site's own card, which needs the card's layout to change (mock-ups with Rob).
+- **Not tested:** a real phone, Safari.
+
+## 1 Jan 2027 (evening): one current site, and the drawing tools close (U28, first push; no answer changes)
+
+Rob asked for a review of the whole page for coherence, then picked from ten findings by card: 1 to 7 and 10; not 8 (the header's "No project" and the list) or 9 (words, U14). The review's page is the project's (loose ends, U28). This push is the part that follows rules he had already agreed (conversation rules 1 and 9, and U26), so it had no mock-up.
+
+- **Tapping a site does what drawing one did.** U26 took another site's findings off the map when a site was made; tapping a site with no analysis left them there, under the new site's name. `bringBack` (`js/ws/map.js`) now puts them aside. A site with an analysis of its own that wasn't on the map before gets its newest. Not while an analysis is running, as before.
+- **The line above the buttons is about the current site or empty.** It described the last site measured ("Area 2: 27 ha" under another site's name), and kept a site's first name after it was renamed.
+- **The drawing tools close when a shape is finished.** On a phone the chat had 122 px of an 844 px screen with them open, 178 without. Drawing several sites in a row now takes a press each.
+- **After Resume, the map no longer moves back.** The page goes to where you were once more when the map settles; it did so even if you'd opened another site by then. Seen once on the preview, not repeated there; the cause is from reading, and the guard is `W.touches`.
+- `browser-finding` 6 and 7 hold the first three: eight of its checks fail on the code before.
+- **Approximated:** nothing. **Not tested:** a real phone, Safari, a signed-in account on the preview; the Resume fix has no check of its own.
+
+## 31 Dec 2026: a site plan in doubt gets a second try, without its buildings (F182)
+
+Rob's first try of the copying card, a housing plan at 1:500: the names, the scale bar and the start were right, and the figure landed about 200 m north, marked "Not sure". Reproduced with the page's own code. Rob's yes by card to building this.
+- **Why it went wrong.** From 1:5,000 up, buildings are matched as well as roads. The plan's new houses aren't in OpenStreetMap, and fit the estate next door better than its few real roads fit the ground. The matcher could also take a block of
+  colour inside the plan for the map's edge. On roads and water, over the whole plan, it lands within about 6 m, from a start within about 500 m; from 1 km off it still doesn't.
+- **Not "leave buildings out".** Of the six development figures matched with buildings, one goes from 1.3 to 159 m out without them.
+- **Only for a placing that's already "Not sure"** (one or two of the rule's tests failed), and used only where it fails fewer. The first version also retried refused ones: a must-refuse case, drawn out of true, came back shown and about 1 km out. That
+  was found by running every case again, and is why a refused figure stays refused.
+- **Never certain.** The rule's limits are untouched, and were set on one try; two tries are two chances to pass. So `judged` (`js/figurerule.js`) always asks about a second try and says why. The fit is version 2; the record keeps both tries (`second_try`).
+- **The cost:** a doubtful site plan takes about 1.5 to 2 times as long. Nothing else changes speed.
+- **What it doesn't fix:** a masterplan drawn over a faded aerial photo at 1:2,000 (Rob's second try, St Albans) is refused, before and after. Its right place scores best without buildings, but by too little to tell from others.
+- **Not proved:** one real figure prompted this, and no unseen one has shown it working. Old code against new on all 23 development figures and the 21 must-refuse cases of site plans: 44 of 44 the same; the second try ran on 13 and was used on none. So it's shown to do no harm there, not to help.
+
+## 1 Jan 2027: a longer PDF opens on its pages, and the rest of the first-time-user fixes (F184, U27)
+
+Rob's choice by card, from a mock-up: small pictures of the pages, with a page number to type.
+- **Three pages or more open on "Which page is the map on?"** (`js/ws/figurepages.js`), and "All pages" goes back to it. A picture is drawn as it comes into view and let go when it's well out of it, one at a time; choosing a page stops them first.
+- **No guess at which pages look like maps.** One tried on a real 29-page report, from each page's words and shape, found the map on page 29 and missed the two set into pages of text. The pictures cost 1.1 s for 29 pages and 1.7 s for 94 in
+  desktop Chrome.
+- **The country box follows the place** once there is one, by the real outlines: only where they say sea is the coast's 3 km allowed, or a place 2 km into Belgium would read as the Netherlands. The outlines are good to about a kilometre, so one right on a border can still be
+  given the wrong side (Essen is); it's only a label unless two bare numbers are the one clue to where a figure is, and the person can change it. What the person chose stands, and a country worked out this way isn't
+  recorded as one they gave. Two bare numbers printed on a figure still wait for the person's answer.
+- **Words.** A cut-out is now "That counts 5 ha inside it that your plan leaves out: a site here can't have a gap in it yet". The panel says the plan's key tells you which line is the site's. "Use a site file" says a plan or picture can go there.
+  On a touch screen every "click" in the panel is "tap", the tracer's reasons included; the site's record keeps the tracer's own words.
+- **On a phone,** "Put it on the map" stays in sight once it can be pressed, and "Opening the file…" is said while a file opens.
+- **Nothing about what's placed or read changed.** `browser-figure-pages` drops PDFs of 1, 2, 3, 12 and 200 pages.
+
+## 1 Jan 2027: a longer PDF offers its maps first again (F184)
+
+Rob, 11:02: dropped PDFs only asked whether to read their text. Reproduced: with three pages or more, this morning's U27 change put the text offer after the map offer, so the chat scrolled the map offer out of sight; and the text offer said the PDF had "no map in it that Tobler can place".
+- **One card, both choices, the map first:** "Use a map in it" opens the figure panel with the pages to go through; "Read its text" gives the reading offer, with what's sent and where, as before. Closing the panel with no site made offers the text once.
+- "No map in it" is said only where figures are switched off. The buttons on these cards have the page's own style now; they had none.
+- A page or two still goes straight to the panel. `browser-docread` holds the order and that both are in view, desktop and phone.
+
+## 1 Jan 2027: placing a map figure, the short record
+
+The figures and their full results are private (planning documents that aren't ours to republish). These are the totals, so anything written about the feature can be checked.
+- **Before it:** six of the eight UK gate sites' outlines were traced by hand from pasted screenshots. On an Australian one, one of nine control points was about 800 m out: 304 m root mean square across the map with it, 32 m without.
+  Rob, 1 Jan: getting sites in this way was the step slowing everything down.
+- **How the method was reached.** 21 Dec: the first design read the grid numbers printed round a map, and of the five country sites only one had any. 22 Dec: Rob suggested matching the picture to a basemap. 24 Dec: measured and chosen, as
+  matching the figure's roads, water and buildings to OpenStreetMap's lines, with no control points.
+- **The refusal rule** (version 1, 24 Dec) was set on 15 development figures: none of 60 right fits refused (each figure and three spoiled copies), none of 89 made-up wrong ones accepted. It was fitted to these, so that isn't a measure.
+- **The outline.** The first reader (24 Dec) handed over a wrong outline on six of eight development figures and never refused. The tracer that replaced it handed over none wrong in 39 readings of the same eight.
+- **Held-back figures, run once, 26 Dec,** nine figures, the method frozen: six outlines right and offered as certain, none wrong and certain; one figure placed about 10 km out, marked "Not sure"; two gave no outline, one of them rightly.
+- **The copying step, two trials of 161 readings:** where the copied scale and bar agreed, right 124 times in 124. One blurred 1:60,000 came back as 1:50,000, "sure", three times out of three in the second trial; in the first, with slightly different
+  instructions, it was left blank three times.
+- **What the made-up wrong cases are:** the wrong town, the scale out by two either way, a mirrored map, a red line on blank paper, a map stretched by 6%.
+- **The figures** are mostly British energy projects. Flat and compressed pictures are the weak spot: in the first scoring every halved-and-compressed copy was refused.
+- **The copying call:** Claude Haiku 5.5, one picture, no tools, the reply held to a JSON schema (structured output), thinking off. Its skill says to work nothing out, and that null or an empty list is a good answer.
+- **The size of it:** about 3,000 lines of JavaScript (`js/figure*.js`, the panel, `js/strokes.js`, `js/planeshapes.js`) and about 400 of C (`scripts/wasm/figuresearch.c`).
+- **Rob's Cheltenham plan, 31 Dec (F182):** the "within about 6 m" is against a position Claude worked out by eye from the roads, not a surveyed one.
+- **Rob's St Albans plan, 31 Dec:** without buildings, the right place scored 0.741 and another 0.737.
+
+## 1 Jan 2027: placing a figure, easier for a first-time user (U27)
+
+Rob asked for a review of how clear it is. Two simulated first-time users (an agent seeing only screenshots; laptop and phone) each got there, and were confused in the same places. Rob's yes to the first three fixes, for the preview.
+- **One offer per plan.** A PDF of a page or two used to open the figure panel and, in the chat, an offer to read its text that began "no map in it that Tobler can place". Now only the panel opens; the other offer comes if the person closes it with no site made.
+- **The two clicks are said first,** and after the zoom "Click the line once more" stands on the map beside the line (`showMapHint`, `js/ws/map.js`; clicks go through it). "Tap" on a touch screen, in the steps on the map. If the line isn't in view, the panel says to drag the map.
+- **It says "Saved", and the plan stays** on the map, faded under the new outline, until Done, closing, or asking Tobler for something (`W.planShown`). Only the picture is kept that long, in the page; the file, the worker and the click are let go at once. On a phone the sheet stays down meanwhile, so there's map to compare on.
+- **Left as it is:** "No project" in the header (Rob's design, 19 Dec). The rest of U27 is in the loose ends.
+- **Nothing about what's placed or read changed.** No model wording either.
+
+## 31 Dec 2026: the nightly release watch checks the release with the release's own checks
+
+It failed on 31 Dec, a false alarm: main's `worker/live-check.mjs` had two new checks for the picture route, which the released tobler-api doesn't have until the next release. The workflow now runs the copy from the release's checkout.
+
+## 31 Dec 2026: the copying card is built, for the preview only (V1, and H17's sending half)
+
+- **One sender first** (`js/askclaude.js`), taken out of `js/claude.js` and used by the document reader. Old and new were run side by side on 19 scripted answers, with and without a person's key, for both callers: the only change anyone can see
+  is that the reader now retries a dropped connection once. It keeps its own words, the browser's raw ones for a timeout included (Rob asked for no other change). Tobler's own words for a refusal are no longer swapped for a
+  guess from the status code; that differs from before only for answers the model routes never send.
+- **A picture has its own route** (`POST /v1/figure`): one JPEG, one fixed question, a short form back. `/v1/messages` passed small pictures on until today; it now takes words and tool calls only, by a list of what's allowed.
+- **A picture goes once for one yes.** The shared sender's quiet retry is off for it, since a connection can drop after the picture has arrived. "Try again" is the person's press.
+- **What the reader refuses to guess:** a bar with no zero among its labels, two bars of different lengths, a dot that could be a thousand or a decimal, two scales run together. A PDF's text confirms a scale only where it's the only one, with one
+  paper size, which is the page's own: a figure that says A3 on an A4 page has been shrunk, and its scale with it.
+- **The country is asked for when a figure is added** (Rob, 31 Dec, on a hole in the design). Two bare numbers were read as British National Grid wherever the figure was from: Amsterdam's centre landed in Northern Ireland. Now they wait for the
+  country, offered from where the map is and never assumed; they're read through the registry (Great Britain, the Netherlands) and must land in that country's real outline. In the US and Australia the country doesn't say the zone, so a place
+  is asked for. A lettered reference needs none of this. *The place box still reads two typed numbers as British National Grid, as before.*
+- **One print isn't two witnesses.** A centre and a reference back each other only where they're written differently.
+- **Names on a figure of unknown width agree only within 2 km.** A guessed width let two common names agree 23 km off, on the page's own place search. Found by measuring, after an earlier run of the same measure had shown nothing wrong.
+- **Measured on pictures the page makes** (its real panel, the request caught; evaluation key, $0.146, 230 calls, none failed). Clean copies of 23 development figures: Chrome 69, Safari's engine 69. Paper, bar, centre and reference never wrong; the
+  scale wrong or made up in 8 of 138, on two figures. Those and the spoiled copies' mistakes were all shown as "not checked": **no wrong scale, bar or paper size read as checked in these 230 or in the 322 stored before.** By names alone, 99 of
+  138 clean copies started in the right place, 32 gave a list or nothing, and 7 were 0.9 to 1.8 km off, beyond how far a large-scale plan's placing looks; those two figures print a grid reference, which comes first and was right every time.
+- **The architect (Fable) read the finished code.** Seven faults claimed, all reproduced; six fixed, and the seventh (common names in a list cut at 20) measured instead. Left, by choice: the 30 s limit covers a slow phone's upload; nothing on the
+  page shows afterwards that a site's scale was copied, though the site records it.
+- **Not proved:** the development figures were seen before the prompt was changed. Ten new ones decide asktobler.com (T15).
+
+## 30 Dec 2026: the card where the AI copies what's printed on a figure: designed and measured, not built (V1)
+
+Rob's four choices by card, 30 Dec: yes to the design and to the new wording of invariants 3 and 7 (it goes in with the build); the coordinate system and grid numbers left out, as nothing uses them; a copied scale with nothing
+to check it against is marked "not checked" and can still be placed; asktobler.com only after ten new figures. No page or Worker code changed. The design is in the claude.ai project; the measure and trials are in the private repo.
+- **Measured before it was designed.** 23 development figures, two trials of 161 Haiku calls ($0.21 in all, on the evaluation key). On clean copies the paper size, bar, postcode, centre and grid reference were never wrong; one figure's scale was.
+- **Agreement is the check, not the model's confidence.** Copied bar and copied scale agreeing: right 124 times in 124. The one wrong scale came back the same way three times out of three, "sure" each time.
+- **A misread scale is caught or corrected by the placing.** 17% too small or 25% too big on 15 figures: 22 of 30 landed within 1.2 m of the right fit, 8 were refused, none was accepted in the wrong place (from the right start and frame).
+- **Not a new route for the general proxy:** its own Worker route, so `/v1/messages` never takes pictures.
+
+## 29 Dec 2026: what the check of F169 to F171 left (F180)
+
+Rob's yes, 29 Dec. The work of 28 Dec was checked against the project's guidance; its figures and behaviour stand. Four small things:
+- **A figure that matched nothing at all says how far was looked too,** in the same words. Only where OpenStreetMap was read (`evidence.osm`): an outage isn't a look.
+- **The offers scorer keeps "not judged" apart from "wrong".** Three screenshots have no true line and nobody has said what's right on them. So of the outlines still offered, 28 are known to be wrong and 24 aren't judged, not 52
+  wrong; of the 58 taken away, 40 were known to be wrong and 18 not judged (most of those a few hundred pixels at most, the largest 14,133).
+- **The Python rule gives the reason the page gives** when a placing couldn't be fitted again. No limit or verdict moved.
+- **No gate:** words on the panel, a scorer and docs.
+
+## 28 Dec 2026: a map figure: no scrap offered as the site, no weak placing offered at all, and what to check is said (F169, F170, F171)
+
+Rob's four choices by card. Reproduced first, on development figures only: the held-back set is spent, and its one 10 km miss was read from its stored record, not tuned to.
+- **No outline when more than half of the clicked line isn't in it** (`MOST_LEFT_OUT`, `offerOf`). Over 243 clicks round the development figures and 30 must-refuse cases, all 58 such outlines were wrong; no right one had more
+  than 1% left out. The tracer wasn't touched: only what its refusals offer. Right outlines offered: 118 before and after.
+- **A placing that fails three or four of the rule's four tests isn't offered** (`MOST_FAILED`, `figureOnGround`). Of the 58 must-refuse cases that did, 54 were in the wrong place, three partly right, one right (a made-up page of two
+  maps: that one is lost, knowingly). With one or two failed it's shown and asked about as before, but neither button is put forward: 27 of those 45 were wrong too. `decide` names the tests that `failed`, since two share one reason.
+- **The rule itself hasn't moved:** same limits, same version, the same verdict and accuracy on all 198 stored placings.
+- **A placing that couldn't be fitted again isn't offered.** It said the position "moves too much" (it was never tried), then "about 0 m" and "null m", and its site, with no accuracy recorded, was held to Tobler's 2 m default in a
+  screening (`siteAccuracy`). Seen with a made-up record only; none of the stored placings did it. `js/relation.js` wasn't touched.
+- **What to check is said** (`whatToCheck`), with how far this figure was looked for. The copied details carry the place as typed; the session log doesn't.
+- **No gate:** no check, source, prompt or run code changed. What can become a site from a figure did.
+
+## 27 Dec 2026 (late evening): an opened finding shows its features first (U25), and a new site clears the old one's findings (U26)
+
+Rob's picks by card, from a mock-up made of real findings on the real page. No answer changes: this is what's shown. The report, the data pack, MCP and the words they share weren't touched.
+- **A finding.** Each feature it cites is a row that takes the map to it; a check it cites whole keeps its own line and lists what's behind it; then why and the next step; every source with its publisher, licence and date one tap
+  away. An F-08 went from 105 words to about 50. On a phone, a strip over the map steps to the next feature, in place of the popup, which covered the ground between a feature and the site.
+- **"Traced to the data" is gone, and what it hid is said.** `js/run/trace.js` takes an untraced item off a finding's evidence, so every line always said "traced" (3,650 stored findings, no exception), and nothing on the card said that 43
+  of them had also cited a check that came back not checked or none found. Now it does: "not checked" in the gap colour, "none found" apart from it, in the check's own words.
+- **Opening a finding that rests only on a check's count outlines what's behind the count** (745 of those 3,650 outlined nothing).
+- **The consultant's read changed it:** how far each check looked stays in view, each row says its kind when a finding mixes kinds, OpenStreetMap's caveat stays in view, and the card says when the rows are only the ones AI review
+  picked out. Its points about AI review's own wording (judgements that are the consultant's to make, an evidence id in the words) aren't in this: they'd change what the model writes.
+- **A new site.** The old analysis's findings, rings and key leave the map, and come back when its site is chosen. What a search in the conversation found stays. While an analysis is running nothing leaves. A site made in words clears
+  them at the end of the turn, so nothing goes from under the analyst mid-turn. "Show everything on the map" then has only the new site's to show.
+- **The new site's card** has "Screen it" until it has an analysis, and "Other analyses" beside it, read from the profile's list, so a new kind of analysis appears there by itself.
+## 27 Dec 2026 (~09:40): v5.1 is on asktobler.com (Rob, by card: "review, then v5.1")
+
+Tag `v5.1`, tobler `b1d31ce`, with v5's tobler-skills (`e8a1bc3`). Cut from `release/v5`, which is main as it stood: everything since v5 is H36, the review's fixes and the ringed cards. Gate `v5-1-uk-2026-12-27`: 65 of 65, no
+regressions. Tests 172 of 172. Checked on the live site afterwards, in Chrome at phone size, signed out, with a made-up 9.5 MB analysis and the real basemap: longest freeze 1.0 s opening Report, 1.5 s Figures; no tab's page left
+loaded; no errors. Rob tried the four fixes on his iPhone on beta before the review's fixes went in. Not tried: Safari or a phone since those, a signed-in page on the live site.
 ## 27 Dec 2026 (~09:00): one site's cards are ringed, never two sites' (Rob, on asktobler.com)
 
 A new site drawn beside an analysis still on the map left both cards ringed: the new site's, and the other site's analysis. The buttons under the conversation were about the new site, but nothing said so. An analysis's card is

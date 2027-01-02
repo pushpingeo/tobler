@@ -29,6 +29,26 @@ test("a linkage that cites no mapped source says so, not its receptor's distance
   assert.equal(D.linkages(run)[0].figure, "Within 150 m", "a label good to 150 m never says 30 m");
   assert.equal(D.linkages(run)[1].figure, "On the site");
 });
+test("the card's line names a linkage's source and where it is, never the nearest thing cited (F185)", () => {
+  assert.equal(D.sourceLine(run, run.flags[0]), "Partridge Gas Works within 150 m");
+  assert.equal(D.sourceLine(run, run.flags[1]), "Wharf Lane Transfer Station on the site");
+  // The site is in a flood zone, cited for the pathway: it read "on or touching the site".
+  const wet = clone(run.flags[0]); wet.nearest_km = 0; wet.evidence.push({ check: "water.flood-zones", name: "Flood zones: on the site", distance_km: 0 });
+  assert.equal(D.sourceLine(run, wet), "Partridge Gas Works within 150 m");
+  const two = clone(run.flags[0]); two.evidence.push({ fid: "E3", name: "Old Quarry", distance_km: 0.4, relation: "outside", precision_m: 150 });
+  assert.equal(D.sourceLine(run, two), "Partridge Gas Works within 150 m, and 1 more");
+  const far = clone(two); far.evidence = far.evidence.filter((e) => e.fid === "E3"); assert.match(D.sourceLine(run, far), /^Old Quarry 400 m away$/);
+  const rough = clone(run.flags[0]); Object.assign(rough.evidence.find((e) => e.fid === "E1"), { distance_km: 0, relation: "within", precision_m: 150 });
+  assert.equal(D.sourceLine(run, rough), "Partridge Gas Works mapped on the site", "an old map's point, good to 150 m, is never flatly on the site");
+});
+test("a source that's an area the site lies in is said with its share, on the card and in the report, never \"not mapped\"", () => {
+  const r = clone(run), coal = { id: "hazards.coal-mining", topic: "hazards", label: "Coal mining: development high risk area", answer: "inside", state: "found", inside: true, site_share: 0.35, source: {}, sources: [] };
+  r.checks.push(coal); r.study.groups.find((g) => g.id === "sources").checks.push(coal.id);
+  r.flags[0].evidence = [{ check: coal.id, name: "Coal mining", distance_km: 0 }];
+  const words = D.sourceLine(r, r.flags[0]); assert.equal(words, "coal mining: development high risk area, 35% of the site");
+  assert.equal(D.linkages(r)[0].figure, "35% of the site");
+  r.flags[0].evidence = []; assert.equal(D.sourceLine(r, r.flags[0]), "no source located");
+});
 test("the table holds every source, a linkage's always, and counts what it leaves out", () => {
   const all = D.sourceRows(run); assert.deepEqual(all.rows.map((x) => x.name), ["Wharf Lane Transfer Station", "Partridge Gas Works", "Old Quarry"]); assert.equal(all.more, 0);
   assert.deepEqual(all.rows[1].linkages, ["F-01"]);

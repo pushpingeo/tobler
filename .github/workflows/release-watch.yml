@@ -3,6 +3,7 @@ name: Release watch
 # serves, read from its own pages, is checked against the live world it depends on.
 #   - The atlas contract (scripts/atlas-contract.mjs) for the release's checkout and for main: the tools Tobler calls
 #     are listed, and every layer each one binds still resolves with the fields Tobler reads.
+#   - Tobler's own names are drawn on the real map, on both basemaps, there and on the preview (scripts/live-labels.mjs).
 #   - asktobler.com: browser-web, which must find the release it expects; tobler-api: worker/live-check.mjs (one
 #     5-token Claude call).
 # A failure opens an issue here (or comments on the open one), so it reaches Rob by email the next morning.
@@ -53,18 +54,23 @@ jobs:
         env: { EXPECT_RELEASE: "${{ env.SERVED }}" }
         run: |
           for i in 1 2; do node scripts/browser-web.mjs https://asktobler.com /usr/bin/google-chrome && exit 0; sleep 30; done; exit 1
+      - name: Tobler's names on the real map (asktobler.com and the preview; F192)
+        id: labels
+        continue-on-error: true
+        run: node scripts/live-labels.mjs https://asktobler.com https://beta.asktobler.com
       - name: tobler-api
         id: api
         continue-on-error: true
         env: { ATLAS_MCP_KEY: "${{ secrets.ATLAS_MCP_KEY }}" }
         run: |
           V=$(curl -s https://tobler-api.robdunfey.workers.dev/health | jq -r '.version.id // empty')
-          node worker/live-check.mjs --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "${V:-unknown}"
+          # the release's own copy: main's may ask for routes the release doesn't have yet (31 Dec)
+          node "${RELEASE_ROOT:-.}/worker/live-check.mjs" --url https://tobler-api.robdunfey.workers.dev --origin https://asktobler.com --version "${V:-unknown}"
       - name: Tell Rob (an issue)
-        if: steps.release_contract.outcome == 'failure' || steps.main_contract.outcome == 'failure' || steps.site.outcome == 'failure' || steps.api.outcome == 'failure'
+        if: steps.release_contract.outcome == 'failure' || steps.main_contract.outcome == 'failure' || steps.site.outcome == 'failure' || steps.labels.outcome == 'failure' || steps.api.outcome == 'failure'
         env:
           GH_TOKEN: "${{ github.token }}"
-          FAILED: "${{ steps.release_contract.outcome == 'failure' && 'the atlas contract for the release; ' || '' }}${{ steps.main_contract.outcome == 'failure' && 'the atlas contract for main; ' || '' }}${{ steps.site.outcome == 'failure' && 'asktobler.com; ' || '' }}${{ steps.api.outcome == 'failure' && 'tobler-api; ' || '' }}"
+          FAILED: "${{ steps.release_contract.outcome == 'failure' && 'the atlas contract for the release; ' || '' }}${{ steps.main_contract.outcome == 'failure' && 'the atlas contract for main; ' || '' }}${{ steps.site.outcome == 'failure' && 'asktobler.com; ' || '' }}${{ steps.labels.outcome == 'failure' && 'names on the map (asktobler.com or the preview); ' || '' }}${{ steps.api.outcome == 'failure' && 'tobler-api; ' || '' }}"
         run: |
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           BODY="$(date -u +%F): the release watch failed for ${SERVED:-asktobler.com}: ${FAILED%; }. Log: $RUN"

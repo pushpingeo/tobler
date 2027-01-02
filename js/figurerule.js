@@ -20,14 +20,27 @@ export function evidence({ coarse, fine, spread_m, halves }, scale) {
   };
 }
 
-// { accept, why: [words], claimed_m, evidence, version }
+// { accept, why: [words], failed: [the tests that failed, by name], claimed_m, evidence, version }. Two tests share one reason, so count failed, not why.
 export function decide(ev, scale) {
-  const e = evidence(ev, scale), why = [];
-  if (e.rough == null || e.rough < LIMITS.rough || e.fine == null || e.fine < LIMITS.fine) why.push("another place fits nearly as well");
-  if (e.steady == null || e.steady > LIMITS.steady) why.push("the position moves too much when it's fitted again on half the lines");
+  const e = evidence(ev, scale), why = [], failed = Object.keys(LIMITS).filter((k) => e[k] == null || (k === "steady" ? e[k] > LIMITS[k] : e[k] < LIMITS[k]));
+  if (failed.includes("rough") || failed.includes("fine")) why.push("another place fits nearly as well");
+  if (e.steady == null) why.push("there's too little to match to check how good the position is");
+  else if (e.steady > LIMITS.steady) why.push("the position moves too much when it's fitted again on half the lines");
   if (e.halves == null) why.push("too little to match in part of the map to check it");
   else if (e.halves < LIMITS.halves) why.push("part of the map doesn't match: two maps on the page, or a map drawn over");
-  return { accept: !why.length, why, claimed_m: ev.spread_m == null || !scale ? null : passMark(scale) + 2 * ev.spread_m, evidence: e, version: RULE_VERSION };
+  return { accept: !failed.length, why, failed, claimed_m: ev.spread_m == null || !scale ? null : passMark(scale) + 2 * ev.spread_m, evidence: e, version: RULE_VERSION };
+}
+
+// Of the rule's four tests, the most a placing may fail and still be shown and asked about (F171; Rob, 28 Dec, by card). On the
+// development figures' must-refuse cases, 54 of the 58 that failed three or four were in the wrong place, three partly right and one right.
+export const MOST_FAILED = 2;
+
+// The rule, and one thing it can't know: a placing that only came right on a second try, with the plan's buildings left out, is
+// always asked about (js/figurefit.js, 31 Dec). Two tries are two chances to pass, and the limits were set on one.
+export const LEFT_OUT = "it only fits with the figure's buildings left out, so please check it";
+export function judged(ev, scale) {
+  const v = decide(ev, scale);
+  return ev.second_try?.used ? { ...v, accept: false, why: [...v.why, LEFT_OUT] } : v;
 }
 
 // What sets the final position (Rob, 24 Dec): the printed grid where one was found and it agrees with the match to within

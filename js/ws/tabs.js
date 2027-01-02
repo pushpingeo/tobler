@@ -82,7 +82,7 @@ export function paintTabs() {
     const was = TABS.find((t) => t.id === T.current)?.label;
     choose("map");
     const site = currentSite();
-    note(`${was} closed: ${entry ? "this analysis has none" : site && W.shownRun ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
+    note(`${was} closed: ${entry ? "this analysis has none" : site && ![...runs.values()].some((e) => e.record.tobler_run.place_id === site.id) ? `${site.name} hasn't been screened yet` : site ? `choose an analysis of ${site.name} to see its ${was.toLowerCase()}` : "there's no analysis to show any more"}.`);
     return;
   }
   T.shown = entry ? runKey(entry.record) : null;
@@ -291,6 +291,8 @@ async function share() {
   } catch (e) { say("Couldn't share"); note(`The link couldn't be made: ${e.message || e}`); }
 }
 
+/** Whether the run the tabs are on now has a report: the chips' "Open the report" (ws/chat.js) offers what the tab shows. */
+export const reportNow = () => !!tabsFor(entryNow()?.record).report;
 /** Open a tab, optionally on a run (the run card's Report button). */
 export async function openTab(id, runKeyWanted = null) {
   if (runKeyWanted && runs.has(runKeyWanted)) chooseRun(runs.get(runKeyWanted).record);

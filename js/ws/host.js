@@ -11,7 +11,7 @@ import { resolveLayer } from "../fileimport.js";
 import { loadCore, loadProfile, createCore, conversationSkillNames } from "../core.js";
 import { skillMethod, SKILLS_MANIFEST } from "../skillref.js";
 import { W, $, asset, store, ref, places, changed } from "./state.js";
-import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine } from "./map.js";
+import { viewBounds, scheduleRefresh, showCandidates, showArrivals, addFindings, clearFindings, clearCandidateFindings, showFindings, zoomTo, fitTo, showMeasureLine, putAside } from "./map.js";
 import { placeByName, placeNamed, currentSite, renameTo, splitParts, newPlace, removePlace, applyGeometry, logEdit, addShape } from "./places.js";
 import { fileGeodesy, paintFileCard, usePicked, closeSiteFile } from "./sitefile.js";
 import { makeChoiceCard, paintStatus } from "./cards.js";
@@ -53,10 +53,8 @@ export async function loadIndustry(stored) {
   W.profile = core.profile;
   // A skill that didn't load is lost alone (js/core.js loadProfile): say which, so a missing study isn't a mystery.
   if (core.skills_failed?.length) note(`Part of Tobler's method didn't load (${core.skills_failed.map((f) => f.skill.replace(/-/g, " ")).join(", ")}); the rest works. Reload the page to try again.`);
-  const chip = document.querySelector(".chip[data-screen]");
-  if (chip && W.profile.wording?.screen_chip) chip.textContent = W.profile.wording.screen_chip;
   paintExamples();
-  changed("profile"); // the chips offer the profile's skills
+  changed("profile"); // the chips offer the profile's skills, in its words
   return W.profile;
 }
 
@@ -142,6 +140,9 @@ export function initHost() {
       if (extra.length) logEdit(p, `Published in ${extra.length + 1} parts; the map's edit handles move the largest part only.`);
       // A place made from a search: the other candidates leave the map.
       if (origin?.method === "words") clearCandidateFindings();
+      // Another site's findings leave the map (U26). One made in a turn waits for its end (js/ws/chat.js followTurn), so
+      // nothing the analyst is showing goes from under it.
+      if (!W.busy) putAside(p);
       zoomTo(p, { by: "code" });
       return p;
     },

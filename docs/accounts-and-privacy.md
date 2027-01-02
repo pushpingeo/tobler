@@ -50,6 +50,11 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      converts or measures it. A **document** (a PDF report) may have its text sent once, with the person's yes, to the
      model through the Worker's reading route (`js/docread.js`, `POST /v1/read`) to extract the site, what's proposed
      and what it says, each with its page; what's used is kept with the site, the document and its text nowhere.
+     A **map figure** (V1) is placed in the page and its bytes go nowhere. If the person asks for it to be read, one picture of that one page
+     (a JPEG made by `js/figurecopy.js`) goes once, through `POST /v1/figure`, to the model, which copies what's printed on it; the names it
+     copies are looked up in OpenStreetMap's place search, as the ask says. Tobler keeps the picture nowhere, and neither the page nor the
+     Worker logs it. What was copied, whether it was checked and what the person changed are kept with the site (`origin.figure.copied`); they
+     don't go to the analyst, the session logs or a share link. The preview only, until ten new figures have been run.
      Geometry from a document is built by code from coordinates checked against the page, never by the model
      (invariant 3).
    - **Secured-service data is never stored, signed in or out, with one exception** (Rob, 18 Dec 06:44): signed in, a
@@ -59,19 +64,19 @@ The rule itself is invariant 7 in `CLAUDE.md`. The entry as it stood on 21 Dec:
      is asked by `js/ws/accountsync.js` and recorded as `origin.service.kept_yes_at`.)
    - **Session logs** (while "Share my sessions" is on, the default, said where it's switched): kept 90 days to
      improve Tobler. They hold what was typed, what the analyst did, and the outlines of the places used, as made;
-     never a file's bytes, a document's text or an API key. Signed in, they carry the account's id, and deleting the
+     never a file's bytes, a document's text, a figure's picture or the values copied from it, or an API key. Signed in, they carry the account's id, and deleting the
      account deletes them. *Built 17 Dec:* each place a turn used goes as its own entry, outline as made (`js/sharelog.js`
      `placesUsed`, `placeEntry`; MCP: `loggedDeskCall`); where accounts are open the page logs through tobler-web's
      `/logs`, which adds the account's id from the session and hands the entry to tobler-api's `Accounts` entrypoint
      (`web/accounts/logs.mjs`); D1's `log_days` says which days an account wrote on, and `forgetAccountLogs` deletes them
      (called by account deletion). A secured service's place goes without its shape.
-   - **Deleting a site or project** (Rob, 20 Dec; `web/accounts/erase.mjs`, the one owner): a confirmed Delete (the
-     drawer, the card's bin, the map toolbar's, each asked in `js/ws/confirm.js`; `W.erase`) erases it from the account at once: the D1 row becomes a
+   - **Deleting a site or project** (Rob, 20 Dec; `web/accounts/erase.mjs`, the one owner): the
+     library's Delete (asked in `js/ws/confirm.js`; `W.erase`) erases it from the account at once: the D1 row becomes a
      nameless tombstone (so no stale tab or MCP write brings it back; 410 to its owner, and a browser's moved copy is
      then dropped), every R2 object under `p/<id>/`, and the share links noted with it (`share_links.place_id`; a
-     `gone/` marker makes the link say it was deleted). The analyst's removals, a rebuilt place's replacement and any
-     caller that doesn't say are soft: hidden at once, erased by tobler-web's daily run after 7 days. A removal asked for in words has an
-     Undo on the page, and `restorePlace` (`POST /places/<id>/restore`) is the one way back: the owner's, inside the 7 days. Signed out, the
+     `gone/` marker makes the link say it was deleted). The card's bin and the map toolbar's (Rob, 1 Jan, U28; they erased at once before), the analyst's removals, a rebuilt place's replacement and any
+     caller that doesn't say are soft: hidden at once, erased by tobler-web's daily run after 7 days. The bin and a removal asked for in words have an
+     Undo on the page, and the share links go when the site is erased; `restorePlace` (`POST /places/<id>/restore`) is the one way back: the owner's, inside the 7 days. Signed out, the
      site and its screens leave the browser record. Long links, links made signed out and session logs can't be called
      back; the confirm says so.
    - **Deleting an account** deletes its places, records, keys, pinned answers, the share links it made and its

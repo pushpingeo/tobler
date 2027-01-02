@@ -229,10 +229,14 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape.proposed { border-style: dashed; }
 /* A shape card's actions in two rows (20 Dec, the card review): the answers to its question, then the tools on the
    place, delete at the far end. Edit shape opens the move, reshape, rotate and resize controls below. */
-.shape .actions { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
+.shape .actions { margin: 0; }
 .shape .answers, .shape .place-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .shape .answers[hidden] { display: none; }
-.shape .answers:not([hidden]) + .place-tools { margin-top: 8px; }
+.shape .answers { margin-bottom: 8px; }
+/* A site with no analysis yet: its first analysis, and the rest behind "Other analyses" (U26, 27 Dec). */
+.shape .analyse { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.shape .analyse[hidden], .shape .analyse .others[hidden] { display: none; }
+.shape .analyse .others { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .shape .actions .question { margin: 0; font-size: 13.5px; font-weight: 600; flex-basis: 100%; }
 .shape .actions button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 11px; font-size: 13.5px; cursor: pointer; }
 .shape .actions button:hover { border-color: var(--ink-2); }
@@ -245,7 +249,7 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .shape .adjust-help { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
 .shape .adjust .done { margin-left: auto; font-weight: 600; color: var(--sea); }
 /* The person's own note and link on a site (26 Dec). */
-.site-note { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--rule); font-size: 13px; }
+.site-note { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid var(--rule); font-size: 13px; }
 .site-note[hidden], .note-form[hidden] { display: none; }
 .site-note p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .site-note a { display: block; color: var(--sea); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -256,8 +260,11 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .note-form textarea { resize: vertical; }
 .note-form .note-about { margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
 .note-form .note-error { margin: 0 0 8px; font-size: 13px; color: var(--alert); }
-.origin { margin: 0 0 8px; font-size: 13px; }
-.origin summary { cursor: pointer; color: var(--sea); }
+.origin, .measures { margin: 8px 0 0; font-size: 13px; }
+.measures .facts { margin: 8px 0 0; }
+.stand-in { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.stand-in[hidden] { display: none; }
+.origin summary, .measures summary { cursor: pointer; color: var(--sea); }
 .origin div { padding: 6px 0 0 12px; border-left: 2px solid var(--rule); margin-top: 6px; }
 .origin p { margin: 0 0 4px; }
 .origin .words { font-style: italic; }
@@ -279,6 +286,12 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .choices .pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .choices .pick button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; }
 .choices .pick .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* A dropped document's cards: a map or its text, and what was read (js/ws/figureentry.js, js/ws/docreader.js). */
+:is(.figure-offer, .docread) .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+:is(.figure-offer, .docread) .row button { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+:is(.figure-offer, .docread) .row .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+:is(.figure-offer, .docread) .row button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 720px) { :is(.figure-offer, .docread) .row button { min-height: 44px; } }
 .choices.done .nav, .choices.done .pick { display: none; }
 .choices.done { opacity: .75; }
 
@@ -507,6 +520,30 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .run .flag .body { padding: 0 0 8px 20px; font-size: 13px; }
 .run .flag .why { margin: 0 0 4px; }
 .run .flag .where { margin: 0 0 4px; color: var(--ink-2); }
+/* An opened finding (U25, 27 Dec): its features as rows to tap, name first; one box round them. */
+.run .flag .feat-list { margin: 2px 0 6px; }
+.run .flag .feat-list ol { margin: 0; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.run .flag .feat-list li { margin: 0; }
+.run .flag .feat-list li + li { border-top: 1px solid var(--rule); }
+.run .flag .feat-list .feat { position: relative; padding: 8px 28px 8px 10px; border-radius: 0; }
+.run .flag .feat-list .feat::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border: solid var(--sea); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.run .flag .feat-list .feat[disabled]::after { display: none; }
+.run .flag .feat-head { width: 100%; justify-content: space-between; flex-wrap: nowrap; font-size: 13px; }
+.run .flag .feat-name { font-size: 13px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.run .flag .feat-dist { order: 2; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.run .flag .long-where .feat-head { flex-direction: column; align-items: flex-start; gap: 0; }
+.run .flag .long-where .feat-dist { white-space: normal; font-size: 12px; }
+.run .flag .feat-more, .run .flag .feat-map { margin-top: 6px; }
+.run .flag .feat[aria-current="true"], .run .check .feat[aria-current="true"] { background: var(--paper); box-shadow: inset 3px 0 0 var(--sea); }
+.run .flag .count-line { margin: 8px 0 4px; }
+.run .flag .open-list { display: block; margin: 0 0 6px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 600; }
+.run .flag .open-list:hover { border-color: var(--ink-2); }
+.run .flag .looked { margin: 0 0 6px; color: var(--ink-2); font-size: 12.5px; }
+.run .flag .gap-note { margin: 0 0 6px; padding: 6px 10px; border: 1px solid #9a3412; border-radius: 8px; background: #fff7ed; color: #7c2d12; }
+.run .flag .sources { margin: 8px 0 0; border-top: 1px solid var(--rule); }
+.run .flag .sources > summary { display: flex; grid-template-columns: none; min-height: 0; padding: 7px 0; font-size: 12.5px; color: var(--ink-2); align-items: center; }
+.run .flag .sources > summary::after { display: block; }
+.run .flag .sources .src { margin: 0 0 5px; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
 .run .flag .ev { margin: 0; padding-left: 16px; }
 .run .flag .ev li { margin: 2px 0; }
 .run .flag .ev .src { color: var(--ink-2); }
@@ -695,9 +732,10 @@ body.tab-open .maplibregl-ctrl-bottom-right, body.tab-open .maplibregl-ctrl-bott
 .plan-card dd { margin: 0; }
 .plan-card .plan-acts, .plan-card .picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .plan-card .pick-q { margin: 10px 0 0; font-size: 13.5px; }
+.plan-card .plan-limit { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .plan-card .chip.general { border-style: dashed; }
 .plan-card.done { padding: 6px 12px; border-left-color: var(--rule); opacity: 1; }
-.plan-card.done .plan-acts, .plan-card.done .picks, .plan-card.done .pick-q { display: none; }
+.plan-card.done .plan-acts, .plan-card.done .picks, .plan-card.done .pick-q, .plan-card.done .plan-limit { display: none; }
 .plan-card.done summary { font-weight: 400; font-size: 13.5px; color: var(--ink-2); }
 
 /* Feedback under a reply or a run card (js/feedback.js): quiet until used. */
@@ -909,6 +947,7 @@ button > .ic { margin-right: 6px; }
 .run .flag .sub { margin-top: 3px; line-height: 1.7; }
 .run .flag .sub .rel, .run .flag .sub .sev, .run .flag .sub .conf { display: inline-block; min-width: 0; margin-right: 2px; font-size: 12px; line-height: 1.4; }
 .run .flag .sub .dist { font-size: 12px; }
+.run .flag:not([data-rel]) .sub .dist { white-space: normal; } /* a linkage's source, by name: it can wrap */
 .run .flag .next-line { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .run .flag .next-line b { font-weight: 600; }
 .run .flag details[open] .next-line { display: none; }
@@ -1036,6 +1075,21 @@ button > .ic { margin-right: 6px; }
    while a plan card waits for its answer (its own buttons are the question then).
    Hidden, not removed, so the conversation doesn't jump when they come back. */
 .composer:has(#ask.busy) .chips, .panel:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .chips { visibility: hidden; pointer-events: none; }
+/* A new site's own button likewise (U26). */
+.panel:has(#ask.busy) .shape .analyse, .panel:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .shape .analyse { display: none; }
+/* On a phone, the strip that steps through a list's features over the map, on the lowered sheet (U25; js/ws/map.js). */
+.steps { display: none; }
+@media (max-width: 720px) {
+  .panel.collapsed > .steps { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 10px); display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center;
+    padding: 6px; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
+  body.tab-open .panel > .steps { display: none; }
+  .steps .step { height: 44px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font-size: 20px; line-height: 1; }
+  .steps .step:disabled { opacity: .35; }
+  .steps .step-name { min-height: 44px; padding: 0 4px; border: 0; background: none; text-align: left; }
+  .steps .step-name b, .steps .step-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .steps .step-name b { font-size: 14px; font-weight: 600; } .steps .step-name span { font-size: 12.5px; color: var(--ink-2); }
+  .run .flag .feat-list .feat, .run .flag .open-list { min-height: 44px; } .run .flag .feat-list .feat { justify-content: center; }
+}
 /* The welcome card goes once there's a place (13 Dec, the panel review): it had scrolled back above every run. */
 #conversation:has(> .msg.shape) > .welcome { display: none; }
 
@@ -1222,6 +1276,17 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .figure kbd { font: inherit; font-weight: 650; }
 .fig-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; }
 .fig-pages { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-variant-numeric: tabular-nums; }
+.fig-choose .fig-step { margin: 6px 0 4px; }
+.fig-number { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); }
+.fig-number input { width: 52px; min-height: 32px; padding: 4px 6px; text-align: center; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+.fig-pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: min(480px, calc(100vh - 210px)); overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.fig-pictures button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 4px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.fig-pictures button:hover, .fig-pictures button[aria-current] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.fig-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 122px; }
+.fig-under { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 8px; }
+.figure .fig-under .fig-hint { margin: 0; }
+.fig-under .chip { flex: none; }
+.fig-picture canvas { max-width: 100%; max-height: 122px; box-shadow: 0 0 0 1px var(--rule); }
 .fig-view { height: 220px; overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; cursor: zoom-in; }
 .figure.big .fig-view { height: 62vh; }
 .fig-sheet { position: relative; margin: 0 auto; }
@@ -1237,21 +1302,46 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
 .fig-form fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
 .fig-pair { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 6px; }
 .fig-ratio { display: flex; gap: 4px; align-items: center; }
-.fig-bar-said:empty, .fig-missing:empty, .fig-place-said:empty { display: none; }
+.fig-copy { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.fig-where-in { margin: 0 0 12px; }
+.fig-where-in label { display: block; margin: 0 0 4px; font-weight: 650; }
+.fig-in { display: flex; gap: 8px; align-items: center; }
+.fig-in select { flex: 1; min-width: 0; }
+.fig-in .chip { flex: none; }
+.fig-where-in.asked select { border-color: #9a3412; box-shadow: 0 0 0 1px #9a3412; }
+.fig-copy p { margin: 0 0 8px; }
+.fig-copy .pick { position: static; margin: 0; padding: 0; background: none; border: 0; }
+.fig-copy .fig-copy-turn { margin: 8px 0 0; }
+.fig-copy .fig-copy-said { margin: 0; }
+.fig-copy .fig-copy-said:not(:empty) ~ *, .fig-copy .pick:not([hidden]) ~ .fig-copy-said:not(:empty) { margin-top: 8px; }
+.figure .fig-said { margin: -2px 0 8px; font-size: 12.5px; color: #7a4b00; }
+.figure .fig-said.checked { color: #0a6b43; }
+.fig-said:empty, .fig-copy-said:empty, .fig-bar-said:empty, .fig-missing:empty, .fig-place-said:empty { display: none; }
 .fig-ask { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .fig-ask .on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .figure .warn, .figure .fig-problem { color: #9a3412; }
+.figure .fig-problem { white-space: pre-line; }
 .fig-found { border: 1px solid var(--rule); border-radius: 8px; margin-top: 4px; overflow: hidden; }
 .fig-found button { display: block; width: 100%; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .fig-found button:last-child { border-bottom: 0; }
 .fig-found button:hover, .fig-found button:focus-visible { background: var(--paper); }
 .fig-found span { display: block; font-size: 12.5px; color: var(--ink-2); }
-.fig-wait progress { width: 100%; }
+.fig-wait { position: sticky; bottom: -14px; margin: 10px -14px -14px; padding: 10px 14px; border-top: 1px solid var(--rule); background: var(--panel); } /* in view wherever the form is scrolled to */
+.fig-wait[hidden] { display: none; }
+.fig-wait p { margin: 4px 0 0; }
+.fig-wait progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--rule); }
+.fig-wait progress::-webkit-progress-bar { background: var(--rule); }
+.fig-wait progress::-webkit-progress-value { background: var(--sea); }
+.fig-wait progress::-moz-progress-bar { background: var(--sea); }
+.figure input[type="range"] { accent-color: var(--ink); }
+.fig-name { display: block; margin: 0 0 10px; font-weight: 650; }
+.fig-name input { display: block; width: 100%; min-height: 34px; margin-top: 4px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; font-weight: 400; }
 .fig-doubt .badge { background: #9a3412; }
 .fig-fade { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
 .fig-fade input { flex: 1; min-width: 0; }
 .figure > [data-op="copy"] { margin-top: 4px; }
 .taking-clicks canvas { cursor: crosshair !important; }
+.map-hint { padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 650; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
 @media (max-width: 720px) {
   .filepick.figure, .filepick.figure.big { width: auto; max-height: 62dvh; padding-bottom: 12px; }
   .fig-view { height: 24dvh; }
@@ -1259,6 +1349,11 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   .figure .chip, .fig-found button, .fig-fade { min-height: 44px; }
   .fig-form input[type="text"], .fig-form select { min-height: 44px; font-size: 16px; }
   .figure .pick { position: static; padding: 0; }
+  .fig-wait { bottom: -12px; margin-bottom: -12px; }
+  .fig-form > .pick.ready { position: sticky; bottom: -12px; z-index: 1; padding: 8px 0 12px; } /* ready to place: the button stays in sight however long the form is */
+  .fig-form > .pick.ready button { flex: 1; }
+  .fig-pictures { max-height: calc(62dvh - 158px); }
+  .fig-number input { min-height: 44px; font-size: 16px; }
   .figure .fp-rec .why { display: inline; }
   /* On the map: the figure needs the room, so the panel keeps to what's being asked. */
   .figure .fig-placed p { margin: 2px 0 6px; }
@@ -1266,5 +1361,5 @@ body:has(#conversation > .plan-card:not(.done):nth-last-child(-n+2)) .hint { dis
   .figure.on-map .fp-head { margin-bottom: -4px; }
   .figure.on-map .fig-fade { margin: 0; }
   .figure.on-map .pick button { padding: 6px 11px; font-size: 13px; }
-  .figure.on-map > .fp-name, .figure.on-map .fig-step, .figure.on-map .fig-placed > .quiet:last-child { display: none; }
+  .figure.on-map > .fp-name, .figure.on-map .fig-placed .fig-step, .figure.on-map .fig-placed > .quiet:last-child { display: none; }
 }

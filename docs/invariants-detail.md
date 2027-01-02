@@ -30,9 +30,13 @@
 
 3. **The model never does geometry** (*tested*: tool inputs and the summaries it reads). The analyst sees names,
    sizes and at most a centre, never coordinate lists. All geometry is done by tools in code. **The model may copy
-   coordinates, never work them out** (Rob, 14 Dec). Two exceptions, each a copy: `transform.points`, numbers the person
-   typed, copied as given; and a document's coordinates, copied from its text by the reading route (`js/docread.js`)
-   with their page, which code checks against the page before anything is built from them (invariant 7).
+   coordinates, never work them out** (Rob, 14 Dec; the third exception 30 Dec). Three exceptions, each a copy: `transform.points`, numbers the person
+   typed, copied as given; a document's coordinates, copied from its text by the reading route (`js/docread.js`)
+   with their page, which code checks against the page before anything is built from them (invariant 7); and what's printed on a map
+   figure (`js/figurecopy.js`): its scale, paper size, scale bar labels, place names or postcode, and map centre or grid reference. The model
+   gives no position of its own, on the picture or on the ground: the reply's schema has no field for one (`tobler-skills` `src/figure.mjs`). A bar's
+   length, where a reference is and which names lie together are worked out in code; each value shows whether anything on the page backs it;
+   what the person types is never written over; and "Put it on the map" is theirs to press.
 
 4. **Honest about gaps.** A source that failed or wasn't checked is reported as "not checked", never "none found".
    A licence that isn't stated stays "unknown". *Tested in `data.test.mjs` and `ntrrun.test.mjs` (not checked,

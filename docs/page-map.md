@@ -32,8 +32,15 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   everything but the `geometry` of what they found. `restoreAccount` takes them off as the account's analyses arrive and `letShapesGo` after a save (`ws/accountsync.js`), only where the account holds exactly that text; `fullRun` puts them
   back, and `withShapes` holds them while something that waits is reading. `isSlim` is true of both kinds of not-whole record and `isAway` of this one. `showRunOnMap`, `highlight`, `showFeatureSet` and `flyToFinding` (`ws/map.js`) wait for them by themselves; anything else that reads a
   finding's `geometry` from an analysis that may not be on the map goes through `withShapes` (`host.wholeRun` for the tools). `browser-state` S6 fails on code that forgets.
+- **An opened finding** (27 Dec, U25): `js/findingparts.js` works out what it shows from the record (its features, the checks it cites whole, how far they looked, what was cited with no answer, every source in full), with no DOM;
+  `findingBody` in `ws/runcard.js` draws it. Its rows are `featureList` in `ws/map.js`, the same as the Checks list's and the key's, so the map move and the shapes-away wait have one owner. On a phone a tapped row brings a strip over
+  the map (`showSteps`), in place of the popup, on the lowered sheet. `browser-finding`.
+- **A new site beside an old analysis** (27 Dec, U26): `putAside` in `ws/map.js` takes the old analysis's findings off the map when a site is made by hand (`onFinish`, `host.addPlace`) or, for one made in a turn, once the turn is
+  over (`followTurn`); `bringBack`, from `focusPlace`, returns them when that site is chosen, and since 1 Jan (U28) puts the other's aside when the site chosen has none. Neither touches what a search found.
+  The line above the buttons is about the current site or empty (`paintChips`), and the drawing tools close when a shape is finished (`onFinish`). A site's card offers its first analysis until it has one (`paintAnalyse` in `ws/cards.js`), and
+  `analysesFor` in `ws/chat.js` is the one list of what's on offer for a site, from the profile's `skills_offered`.
 - **A site from a map figure** (25 Dec; a trial on the preview): `ws/figureentry.js` listens for a dropped or pasted picture, shows the tray's button, and takes a PDF
-  of a page or two with no map Tobler can read (a longer one is offered); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
+  of a page or two with no map Tobler can read (a longer one is offered, and opens on small pictures of its pages, `ws/figurepages.js`); `openSiteFile` asks it first. `ws/figurepanel.js` sits where the file picker does (`.filepick`), and only one
   of the two is ever open. It holds the figure in its own `S`, never in `W`. Two steps: the figure is placed and drawn see-through (`showFigurePicture` in `ws/map.js`, redrawn for
   Web Mercator by `js/figurepicture.js`); then `takeClicks` gives the panel the map's clicks, to read the line there, or `W.drawnOver` says what a shape drawn by hand was drawn
   over (`onFinish` in `ws/places.js`). The outline uses the site file's shapes on the map until it's made a site by `host.addPlace`. Closing the panel lets the figure go.
@@ -43,9 +50,9 @@ The rules for the page (`js/ws/`, `W`, the map engine behind `ws/map.js`, nothin
   queues one `repaint()` for the end of the current task (a microtask). Whoever changes what the page shows or keeps
   (a site made, renamed, deleted or closed; a run arriving, re-assessed or gone out of date; a layer taken off a
   site; the profile; the units; the working set) says so with `changed`, and doesn't paint or save.
-  - **The repaint's six steps, in order** (`PAINT_ORDER`), each registered by its part's init function with
-    `onRepaint`: `set` (the working set's order follows the page: `reconcile` in `ws/workingset.js`), then the four
-    paints, `chips` (`paintChips`), `cards` (`paintShownCard`: the ring on the analysis on the map), `tabs` (`paintTabs`) and `tree` (the site header, `paintTree`), then `save`
+  - **The repaint's seven steps, in order** (`PAINT_ORDER`), each registered by its part's init function with
+    `onRepaint`: `set` (the working set's order follows the page: `reconcile` in `ws/workingset.js`), then the five
+    paints, `chips` (`paintChips`), `cards` (`paintShownCard`: the ring on the analysis on the map), `tabs` (`paintTabs`), `tree` (the site header, `paintTree`) and `sites` (the current site drawn in full, the others quieter: `paintSiteStrength` in `ws/map.js`), then `save`
     (`saveAfterRepaint` in `ws/projects.js`). A paint reads and draws; it never saves, reorders the working set or
     changes state.
   - **When a repaint saves** has one owner, `saveAfterRepaint`: signed out, only while a site or an analysis is on

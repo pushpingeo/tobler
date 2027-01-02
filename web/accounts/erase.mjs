@@ -3,8 +3,8 @@
 // the analyst's removals, a project's delete, and the daily run all come here; account deletion shares `eraseUnder`.
 //
 // Two kinds of delete (Rob, 20 Dec ~09:00):
-//   erase now   a confirmed Delete (drawer or card bin): the place is erased in this request, as far as its budget goes.
-//   soft        the analyst's remove_place, and a place replaced by a rebuilt one: hidden at once, erased by the daily
+//   erase now   the library's confirmed Delete: the place is erased in this request, as far as its budget goes.
+//   soft        the card's bin (since 1 Jan), the analyst's remove_place, and a place replaced by a rebuilt one: hidden at once, erased by the daily
 //               run once `erase_after` (7 days) has passed. Also the default for any caller that doesn't say, so an
 //               older page never erases by accident.
 // Either way the D1 row becomes a tombstone at once (`deleted_at`): can() refuses it, so the place leaves every list,

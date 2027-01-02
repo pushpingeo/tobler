@@ -134,7 +134,11 @@ function budgetPlan(w) {
     w.no_data ? `Tobler has no data here yet for ${w.no_data} of these, so ${w.no_data === 1 ? "it" : "they"}'ll be shown as not checked.` : "",
   ].filter(Boolean).join(" ");
 }
-export function planLines(o) {
+// Said before the run as well as after it (Rob, 1 Jan, U28): a kind the screening's method wasn't built for gets a first look.
+// outside: what's planned, where it's such a kind. With nothing said yet, which kinds it is.
+const OUTSIDE_ANY = "Not built for housing and some other kinds yet. For those it's a first look: some issues may not be checked.";
+const firstLook = (planned) => `Not built for ${planned} yet. A first look: some issues may not be checked.`;
+export function planLines(o, { outside = null } = {}) {
   const study = o.tool === "run_study";
   const label = study ? String(o.study_label || "study").toLowerCase() : "constraints screening";
   const found = o.proposed ? `found from ${[o.anchor ? `${o.anchor}${o.source ? ` (${o.source})` : ""}` : "your description", o.confidence ? `${o.confidence} confidence` : null].filter(Boolean).join(", ")}` : o.made;
@@ -169,11 +173,12 @@ export function planLines(o) {
     lines: [["Site", site], ...(planned ? [["Planned", planned]] : []), ["What happens", what.charAt(0).toUpperCase() + what.slice(1)]],
     go: study ? `Run the ${o.study_kind === "budget" ? "developable area" : "study"}` : general ? "Run a general screening" : pl?.ask === "guess" ? `Screen as ${an(pl.guess)}` : "Screen it",
     asks: !study && !!pl?.ask,
+    limit: study ? "" : outside ? firstLook(outside) : pl?.ask ? OUTSIDE_ANY : "",
   };
 }
 
 // Removing a site the person drew, loaded or accepted is asked about by name first (F132, 24 Dec), in code.
-export const removeQuestion = (o) => `Remove **${o.place}** (${size(o) || "a point"}, ${o.made})${o.analyses ? ` and its ${o.analyses === 1 ? "analysis" : `${o.analyses} analyses`}` : ""}?`;
+export const removeQuestion = (o) => `Delete **${o.place}** (${size(o) || "a point"}, ${o.made})${o.analyses ? ` and its ${o.analyses === 1 ? "analysis" : `${o.analyses} analyses`}` : ""}?`;
 
 // cards: the page shows the plan as a card, so the reply only points to it.
 export function heldReply(o, { cards = false } = {}) {

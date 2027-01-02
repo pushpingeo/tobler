@@ -5,6 +5,7 @@
 // used (invariant 3: the model copies numbers, never computes them; Tobler converts and measures).
 // Invariant 7 (as reworded with Rob, 13 Dec 16:33): GIS files stay in the page; a document's text may go once to the
 // model, with the person told first, and isn't stored or logged.
+import { askClaude } from "./askclaude.js";
 import { epsgFromWords } from "./fileimport.js";
 
 // About 2.9 characters a token for these documents (tables of numbers cost more than prose: Lairg III's 205,500
@@ -144,12 +145,10 @@ export function proposalWords(data, docName) {
 export async function readDocument({ name, pages }, { proxyUrl, ownKey = null, fetchFn = fetch, timeoutMs = 180000 } = {}) {
   const sk = await fetchFn(`${proxyUrl.replace(/\/$/, "")}/skills`).then((r) => r.json()).then((m) => m?.skills?.find((s) => s.name === READ_SKILL)).catch(() => null);
   if (!sk?.version) throw new Error("Tobler's reading method didn't load. Reload the page and try again.");
-  const res = await fetchFn(`${proxyUrl.replace(/\/$/, "")}/v1/read`, {
-    method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({ skill: { name: sk.name, version: sk.version }, document: { name, pages }, ...(ownKey ? { own_key: ownKey } : {}) }),
-  });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(j.message || j.error?.message || `The reading failed (${res.status}).`); e.status = res.status; e.code = j.code; throw e; }
+  const j = await askClaude({
+    proxyUrl, path: "/v1/read", body: { skill: { name: sk.name, version: sk.version }, document: { name, pages } }, ownKey, timeoutMs, fetchFn,
+    words: { timedOut: (e) => e, failed: (status) => `The reading failed (${status}).` },
+  }).catch((e) => { if (e instanceof SyntaxError) return {}; throw e; }); // an answer that isn't JSON: "came back without its list", below
   const text = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
   return { ...parseReply(text), usage: j.usage || null, skill: `${sk.name}@${sk.version}` };
 }
