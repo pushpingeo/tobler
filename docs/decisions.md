@@ -13,7 +13,9 @@ Rob's yes ("lets release it now as v5.3"). Everything on main since v5.1: the fi
 
 **How it was cut.** release.yml takes vN.M only from `release/vN`, and this is a full release under a hotfix's number. So main was merged into `release/v5`: the same files as main, both histories kept, no rule or history changed. It can be told apart from a hotfix by this entry.
 
-**Known when it went out:** none of it has been used on a real phone or in Safari itself.
+**Known when it went out:** none of it has been used on a real phone or in Safari itself. Released 2 Jan ~11:20 from `d7aec03`, gate `v5-3b-uk-2027-01-02` (65 of 65, no regressions). Tried on asktobler.com after, desktop and phone size: a real contamination study, its report, a second site, the bin and its Undo, the plan panel (with no offer to read it), names on both basemaps.
+
+**The docs checklist:** the plan is current and the cold read was done. Not done: archiving old entries here, clearing struck items from `claude/loose-ends.md`, refreshing the index. Left for a Tidy chat.
 
 ## 2 Jan 2027: two guards so the map's names can't go missing quietly (F192)
 
