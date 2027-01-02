@@ -12,9 +12,9 @@ const results = [];
 const check = (ok, what) => results.push(`${ok ? "PASS" : "FAIL"} ${what}`);
 const OFM = "https://tiles.openfreemap.org/styles/positron";
 const VT = "https://tiles.versatiles.org/assets/styles/gray/style.json";
-const fake = (colour, credit) => ({ version: 8, glyphs: "https://glyphs.invalid/{fontstack}/{range}.pbf", sources: { s: { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: credit } },
+const fake = (colour, credit, bold) => ({ version: 8, glyphs: "https://glyphs.invalid/{fontstack}/{range}.pbf", sources: { s: { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: credit } },
   projection: { type: "globe" }, layers: [{ id: "bg", type: "background", paint: { "background-color": colour } },
-    { id: "names", type: "symbol", source: "s", layout: { "text-field": ["get", "name"] } }] });
+    { id: "names", type: "symbol", source: "s", layout: { "text-field": ["get", "name"], "text-font": [bold] } }] });
 
 async function open(viewport, { query = "", saved = null, fail = [] } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: "Europe/London" });
@@ -24,8 +24,8 @@ async function open(viewport, { query = "", saved = null, fail = [] } = {}) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/^https:\/\//, (r) => {
     const u = r.request().url();
-    if (u === OFM && !fail.includes("ofm")) { asked.push("ofm"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake("#f0f0ee", "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors")) }); }
-    if (u === VT && !fail.includes("vt")) { asked.push("vt"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake("#f5f5f5", "© OpenStreetMap contributors · ESA WorldCover 2021 (CC BY 4.0)")) }); }
+    if (u === OFM && !fail.includes("ofm")) { asked.push("ofm"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake("#f0f0ee", "© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors", "Noto Sans Bold")) }); }
+    if (u === VT && !fail.includes("vt")) { asked.push("vt"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fake("#f5f5f5", "© OpenStreetMap contributors · ESA WorldCover 2021 (CC BY 4.0)", "noto_sans_bold")) }); }
     if (u === OFM) asked.push("ofm-failed");
     if (u === VT) asked.push("vt-failed");
     return r.abort();
@@ -38,6 +38,7 @@ async function open(viewport, { query = "", saved = null, fail = [] } = {}) {
     return { bg: st.layers.find((l) => l.id === "bg")?.paint?.["background-color"], land: !!st.layers.find((l) => l.id === "land" || l.id === "borders"),
       projection: m.getProjection?.()?.type || st.projection?.type || "mercator",
       field: JSON.stringify(st.layers.find((l) => l.id === "names")?.layout?.["text-field"] || null),
+      ours: [...new Set(st.layers.filter((l) => /-label(-shape)?$|cluster-n$/.test(l.id) && l.source !== "s").map((l) => String(l.layout["text-font"])))].join(),
       credits: document.querySelector(".maplibregl-ctrl-attrib-inner")?.textContent || "",
       notes: [...document.querySelectorAll("#conversation .msg")].map((n) => n.innerText).join(" | ") };
   });
@@ -48,6 +49,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
   let r = await open(viewport);
   check(r.asked.join() === "vt" && r.seen.bg === "#f5f5f5", `${label}: VersaTiles by default (${r.asked.join()})`);
   check(r.seen.projection !== "globe", `${label}: VersaTiles drawn flat, not as its globe (${r.seen.projection})`);
+  check(r.seen.ours === "noto_sans_bold", `${label}: Tobler's own names and figures ask for a font VersaTiles has (${r.seen.ours})`);
   check(/"name_en"/.test(r.seen.field), `${label}: VersaTiles' labels go through the Latin-only expression`);
   check(/ESA WorldCover/.test(r.seen.credits) && /OpenStreetMap/.test(r.seen.credits), `${label}: VersaTiles' credits (OpenStreetMap, ESA WorldCover) on the map: "${r.seen.credits.slice(0, 90)}"`);
   if (label === "phone") await r.page.screenshot({ path: "/tmp/basemap-switch-phone.png" });
@@ -56,6 +58,7 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 820 }], ["ph
 
   r = await open(viewport, { query: "?basemap=openfreemap" });
   check(r.asked.join() === "ofm" && r.seen.bg === "#f0f0ee", `${label}: ?basemap=openfreemap opens on OpenFreeMap alone (${r.asked.join()})`);
+  check(r.seen.ours === "Noto Sans Bold", `${label}: and the one OpenFreeMap has (${r.seen.ours})`);
   check(/OpenFreeMap/.test(r.seen.credits), `${label}: OpenFreeMap's credit on the map`);
   check(!r.errors.length, `${label}: openfreemap, no page errors ${r.errors.slice(0, 2).join(" | ")}`);
   await r.context.close();

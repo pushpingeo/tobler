@@ -69,3 +69,11 @@ export function latinOnlyShortbread(style) {
 
 // The setStyle options for a basemap of js/basemap.js's BASEMAPS, by its id.
 export const labelsFor = (id) => (id === "versatiles" ? { transformStyle: (_previous, next) => latinOnlyShortbread(next) } : latinLabels);
+
+// The bold font a style's own glyph server has. Tobler's labels (site names, findings, rings) are drawn with it. They asked
+// for OpenFreeMap's name for it on every basemap, which VersaTiles answers with 404, so from 19 Dec to 1 Jan the workspace's
+// map had none of them and said nothing (U28).
+export function boldFont(style) {
+  for (const l of style?.layers || []) for (const f of [l.layout?.["text-font"]].flat(3)) if (typeof f === "string" && /bold/i.test(f)) return f;
+  return "Noto Sans Bold";
+}

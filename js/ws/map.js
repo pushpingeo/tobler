@@ -4,7 +4,7 @@
 // docs/decisions.md ("Step 5", under work package R).
 import { runKey } from "../runkey.js";
 import { paintTabs } from "./tabs.js";
-import { labelsFor } from "../basemaplabels.js";
+import { boldFont, labelsFor } from "../basemaplabels.js";
 import { sameFeatureInParts, siteOnlyFids } from "../joins.js";
 import { TerraDraw, TerraDrawMapLibreGLAdapter, TerraDrawSelectMode, TerraDrawPointMode, TerraDrawLineStringMode, TerraDrawPolygonMode, TerraDrawRectangleMode, TerraDrawCircleMode } from "../vendor/draw.js";
 import { drawIdStrategy } from "../placeid.js";
@@ -298,14 +298,15 @@ function start() {
     if (over !== overFinding) { overFinding = over; map.getCanvasContainer().classList.toggle("over-finding", over); }
   });
   if (map.getStyle().glyphs) {
-    const text = { "text-size": 12, "text-font": ["Noto Sans Bold"], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
+    const bold = boldFont(map.getStyle());
+    const text = { "text-size": 12, "text-font": [bold], "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true };
     // A point's name sits beside its dot, on whichever side is free (under it first), so more names survive where points
     // crowd (Rob, 9 Dec: the middle of a busy map had the fewest names). A line's or an area's sits on it.
     const labelPaint = { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 };
-    map.addLayer({ id: "find-label-shape", type: "symbol", source: "find-labels", filter: ["!=", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-anchor": "center", "text-optional": true }, paint: labelPaint });
-    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": ["Noto Sans Bold"], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
-    map.addLayer({ id: "find-cluster-n", type: "symbol", source: "find-points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": C.white } });
-    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
+    map.addLayer({ id: "find-label-shape", type: "symbol", source: "find-labels", filter: ["!=", ["get", "at"], "point"], layout: { "text-font": [bold], "text-field": ["get", "label"], "text-size": 11, "text-anchor": "center", "text-optional": true }, paint: labelPaint });
+    map.addLayer({ id: "find-label", type: "symbol", source: "find-labels", filter: ["==", ["get", "at"], "point"], layout: { "text-font": [bold], "text-field": ["get", "label"], "text-size": 11, "text-variable-anchor": ["top", "bottom", "left", "right"], "text-radial-offset": 1.1, "text-justify": "auto", "text-optional": true }, paint: labelPaint });
+    map.addLayer({ id: "find-cluster-n", type: "symbol", source: "find-points", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": [bold], "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": C.white } });
+    map.addLayer({ id: "rings-label", type: "symbol", source: "rings", layout: { "symbol-placement": "line", "text-field": ["get", "label"], "text-size": 10, "text-font": [bold] }, paint: { "text-color": C.ink, "text-opacity": 0.6, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "sitefile-label", type: "symbol", source: "sitefile-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11.5 }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });
     map.addLayer({ id: "cands-label", type: "symbol", source: "cands-labels", layout: { ...text, "text-field": ["get", "label"], "text-size": 11 }, paint: { "text-color": C.sea, "text-halo-color": C.white, "text-halo-width": 1.4 } });
     map.addLayer({ id: "aoi-label", type: "symbol", source: "aoi-labels", layout: { ...text, "text-field": ["get", "label"] }, paint: { "text-color": C.ink, "text-halo-color": C.white, "text-halo-width": 1.6 } });

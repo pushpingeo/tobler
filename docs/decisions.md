@@ -4,6 +4,10 @@ Judgement calls made while building, newest first. Bigger product decisions live
 
 Entries from before 19 Dec 2026 are in [`docs/decisions-archive.md`](decisions-archive.md) (moved 8, 14, 16, 21, 22, 25 and 26 Dec 2026 to keep this file short for new chats), apart from work package R (30 Nov), which code still points to. Nothing was changed in the move. Older entries move there in batches; search both files for an old date.
 
+## 2 Jan 2027: v5.2, Tobler's own names back on the map (F192)
+
+Rob's yes: a small release with this fix alone. Site names, findings' names, the rings' distances and the cluster counts asked for the font by OpenFreeMap's name; VersaTiles, the default basemap since 19 Dec, answers that with 404 and MapLibre then draws nothing. The font is now read from the style in use (`boldFont`, `js/basemaplabels.js`). Made on main first (`b0979e7`); only the font part is here, so names sit where they did before. Seen on asktobler.com before (404, no name drawn) and on this branch after. No answer changes.
+
 ## 27 Dec 2026 (~09:00): one site's cards are ringed, never two sites' (Rob, on asktobler.com)
 
 A new site drawn beside an analysis still on the map left both cards ringed: the new site's, and the other site's analysis. The buttons under the conversation were about the new site, but nothing said so. An analysis's card is
